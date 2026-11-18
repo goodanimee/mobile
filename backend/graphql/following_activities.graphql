@@ -1,0 +1,83 @@
+query FollowingActivities(
+  $page: Int
+  $perPage: Int = 50
+  $createdAtGreater: Int
+) {
+  Page(page: $page, perPage: $perPage) {
+    pageInfo {
+      ...PageInfoFields
+    }
+    activities(
+      isFollowing: true
+      type: MEDIA_LIST
+      createdAt_greater: $createdAtGreater
+      sort: [ID_DESC]
+    ) {
+      __typename
+      ... on ListActivity {
+        id
+        type
+        createdAt
+        isLiked
+        likeCount
+        replyCount
+        status
+        progress
+        user {
+          id
+          name
+          avatar {
+            large
+            medium
+          }
+        }
+        media {
+          ...MediaMinFields
+        }
+      }
+    }
+  }
+}
+
+fragment PageInfoFields on PageInfo {
+  hasNextPage
+  currentPage
+}
+
+fragment MediaMinFields on Media {
+  id
+  type
+  averageScore
+  episodes
+  chapters
+  volumes
+  format
+  isAdult
+  isFavourite
+  siteUrl
+  startDate {
+    year
+    month
+    day
+  }
+  coverImage {
+    ...CoverImageFields
+  }
+  title {
+    ...TitleFields
+  }
+}
+
+fragment CoverImageFields on MediaCoverImage {
+  color
+  medium
+  large
+  extraLarge
+}
+
+fragment TitleFields on MediaTitle {
+  english
+  native
+  romaji
+  userPreferred
+}
