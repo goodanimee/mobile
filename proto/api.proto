@@ -482,3 +482,34 @@ message ToggleActivityReplyLikeResponse {
   repeated int32 liked_user_ids = 2;
   string error = 3;
 }
+
+message AiringScheduleItem {
+  int32 id = 1;
+  int32 airing_at = 2;
+  int32 time_until_airing = 3;
+  int32 episode = 4;
+  MediaMin media = 5;
+  bool on_user_list = 6;
+  string user_list_status = 7;
+}
+
+message GetHomeDiscoveryRequest {
+  int32 airing_at_greater = 1;
+  int32 airing_at_lesser = 2;
+  string next_season = 3;
+  int32 next_season_year = 4;
+  bool is_adult = 5;
+  int32 stories_min_created_at = 6;
+}
+
+message GetHomeDiscoveryResponse {
+  repeated UserActivity stories = 1;
+  repeated AiringScheduleItem airing_soon = 2;
+  repeated MediaMin trending_anime = 3;
+  repeated MediaMin trending_manga = 4;
+  repeated MediaMin next_season_anime = 5;
+  repeated MediaMin newly_added_anime = 6;
+  repeated MediaMin newly_added_manga = 7;
+  string error = 8;
+}
+

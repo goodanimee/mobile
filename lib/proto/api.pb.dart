@@ -6435,6 +6435,367 @@ class ToggleActivityReplyLikeResponse extends $pb.GeneratedMessage {
   void clearError() => $_clearField(3);
 }
 
+class AiringScheduleItem extends $pb.GeneratedMessage {
+  factory AiringScheduleItem({
+    $core.int? id,
+    $core.int? airingAt,
+    $core.int? timeUntilAiring,
+    $core.int? episode,
+    $10.MediaMin? media,
+    $core.bool? onUserList,
+    $core.String? userListStatus,
+  }) {
+    final result = AiringScheduleItem._();
+    if (id != null) result.id = id;
+    if (airingAt != null) result.airingAt = airingAt;
+    if (timeUntilAiring != null) result.timeUntilAiring = timeUntilAiring;
+    if (episode != null) result.episode = episode;
+    if (media != null) result.media = media;
+    if (onUserList != null) result.onUserList = onUserList;
+    if (userListStatus != null) result.userListStatus = userListStatus;
+    return result;
+  }
+
+  AiringScheduleItem._();
+
+  factory AiringScheduleItem.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      AiringScheduleItem()..mergeFromBuffer(data, registry);
+  factory AiringScheduleItem.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      AiringScheduleItem()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'AiringScheduleItem',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'goodanime'),
+      createEmptyInstance: AiringScheduleItem.$_createMessage)
+    ..aI(1, _omitFieldNames ? '' : 'id')
+    ..aI(2, _omitFieldNames ? '' : 'airingAt')
+    ..aI(3, _omitFieldNames ? '' : 'timeUntilAiring')
+    ..aI(4, _omitFieldNames ? '' : 'episode')
+    ..aOM<$10.MediaMin>(5, _omitFieldNames ? '' : 'media',
+        subBuilder: $10.MediaMin.$_createMessage)
+    ..aOB(6, _omitFieldNames ? '' : 'onUserList')
+    ..aOS(7, _omitFieldNames ? '' : 'userListStatus')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AiringScheduleItem clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AiringScheduleItem copyWith(void Function(AiringScheduleItem) updates) =>
+      super.copyWith((message) => updates(message as AiringScheduleItem))
+          as AiringScheduleItem;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use AiringScheduleItem() / AiringScheduleItem.new instead')
+  static AiringScheduleItem create() => AiringScheduleItem._();
+  static $pb.GeneratedMessage $_createMessage() => AiringScheduleItem._();
+  @$core.override
+  AiringScheduleItem createEmptyInstance() => AiringScheduleItem._();
+  @$core.pragma('dart2js:noInline')
+  static AiringScheduleItem getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<AiringScheduleItem>(
+          AiringScheduleItem.$_createMessage);
+  static AiringScheduleItem? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.int get id => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set id($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.int get airingAt => $_getIZ(1);
+  @$pb.TagNumber(2)
+  set airingAt($core.int value) => $_setSignedInt32(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasAiringAt() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearAiringAt() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.int get timeUntilAiring => $_getIZ(2);
+  @$pb.TagNumber(3)
+  set timeUntilAiring($core.int value) => $_setSignedInt32(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasTimeUntilAiring() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearTimeUntilAiring() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.int get episode => $_getIZ(3);
+  @$pb.TagNumber(4)
+  set episode($core.int value) => $_setSignedInt32(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasEpisode() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearEpisode() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $10.MediaMin get media => $_getN(4);
+  @$pb.TagNumber(5)
+  set media($10.MediaMin value) => $_setField(5, value);
+  @$pb.TagNumber(5)
+  $core.bool hasMedia() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearMedia() => $_clearField(5);
+  @$pb.TagNumber(5)
+  $10.MediaMin ensureMedia() => $_ensure(4);
+
+  @$pb.TagNumber(6)
+  $core.bool get onUserList => $_getBF(5);
+  @$pb.TagNumber(6)
+  set onUserList($core.bool value) => $_setBool(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasOnUserList() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearOnUserList() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $core.String get userListStatus => $_getSZ(6);
+  @$pb.TagNumber(7)
+  set userListStatus($core.String value) => $_setString(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasUserListStatus() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearUserListStatus() => $_clearField(7);
+}
+
+class GetHomeDiscoveryRequest extends $pb.GeneratedMessage {
+  factory GetHomeDiscoveryRequest({
+    $core.int? airingAtGreater,
+    $core.int? airingAtLesser,
+    $core.String? nextSeason,
+    $core.int? nextSeasonYear,
+    $core.bool? isAdult,
+    $core.int? storiesMinCreatedAt,
+  }) {
+    final result = GetHomeDiscoveryRequest._();
+    if (airingAtGreater != null) result.airingAtGreater = airingAtGreater;
+    if (airingAtLesser != null) result.airingAtLesser = airingAtLesser;
+    if (nextSeason != null) result.nextSeason = nextSeason;
+    if (nextSeasonYear != null) result.nextSeasonYear = nextSeasonYear;
+    if (isAdult != null) result.isAdult = isAdult;
+    if (storiesMinCreatedAt != null)
+      result.storiesMinCreatedAt = storiesMinCreatedAt;
+    return result;
+  }
+
+  GetHomeDiscoveryRequest._();
+
+  factory GetHomeDiscoveryRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetHomeDiscoveryRequest()..mergeFromBuffer(data, registry);
+  factory GetHomeDiscoveryRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetHomeDiscoveryRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetHomeDiscoveryRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'goodanime'),
+      createEmptyInstance: GetHomeDiscoveryRequest.$_createMessage)
+    ..aI(1, _omitFieldNames ? '' : 'airingAtGreater')
+    ..aI(2, _omitFieldNames ? '' : 'airingAtLesser')
+    ..aOS(3, _omitFieldNames ? '' : 'nextSeason')
+    ..aI(4, _omitFieldNames ? '' : 'nextSeasonYear')
+    ..aOB(5, _omitFieldNames ? '' : 'isAdult')
+    ..aI(6, _omitFieldNames ? '' : 'storiesMinCreatedAt')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetHomeDiscoveryRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetHomeDiscoveryRequest copyWith(
+          void Function(GetHomeDiscoveryRequest) updates) =>
+      super.copyWith((message) => updates(message as GetHomeDiscoveryRequest))
+          as GetHomeDiscoveryRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use GetHomeDiscoveryRequest() / GetHomeDiscoveryRequest.new instead')
+  static GetHomeDiscoveryRequest create() => GetHomeDiscoveryRequest._();
+  static $pb.GeneratedMessage $_createMessage() => GetHomeDiscoveryRequest._();
+  @$core.override
+  GetHomeDiscoveryRequest createEmptyInstance() => GetHomeDiscoveryRequest._();
+  @$core.pragma('dart2js:noInline')
+  static GetHomeDiscoveryRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetHomeDiscoveryRequest>(
+          GetHomeDiscoveryRequest.$_createMessage);
+  static GetHomeDiscoveryRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.int get airingAtGreater => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set airingAtGreater($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasAiringAtGreater() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearAiringAtGreater() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.int get airingAtLesser => $_getIZ(1);
+  @$pb.TagNumber(2)
+  set airingAtLesser($core.int value) => $_setSignedInt32(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasAiringAtLesser() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearAiringAtLesser() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get nextSeason => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set nextSeason($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasNextSeason() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearNextSeason() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.int get nextSeasonYear => $_getIZ(3);
+  @$pb.TagNumber(4)
+  set nextSeasonYear($core.int value) => $_setSignedInt32(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasNextSeasonYear() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearNextSeasonYear() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.bool get isAdult => $_getBF(4);
+  @$pb.TagNumber(5)
+  set isAdult($core.bool value) => $_setBool(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasIsAdult() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearIsAdult() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.int get storiesMinCreatedAt => $_getIZ(5);
+  @$pb.TagNumber(6)
+  set storiesMinCreatedAt($core.int value) => $_setSignedInt32(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasStoriesMinCreatedAt() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearStoriesMinCreatedAt() => $_clearField(6);
+}
+
+class GetHomeDiscoveryResponse extends $pb.GeneratedMessage {
+  factory GetHomeDiscoveryResponse({
+    $core.Iterable<$12.UserActivity>? stories,
+    $core.Iterable<AiringScheduleItem>? airingSoon,
+    $core.Iterable<$10.MediaMin>? trendingAnime,
+    $core.Iterable<$10.MediaMin>? trendingManga,
+    $core.Iterable<$10.MediaMin>? nextSeasonAnime,
+    $core.Iterable<$10.MediaMin>? newlyAddedAnime,
+    $core.Iterable<$10.MediaMin>? newlyAddedManga,
+    $core.String? error,
+  }) {
+    final result = GetHomeDiscoveryResponse._();
+    if (stories != null) result.stories.addAll(stories);
+    if (airingSoon != null) result.airingSoon.addAll(airingSoon);
+    if (trendingAnime != null) result.trendingAnime.addAll(trendingAnime);
+    if (trendingManga != null) result.trendingManga.addAll(trendingManga);
+    if (nextSeasonAnime != null) result.nextSeasonAnime.addAll(nextSeasonAnime);
+    if (newlyAddedAnime != null) result.newlyAddedAnime.addAll(newlyAddedAnime);
+    if (newlyAddedManga != null) result.newlyAddedManga.addAll(newlyAddedManga);
+    if (error != null) result.error = error;
+    return result;
+  }
+
+  GetHomeDiscoveryResponse._();
+
+  factory GetHomeDiscoveryResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetHomeDiscoveryResponse()..mergeFromBuffer(data, registry);
+  factory GetHomeDiscoveryResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetHomeDiscoveryResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetHomeDiscoveryResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'goodanime'),
+      createEmptyInstance: GetHomeDiscoveryResponse.$_createMessage)
+    ..pPM<$12.UserActivity>(1, _omitFieldNames ? '' : 'stories',
+        subBuilder: $12.UserActivity.$_createMessage)
+    ..pPM<AiringScheduleItem>(2, _omitFieldNames ? '' : 'airingSoon',
+        subBuilder: AiringScheduleItem.$_createMessage)
+    ..pPM<$10.MediaMin>(3, _omitFieldNames ? '' : 'trendingAnime',
+        subBuilder: $10.MediaMin.$_createMessage)
+    ..pPM<$10.MediaMin>(4, _omitFieldNames ? '' : 'trendingManga',
+        subBuilder: $10.MediaMin.$_createMessage)
+    ..pPM<$10.MediaMin>(5, _omitFieldNames ? '' : 'nextSeasonAnime',
+        subBuilder: $10.MediaMin.$_createMessage)
+    ..pPM<$10.MediaMin>(6, _omitFieldNames ? '' : 'newlyAddedAnime',
+        subBuilder: $10.MediaMin.$_createMessage)
+    ..pPM<$10.MediaMin>(7, _omitFieldNames ? '' : 'newlyAddedManga',
+        subBuilder: $10.MediaMin.$_createMessage)
+    ..aOS(8, _omitFieldNames ? '' : 'error')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetHomeDiscoveryResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetHomeDiscoveryResponse copyWith(
+          void Function(GetHomeDiscoveryResponse) updates) =>
+      super.copyWith((message) => updates(message as GetHomeDiscoveryResponse))
+          as GetHomeDiscoveryResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use GetHomeDiscoveryResponse() / GetHomeDiscoveryResponse.new instead')
+  static GetHomeDiscoveryResponse create() => GetHomeDiscoveryResponse._();
+  static $pb.GeneratedMessage $_createMessage() => GetHomeDiscoveryResponse._();
+  @$core.override
+  GetHomeDiscoveryResponse createEmptyInstance() =>
+      GetHomeDiscoveryResponse._();
+  @$core.pragma('dart2js:noInline')
+  static GetHomeDiscoveryResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetHomeDiscoveryResponse>(
+          GetHomeDiscoveryResponse.$_createMessage);
+  static GetHomeDiscoveryResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $pb.PbList<$12.UserActivity> get stories => $_getList(0);
+
+  @$pb.TagNumber(2)
+  $pb.PbList<AiringScheduleItem> get airingSoon => $_getList(1);
+
+  @$pb.TagNumber(3)
+  $pb.PbList<$10.MediaMin> get trendingAnime => $_getList(2);
+
+  @$pb.TagNumber(4)
+  $pb.PbList<$10.MediaMin> get trendingManga => $_getList(3);
+
+  @$pb.TagNumber(5)
+  $pb.PbList<$10.MediaMin> get nextSeasonAnime => $_getList(4);
+
+  @$pb.TagNumber(6)
+  $pb.PbList<$10.MediaMin> get newlyAddedAnime => $_getList(5);
+
+  @$pb.TagNumber(7)
+  $pb.PbList<$10.MediaMin> get newlyAddedManga => $_getList(6);
+
+  @$pb.TagNumber(8)
+  $core.String get error => $_getSZ(7);
+  @$pb.TagNumber(8)
+  set error($core.String value) => $_setString(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasError() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearError() => $_clearField(8);
+}
+
 const $core.bool _omitFieldNames =
     $core.bool.fromEnvironment('protobuf.omit_field_names');
 const $core.bool _omitMessageNames =

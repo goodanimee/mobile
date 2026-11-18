@@ -1925,3 +1925,135 @@ final $typed_data.Uint8List toggleActivityReplyLikeResponseDescriptor =
         'Ch9Ub2dnbGVBY3Rpdml0eVJlcGx5TGlrZVJlc3BvbnNlEhkKCHJlcGx5X2lkGAEgASgFUgdyZX'
         'BseUlkEiQKDmxpa2VkX3VzZXJfaWRzGAIgAygFUgxsaWtlZFVzZXJJZHMSFAoFZXJyb3IYAyAB'
         'KAlSBWVycm9y');
+
+@$core.Deprecated('Use airingScheduleItemDescriptor instead')
+const AiringScheduleItem$json = {
+  '1': 'AiringScheduleItem',
+  '2': [
+    {'1': 'id', '3': 1, '4': 1, '5': 5, '10': 'id'},
+    {'1': 'airing_at', '3': 2, '4': 1, '5': 5, '10': 'airingAt'},
+    {'1': 'time_until_airing', '3': 3, '4': 1, '5': 5, '10': 'timeUntilAiring'},
+    {'1': 'episode', '3': 4, '4': 1, '5': 5, '10': 'episode'},
+    {
+      '1': 'media',
+      '3': 5,
+      '4': 1,
+      '5': 11,
+      '6': '.goodanime.MediaMin',
+      '10': 'media'
+    },
+    {'1': 'on_user_list', '3': 6, '4': 1, '5': 8, '10': 'onUserList'},
+    {'1': 'user_list_status', '3': 7, '4': 1, '5': 9, '10': 'userListStatus'},
+  ],
+};
+
+/// Descriptor for `AiringScheduleItem`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List airingScheduleItemDescriptor = $convert.base64Decode(
+    'ChJBaXJpbmdTY2hlZHVsZUl0ZW0SDgoCaWQYASABKAVSAmlkEhsKCWFpcmluZ19hdBgCIAEoBV'
+    'IIYWlyaW5nQXQSKgoRdGltZV91bnRpbF9haXJpbmcYAyABKAVSD3RpbWVVbnRpbEFpcmluZxIY'
+    'CgdlcGlzb2RlGAQgASgFUgdlcGlzb2RlEikKBW1lZGlhGAUgASgLMhMuZ29vZGFuaW1lLk1lZG'
+    'lhTWluUgVtZWRpYRIgCgxvbl91c2VyX2xpc3QYBiABKAhSCm9uVXNlckxpc3QSKAoQdXNlcl9s'
+    'aXN0X3N0YXR1cxgHIAEoCVIOdXNlckxpc3RTdGF0dXM=');
+
+@$core.Deprecated('Use getHomeDiscoveryRequestDescriptor instead')
+const GetHomeDiscoveryRequest$json = {
+  '1': 'GetHomeDiscoveryRequest',
+  '2': [
+    {'1': 'airing_at_greater', '3': 1, '4': 1, '5': 5, '10': 'airingAtGreater'},
+    {'1': 'airing_at_lesser', '3': 2, '4': 1, '5': 5, '10': 'airingAtLesser'},
+    {'1': 'next_season', '3': 3, '4': 1, '5': 9, '10': 'nextSeason'},
+    {'1': 'next_season_year', '3': 4, '4': 1, '5': 5, '10': 'nextSeasonYear'},
+    {'1': 'is_adult', '3': 5, '4': 1, '5': 8, '10': 'isAdult'},
+    {
+      '1': 'stories_min_created_at',
+      '3': 6,
+      '4': 1,
+      '5': 5,
+      '10': 'storiesMinCreatedAt'
+    },
+  ],
+};
+
+/// Descriptor for `GetHomeDiscoveryRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List getHomeDiscoveryRequestDescriptor = $convert.base64Decode(
+    'ChdHZXRIb21lRGlzY292ZXJ5UmVxdWVzdBIqChFhaXJpbmdfYXRfZ3JlYXRlchgBIAEoBVIPYW'
+    'lyaW5nQXRHcmVhdGVyEigKEGFpcmluZ19hdF9sZXNzZXIYAiABKAVSDmFpcmluZ0F0TGVzc2Vy'
+    'Eh8KC25leHRfc2Vhc29uGAMgASgJUgpuZXh0U2Vhc29uEigKEG5leHRfc2Vhc29uX3llYXIYBC'
+    'ABKAVSDm5leHRTZWFzb25ZZWFyEhkKCGlzX2FkdWx0GAUgASgIUgdpc0FkdWx0EjMKFnN0b3Jp'
+    'ZXNfbWluX2NyZWF0ZWRfYXQYBiABKAVSE3N0b3JpZXNNaW5DcmVhdGVkQXQ=');
+
+@$core.Deprecated('Use getHomeDiscoveryResponseDescriptor instead')
+const GetHomeDiscoveryResponse$json = {
+  '1': 'GetHomeDiscoveryResponse',
+  '2': [
+    {
+      '1': 'stories',
+      '3': 1,
+      '4': 3,
+      '5': 11,
+      '6': '.goodanime.UserActivity',
+      '10': 'stories'
+    },
+    {
+      '1': 'airing_soon',
+      '3': 2,
+      '4': 3,
+      '5': 11,
+      '6': '.goodanime.AiringScheduleItem',
+      '10': 'airingSoon'
+    },
+    {
+      '1': 'trending_anime',
+      '3': 3,
+      '4': 3,
+      '5': 11,
+      '6': '.goodanime.MediaMin',
+      '10': 'trendingAnime'
+    },
+    {
+      '1': 'trending_manga',
+      '3': 4,
+      '4': 3,
+      '5': 11,
+      '6': '.goodanime.MediaMin',
+      '10': 'trendingManga'
+    },
+    {
+      '1': 'next_season_anime',
+      '3': 5,
+      '4': 3,
+      '5': 11,
+      '6': '.goodanime.MediaMin',
+      '10': 'nextSeasonAnime'
+    },
+    {
+      '1': 'newly_added_anime',
+      '3': 6,
+      '4': 3,
+      '5': 11,
+      '6': '.goodanime.MediaMin',
+      '10': 'newlyAddedAnime'
+    },
+    {
+      '1': 'newly_added_manga',
+      '3': 7,
+      '4': 3,
+      '5': 11,
+      '6': '.goodanime.MediaMin',
+      '10': 'newlyAddedManga'
+    },
+    {'1': 'error', '3': 8, '4': 1, '5': 9, '10': 'error'},
+  ],
+};
+
+/// Descriptor for `GetHomeDiscoveryResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List getHomeDiscoveryResponseDescriptor = $convert.base64Decode(
+    'ChhHZXRIb21lRGlzY292ZXJ5UmVzcG9uc2USMQoHc3RvcmllcxgBIAMoCzIXLmdvb2RhbmltZS'
+    '5Vc2VyQWN0aXZpdHlSB3N0b3JpZXMSPgoLYWlyaW5nX3Nvb24YAiADKAsyHS5nb29kYW5pbWUu'
+    'QWlyaW5nU2NoZWR1bGVJdGVtUgphaXJpbmdTb29uEjoKDnRyZW5kaW5nX2FuaW1lGAMgAygLMh'
+    'MuZ29vZGFuaW1lLk1lZGlhTWluUg10cmVuZGluZ0FuaW1lEjoKDnRyZW5kaW5nX21hbmdhGAQg'
+    'AygLMhMuZ29vZGFuaW1lLk1lZGlhTWluUg10cmVuZGluZ01hbmdhEj8KEW5leHRfc2Vhc29uX2'
+    'FuaW1lGAUgAygLMhMuZ29vZGFuaW1lLk1lZGlhTWluUg9uZXh0U2Vhc29uQW5pbWUSPwoRbmV3'
+    'bHlfYWRkZWRfYW5pbWUYBiADKAsyEy5nb29kYW5pbWUuTWVkaWFNaW5SD25ld2x5QWRkZWRBbm'
+    'ltZRI/ChFuZXdseV9hZGRlZF9tYW5nYRgHIAMoCzITLmdvb2RhbmltZS5NZWRpYU1pblIPbmV3'
+    'bHlBZGRlZE1hbmdhEhQKBWVycm9yGAggASgJUgVlcnJvcg==');
