@@ -8,6 +8,7 @@ import 'package:goodanime/models/user_activity.dart';
 import 'package:goodanime/pages/home/page.dart';
 import 'package:goodanime/pages/home/tabs/discover_tab.dart';
 import 'package:goodanime/pages/home/widgets/current_activity_section.dart';
+import 'package:goodanime/pages/home/widgets/discovery_carousel_section.dart';
 import 'package:goodanime/utils/app_navigation.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart' hide Title;
@@ -395,6 +396,53 @@ void main() {
           );
           expect(nextSeasonNav.icon, expectedSeasonIcon);
         }
+      },
+    );
+
+    testWidgets(
+      'DiscoveryCarouselSection invokes onLongPressMedia for both standard and airing cards',
+      (tester) async {
+        final standardMedia = buildMedia(501, 'Standard Carousel Show');
+        final airingMedia = buildMedia(502, 'Airing Carousel Show');
+        final longPressedIds = <int>[];
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Column(
+                children: [
+                  DiscoveryCarouselSection(
+                    title: 'Trending Anime',
+                    items: [standardMedia],
+                    onLongPressMedia: (m) => longPressedIds.add(m.id),
+                  ),
+                  DiscoveryCarouselSection.airing(
+                    title: 'Airing Soon on Your List',
+                    items: [
+                      AiringScheduleItem(
+                        id: 1,
+                        airingAt: 1700003600,
+                        timeUntilAiring: 3600,
+                        episode: 3,
+                        media: airingMedia,
+                        onUserList: true,
+                      ),
+                    ],
+                    onLongPressMedia: (m) => longPressedIds.add(m.id),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+
+        await tester.longPress(find.text('Standard Carousel Show'));
+        await tester.pump();
+        expect(longPressedIds, [501]);
+
+        await tester.longPress(find.text('Airing Carousel Show'));
+        await tester.pump();
+        expect(longPressedIds, [501, 502]);
       },
     );
   });

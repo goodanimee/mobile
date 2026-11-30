@@ -9,6 +9,7 @@ import '../../../models/home_discovery.dart';
 import '../../../models/media_min.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
+import '../../../utils/app_options.dart';
 
 /// Horizontal discovery carousel for `MediaMin` items or `AiringScheduleItem` broadcasts.
 class DiscoveryCarouselSection extends StatelessWidget {
@@ -30,6 +31,9 @@ class DiscoveryCarouselSection extends StatelessWidget {
   /// Optional override callback when a card is tapped.
   final void Function(int mediaId)? onOpenMedia;
 
+  /// Optional override callback when a card is long-pressed.
+  final void Function(MediaMin media)? onLongPressMedia;
+
   /// Whether more items can be loaded when scrolling near the horizontal end.
   final bool hasMore;
 
@@ -45,6 +49,7 @@ class DiscoveryCarouselSection extends StatelessWidget {
     required this.title,
     required this.items,
     this.onOpenMedia,
+    this.onLongPressMedia,
     this.hasMore = false,
     this.isLoadingMore = false,
     this.onLoadMore,
@@ -59,6 +64,7 @@ class DiscoveryCarouselSection extends StatelessWidget {
     required List<AiringScheduleItem> items,
     this.nowEpochSeconds,
     this.onOpenMedia,
+    this.onLongPressMedia,
   }) : items = const <MediaMin>[],
        airingItems = items,
        isAiringMode = true,
@@ -72,6 +78,14 @@ class DiscoveryCarouselSection extends StatelessWidget {
       return;
     }
     unawaited(AppNavigation.toMedia(context, mediaId));
+  }
+
+  void _handleLongPress(BuildContext context, MediaMin media) {
+    if (onLongPressMedia != null) {
+      onLongPressMedia!(media);
+      return;
+    }
+    unawaited(showMediaOptionsForMedia(context, media));
   }
 
   static String _formatCountdown(AiringScheduleItem item, int? nowEpoch) {
@@ -157,6 +171,7 @@ class DiscoveryCarouselSection extends StatelessWidget {
                           ),
                           adultBadge: const AdultBadge(),
                           onTap: () => _handleTap(context, media.id),
+                          onLongPress: () => _handleLongPress(context, media),
                         ),
                         Positioned(
                           top: 6,
@@ -223,6 +238,7 @@ class DiscoveryCarouselSection extends StatelessWidget {
                     favouriteBadge: const FavouriteBadge(hasBackground: true),
                     adultBadge: const AdultBadge(),
                     onTap: () => _handleTap(context, media.id),
+                    onLongPress: () => _handleLongPress(context, media),
                   ),
                 );
               },
