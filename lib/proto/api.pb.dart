@@ -6575,6 +6575,7 @@ class GetHomeDiscoveryRequest extends $pb.GeneratedMessage {
     $core.bool? isAdult,
     $core.int? storiesMinCreatedAt,
     $core.Iterable<$core.int>? airingMediaIds,
+    $core.int? airingAtLesser,
   }) {
     final result = GetHomeDiscoveryRequest._();
     if (airingAtGreater != null) result.airingAtGreater = airingAtGreater;
@@ -6584,6 +6585,7 @@ class GetHomeDiscoveryRequest extends $pb.GeneratedMessage {
     if (storiesMinCreatedAt != null)
       result.storiesMinCreatedAt = storiesMinCreatedAt;
     if (airingMediaIds != null) result.airingMediaIds.addAll(airingMediaIds);
+    if (airingAtLesser != null) result.airingAtLesser = airingAtLesser;
     return result;
   }
 
@@ -6607,6 +6609,7 @@ class GetHomeDiscoveryRequest extends $pb.GeneratedMessage {
     ..aI(6, _omitFieldNames ? '' : 'storiesMinCreatedAt')
     ..p<$core.int>(
         7, _omitFieldNames ? '' : 'airingMediaIds', $pb.PbFieldType.K3)
+    ..aI(8, _omitFieldNames ? '' : 'airingAtLesser')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -6680,6 +6683,15 @@ class GetHomeDiscoveryRequest extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(7)
   $pb.PbList<$core.int> get airingMediaIds => $_getList(5);
+
+  @$pb.TagNumber(8)
+  $core.int get airingAtLesser => $_getIZ(6);
+  @$pb.TagNumber(8)
+  set airingAtLesser($core.int value) => $_setSignedInt32(6, value);
+  @$pb.TagNumber(8)
+  $core.bool hasAiringAtLesser() => $_has(6);
+  @$pb.TagNumber(8)
+  void clearAiringAtLesser() => $_clearField(8);
 }
 
 class GetHomeDiscoveryResponse extends $pb.GeneratedMessage {
@@ -6692,6 +6704,11 @@ class GetHomeDiscoveryResponse extends $pb.GeneratedMessage {
     $core.Iterable<$10.MediaMin>? newlyAddedAnime,
     $core.Iterable<$10.MediaMin>? newlyAddedManga,
     $core.String? error,
+    $core.bool? trendingAnimeHasNextPage,
+    $core.bool? trendingMangaHasNextPage,
+    $core.bool? nextSeasonAnimeHasNextPage,
+    $core.bool? newlyAddedAnimeHasNextPage,
+    $core.bool? newlyAddedMangaHasNextPage,
   }) {
     final result = GetHomeDiscoveryResponse._();
     if (stories != null) result.stories.addAll(stories);
@@ -6702,6 +6719,16 @@ class GetHomeDiscoveryResponse extends $pb.GeneratedMessage {
     if (newlyAddedAnime != null) result.newlyAddedAnime.addAll(newlyAddedAnime);
     if (newlyAddedManga != null) result.newlyAddedManga.addAll(newlyAddedManga);
     if (error != null) result.error = error;
+    if (trendingAnimeHasNextPage != null)
+      result.trendingAnimeHasNextPage = trendingAnimeHasNextPage;
+    if (trendingMangaHasNextPage != null)
+      result.trendingMangaHasNextPage = trendingMangaHasNextPage;
+    if (nextSeasonAnimeHasNextPage != null)
+      result.nextSeasonAnimeHasNextPage = nextSeasonAnimeHasNextPage;
+    if (newlyAddedAnimeHasNextPage != null)
+      result.newlyAddedAnimeHasNextPage = newlyAddedAnimeHasNextPage;
+    if (newlyAddedMangaHasNextPage != null)
+      result.newlyAddedMangaHasNextPage = newlyAddedMangaHasNextPage;
     return result;
   }
 
@@ -6733,6 +6760,11 @@ class GetHomeDiscoveryResponse extends $pb.GeneratedMessage {
     ..pPM<$10.MediaMin>(7, _omitFieldNames ? '' : 'newlyAddedManga',
         subBuilder: $10.MediaMin.$_createMessage)
     ..aOS(8, _omitFieldNames ? '' : 'error')
+    ..aOB(9, _omitFieldNames ? '' : 'trendingAnimeHasNextPage')
+    ..aOB(10, _omitFieldNames ? '' : 'trendingMangaHasNextPage')
+    ..aOB(11, _omitFieldNames ? '' : 'nextSeasonAnimeHasNextPage')
+    ..aOB(12, _omitFieldNames ? '' : 'newlyAddedAnimeHasNextPage')
+    ..aOB(13, _omitFieldNames ? '' : 'newlyAddedMangaHasNextPage')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -6789,6 +6821,259 @@ class GetHomeDiscoveryResponse extends $pb.GeneratedMessage {
   $core.bool hasError() => $_has(7);
   @$pb.TagNumber(8)
   void clearError() => $_clearField(8);
+
+  @$pb.TagNumber(9)
+  $core.bool get trendingAnimeHasNextPage => $_getBF(8);
+  @$pb.TagNumber(9)
+  set trendingAnimeHasNextPage($core.bool value) => $_setBool(8, value);
+  @$pb.TagNumber(9)
+  $core.bool hasTrendingAnimeHasNextPage() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearTrendingAnimeHasNextPage() => $_clearField(9);
+
+  @$pb.TagNumber(10)
+  $core.bool get trendingMangaHasNextPage => $_getBF(9);
+  @$pb.TagNumber(10)
+  set trendingMangaHasNextPage($core.bool value) => $_setBool(9, value);
+  @$pb.TagNumber(10)
+  $core.bool hasTrendingMangaHasNextPage() => $_has(9);
+  @$pb.TagNumber(10)
+  void clearTrendingMangaHasNextPage() => $_clearField(10);
+
+  @$pb.TagNumber(11)
+  $core.bool get nextSeasonAnimeHasNextPage => $_getBF(10);
+  @$pb.TagNumber(11)
+  set nextSeasonAnimeHasNextPage($core.bool value) => $_setBool(10, value);
+  @$pb.TagNumber(11)
+  $core.bool hasNextSeasonAnimeHasNextPage() => $_has(10);
+  @$pb.TagNumber(11)
+  void clearNextSeasonAnimeHasNextPage() => $_clearField(11);
+
+  @$pb.TagNumber(12)
+  $core.bool get newlyAddedAnimeHasNextPage => $_getBF(11);
+  @$pb.TagNumber(12)
+  set newlyAddedAnimeHasNextPage($core.bool value) => $_setBool(11, value);
+  @$pb.TagNumber(12)
+  $core.bool hasNewlyAddedAnimeHasNextPage() => $_has(11);
+  @$pb.TagNumber(12)
+  void clearNewlyAddedAnimeHasNextPage() => $_clearField(12);
+
+  @$pb.TagNumber(13)
+  $core.bool get newlyAddedMangaHasNextPage => $_getBF(12);
+  @$pb.TagNumber(13)
+  set newlyAddedMangaHasNextPage($core.bool value) => $_setBool(12, value);
+  @$pb.TagNumber(13)
+  $core.bool hasNewlyAddedMangaHasNextPage() => $_has(12);
+  @$pb.TagNumber(13)
+  void clearNewlyAddedMangaHasNextPage() => $_clearField(13);
+}
+
+class GetDiscoverySectionPageRequest extends $pb.GeneratedMessage {
+  factory GetDiscoverySectionPageRequest({
+    $core.String? section,
+    $core.int? page,
+    $core.int? perPage,
+    $core.String? nextSeason,
+    $core.int? nextSeasonYear,
+    $core.bool? isAdult,
+  }) {
+    final result = GetDiscoverySectionPageRequest._();
+    if (section != null) result.section = section;
+    if (page != null) result.page = page;
+    if (perPage != null) result.perPage = perPage;
+    if (nextSeason != null) result.nextSeason = nextSeason;
+    if (nextSeasonYear != null) result.nextSeasonYear = nextSeasonYear;
+    if (isAdult != null) result.isAdult = isAdult;
+    return result;
+  }
+
+  GetDiscoverySectionPageRequest._();
+
+  factory GetDiscoverySectionPageRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetDiscoverySectionPageRequest()..mergeFromBuffer(data, registry);
+  factory GetDiscoverySectionPageRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetDiscoverySectionPageRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetDiscoverySectionPageRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'goodanime'),
+      createEmptyInstance: GetDiscoverySectionPageRequest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'section')
+    ..aI(2, _omitFieldNames ? '' : 'page')
+    ..aI(3, _omitFieldNames ? '' : 'perPage')
+    ..aOS(4, _omitFieldNames ? '' : 'nextSeason')
+    ..aI(5, _omitFieldNames ? '' : 'nextSeasonYear')
+    ..aOB(6, _omitFieldNames ? '' : 'isAdult')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetDiscoverySectionPageRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetDiscoverySectionPageRequest copyWith(
+          void Function(GetDiscoverySectionPageRequest) updates) =>
+      super.copyWith(
+              (message) => updates(message as GetDiscoverySectionPageRequest))
+          as GetDiscoverySectionPageRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use GetDiscoverySectionPageRequest() / GetDiscoverySectionPageRequest.new instead')
+  static GetDiscoverySectionPageRequest create() =>
+      GetDiscoverySectionPageRequest._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      GetDiscoverySectionPageRequest._();
+  @$core.override
+  GetDiscoverySectionPageRequest createEmptyInstance() =>
+      GetDiscoverySectionPageRequest._();
+  @$core.pragma('dart2js:noInline')
+  static GetDiscoverySectionPageRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetDiscoverySectionPageRequest>(
+          GetDiscoverySectionPageRequest.$_createMessage);
+  static GetDiscoverySectionPageRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get section => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set section($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasSection() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearSection() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.int get page => $_getIZ(1);
+  @$pb.TagNumber(2)
+  set page($core.int value) => $_setSignedInt32(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasPage() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearPage() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.int get perPage => $_getIZ(2);
+  @$pb.TagNumber(3)
+  set perPage($core.int value) => $_setSignedInt32(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasPerPage() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearPerPage() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.String get nextSeason => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set nextSeason($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasNextSeason() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearNextSeason() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.int get nextSeasonYear => $_getIZ(4);
+  @$pb.TagNumber(5)
+  set nextSeasonYear($core.int value) => $_setSignedInt32(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasNextSeasonYear() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearNextSeasonYear() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.bool get isAdult => $_getBF(5);
+  @$pb.TagNumber(6)
+  set isAdult($core.bool value) => $_setBool(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasIsAdult() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearIsAdult() => $_clearField(6);
+}
+
+class GetDiscoverySectionPageResponse extends $pb.GeneratedMessage {
+  factory GetDiscoverySectionPageResponse({
+    $core.Iterable<$10.MediaMin>? media,
+    $5.PageInfo? pageInfo,
+    $core.String? error,
+  }) {
+    final result = GetDiscoverySectionPageResponse._();
+    if (media != null) result.media.addAll(media);
+    if (pageInfo != null) result.pageInfo = pageInfo;
+    if (error != null) result.error = error;
+    return result;
+  }
+
+  GetDiscoverySectionPageResponse._();
+
+  factory GetDiscoverySectionPageResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetDiscoverySectionPageResponse()..mergeFromBuffer(data, registry);
+  factory GetDiscoverySectionPageResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetDiscoverySectionPageResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetDiscoverySectionPageResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'goodanime'),
+      createEmptyInstance: GetDiscoverySectionPageResponse.$_createMessage)
+    ..pPM<$10.MediaMin>(1, _omitFieldNames ? '' : 'media',
+        subBuilder: $10.MediaMin.$_createMessage)
+    ..aOM<$5.PageInfo>(2, _omitFieldNames ? '' : 'pageInfo',
+        subBuilder: $5.PageInfo.$_createMessage)
+    ..aOS(3, _omitFieldNames ? '' : 'error')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetDiscoverySectionPageResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetDiscoverySectionPageResponse copyWith(
+          void Function(GetDiscoverySectionPageResponse) updates) =>
+      super.copyWith(
+              (message) => updates(message as GetDiscoverySectionPageResponse))
+          as GetDiscoverySectionPageResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use GetDiscoverySectionPageResponse() / GetDiscoverySectionPageResponse.new instead')
+  static GetDiscoverySectionPageResponse create() =>
+      GetDiscoverySectionPageResponse._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      GetDiscoverySectionPageResponse._();
+  @$core.override
+  GetDiscoverySectionPageResponse createEmptyInstance() =>
+      GetDiscoverySectionPageResponse._();
+  @$core.pragma('dart2js:noInline')
+  static GetDiscoverySectionPageResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetDiscoverySectionPageResponse>(
+          GetDiscoverySectionPageResponse.$_createMessage);
+  static GetDiscoverySectionPageResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $pb.PbList<$10.MediaMin> get media => $_getList(0);
+
+  @$pb.TagNumber(2)
+  $5.PageInfo get pageInfo => $_getN(1);
+  @$pb.TagNumber(2)
+  set pageInfo($5.PageInfo value) => $_setField(2, value);
+  @$pb.TagNumber(2)
+  $core.bool hasPageInfo() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearPageInfo() => $_clearField(2);
+  @$pb.TagNumber(2)
+  $5.PageInfo ensurePageInfo() => $_ensure(1);
+
+  @$pb.TagNumber(3)
+  $core.String get error => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set error($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasError() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearError() => $_clearField(3);
 }
 
 const $core.bool _omitFieldNames =
