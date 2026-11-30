@@ -1,0 +1,193 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:goodanime/models/home_discovery.dart';
+import 'package:goodanime/models/media_min.dart';
+import 'package:goodanime/models/user_activity.dart';
+import 'package:goodanime/pages/home/widgets/stories_bar.dart';
+import 'package:goodanime/pages/home/widgets/story_viewer_page.dart';
+import 'package:material_ui/material_ui.dart' hide Title;
+
+void main() {
+  MediaMin buildMedia(int id, String title) {
+    return MediaMin(
+      id: id,
+      type: 'ANIME',
+      title: Title(
+        english: title,
+        native: title,
+        romaji: title,
+        userPreferred: title,
+      ),
+      averageScore: 88,
+      coverImage: const CoverImage(
+        medium: '',
+        large: '',
+        extraLarge: '',
+        color: '#32668C',
+      ),
+      episodes: 12,
+      chapters: 0,
+      volumes: 0,
+      format: 'TV',
+      isAdult: false,
+      isFavourite: false,
+      siteUrl: 'https://anilist.co/anime/$id',
+      startYear: 2026,
+    );
+  }
+
+  const alice = UserActivityAuthor(id: 1, name: 'alice');
+  const bob = UserActivityAuthor(id: 2, name: 'bob');
+  final frieren = buildMedia(101, 'Frieren');
+  final dandadan = buildMedia(102, 'Dandadan');
+
+  final aliceGroup = UserStoryGroup(
+    user: alice,
+    stories: [
+      UserActivity(
+        id: 10,
+        type: 'ANIME_LIST',
+        createdAt: 1700000000,
+        status: 'watched episode',
+        progress: '1',
+        likeCount: 4,
+        replyCount: 2,
+        user: alice,
+        media: frieren,
+      ),
+      UserActivity(
+        id: 11,
+        type: 'ANIME_LIST',
+        createdAt: 1700000600,
+        status: 'watched episode',
+        progress: '2',
+        likeCount: 7,
+        replyCount: 1,
+        user: alice,
+        media: dandadan,
+      ),
+    ],
+  );
+
+  final bobGroup = UserStoryGroup(
+    user: bob,
+    stories: [
+      UserActivity(
+        id: 20,
+        type: 'ANIME_LIST',
+        createdAt: 1700001200,
+        status: 'completed',
+        user: bob,
+        media: frieren,
+      ),
+    ],
+  );
+
+  group('StoriesBar', () {
+    testWidgets(
+      'renders usernames, multi-story count badge, and triggers onTapGroup',
+      (tester) async {
+        int? tappedIndex;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: StoriesBar(
+                groups: [aliceGroup, bobGroup],
+                seenMaxActivityIdByUser: const <int, int>{2: 20},
+                onTapGroup: (index) => tappedIndex = index,
+              ),
+            ),
+          ),
+        );
+
+        expect(find.text('Friends Activity'), findsOneWidget);
+        expect(find.text('alice'), findsOneWidget);
+        expect(find.text('bob'), findsOneWidget);
+        expect(find.text('2'), findsOneWidget);
+        expect(find.text('1'), findsNothing);
+
+        await tester.tap(find.text('alice'));
+        await tester.pump();
+        expect(tappedIndex, 0);
+      },
+    );
+
+    testWidgets('hides Friends Activity header when groups is empty', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: StoriesBar(
+              groups: const <UserStoryGroup>[],
+              seenMaxActivityIdByUser: const <int, int>{},
+              onTapGroup: (_) {},
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Friends Activity'), findsNothing);
+    });
+  });
+
+  group('StoryViewerPage', () {
+    testWidgets(
+      'marks story seen on display, advances on timer and right-tap, pauses on long press, and toggles like optimistically',
+      (tester) async {
+        final seenCalls = <(int, int)>[];
+        final likedIds = <int>[];
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: StoryViewerPage(
+              groups: [aliceGroup, bobGroup],
+              onStorySeen: (userId, activityId) async {
+                seenCalls.add((userId, activityId));
+              },
+              onToggleLike: (activityId) async {
+                likedIds.add(activityId);
+              },
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(find.text('alice'), findsOneWidget);
+        expect(find.text('Frieren'), findsOneWidget);
+        expect(find.text('Watched episode 1 of'), findsOneWidget);
+        expect(seenCalls, [(1, 10)]);
+
+        expect(find.text('4'), findsOneWidget);
+        await tester.tap(find.text('4'));
+        await tester.pump();
+        expect(find.text('5'), findsOneWidget);
+        expect(likedIds, [10]);
+
+        final gesture = await tester.startGesture(const Offset(100, 300));
+        await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+        await tester.pump(const Duration(seconds: 6));
+        expect(find.text('Frieren'), findsOneWidget);
+
+        await gesture.up();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pump();
+
+        expect(find.text('Dandadan'), findsOneWidget);
+        expect(find.text('Watched episode 2 of'), findsOneWidget);
+        expect(seenCalls, [(1, 10), (1, 11)]);
+
+        await tester.tapAt(const Offset(50, 300));
+        await tester.pump();
+        expect(find.text('Frieren'), findsOneWidget);
+
+        await tester.tapAt(const Offset(700, 300));
+        await tester.pump();
+        expect(find.text('Dandadan'), findsOneWidget);
+      },
+    );
+  });
+}

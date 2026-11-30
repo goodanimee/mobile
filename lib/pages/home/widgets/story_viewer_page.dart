@@ -1,0 +1,695 @@
+import 'dart:async';
+
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:timeago/timeago.dart' as timeago;
+
+import '../../../components/app_network_image.dart';
+import '../../../components/lucide_icons_helper.dart';
+import '../../../models/home_discovery.dart';
+import '../../../models/user_activity.dart';
+import '../../../services/discovery_service.dart';
+import '../../../services/media_service.dart';
+import '../../../theme/theme.dart';
+import '../../../utils/app_navigation.dart';
+import '../../../utils/utils.dart';
+import '../../activity/widgets/activity_comments_sheet.dart';
+
+/// Full-screen Instagram-style story viewer for followed users' media updates.
+class StoryViewerPage extends StatefulWidget {
+  /// Ordered story groups across followed users.
+  final List<UserStoryGroup> groups;
+
+  /// Index of the initially opened user group in [groups].
+  final int initialGroupIndex;
+
+  /// Map of `userId -> maxSeenActivityId` at the time the viewer is opened.
+  final Map<int, int> seenMaxActivityIdByUser;
+
+  /// Optional callback invoked when a story becomes active and is marked seen.
+  final Future<void> Function(int userId, int activityId)? onStorySeen;
+
+  /// Optional test override for toggling a story's like state.
+  final Future<void> Function(int activityId)? onToggleLike;
+
+  /// Optional callback invoked when a story's like or comment count updates.
+  final void Function(UserActivity updatedActivity)? onActivityUpdated;
+
+  /// Optional test override for opening the comments sheet.
+  final void Function(BuildContext context, UserActivity activity)?
+  onOpenComments;
+
+  /// Duration each story segment plays before auto-advancing.
+  final Duration storyDuration;
+
+  /// Creates a full-screen story viewer page.
+  const StoryViewerPage({
+    super.key,
+    required this.groups,
+    this.initialGroupIndex = 0,
+    this.seenMaxActivityIdByUser = const <int, int>{},
+    this.onStorySeen,
+    this.onToggleLike,
+    this.onActivityUpdated,
+    this.onOpenComments,
+    this.storyDuration = const Duration(seconds: 5),
+  });
+
+  @override
+  State<StoryViewerPage> createState() => _StoryViewerPageState();
+}
+
+class _StoryViewerPageState extends State<StoryViewerPage>
+    with SingleTickerProviderStateMixin {
+  late List<UserStoryGroup> _groups;
+  late PageController _pageController;
+  late AnimationController _progressController;
+  late int _currentGroupIndex;
+  final Map<int, int> _storyIndexByGroup = <int, int>{};
+  final Set<int> _togglingLikeIds = <int>{};
+
+  @override
+  void initState() {
+    super.initState();
+    _groups = widget.groups
+        .map(
+          (g) => UserStoryGroup(
+            user: g.user,
+            stories: List<UserActivity>.from(g.stories),
+          ),
+        )
+        .toList();
+    _currentGroupIndex = _groups.isEmpty
+        ? 0
+        : widget.initialGroupIndex.clamp(0, _groups.length - 1);
+
+    for (var i = 0; i < _groups.length; i++) {
+      _storyIndexByGroup[i] = _groups[i].firstUnseenIndex(
+        widget.seenMaxActivityIdByUser,
+      );
+    }
+
+    _pageController = PageController(initialPage: _currentGroupIndex);
+    _progressController = AnimationController(
+      vsync: this,
+      duration: widget.storyDuration,
+    )..addStatusListener(_onProgressStatusChanged);
+
+    if (_groups.isNotEmpty) {
+      _activateCurrentStory();
+    }
+  }
+
+  @override
+  void dispose() {
+    _progressController.removeStatusListener(_onProgressStatusChanged);
+    _progressController.dispose();
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  void _onProgressStatusChanged(AnimationStatus status) {
+    if (status == AnimationStatus.completed && mounted) {
+      _advanceNext();
+    }
+  }
+
+  UserStoryGroup get _activeGroup => _groups[_currentGroupIndex];
+
+  int get _activeStoryIndex => _storyIndexByGroup[_currentGroupIndex] ?? 0;
+
+  UserActivity get _activeStory => _activeGroup.stories[_activeStoryIndex];
+
+  void _activateCurrentStory() {
+    if (!mounted || _groups.isEmpty) return;
+    final group = _activeGroup;
+    final story = _activeStory;
+    _progressController
+      ..stop()
+      ..reset()
+      ..forward();
+    _recordSeen(group.user.id, story.id);
+  }
+
+  void _recordSeen(int userId, int activityId) {
+    if (widget.onStorySeen != null) {
+      unawaited(widget.onStorySeen!(userId, activityId));
+    } else {
+      unawaited(
+        DiscoveryService.markStorySeen(userId: userId, activityId: activityId),
+      );
+    }
+  }
+
+  void _advanceNext() {
+    if (!mounted || _groups.isEmpty) return;
+    final group = _activeGroup;
+    final currentStoryIdx = _activeStoryIndex;
+    if (currentStoryIdx + 1 < group.stories.length) {
+      setState(() {
+        _storyIndexByGroup[_currentGroupIndex] = currentStoryIdx + 1;
+      });
+      _activateCurrentStory();
+      return;
+    }
+
+    if (_currentGroupIndex + 1 < _groups.length) {
+      unawaited(
+        _pageController.nextPage(duration: kAnimStandard, curve: kCurveEnter),
+      );
+      return;
+    }
+
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    }
+  }
+
+  void _stepPrevious() {
+    if (!mounted || _groups.isEmpty) return;
+    final currentStoryIdx = _activeStoryIndex;
+    if (currentStoryIdx > 0) {
+      setState(() {
+        _storyIndexByGroup[_currentGroupIndex] = currentStoryIdx - 1;
+      });
+      _activateCurrentStory();
+      return;
+    }
+
+    if (_currentGroupIndex > 0) {
+      unawaited(
+        _pageController.previousPage(
+          duration: kAnimStandard,
+          curve: kCurveEnter,
+        ),
+      );
+      return;
+    }
+
+    _activateCurrentStory();
+  }
+
+  void _onPageChanged(int newGroupIndex) {
+    if (!mounted) return;
+    setState(() {
+      _currentGroupIndex = newGroupIndex;
+    });
+    _activateCurrentStory();
+  }
+
+  void _handleTapUp(TapUpDetails details, double width) {
+    if (width <= 0) return;
+    if (details.localPosition.dx < width * 0.3) {
+      _stepPrevious();
+    } else {
+      _advanceNext();
+    }
+  }
+
+  void _updateStoryInPlace(UserActivity updated) {
+    for (var gIdx = 0; gIdx < _groups.length; gIdx++) {
+      final stories = _groups[gIdx].stories;
+      for (var sIdx = 0; sIdx < stories.length; sIdx++) {
+        if (stories[sIdx].id == updated.id) {
+          stories[sIdx] = updated;
+        }
+      }
+    }
+    widget.onActivityUpdated?.call(updated);
+  }
+
+  Future<void> _handleToggleLike(UserActivity story) async {
+    if (_togglingLikeIds.contains(story.id)) return;
+    final optimistic = story.toggleLikeOptimistic();
+
+    setState(() {
+      _togglingLikeIds.add(story.id);
+      _updateStoryInPlace(optimistic);
+    });
+
+    try {
+      if (widget.onToggleLike != null) {
+        await widget.onToggleLike!(story.id);
+      } else {
+        await MediaService.toggleActivityLike(story.id);
+      }
+      if (!mounted) return;
+      setState(() {
+        _togglingLikeIds.remove(story.id);
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _togglingLikeIds.remove(story.id);
+        _updateStoryInPlace(story);
+      });
+    }
+  }
+
+  Future<void> _handleOpenComments(UserActivity story) async {
+    _progressController.stop();
+    if (widget.onOpenComments != null) {
+      widget.onOpenComments!(context, story);
+      if (mounted) {
+        unawaited(_progressController.forward());
+      }
+      return;
+    }
+
+    await ActivityCommentsSheet.show(
+      context,
+      activityId: story.id,
+      initialReplyCount: story.replyCount,
+      onReplyCountChanged: (newCount) {
+        if (!mounted) return;
+        setState(() {
+          _updateStoryInPlace(story.copyWith(replyCount: newCount));
+        });
+      },
+    );
+
+    if (mounted) {
+      unawaited(_progressController.forward());
+    }
+  }
+
+  Future<void> _handleOpenMedia(int mediaId) async {
+    if (mediaId <= 0) return;
+    _progressController.stop();
+    await AppNavigation.toMedia(context, mediaId);
+    if (mounted) {
+      unawaited(_progressController.forward());
+    }
+  }
+
+  Future<void> _handleOpenAuthor(UserActivityAuthor author) async {
+    if (author.id <= 0) return;
+    _progressController.stop();
+    await AppNavigation.toProfile(
+      context,
+      userId: author.id,
+      username: author.name,
+    );
+    if (mounted) {
+      unawaited(_progressController.forward());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_groups.isEmpty) {
+      return const Scaffold(backgroundColor: bgColor, body: SizedBox.shrink());
+    }
+
+    return Scaffold(
+      backgroundColor: bgColor,
+      body: PageView.builder(
+        controller: _pageController,
+        itemCount: _groups.length,
+        onPageChanged: _onPageChanged,
+        itemBuilder: (context, groupIndex) {
+          final group = _groups[groupIndex];
+          final storyIndex = (_storyIndexByGroup[groupIndex] ?? 0).clamp(
+            0,
+            group.stories.length - 1,
+          );
+          final story = group.stories[storyIndex];
+          final isCurrentPage = groupIndex == _currentGroupIndex;
+
+          return _buildGroupPage(
+            context,
+            group: group,
+            story: story,
+            storyIndex: storyIndex,
+            isCurrentPage: isCurrentPage,
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildGroupPage(
+    BuildContext context, {
+    required UserStoryGroup group,
+    required UserActivity story,
+    required int storyIndex,
+    required bool isCurrentPage,
+  }) {
+    final accentColor = ColorUtils.fromHex(
+      story.media?.coverImage.color,
+      fallback: paletteBlueDark,
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapUp: (details) => _handleTapUp(details, constraints.maxWidth),
+          onLongPressStart: (_) => _progressController.stop(),
+          onLongPressEnd: (_) {
+            if (mounted) unawaited(_progressController.forward());
+          },
+          onLongPressCancel: () {
+            if (mounted) unawaited(_progressController.forward());
+          },
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color.lerp(bgColor, accentColor, 0.42)!,
+                  Color.lerp(bgColor, accentColor, 0.18)!,
+                  bgColor,
+                ],
+              ),
+            ),
+            child: SafeArea(
+              child: Column(
+                children: [
+                  _buildHeader(
+                    context,
+                    group: group,
+                    story: story,
+                    activeStoryIndex: storyIndex,
+                    isCurrentPage: isCurrentPage,
+                  ),
+                  Expanded(
+                    child: _buildStoryCenterContent(
+                      context,
+                      story: story,
+                      accentColor: accentColor,
+                    ),
+                  ),
+                  _buildFooterActions(context, story: story),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildHeader(
+    BuildContext context, {
+    required UserStoryGroup group,
+    required UserActivity story,
+    required int activeStoryIndex,
+    required bool isCurrentPage,
+  }) {
+    final timeStr = story.createdAt > 0
+        ? timeago.format(
+            DateTime.fromMillisecondsSinceEpoch(story.createdAt * 1000),
+          )
+        : '';
+    final avatarSize = getResponsiveSize(context, 36);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 10, 10, 8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: List.generate(group.stories.length, (idx) {
+              return Expanded(
+                child: Padding(
+                  padding: EdgeInsets.only(
+                    right: idx + 1 < group.stories.length ? 4 : 0,
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(2),
+                    child: SizedBox(
+                      height: 3,
+                      child: AnimatedBuilder(
+                        animation: _progressController,
+                        builder: (context, _) {
+                          final double value;
+                          if (idx < activeStoryIndex) {
+                            value = 1.0;
+                          } else if (idx > activeStoryIndex) {
+                            value = 0.0;
+                          } else {
+                            value = isCurrentPage
+                                ? _progressController.value
+                                : 0.0;
+                          }
+                          return LinearProgressIndicator(
+                            value: value,
+                            backgroundColor: textHint,
+                            valueColor: const AlwaysStoppedAnimation<Color>(
+                              textPrimary,
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  child: GestureDetector(
+                    onTap: () => _handleOpenAuthor(group.user),
+                    behavior: HitTestBehavior.opaque,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        AppNetworkImage(
+                          imageUrl: group.user.avatarUrl,
+                          width: avatarSize,
+                          height: avatarSize,
+                          borderRadius: BorderRadius.circular(avatarSize / 2),
+                          fallbackIcon: LucideIcons.user,
+                          checkDefault: true,
+                        ),
+                        const SizedBox(width: 10),
+                        Flexible(
+                          child: Text(
+                            group.user.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: textPrimary,
+                              fontSize: fontBody(context),
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        if (timeStr.isNotEmpty) ...[
+                          const SizedBox(width: 8),
+                          Text(
+                            timeStr,
+                            style: TextStyle(
+                              color: textMuted,
+                              fontSize: fontSmall(context),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              IconButton(
+                onPressed: () => Navigator.of(context).pop(),
+                icon: const Icon(LucideIcons.x, color: textPrimary),
+                tooltip: 'Close',
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStoryCenterContent(
+    BuildContext context, {
+    required UserActivity story,
+    required Color accentColor,
+  }) {
+    final media = story.media;
+    final coverUrl = (media?.coverImage.extraLarge.isNotEmpty ?? false)
+        ? media!.coverImage.extraLarge
+        : (media?.coverImage.large ?? '');
+    final posterWidth = getResponsiveSize(context, 220);
+    final posterHeight = getResponsiveSize(context, 315);
+    final mediaId = media?.id ?? 0;
+    final mediaTitle = story.mediaDisplayTitle;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          MouseRegion(
+            cursor: SystemMouseCursors.click,
+            child: GestureDetector(
+              onTap: () => _handleOpenMedia(mediaId),
+              behavior: HitTestBehavior.opaque,
+              child: Container(
+                width: posterWidth,
+                height: posterHeight,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: accentColor.withValues(alpha: 0.7),
+                    width: 2,
+                  ),
+                  boxShadow: const [cardShadow],
+                ),
+                child: AppNetworkImage(
+                  imageUrl: coverUrl,
+                  width: posterWidth,
+                  height: posterHeight,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            decoration: BoxDecoration(
+              color: surfaceBackgroundDark,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: accentColor.withValues(alpha: 0.55)),
+            ),
+            child: Text(
+              story.formattedListPrefix,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: textSecondary,
+                fontSize: fontSmall(context),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          if (mediaTitle.isNotEmpty)
+            MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                onTap: () => _handleOpenMedia(mediaId),
+                behavior: HitTestBehavior.opaque,
+                child: Text(
+                  mediaTitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: textPrimary,
+                    fontSize: fontTitle(context),
+                    fontWeight: FontWeight.w800,
+                    height: 1.25,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFooterActions(
+    BuildContext context, {
+    required UserActivity story,
+  }) {
+    final isLiked = story.isLiked;
+    final iconSize = getResponsiveSize(context, 20);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          MouseRegion(
+            cursor: SystemMouseCursors.click,
+            child: GestureDetector(
+              onTap: () => _handleToggleLike(story),
+              behavior: HitTestBehavior.opaque,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: isLiked
+                      ? paletteRed.withValues(alpha: 0.22)
+                      : surfaceBackgroundDark,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(
+                    color: isLiked ? paletteRed : cardBorderColor,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    LucideHeartIcon(
+                      isFilled: isLiked,
+                      color: isLiked ? paletteRed : textPrimary,
+                      size: iconSize,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      StringUtils.formatCompactNumber(story.likeCount),
+                      style: TextStyle(
+                        color: isLiked ? paletteRed : textPrimary,
+                        fontSize: fontBody(context),
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 14),
+          MouseRegion(
+            cursor: SystemMouseCursors.click,
+            child: GestureDetector(
+              onTap: () => _handleOpenComments(story),
+              behavior: HitTestBehavior.opaque,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: surfaceBackgroundDark,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: cardBorderColor),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      LucideIcons.messageSquare,
+                      color: textPrimary,
+                      size: iconSize,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      StringUtils.formatCompactNumber(story.replyCount),
+                      style: TextStyle(
+                        color: textPrimary,
+                        fontSize: fontBody(context),
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
