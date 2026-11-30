@@ -277,6 +277,7 @@ class MediaListService {
     MediaListEntryWithMedia? movedEntry;
     final MediaListStatus? targetStatus = result.entry!.status;
     final isHiddenFromStatusLists = result.entry!.hiddenFromStatusLists;
+    bool foundInStatusList = false;
 
     final updatedLists = currentLists.map((section) {
       final entries = List<MediaListEntryWithMedia>.from(section.entries);
@@ -299,6 +300,10 @@ class MediaListService {
           status: section.status,
           entries: entries,
         );
+      }
+
+      if (idx != -1) {
+        foundInStatusList = true;
       }
 
       if (isHiddenFromStatusLists) {
@@ -340,6 +345,12 @@ class MediaListService {
         entries: entries,
       );
     }).toList();
+
+    if (!foundInStatusList &&
+        !isHiddenFromStatusLists &&
+        targetStatus != null) {
+      movedEntry = result.entry;
+    }
 
     if (!isHiddenFromStatusLists &&
         movedEntry != null &&
