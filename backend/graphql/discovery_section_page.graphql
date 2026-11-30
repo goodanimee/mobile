@@ -1,0 +1,67 @@
+query DiscoverySectionPage(
+  $page: Int!
+  $perPage: Int = 15
+  $type: MediaType!
+  $sort: [MediaSort]!
+  $season: MediaSeason
+  $seasonYear: Int
+  $isAdult: Boolean = false
+) {
+  Page(page: $page, perPage: $perPage) {
+    pageInfo {
+      ...PageInfoFields
+    }
+    media(
+      type: $type
+      sort: $sort
+      season: $season
+      seasonYear: $seasonYear
+      isAdult: $isAdult
+    ) {
+      ...MediaMinFields
+    }
+  }
+}
+
+fragment PageInfoFields on PageInfo {
+  hasNextPage
+  currentPage
+}
+
+fragment MediaMinFields on Media {
+  id
+  type
+  averageScore
+  episodes
+  chapters
+  volumes
+  format
+  isAdult
+  isFavourite
+  siteUrl
+  startDate {
+    year
+    month
+    day
+  }
+  coverImage {
+    ...CoverImageFields
+  }
+  title {
+    ...TitleFields
+  }
+}
+
+fragment CoverImageFields on MediaCoverImage {
+  color
+  medium
+  large
+  extraLarge
+}
+
+fragment TitleFields on MediaTitle {
+  english
+  native
+  romaji
+  userPreferred
+}
