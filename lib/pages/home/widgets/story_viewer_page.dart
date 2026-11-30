@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
 import '../../../components/app_network_image.dart';
+import '../../../components/badges.dart';
 import '../../../components/lucide_icons_helper.dart';
 import '../../../models/home_discovery.dart';
 import '../../../models/user_activity.dart';
@@ -67,6 +69,7 @@ class _StoryViewerPageState extends State<StoryViewerPage>
   late int _currentGroupIndex;
   final Map<int, int> _storyIndexByGroup = <int, int>{};
   final Set<int> _togglingLikeIds = <int>{};
+  final Set<int> _revealedAdultStoryIds = <int>{};
 
   @override
   void initState() {
@@ -120,14 +123,31 @@ class _StoryViewerPageState extends State<StoryViewerPage>
 
   UserActivity get _activeStory => _activeGroup.stories[_activeStoryIndex];
 
+  bool _isAdultSpoiled(UserActivity story) {
+    return (story.media?.isAdult ?? false) &&
+        !_revealedAdultStoryIds.contains(story.id);
+  }
+
+  void _revealAdultStory(UserActivity story) {
+    if (!mounted) return;
+    setState(() {
+      _revealedAdultStoryIds.add(story.id);
+    });
+    if (_groups.isNotEmpty && story.id == _activeStory.id) {
+      unawaited(_progressController.forward());
+    }
+  }
+
   void _activateCurrentStory() {
     if (!mounted || _groups.isEmpty) return;
     final group = _activeGroup;
     final story = _activeStory;
     _progressController
       ..stop()
-      ..reset()
-      ..forward();
+      ..reset();
+    if (!_isAdultSpoiled(story)) {
+      unawaited(_progressController.forward());
+    }
     _recordSeen(group.user.id, story.id);
   }
 
@@ -250,7 +270,7 @@ class _StoryViewerPageState extends State<StoryViewerPage>
     _progressController.stop();
     if (widget.onOpenComments != null) {
       widget.onOpenComments!(context, story);
-      if (mounted) {
+      if (mounted && !_isAdultSpoiled(_activeStory)) {
         unawaited(_progressController.forward());
       }
       return;
@@ -268,7 +288,7 @@ class _StoryViewerPageState extends State<StoryViewerPage>
       },
     );
 
-    if (mounted) {
+    if (mounted && !_isAdultSpoiled(_activeStory)) {
       unawaited(_progressController.forward());
     }
   }
@@ -277,7 +297,7 @@ class _StoryViewerPageState extends State<StoryViewerPage>
     if (mediaId <= 0) return;
     _progressController.stop();
     await AppNavigation.toMedia(context, mediaId);
-    if (mounted) {
+    if (mounted && !_isAdultSpoiled(_activeStory)) {
       unawaited(_progressController.forward());
     }
   }
@@ -290,7 +310,7 @@ class _StoryViewerPageState extends State<StoryViewerPage>
       userId: author.id,
       username: author.name,
     );
-    if (mounted) {
+    if (mounted && !_isAdultSpoiled(_activeStory)) {
       unawaited(_progressController.forward());
     }
   }
@@ -347,10 +367,14 @@ class _StoryViewerPageState extends State<StoryViewerPage>
           onTapUp: (details) => _handleTapUp(details, constraints.maxWidth),
           onLongPressStart: (_) => _progressController.stop(),
           onLongPressEnd: (_) {
-            if (mounted) unawaited(_progressController.forward());
+            if (mounted && !_isAdultSpoiled(_activeStory)) {
+              unawaited(_progressController.forward());
+            }
           },
           onLongPressCancel: () {
-            if (mounted) unawaited(_progressController.forward());
+            if (mounted && !_isAdultSpoiled(_activeStory)) {
+              unawaited(_progressController.forward());
+            }
           },
           child: Container(
             decoration: BoxDecoration(
@@ -522,8 +546,10 @@ class _StoryViewerPageState extends State<StoryViewerPage>
     final posterHeight = getResponsiveSize(context, 315);
     final mediaId = media?.id ?? 0;
     final mediaTitle = story.mediaDisplayTitle;
+    final isAdult = media?.isAdult ?? false;
+    final isSpoiled = _isAdultSpoiled(story);
 
-    return Padding(
+    final Widget content = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -544,11 +570,18 @@ class _StoryViewerPageState extends State<StoryViewerPage>
                   ),
                   boxShadow: const [cardShadow],
                 ),
-                child: AppNetworkImage(
-                  imageUrl: coverUrl,
-                  width: posterWidth,
-                  height: posterHeight,
-                  borderRadius: BorderRadius.circular(14),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    AppNetworkImage(
+                      imageUrl: coverUrl,
+                      width: posterWidth,
+                      height: posterHeight,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    if (isAdult)
+                      const Positioned(top: 10, left: 10, child: AdultBadge()),
+                  ],
                 ),
               ),
             ),
@@ -594,6 +627,99 @@ class _StoryViewerPageState extends State<StoryViewerPage>
             ),
         ],
       ),
+    );
+
+    if (!isSpoiled) {
+      return content;
+    }
+
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        IgnorePointer(
+          child: ClipRect(
+            child: ImageFiltered(
+              imageFilter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+              child: content,
+            ),
+          ),
+        ),
+        Positioned.fill(
+          child: IgnorePointer(
+            child: ColoredBox(color: bgColor.withValues(alpha: 0.55)),
+          ),
+        ),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 280),
+          child: Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: surfaceBackgroundDark,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: cardBorderColor),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  LucideIcons.eyeOff,
+                  color: adultBadge,
+                  size: getResponsiveSize(context, 32),
+                ),
+                const SizedBox(height: 10),
+                const AdultBadge(),
+                const SizedBox(height: 12),
+                Text(
+                  'Sensitive Content',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: textPrimary,
+                    fontSize: fontLarge(context),
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'This story contains 18+ adult media. Tap below to reveal.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: textSecondary,
+                    fontSize: fontSmall(context),
+                    height: 1.35,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  child: GestureDetector(
+                    onTap: () => _revealAdultStory(story),
+                    behavior: HitTestBehavior.opaque,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: surfaceBackground,
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(color: cardBorderColor),
+                      ),
+                      child: Text(
+                        'Show Content',
+                        style: TextStyle(
+                          color: textPrimary,
+                          fontSize: fontBody(context),
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 

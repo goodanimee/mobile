@@ -8,7 +8,7 @@ import 'package:goodanime/pages/home/widgets/story_viewer_page.dart';
 import 'package:material_ui/material_ui.dart' hide Title;
 
 void main() {
-  MediaMin buildMedia(int id, String title) {
+  MediaMin buildMedia(int id, String title, {bool isAdult = false}) {
     return MediaMin(
       id: id,
       type: 'ANIME',
@@ -29,7 +29,7 @@ void main() {
       chapters: 0,
       volumes: 0,
       format: 'TV',
-      isAdult: false,
+      isAdult: isAdult,
       isFavourite: false,
       siteUrl: 'https://anilist.co/anime/$id',
       startYear: 2026,
@@ -186,6 +186,80 @@ void main() {
 
         await tester.tapAt(const Offset(700, 300));
         await tester.pump();
+        expect(find.text('Dandadan'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'blurs adult story behind NSFW spoiler confirmation, pauses timer until revealed, and supports skipping while unrevealed',
+      (tester) async {
+        final adultSeries = buildMedia(666, 'Adult Series', isAdult: true);
+        final adultGroup = UserStoryGroup(
+          user: alice,
+          stories: [
+            UserActivity(
+              id: 501,
+              type: 'ANIME_LIST',
+              createdAt: 1700000000,
+              status: 'watched episode',
+              progress: '1',
+              user: alice,
+              media: adultSeries,
+            ),
+            UserActivity(
+              id: 502,
+              type: 'ANIME_LIST',
+              createdAt: 1700000600,
+              status: 'watched episode',
+              progress: '2',
+              user: alice,
+              media: dandadan,
+            ),
+          ],
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(home: StoryViewerPage(groups: [adultGroup])),
+        );
+        await tester.pump();
+
+        expect(find.text('Sensitive Content'), findsOneWidget);
+        expect(find.text('Show Content'), findsOneWidget);
+        expect(find.byType(ImageFiltered), findsOneWidget);
+
+        await tester.pump(const Duration(seconds: 6));
+        await tester.pump();
+        expect(find.text('Sensitive Content'), findsOneWidget);
+        expect(find.text('Adult Series'), findsOneWidget);
+
+        await tester.tap(find.text('Show Content'));
+        await tester.pump();
+
+        expect(find.text('Sensitive Content'), findsNothing);
+        expect(find.text('Show Content'), findsNothing);
+        expect(find.byType(ImageFiltered), findsNothing);
+        expect(find.text('Adult Series'), findsOneWidget);
+
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pump();
+
+        expect(find.text('Dandadan'), findsOneWidget);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: StoryViewerPage(
+              key: const ValueKey('skip_adult_viewer'),
+              groups: [adultGroup],
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(find.text('Sensitive Content'), findsOneWidget);
+
+        await tester.tapAt(const Offset(750, 300));
+        await tester.pump();
+        expect(find.text('Sensitive Content'), findsNothing);
         expect(find.text('Dandadan'), findsOneWidget);
       },
     );
