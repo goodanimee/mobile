@@ -30,12 +30,24 @@ class DiscoveryCarouselSection extends StatelessWidget {
   /// Optional override callback when a card is tapped.
   final void Function(int mediaId)? onOpenMedia;
 
+  /// Whether more items can be loaded when scrolling near the horizontal end.
+  final bool hasMore;
+
+  /// Whether an additional page is currently being fetched.
+  final bool isLoadingMore;
+
+  /// Callback invoked when the user scrolls near the end of the carousel.
+  final VoidCallback? onLoadMore;
+
   /// Creates a standard media carousel section.
   const DiscoveryCarouselSection({
     super.key,
     required this.title,
     required this.items,
     this.onOpenMedia,
+    this.hasMore = false,
+    this.isLoadingMore = false,
+    this.onLoadMore,
   }) : airingItems = const <AiringScheduleItem>[],
        isAiringMode = false,
        nowEpochSeconds = null;
@@ -49,7 +61,10 @@ class DiscoveryCarouselSection extends StatelessWidget {
     this.onOpenMedia,
   }) : items = const <MediaMin>[],
        airingItems = items,
-       isAiringMode = true;
+       isAiringMode = true,
+       hasMore = false,
+       isLoadingMore = false,
+       onLoadMore = null;
 
   void _handleTap(BuildContext context, int mediaId) {
     if (onOpenMedia != null) {
@@ -80,11 +95,13 @@ class DiscoveryCarouselSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final count = isAiringMode ? airingItems.length : items.length;
-    if (count == 0) {
+    final baseCount = isAiringMode ? airingItems.length : items.length;
+    if (baseCount == 0) {
       return const SizedBox.shrink();
     }
 
+    final showLoaderTile = !isAiringMode && isLoadingMore;
+    final totalCount = baseCount + (showLoaderTile ? 1 : 0);
     final cardWidth = getResponsiveSize(context, 126);
     final cardHeight = getResponsiveSize(context, 184);
 
@@ -97,78 +114,119 @@ class DiscoveryCarouselSection extends StatelessWidget {
         ),
         SizedBox(
           height: cardHeight,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: count,
-            separatorBuilder: (context, index) => const SizedBox(width: 12),
-            itemBuilder: (context, index) {
-              if (isAiringMode) {
-                final airingItem = airingItems[index];
-                final media = airingItem.media;
-                final countdown = _formatCountdown(airingItem, nowEpochSeconds);
-                return SizedBox(
-                  width: cardWidth,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      MediaCard(
-                        imageUrl: media.coverImage.large,
-                        title: media.title.userPreferred,
-                        colorStr: media.coverImage.color,
-                        isFavourite: media.isFavourite,
-                        isAdult: media.isAdult,
-                        favouriteBadge: const FavouriteBadge(
-                          hasBackground: true,
+          child: NotificationListener<ScrollNotification>(
+            onNotification: (notification) {
+              if (notification is ScrollUpdateNotification ||
+                  notification is OverscrollNotification) {
+                if (hasMore &&
+                    !isLoadingMore &&
+                    onLoadMore != null &&
+                    notification.metrics.pixels >=
+                        notification.metrics.maxScrollExtent - 320) {
+                  onLoadMore!();
+                }
+              }
+              return false;
+            },
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              itemCount: totalCount,
+              separatorBuilder: (context, index) => const SizedBox(width: 12),
+              itemBuilder: (context, index) {
+                if (isAiringMode) {
+                  final airingItem = airingItems[index];
+                  final media = airingItem.media;
+                  final countdown = _formatCountdown(
+                    airingItem,
+                    nowEpochSeconds,
+                  );
+                  return SizedBox(
+                    width: cardWidth,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        MediaCard(
+                          imageUrl: media.coverImage.large,
+                          title: media.title.userPreferred,
+                          colorStr: media.coverImage.color,
+                          isFavourite: media.isFavourite,
+                          isAdult: media.isAdult,
+                          favouriteBadge: const FavouriteBadge(
+                            hasBackground: true,
+                          ),
+                          adultBadge: const AdultBadge(),
+                          onTap: () => _handleTap(context, media.id),
                         ),
-                        adultBadge: const AdultBadge(),
-                        onTap: () => _handleTap(context, media.id),
-                      ),
-                      Positioned(
-                        top: 6,
-                        left: 6,
-                        child: IgnorePointer(
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2.5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: surfaceBackgroundDeep,
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: paletteBlue),
-                            ),
-                            child: Text(
-                              'Ep ${airingItem.episode} - $countdown',
-                              style: TextStyle(
-                                color: textPrimary,
-                                fontSize: fontMini(context),
-                                fontWeight: FontWeight.w700,
+                        Positioned(
+                          top: 6,
+                          left: 6,
+                          child: IgnorePointer(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2.5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: surfaceBackgroundDeep,
+                                borderRadius: BorderRadius.circular(6),
+                                border: Border.all(color: paletteBlue),
+                              ),
+                              child: Text(
+                                'Ep ${airingItem.episode} - $countdown',
+                                style: TextStyle(
+                                  color: textPrimary,
+                                  fontSize: fontMini(context),
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                           ),
                         ),
+                      ],
+                    ),
+                  );
+                }
+
+                if (index >= items.length) {
+                  return SizedBox(
+                    width: cardWidth,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: surfaceBackground,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: cardBorderColor),
                       ),
-                    ],
+                      child: const Center(
+                        child: SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            color: paletteBlue,
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }
+
+                final media = items[index];
+                return SizedBox(
+                  width: cardWidth,
+                  child: MediaCard(
+                    imageUrl: media.coverImage.large,
+                    title: media.title.userPreferred,
+                    colorStr: media.coverImage.color,
+                    isFavourite: media.isFavourite,
+                    isAdult: media.isAdult,
+                    favouriteBadge: const FavouriteBadge(hasBackground: true),
+                    adultBadge: const AdultBadge(),
+                    onTap: () => _handleTap(context, media.id),
                   ),
                 );
-              }
-
-              final media = items[index];
-              return SizedBox(
-                width: cardWidth,
-                child: MediaCard(
-                  imageUrl: media.coverImage.large,
-                  title: media.title.userPreferred,
-                  colorStr: media.coverImage.color,
-                  isFavourite: media.isFavourite,
-                  isAdult: media.isAdult,
-                  favouriteBadge: const FavouriteBadge(hasBackground: true),
-                  adultBadge: const AdultBadge(),
-                  onTap: () => _handleTap(context, media.id),
-                ),
-              );
-            },
+              },
+            ),
           ),
         ),
       ],

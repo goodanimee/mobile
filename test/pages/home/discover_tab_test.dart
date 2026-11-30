@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:goodanime/components/floating_nav.dart';
 import 'package:goodanime/models/common.dart';
 import 'package:goodanime/models/home_discovery.dart';
 import 'package:goodanime/models/media_list.dart';
@@ -8,11 +9,17 @@ import 'package:goodanime/pages/home/page.dart';
 import 'package:goodanime/pages/home/tabs/discover_tab.dart';
 import 'package:goodanime/pages/home/widgets/current_activity_section.dart';
 import 'package:goodanime/utils/app_navigation.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart' hide Title;
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  MediaMin buildMedia(int id, String title, {String type = 'ANIME'}) {
+  MediaMin buildMedia(
+    int id,
+    String title, {
+    String type = 'ANIME',
+    bool isAdult = false,
+  }) {
     return MediaMin(
       id: id,
       type: type,
@@ -33,7 +40,7 @@ void main() {
       chapters: type == 'MANGA' ? 100 : 0,
       volumes: 0,
       format: type == 'ANIME' ? 'TV' : 'MANGA',
-      isAdult: false,
+      isAdult: isAdult,
       isFavourite: false,
       siteUrl: 'https://anilist.co/${type.toLowerCase()}/$id',
       startYear: 2026,
@@ -221,6 +228,173 @@ void main() {
         expect(find.text('Planned Show'), findsOneWidget);
         expect(find.text('Ep 4 - 3d 2h'), findsOneWidget);
         expect(find.text('Dropped Show'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'horizontally scrolling a discovery carousel loads next page and appends deduplicated items',
+      (tester) async {
+        final initialTrending = List<MediaMin>.generate(
+          8,
+          (i) => buildMedia(300 + i, 'Trending Page1 #$i'),
+        );
+        final pageCalls = <(DiscoveryCarouselSectionType, int)>[];
+
+        final discoveryData = HomeDiscoveryData(
+          trendingAnime: initialTrending,
+          trendingAnimeHasNextPage: true,
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: DiscoverTab(
+                fetchDiscovery: () async => discoveryData,
+                loadSeenStories: () async => <int, int>{},
+                currentEntriesOverride: const <MediaListEntryWithMedia>[],
+                fetchSectionPage: (section, page) async {
+                  pageCalls.add((section, page));
+                  return DiscoverySectionPageResult(
+                    currentPage: page,
+                    hasNextPage: false,
+                    items: [
+                      initialTrending.last,
+                      buildMedia(399, 'Trending Page2 New'),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Trending Page1 #0'), findsOneWidget);
+        expect(find.text('Trending Page2 New'), findsNothing);
+
+        final listFinder = find.byType(ListView).first;
+        await tester.drag(listFinder, const Offset(-600, 0));
+        await tester.pumpAndSettle();
+
+        expect(pageCalls, [(DiscoveryCarouselSectionType.trendingAnime, 2)]);
+
+        await tester.drag(listFinder, const Offset(-600, 0));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Trending Page2 New'), findsOneWidget);
+        expect(pageCalls, hasLength(1));
+      },
+    );
+
+    testWidgets(
+      'filters out adult anime and manga across all Discover sections and emits dynamic season quick-nav icons',
+      (tester) async {
+        final safeAnime = buildMedia(10, 'Safe Anime');
+        final adultAnime = buildMedia(11, 'Adult Anime', isAdult: true);
+        final adultManga = buildMedia(
+          12,
+          'Adult Manga',
+          type: 'MANGA',
+          isAdult: true,
+        );
+
+        final cases = <(DateTime, IconData)>[
+          (DateTime.utc(2026, 2, 10, 12), LucideIcons.sprout),
+          (DateTime.utc(2026, 5, 10, 12), LucideIcons.sun),
+          (DateTime.utc(2026, 8, 10, 12), LucideIcons.leaf),
+          (DateTime.utc(2026, 11, 10, 12), LucideIcons.snowflake),
+        ];
+
+        for (final (date, expectedSeasonIcon) in cases) {
+          final nowEpoch = date.millisecondsSinceEpoch ~/ 1000;
+          List<QuickNavSection> quickNav = <QuickNavSection>[];
+
+          final discoveryData = HomeDiscoveryData(
+            stories: [
+              UserActivity(
+                id: 1,
+                type: 'ANIME_LIST',
+                createdAt: nowEpoch - 120,
+                status: 'watched episode',
+                progress: '1',
+                user: const UserActivityAuthor(id: 1, name: 'SafeFriend'),
+                media: safeAnime,
+              ),
+              UserActivity(
+                id: 2,
+                type: 'ANIME_LIST',
+                createdAt: nowEpoch - 60,
+                status: 'watched episode',
+                progress: '1',
+                user: const UserActivityAuthor(id: 2, name: 'AdultFriend'),
+                media: adultAnime,
+              ),
+            ],
+            airingSoon: [
+              AiringScheduleItem(
+                id: 10,
+                airingAt: nowEpoch + 3600,
+                timeUntilAiring: 3600,
+                episode: 2,
+                media: adultAnime,
+                onUserList: true,
+                userListStatus: 'CURRENT',
+              ),
+            ],
+            trendingAnime: [safeAnime, adultAnime],
+            nextSeasonAnime: [safeAnime, adultAnime],
+            trendingManga: [adultManga],
+          );
+
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Scaffold(
+                body: DiscoverTab(
+                  key: ValueKey('discover_${date.month}'),
+                  nowEpochOverride: nowEpoch,
+                  fetchDiscovery: () async => discoveryData,
+                  loadSeenStories: () async => <int, int>{},
+                  onQuickNavChanged: (sections) => quickNav = sections,
+                  currentEntriesOverride: [
+                    buildListEntry(
+                      id: 100,
+                      media: safeAnime,
+                      status: MediaListStatus.current,
+                    ),
+                    buildListEntry(
+                      id: 101,
+                      media: adultAnime,
+                      status: MediaListStatus.current,
+                    ),
+                    buildListEntry(
+                      id: 102,
+                      media: adultManga,
+                      status: MediaListStatus.current,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.text('SafeFriend'), findsOneWidget);
+          expect(find.text('AdultFriend'), findsOneWidget);
+          expect(find.text('Adult Anime'), findsOneWidget);
+          expect(find.text('Adult Manga'), findsOneWidget);
+          expect(find.text('Airing Soon on Your List'), findsNothing);
+          expect(find.text('Trending Manga'), findsNothing);
+
+          final friendsNav = quickNav.firstWhere(
+            (s) => s.label == 'Friends Activity',
+          );
+          expect(friendsNav.icon, LucideIcons.users);
+
+          final nextSeasonNav = quickNav.firstWhere(
+            (s) => s.label == 'Next Season',
+          );
+          expect(nextSeasonNav.icon, expectedSeasonIcon);
+        }
       },
     );
   });

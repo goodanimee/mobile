@@ -9,6 +9,7 @@ import '../../../components/skeleton.dart';
 import '../../../models/common.dart';
 import '../../../models/home_discovery.dart';
 import '../../../models/media_list.dart';
+import '../../../models/media_min.dart';
 import '../../../models/user_activity.dart';
 import '../../../services/discovery_service.dart';
 import '../../../services/media_list_controller.dart';
@@ -28,6 +29,13 @@ class DiscoverTab extends StatefulWidget {
 
   /// Optional test override for fetching discovery data.
   final Future<HomeDiscoveryData> Function()? fetchDiscovery;
+
+  /// Optional test override for fetching subsequent pages of a carousel section.
+  final Future<DiscoverySectionPageResult> Function(
+    DiscoveryCarouselSectionType section,
+    int page,
+  )?
+  fetchSectionPage;
 
   /// Optional test override for loading seen story activity IDs.
   final Future<Map<int, int>> Function()? loadSeenStories;
@@ -54,6 +62,7 @@ class DiscoverTab extends StatefulWidget {
     super.key,
     this.onQuickNavChanged,
     this.fetchDiscovery,
+    this.fetchSectionPage,
     this.loadSeenStories,
     this.markStorySeen,
     this.currentEntriesOverride,
@@ -84,6 +93,13 @@ class _DiscoverTabState extends State<DiscoverTab> {
   final GlobalKey _trendingKey = GlobalKey();
   final GlobalKey _nextSeasonKey = GlobalKey();
   final GlobalKey _newKey = GlobalKey();
+
+  final Map<DiscoveryCarouselSectionType, int> _sectionPage =
+      <DiscoveryCarouselSectionType, int>{};
+  final Map<DiscoveryCarouselSectionType, bool> _sectionHasMore =
+      <DiscoveryCarouselSectionType, bool>{};
+  final Set<DiscoveryCarouselSectionType> _loadingSections =
+      <DiscoveryCarouselSectionType>{};
 
   HomeDiscoveryData? _data;
   Map<int, int> _seenStories = <int, int>{};
@@ -146,6 +162,165 @@ class _DiscoverTabState extends State<DiscoverTab> {
     }
   }
 
+  void _resetPaginationState(HomeDiscoveryData loadedData) {
+    _loadingSections.clear();
+    for (final section in DiscoveryCarouselSectionType.values) {
+      _sectionPage[section] = 1;
+      _sectionHasMore[section] = _initialSectionHasMore(loadedData, section);
+    }
+  }
+
+  bool _initialSectionHasMore(
+    HomeDiscoveryData data,
+    DiscoveryCarouselSectionType section,
+  ) {
+    return switch (section) {
+      DiscoveryCarouselSectionType.trendingAnime =>
+        data.trendingAnimeHasNextPage,
+      DiscoveryCarouselSectionType.nextSeasonAnime =>
+        data.nextSeasonAnimeHasNextPage,
+      DiscoveryCarouselSectionType.trendingManga =>
+        data.trendingMangaHasNextPage,
+      DiscoveryCarouselSectionType.newlyAddedAnime =>
+        data.newlyAddedAnimeHasNextPage,
+      DiscoveryCarouselSectionType.newlyAddedManga =>
+        data.newlyAddedMangaHasNextPage,
+    };
+  }
+
+  static List<MediaMin> _nonAdult(List<MediaMin> items) {
+    return items.where((m) => !m.isAdult).toList();
+  }
+
+  static IconData _iconForSeason(AnimeSeason season) {
+    return switch (season) {
+      AnimeSeason.winter => LucideIcons.snowflake,
+      AnimeSeason.spring => LucideIcons.sprout,
+      AnimeSeason.summer => LucideIcons.sun,
+      AnimeSeason.fall => LucideIcons.leaf,
+    };
+  }
+
+  List<MediaMin> _itemsForSection(
+    HomeDiscoveryData data,
+    DiscoveryCarouselSectionType section,
+  ) {
+    return switch (section) {
+      DiscoveryCarouselSectionType.trendingAnime => _nonAdult(
+        data.trendingAnime,
+      ),
+      DiscoveryCarouselSectionType.nextSeasonAnime => _nonAdult(
+        data.nextSeasonAnime,
+      ),
+      DiscoveryCarouselSectionType.trendingManga => _nonAdult(
+        data.trendingManga,
+      ),
+      DiscoveryCarouselSectionType.newlyAddedAnime => _nonAdult(
+        data.newlyAddedAnime,
+      ),
+      DiscoveryCarouselSectionType.newlyAddedManga => _nonAdult(
+        data.newlyAddedManga,
+      ),
+    };
+  }
+
+  HomeDiscoveryData _withSectionUpdate(
+    HomeDiscoveryData data,
+    DiscoveryCarouselSectionType section,
+    List<MediaMin> items,
+    bool hasNextPage,
+  ) {
+    return switch (section) {
+      DiscoveryCarouselSectionType.trendingAnime => data.copyWith(
+        trendingAnime: items,
+        trendingAnimeHasNextPage: hasNextPage,
+      ),
+      DiscoveryCarouselSectionType.nextSeasonAnime => data.copyWith(
+        nextSeasonAnime: items,
+        nextSeasonAnimeHasNextPage: hasNextPage,
+      ),
+      DiscoveryCarouselSectionType.trendingManga => data.copyWith(
+        trendingManga: items,
+        trendingMangaHasNextPage: hasNextPage,
+      ),
+      DiscoveryCarouselSectionType.newlyAddedAnime => data.copyWith(
+        newlyAddedAnime: items,
+        newlyAddedAnimeHasNextPage: hasNextPage,
+      ),
+      DiscoveryCarouselSectionType.newlyAddedManga => data.copyWith(
+        newlyAddedManga: items,
+        newlyAddedMangaHasNextPage: hasNextPage,
+      ),
+    };
+  }
+
+  static List<MediaMin> _mergeDeduplicatedMedia(
+    List<MediaMin> existing,
+    List<MediaMin> incoming,
+  ) {
+    final seenIds = <int>{};
+    final merged = <MediaMin>[];
+    for (final item in existing) {
+      if (item.isAdult) continue;
+      if (seenIds.add(item.id)) {
+        merged.add(item);
+      }
+    }
+    for (final item in incoming) {
+      if (item.isAdult) continue;
+      if (seenIds.add(item.id)) {
+        merged.add(item);
+      }
+    }
+    return merged;
+  }
+
+  Future<void> _loadMoreSection(DiscoveryCarouselSectionType section) async {
+    if (_data == null) return;
+    if (!(_sectionHasMore[section] ?? false)) return;
+    if (_loadingSections.contains(section)) return;
+
+    setState(() {
+      _loadingSections.add(section);
+    });
+
+    final nextPage = (_sectionPage[section] ?? 1) + 1;
+    try {
+      final result = widget.fetchSectionPage != null
+          ? await widget.fetchSectionPage!(section, nextPage)
+          : await DiscoveryService.getDiscoverySectionPage(
+              section: section,
+              page: nextPage,
+              now: _nowDateTime,
+            );
+
+      if (!mounted) return;
+      final currentData = _data;
+      if (currentData == null) return;
+
+      final merged = _mergeDeduplicatedMedia(
+        _itemsForSection(currentData, section),
+        result.items,
+      );
+      final hasMore = result.hasNextPage && result.items.isNotEmpty;
+
+      setState(() {
+        _data = _withSectionUpdate(currentData, section, merged, hasMore);
+        _sectionPage[section] = result.currentPage > 0
+            ? result.currentPage
+            : nextPage;
+        _sectionHasMore[section] = hasMore;
+      });
+    } catch (_) {
+    } finally {
+      if (mounted) {
+        setState(() {
+          _loadingSections.remove(section);
+        });
+      }
+    }
+  }
+
   Future<void> _loadData() async {
     if (_data == null) {
       setState(() {
@@ -174,9 +349,11 @@ class _DiscoverTabState extends State<DiscoverTab> {
       ]);
 
       if (!mounted) return;
+      final loadedData = results[0] as HomeDiscoveryData;
       setState(() {
-        _data = results[0] as HomeDiscoveryData;
+        _data = loadedData;
         _seenStories = Map<int, int>.from(results[1] as Map<int, int>);
+        _resetPaginationState(loadedData);
         _isLoading = false;
         _error = null;
       });
@@ -194,6 +371,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
     final ids = <int>{};
     if (widget.currentEntriesOverride != null) {
       for (final entry in widget.currentEntriesOverride!) {
+        if (entry.media.isAdult) continue;
         if (entry.media.type.toUpperCase() != 'ANIME') continue;
         final status = entry.status;
         if (status != null && _eligibleAiringStatuses.contains(status)) {
@@ -207,6 +385,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
     for (final list in lists) {
       if (list.isCustomList) continue;
       for (final entry in list.entries) {
+        if (entry.media.isAdult) continue;
         final status = entry.status ?? list.status;
         if (status != null && _eligibleAiringStatuses.contains(status)) {
           ids.add(entry.media.id);
@@ -267,10 +446,17 @@ class _DiscoverTabState extends State<DiscoverTab> {
         excludedAnimeIds: excludedAnimeIds,
       );
 
+      final nextSeason = SeasonUtils.nextSeason(_nowDateTime).season;
+      final trendingAnime = _nonAdult(data.trendingAnime);
+      final trendingManga = _nonAdult(data.trendingManga);
+      final nextSeasonAnime = _nonAdult(data.nextSeasonAnime);
+      final newlyAddedAnime = _nonAdult(data.newlyAddedAnime);
+      final newlyAddedManga = _nonAdult(data.newlyAddedManga);
+
       final sections = <QuickNavSection>[
         if (storyGroups.isNotEmpty)
           QuickNavSection(
-            icon: LucideIcons.circlePlay,
+            icon: LucideIcons.users,
             label: 'Friends Activity',
             onTap: () => _scrollToKey(_storiesKey),
           ),
@@ -285,19 +471,19 @@ class _DiscoverTabState extends State<DiscoverTab> {
             label: 'Airing on List',
             onTap: () => _scrollToKey(_airingKey),
           ),
-        if (data.trendingAnime.isNotEmpty || data.trendingManga.isNotEmpty)
+        if (trendingAnime.isNotEmpty || trendingManga.isNotEmpty)
           QuickNavSection(
             icon: LucideIcons.flame,
             label: 'Trending',
             onTap: () => _scrollToKey(_trendingKey),
           ),
-        if (data.nextSeasonAnime.isNotEmpty)
+        if (nextSeasonAnime.isNotEmpty)
           QuickNavSection(
-            icon: LucideIcons.sparkles,
+            icon: _iconForSeason(nextSeason),
             label: 'Next Season',
             onTap: () => _scrollToKey(_nextSeasonKey),
           ),
-        if (data.newlyAddedAnime.isNotEmpty || data.newlyAddedManga.isNotEmpty)
+        if (newlyAddedAnime.isNotEmpty || newlyAddedManga.isNotEmpty)
           QuickNavSection(
             icon: LucideIcons.badgePlus,
             label: 'Newly Added',
@@ -349,15 +535,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
         .map((s) => s.id == updatedActivity.id ? updatedActivity : s)
         .toList();
     setState(() {
-      _data = HomeDiscoveryData(
-        stories: updatedStories,
-        airingSoon: currentData.airingSoon,
-        trendingAnime: currentData.trendingAnime,
-        trendingManga: currentData.trendingManga,
-        nextSeasonAnime: currentData.nextSeasonAnime,
-        newlyAddedAnime: currentData.newlyAddedAnime,
-        newlyAddedManga: currentData.newlyAddedManga,
-      );
+      _data = currentData.copyWith(stories: updatedStories);
     });
   }
 
@@ -384,6 +562,20 @@ class _DiscoverTabState extends State<DiscoverTab> {
     if (mounted) {
       setState(() {});
     }
+  }
+
+  Widget _buildPaginatedCarousel({
+    required String title,
+    required DiscoveryCarouselSectionType section,
+    required List<MediaMin> items,
+  }) {
+    return DiscoveryCarouselSection(
+      title: title,
+      items: items,
+      hasMore: _sectionHasMore[section] ?? false,
+      isLoadingMore: _loadingSections.contains(section),
+      onLoadMore: () => _loadMoreSection(section),
+    );
   }
 
   @override
@@ -414,6 +606,11 @@ class _DiscoverTabState extends State<DiscoverTab> {
       localUserAnimeIds: eligibleAnimeIds,
       excludedAnimeIds: excludedAnimeIds,
     );
+    final trendingAnime = _nonAdult(data.trendingAnime);
+    final nextSeasonAnime = _nonAdult(data.nextSeasonAnime);
+    final trendingManga = _nonAdult(data.trendingManga);
+    final newlyAddedAnime = _nonAdult(data.newlyAddedAnime);
+    final newlyAddedManga = _nonAdult(data.newlyAddedManga);
 
     return RefreshIndicator(
       onRefresh: _loadData,
@@ -454,48 +651,53 @@ class _DiscoverTabState extends State<DiscoverTab> {
                 ),
               ),
             ],
-            if (data.trendingAnime.isNotEmpty) ...[
+            if (trendingAnime.isNotEmpty) ...[
               const SizedBox(height: 24),
               KeyedSubtree(
                 key: _trendingKey,
-                child: DiscoveryCarouselSection(
+                child: _buildPaginatedCarousel(
                   title: 'Trending Anime',
-                  items: data.trendingAnime,
+                  section: DiscoveryCarouselSectionType.trendingAnime,
+                  items: trendingAnime,
                 ),
               ),
             ],
-            if (data.nextSeasonAnime.isNotEmpty) ...[
+            if (nextSeasonAnime.isNotEmpty) ...[
               const SizedBox(height: 24),
               KeyedSubtree(
                 key: _nextSeasonKey,
-                child: DiscoveryCarouselSection(
+                child: _buildPaginatedCarousel(
                   title: 'Next Season - $nextSeasonLabel',
-                  items: data.nextSeasonAnime,
+                  section: DiscoveryCarouselSectionType.nextSeasonAnime,
+                  items: nextSeasonAnime,
                 ),
               ),
             ],
-            if (data.trendingManga.isNotEmpty) ...[
+            if (trendingManga.isNotEmpty) ...[
               const SizedBox(height: 24),
-              DiscoveryCarouselSection(
+              _buildPaginatedCarousel(
                 title: 'Trending Manga',
-                items: data.trendingManga,
+                section: DiscoveryCarouselSectionType.trendingManga,
+                items: trendingManga,
               ),
             ],
-            if (data.newlyAddedAnime.isNotEmpty) ...[
+            if (newlyAddedAnime.isNotEmpty) ...[
               const SizedBox(height: 24),
               KeyedSubtree(
                 key: _newKey,
-                child: DiscoveryCarouselSection(
+                child: _buildPaginatedCarousel(
                   title: 'Newly Added Anime',
-                  items: data.newlyAddedAnime,
+                  section: DiscoveryCarouselSectionType.newlyAddedAnime,
+                  items: newlyAddedAnime,
                 ),
               ),
             ],
-            if (data.newlyAddedManga.isNotEmpty) ...[
+            if (newlyAddedManga.isNotEmpty) ...[
               const SizedBox(height: 24),
-              DiscoveryCarouselSection(
+              _buildPaginatedCarousel(
                 title: 'Newly Added Manga',
-                items: data.newlyAddedManga,
+                section: DiscoveryCarouselSectionType.newlyAddedManga,
+                items: newlyAddedManga,
               ),
             ],
           ],
