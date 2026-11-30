@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,6 +12,7 @@ import '../../../models/media_recommendation.dart';
 import '../../../services/media_service.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
+import '../../../utils/app_options.dart';
 import '../../../utils/utils.dart';
 
 /// Tab displaying related and recommended media
@@ -179,6 +182,11 @@ class _MediaRelationsTabState extends State<MediaRelationsTab> {
                       onTap: node != null
                           ? () => AppNavigation.toMedia(context, node.id)
                           : null,
+                      onLongPress: node != null
+                          ? () => unawaited(
+                              showMediaOptionsForMedia(context, node),
+                            )
+                          : null,
                     );
                   },
                 ),
@@ -303,6 +311,9 @@ class _MediaRelationsTabState extends State<MediaRelationsTab> {
       trailing: Icon(LucideIcons.chevronRight, size: 16, color: textHint),
       onTap: media != null
           ? () => AppNavigation.toMedia(context, media.id)
+          : null,
+      onLongPress: media != null
+          ? () => unawaited(showMediaOptionsForMedia(context, media))
           : null,
     );
   }

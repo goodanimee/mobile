@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../components/loading_indicator.dart';
@@ -5,6 +7,7 @@ import '../../../components/relation_card.dart';
 import '../../../models/media_staff.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
+import '../../../utils/app_options.dart';
 import '../../../utils/utils.dart';
 
 /// Tab displaying media productions that a staff member worked on.
@@ -112,6 +115,8 @@ class StaffMediaTab extends StatelessWidget {
               subtitle: role,
               color: color != Colors.transparent ? color : null,
               onTap: () => AppNavigation.toMedia(context, media.id),
+              onLongPress: () =>
+                  unawaited(showMediaOptionsForMedia(context, media)),
             ),
           ),
         );

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -18,6 +19,7 @@ import '../../../models/user_favourites.dart';
 import '../../../services/user_service.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
+import '../../../utils/app_options.dart';
 import '../../../utils/utils.dart';
 
 /// Signature for fetching initial or single-category paginated favourites.
@@ -421,6 +423,10 @@ class _ProfileFavouritesTabState extends State<ProfileFavouritesTab> {
                       AppNavigation.toMedia(context, media.id);
                     }
                   },
+                  onLongPress: media.id > 0
+                      ? () =>
+                            unawaited(showMediaOptionsForMedia(context, media))
+                      : null,
                 );
               },
             ),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../components/loading_indicator.dart';
@@ -7,6 +9,7 @@ import '../../../models/media_min.dart';
 import '../../../models/media_staff.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
+import '../../../utils/app_options.dart';
 import '../../../utils/utils.dart';
 
 /// Tab displaying characters voiced or portrayed by a staff member.
@@ -161,6 +164,8 @@ class StaffCharactersTab extends StatelessWidget {
               onRightTap: () {
                 AppNavigation.toMedia(context, media.id);
               },
+              onRightLongPress: () =>
+                  unawaited(showMediaOptionsForMedia(context, media)),
             ),
           ),
         );
