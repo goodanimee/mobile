@@ -495,11 +495,12 @@ message AiringScheduleItem {
 
 message GetHomeDiscoveryRequest {
   int32 airing_at_greater = 1;
-  int32 airing_at_lesser = 2;
+  reserved 2;
   string next_season = 3;
   int32 next_season_year = 4;
   bool is_adult = 5;
   int32 stories_min_created_at = 6;
+  repeated int32 airing_media_ids = 7;
 }
 
 message GetHomeDiscoveryResponse {

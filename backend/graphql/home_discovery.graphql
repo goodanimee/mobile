@@ -1,6 +1,7 @@
 query HomeDiscovery(
   $airingAtGreater: Int
-  $airingAtLesser: Int
+  $airingMediaIds: [Int]
+  $includeAiring: Boolean!
   $nextSeason: MediaSeason
   $nextSeasonYear: Int
   $isAdult: Boolean = false
@@ -34,10 +35,11 @@ query HomeDiscovery(
       }
     }
   }
-  airingSoon: Page(page: 1, perPage: 50) {
+  airingSoon: Page(page: 1, perPage: 50) @include(if: $includeAiring) {
     airingSchedules(
       airingAt_greater: $airingAtGreater
-      airingAt_lesser: $airingAtLesser
+      mediaId_in: $airingMediaIds
+      notYetAired: true
       sort: [TIME]
     ) {
       id

@@ -1960,7 +1960,6 @@ const GetHomeDiscoveryRequest$json = {
   '1': 'GetHomeDiscoveryRequest',
   '2': [
     {'1': 'airing_at_greater', '3': 1, '4': 1, '5': 5, '10': 'airingAtGreater'},
-    {'1': 'airing_at_lesser', '3': 2, '4': 1, '5': 5, '10': 'airingAtLesser'},
     {'1': 'next_season', '3': 3, '4': 1, '5': 9, '10': 'nextSeason'},
     {'1': 'next_season_year', '3': 4, '4': 1, '5': 5, '10': 'nextSeasonYear'},
     {'1': 'is_adult', '3': 5, '4': 1, '5': 8, '10': 'isAdult'},
@@ -1971,16 +1970,20 @@ const GetHomeDiscoveryRequest$json = {
       '5': 5,
       '10': 'storiesMinCreatedAt'
     },
+    {'1': 'airing_media_ids', '3': 7, '4': 3, '5': 5, '10': 'airingMediaIds'},
+  ],
+  '9': [
+    {'1': 2, '2': 3},
   ],
 };
 
 /// Descriptor for `GetHomeDiscoveryRequest`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List getHomeDiscoveryRequestDescriptor = $convert.base64Decode(
     'ChdHZXRIb21lRGlzY292ZXJ5UmVxdWVzdBIqChFhaXJpbmdfYXRfZ3JlYXRlchgBIAEoBVIPYW'
-    'lyaW5nQXRHcmVhdGVyEigKEGFpcmluZ19hdF9sZXNzZXIYAiABKAVSDmFpcmluZ0F0TGVzc2Vy'
-    'Eh8KC25leHRfc2Vhc29uGAMgASgJUgpuZXh0U2Vhc29uEigKEG5leHRfc2Vhc29uX3llYXIYBC'
-    'ABKAVSDm5leHRTZWFzb25ZZWFyEhkKCGlzX2FkdWx0GAUgASgIUgdpc0FkdWx0EjMKFnN0b3Jp'
-    'ZXNfbWluX2NyZWF0ZWRfYXQYBiABKAVSE3N0b3JpZXNNaW5DcmVhdGVkQXQ=');
+    'lyaW5nQXRHcmVhdGVyEh8KC25leHRfc2Vhc29uGAMgASgJUgpuZXh0U2Vhc29uEigKEG5leHRf'
+    'c2Vhc29uX3llYXIYBCABKAVSDm5leHRTZWFzb25ZZWFyEhkKCGlzX2FkdWx0GAUgASgIUgdpc0'
+    'FkdWx0EjMKFnN0b3JpZXNfbWluX2NyZWF0ZWRfYXQYBiABKAVSE3N0b3JpZXNNaW5DcmVhdGVk'
+    'QXQSKAoQYWlyaW5nX21lZGlhX2lkcxgHIAMoBVIOYWlyaW5nTWVkaWFJZHNKBAgCEAM=');
 
 @$core.Deprecated('Use getHomeDiscoveryResponseDescriptor instead')
 const GetHomeDiscoveryResponse$json = {

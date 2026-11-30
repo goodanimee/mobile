@@ -4744,11 +4744,11 @@ func (x *AiringScheduleItem) GetUserListStatus() string {
 type GetHomeDiscoveryRequest struct {
 	state               protoimpl.MessageState `protogen:"open.v1"`
 	AiringAtGreater     int32                  `protobuf:"varint,1,opt,name=airing_at_greater,json=airingAtGreater,proto3" json:"airing_at_greater,omitempty"`
-	AiringAtLesser      int32                  `protobuf:"varint,2,opt,name=airing_at_lesser,json=airingAtLesser,proto3" json:"airing_at_lesser,omitempty"`
 	NextSeason          string                 `protobuf:"bytes,3,opt,name=next_season,json=nextSeason,proto3" json:"next_season,omitempty"`
 	NextSeasonYear      int32                  `protobuf:"varint,4,opt,name=next_season_year,json=nextSeasonYear,proto3" json:"next_season_year,omitempty"`
 	IsAdult             bool                   `protobuf:"varint,5,opt,name=is_adult,json=isAdult,proto3" json:"is_adult,omitempty"`
 	StoriesMinCreatedAt int32                  `protobuf:"varint,6,opt,name=stories_min_created_at,json=storiesMinCreatedAt,proto3" json:"stories_min_created_at,omitempty"`
+	AiringMediaIds      []int32                `protobuf:"varint,7,rep,packed,name=airing_media_ids,json=airingMediaIds,proto3" json:"airing_media_ids,omitempty"`
 	unknownFields       protoimpl.UnknownFields
 	sizeCache           protoimpl.SizeCache
 }
@@ -4790,13 +4790,6 @@ func (x *GetHomeDiscoveryRequest) GetAiringAtGreater() int32 {
 	return 0
 }
 
-func (x *GetHomeDiscoveryRequest) GetAiringAtLesser() int32 {
-	if x != nil {
-		return x.AiringAtLesser
-	}
-	return 0
-}
-
 func (x *GetHomeDiscoveryRequest) GetNextSeason() string {
 	if x != nil {
 		return x.NextSeason
@@ -4823,6 +4816,13 @@ func (x *GetHomeDiscoveryRequest) GetStoriesMinCreatedAt() int32 {
 		return x.StoriesMinCreatedAt
 	}
 	return 0
+}
+
+func (x *GetHomeDiscoveryRequest) GetAiringMediaIds() []int32 {
+	if x != nil {
+		return x.AiringMediaIds
+	}
+	return nil
 }
 
 type GetHomeDiscoveryResponse struct {
@@ -5333,15 +5333,15 @@ const file_api_proto_rawDesc = "" +
 	"\x05media\x18\x05 \x01(\v2\x13.goodanime.MediaMinR\x05media\x12 \n" +
 	"\fon_user_list\x18\x06 \x01(\bR\n" +
 	"onUserList\x12(\n" +
-	"\x10user_list_status\x18\a \x01(\tR\x0euserListStatus\"\x8a\x02\n" +
+	"\x10user_list_status\x18\a \x01(\tR\x0euserListStatus\"\x90\x02\n" +
 	"\x17GetHomeDiscoveryRequest\x12*\n" +
-	"\x11airing_at_greater\x18\x01 \x01(\x05R\x0fairingAtGreater\x12(\n" +
-	"\x10airing_at_lesser\x18\x02 \x01(\x05R\x0eairingAtLesser\x12\x1f\n" +
+	"\x11airing_at_greater\x18\x01 \x01(\x05R\x0fairingAtGreater\x12\x1f\n" +
 	"\vnext_season\x18\x03 \x01(\tR\n" +
 	"nextSeason\x12(\n" +
 	"\x10next_season_year\x18\x04 \x01(\x05R\x0enextSeasonYear\x12\x19\n" +
 	"\bis_adult\x18\x05 \x01(\bR\aisAdult\x123\n" +
-	"\x16stories_min_created_at\x18\x06 \x01(\x05R\x13storiesMinCreatedAt\"\xde\x03\n" +
+	"\x16stories_min_created_at\x18\x06 \x01(\x05R\x13storiesMinCreatedAt\x12(\n" +
+	"\x10airing_media_ids\x18\a \x03(\x05R\x0eairingMediaIdsJ\x04\b\x02\x10\x03\"\xde\x03\n" +
 	"\x18GetHomeDiscoveryResponse\x121\n" +
 	"\astories\x18\x01 \x03(\v2\x17.goodanime.UserActivityR\astories\x12>\n" +
 	"\vairing_soon\x18\x02 \x03(\v2\x1d.goodanime.AiringScheduleItemR\n" +

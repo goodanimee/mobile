@@ -33,13 +33,14 @@ func GetHomeDiscovery(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.
 	}
 
 	variables := map[string]any{
-		"isAdult": req.IsAdult,
+		"isAdult":       req.IsAdult,
+		"includeAiring": len(req.AiringMediaIds) > 0,
 	}
 	if req.AiringAtGreater > 0 {
 		variables["airingAtGreater"] = req.AiringAtGreater
 	}
-	if req.AiringAtLesser > 0 {
-		variables["airingAtLesser"] = req.AiringAtLesser
+	if len(req.AiringMediaIds) > 0 {
+		variables["airingMediaIds"] = req.AiringMediaIds
 	}
 	if req.NextSeason != "" {
 		variables["nextSeason"] = req.NextSeason

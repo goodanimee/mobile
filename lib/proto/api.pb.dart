@@ -6570,20 +6570,20 @@ class AiringScheduleItem extends $pb.GeneratedMessage {
 class GetHomeDiscoveryRequest extends $pb.GeneratedMessage {
   factory GetHomeDiscoveryRequest({
     $core.int? airingAtGreater,
-    $core.int? airingAtLesser,
     $core.String? nextSeason,
     $core.int? nextSeasonYear,
     $core.bool? isAdult,
     $core.int? storiesMinCreatedAt,
+    $core.Iterable<$core.int>? airingMediaIds,
   }) {
     final result = GetHomeDiscoveryRequest._();
     if (airingAtGreater != null) result.airingAtGreater = airingAtGreater;
-    if (airingAtLesser != null) result.airingAtLesser = airingAtLesser;
     if (nextSeason != null) result.nextSeason = nextSeason;
     if (nextSeasonYear != null) result.nextSeasonYear = nextSeasonYear;
     if (isAdult != null) result.isAdult = isAdult;
     if (storiesMinCreatedAt != null)
       result.storiesMinCreatedAt = storiesMinCreatedAt;
+    if (airingMediaIds != null) result.airingMediaIds.addAll(airingMediaIds);
     return result;
   }
 
@@ -6601,11 +6601,12 @@ class GetHomeDiscoveryRequest extends $pb.GeneratedMessage {
       package: const $pb.PackageName(_omitMessageNames ? '' : 'goodanime'),
       createEmptyInstance: GetHomeDiscoveryRequest.$_createMessage)
     ..aI(1, _omitFieldNames ? '' : 'airingAtGreater')
-    ..aI(2, _omitFieldNames ? '' : 'airingAtLesser')
     ..aOS(3, _omitFieldNames ? '' : 'nextSeason')
     ..aI(4, _omitFieldNames ? '' : 'nextSeasonYear')
     ..aOB(5, _omitFieldNames ? '' : 'isAdult')
     ..aI(6, _omitFieldNames ? '' : 'storiesMinCreatedAt')
+    ..p<$core.int>(
+        7, _omitFieldNames ? '' : 'airingMediaIds', $pb.PbFieldType.K3)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -6641,50 +6642,44 @@ class GetHomeDiscoveryRequest extends $pb.GeneratedMessage {
   @$pb.TagNumber(1)
   void clearAiringAtGreater() => $_clearField(1);
 
-  @$pb.TagNumber(2)
-  $core.int get airingAtLesser => $_getIZ(1);
-  @$pb.TagNumber(2)
-  set airingAtLesser($core.int value) => $_setSignedInt32(1, value);
-  @$pb.TagNumber(2)
-  $core.bool hasAiringAtLesser() => $_has(1);
-  @$pb.TagNumber(2)
-  void clearAiringAtLesser() => $_clearField(2);
-
   @$pb.TagNumber(3)
-  $core.String get nextSeason => $_getSZ(2);
+  $core.String get nextSeason => $_getSZ(1);
   @$pb.TagNumber(3)
-  set nextSeason($core.String value) => $_setString(2, value);
+  set nextSeason($core.String value) => $_setString(1, value);
   @$pb.TagNumber(3)
-  $core.bool hasNextSeason() => $_has(2);
+  $core.bool hasNextSeason() => $_has(1);
   @$pb.TagNumber(3)
   void clearNextSeason() => $_clearField(3);
 
   @$pb.TagNumber(4)
-  $core.int get nextSeasonYear => $_getIZ(3);
+  $core.int get nextSeasonYear => $_getIZ(2);
   @$pb.TagNumber(4)
-  set nextSeasonYear($core.int value) => $_setSignedInt32(3, value);
+  set nextSeasonYear($core.int value) => $_setSignedInt32(2, value);
   @$pb.TagNumber(4)
-  $core.bool hasNextSeasonYear() => $_has(3);
+  $core.bool hasNextSeasonYear() => $_has(2);
   @$pb.TagNumber(4)
   void clearNextSeasonYear() => $_clearField(4);
 
   @$pb.TagNumber(5)
-  $core.bool get isAdult => $_getBF(4);
+  $core.bool get isAdult => $_getBF(3);
   @$pb.TagNumber(5)
-  set isAdult($core.bool value) => $_setBool(4, value);
+  set isAdult($core.bool value) => $_setBool(3, value);
   @$pb.TagNumber(5)
-  $core.bool hasIsAdult() => $_has(4);
+  $core.bool hasIsAdult() => $_has(3);
   @$pb.TagNumber(5)
   void clearIsAdult() => $_clearField(5);
 
   @$pb.TagNumber(6)
-  $core.int get storiesMinCreatedAt => $_getIZ(5);
+  $core.int get storiesMinCreatedAt => $_getIZ(4);
   @$pb.TagNumber(6)
-  set storiesMinCreatedAt($core.int value) => $_setSignedInt32(5, value);
+  set storiesMinCreatedAt($core.int value) => $_setSignedInt32(4, value);
   @$pb.TagNumber(6)
-  $core.bool hasStoriesMinCreatedAt() => $_has(5);
+  $core.bool hasStoriesMinCreatedAt() => $_has(4);
   @$pb.TagNumber(6)
   void clearStoriesMinCreatedAt() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $pb.PbList<$core.int> get airingMediaIds => $_getList(5);
 }
 
 class GetHomeDiscoveryResponse extends $pb.GeneratedMessage {
