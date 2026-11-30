@@ -12,6 +12,7 @@ import '../../models/common.dart';
 import '../../services/auth_service.dart';
 import '../../services/custom_list_service.dart';
 import '../../services/deep_link_service.dart';
+import '../../services/discovery_service.dart';
 import '../../services/media_list_controller.dart';
 import '../../services/update_service.dart';
 import '../../services/user_service.dart';
@@ -21,9 +22,13 @@ import '../media_list/page.dart';
 import '../profile/page.dart';
 import '../profile/widgets/profile_fab.dart';
 import '../search/page.dart';
+import 'tabs/discover_tab.dart';
 
 /// The main container page for the application
 class HomePage extends StatefulWidget {
+  /// SharedPreferences key storing the last active primary home tab (`0`, `1`, or `2`).
+  static const String keyLastHomeTab = 'cached_last_home_tab_index';
+
   /// Creates the home page
   const HomePage({super.key});
 
@@ -47,10 +52,15 @@ IconData _statusIcon(MediaListStatus status, {bool isManga = false}) =>
 class _HomePageState extends State<HomePage> {
   String? _token;
   bool _isLoading = true;
-  int _navIndex = 1;
+  int _navIndex = 0;
+  int _lastPrimaryTab = 0;
   bool _isGridMode = true;
+  List<QuickNavSection> _discoverQuickNavSections = [];
   List<QuickNavSection> _quickNavSections = [];
   List<QuickNavSection> _profileQuickNavSections = [];
+
+  static bool _isPrimaryTab(int tabIndex) =>
+      tabIndex == 0 || tabIndex == 1 || tabIndex == 2;
 
   @override
   void initState() {
@@ -62,12 +72,22 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _onTabChanged() {
-    if (mounted && _navIndex != AppNavigation.currentTab.value) {
+    final nextTab = AppNavigation.currentTab.value;
+    if (mounted && _navIndex != nextTab) {
       if (CustomListService.instance.isPanelOpen) {
         unawaited(CustomListService.instance.setPanelOpen(false));
       }
-      setState(() => _navIndex = AppNavigation.currentTab.value);
+      if (_isPrimaryTab(nextTab)) {
+        _lastPrimaryTab = nextTab;
+        unawaited(_persistLastPrimaryTab(nextTab));
+      }
+      setState(() => _navIndex = nextTab);
     }
+  }
+
+  Future<void> _persistLastPrimaryTab(int tabIndex) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(HomePage.keyLastHomeTab, tabIndex);
   }
 
   @override
@@ -80,10 +100,17 @@ class _HomePageState extends State<HomePage> {
   Future<void> _loadTokenAndPreferences() async {
     final prefs = await SharedPreferences.getInstance();
     final isGridMode = prefs.getBool('cached_is_grid_mode') ?? true;
+    final savedTab = prefs.getInt(HomePage.keyLastHomeTab);
+    final initialTab = (savedTab != null && _isPrimaryTab(savedTab))
+        ? savedTab
+        : 0;
     final token = await AuthService.getRawToken();
     if (mounted) {
+      AppNavigation.currentTab.value = initialTab;
       setState(() {
         _isGridMode = isGridMode;
+        _navIndex = initialTab;
+        _lastPrimaryTab = initialTab;
         _token = token;
         _isLoading = false;
       });
@@ -124,13 +151,18 @@ class _HomePageState extends State<HomePage> {
   Future<void> _handleSignOut() async {
     await AuthService.clearToken();
     await UserService.clearCache();
+    await DiscoveryService.clearSeenStoryActivityIds();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(HomePage.keyLastHomeTab);
     DeepLinkService.instance.markUnauthenticated();
     MediaListController.resetAll();
     CustomListService.instance.reset();
+    AppNavigation.currentTab.value = 0;
     if (mounted) {
       setState(() {
         _token = null;
-        _navIndex = 1;
+        _navIndex = 0;
+        _lastPrimaryTab = 0;
       });
     }
   }
@@ -159,6 +191,11 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
+  void _handleDiscoverQuickNavChanged(List<QuickNavSection> sections) {
+    if (!mounted) return;
+    setState(() => _discoverQuickNavSections = sections);
+  }
+
   void _handleProfileQuickNavChanged(List<QuickNavSection> sections) {
     if (!mounted) return;
     setState(() => _profileQuickNavSections = sections);
@@ -167,6 +204,8 @@ class _HomePageState extends State<HomePage> {
   /// Builds the body content based on the selected navigation index
   Widget _buildBody() {
     switch (_navIndex) {
+      case 0:
+        return DiscoverTab(onQuickNavChanged: _handleDiscoverQuickNavChanged);
       case 1:
         return MediaListTab(
           key: const ValueKey('anime_tab'),
@@ -211,10 +250,10 @@ class _HomePageState extends State<HomePage> {
     }
 
     return PopScope(
-      canPop: _navIndex == 1,
+      canPop: _navIndex == _lastPrimaryTab,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) {
-          AppNavigation.currentTab.value = 1;
+          AppNavigation.currentTab.value = _lastPrimaryTab;
         }
       },
       child: Scaffold(
@@ -236,9 +275,12 @@ class _HomePageState extends State<HomePage> {
                     FloatingNav(
                       selectedIndex: _navIndex,
                       onTap: (i) => AppNavigation.currentTab.value = i,
-                      quickNavSections: (_navIndex == 1 || _navIndex == 2)
-                          ? _quickNavSections
-                          : (_navIndex == 4 ? _profileQuickNavSections : null),
+                      quickNavSections: switch (_navIndex) {
+                        0 => _discoverQuickNavSections,
+                        1 || 2 => _quickNavSections,
+                        4 => _profileQuickNavSections,
+                        _ => null,
+                      },
                       isGridMode: (_navIndex == 1 || _navIndex == 2)
                           ? _isGridMode
                           : null,

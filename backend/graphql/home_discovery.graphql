@@ -1,0 +1,149 @@
+query HomeDiscovery(
+  $airingAtGreater: Int
+  $airingAtLesser: Int
+  $airingMediaIds: [Int]
+  $includeAiring: Boolean!
+  $nextSeason: MediaSeason
+  $nextSeasonYear: Int
+  $isAdult: Boolean = false
+) {
+  stories: Page(page: 1, perPage: 50) {
+    pageInfo {
+      ...PageInfoFields
+    }
+    activities(isFollowing: true, type: MEDIA_LIST, sort: [ID_DESC]) {
+      __typename
+      ... on ListActivity {
+        id
+        type
+        createdAt
+        isLiked
+        likeCount
+        replyCount
+        status
+        progress
+        user {
+          id
+          name
+          avatar {
+            large
+            medium
+          }
+        }
+        media {
+          ...MediaMinFields
+        }
+      }
+    }
+  }
+  airingSoon: Page(page: 1, perPage: 50) @include(if: $includeAiring) {
+    airingSchedules(
+      airingAt_greater: $airingAtGreater
+      airingAt_lesser: $airingAtLesser
+      mediaId_in: $airingMediaIds
+      notYetAired: true
+      sort: [TIME]
+    ) {
+      id
+      airingAt
+      timeUntilAiring
+      episode
+      media {
+        ...MediaMinFields
+        mediaListEntry {
+          id
+          status
+        }
+      }
+    }
+  }
+  trendingAnime: Page(page: 1, perPage: 15) {
+    pageInfo {
+      ...PageInfoFields
+    }
+    media(type: ANIME, sort: [TRENDING_DESC], isAdult: $isAdult) {
+      ...MediaMinFields
+    }
+  }
+  trendingManga: Page(page: 1, perPage: 15) {
+    pageInfo {
+      ...PageInfoFields
+    }
+    media(type: MANGA, sort: [TRENDING_DESC], isAdult: $isAdult) {
+      ...MediaMinFields
+    }
+  }
+  nextSeasonAnime: Page(page: 1, perPage: 15) {
+    pageInfo {
+      ...PageInfoFields
+    }
+    media(
+      type: ANIME
+      season: $nextSeason
+      seasonYear: $nextSeasonYear
+      sort: [POPULARITY_DESC]
+      isAdult: $isAdult
+    ) {
+      ...MediaMinFields
+    }
+  }
+  newlyAddedAnime: Page(page: 1, perPage: 15) {
+    pageInfo {
+      ...PageInfoFields
+    }
+    media(type: ANIME, sort: [ID_DESC], isAdult: $isAdult) {
+      ...MediaMinFields
+    }
+  }
+  newlyAddedManga: Page(page: 1, perPage: 15) {
+    pageInfo {
+      ...PageInfoFields
+    }
+    media(type: MANGA, sort: [ID_DESC], isAdult: $isAdult) {
+      ...MediaMinFields
+    }
+  }
+}
+
+fragment PageInfoFields on PageInfo {
+  hasNextPage
+  currentPage
+}
+
+fragment MediaMinFields on Media {
+  id
+  type
+  averageScore
+  episodes
+  chapters
+  volumes
+  format
+  isAdult
+  isFavourite
+  siteUrl
+  startDate {
+    year
+    month
+    day
+  }
+  coverImage {
+    ...CoverImageFields
+  }
+  title {
+    ...TitleFields
+  }
+}
+
+fragment CoverImageFields on MediaCoverImage {
+  color
+  medium
+  large
+  extraLarge
+}
+
+fragment TitleFields on MediaTitle {
+  english
+  native
+  romaji
+  userPreferred
+}

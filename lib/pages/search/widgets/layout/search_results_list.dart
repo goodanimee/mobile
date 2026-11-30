@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,6 +10,7 @@ import '../../../../components/skeleton.dart';
 import '../../../../models/media_min.dart';
 import '../../../../theme/theme.dart';
 import '../../../../utils/app_navigation.dart';
+import '../../../../utils/app_options.dart';
 import '../../../../utils/utils.dart';
 
 /// A widget that displays the list of media search results.
@@ -124,6 +127,8 @@ class SearchResultsList extends StatelessWidget {
                     )
                   : null,
               onTap: () => AppNavigation.toMedia(context, media.id),
+              onLongPress: () =>
+                  unawaited(showMediaOptionsForMedia(context, media)),
             ),
           ),
         ),

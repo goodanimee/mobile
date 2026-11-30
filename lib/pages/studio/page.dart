@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../components/detail_header.dart';
@@ -11,6 +13,7 @@ import '../../models/media_studio.dart';
 import '../../services/media_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_navigation.dart';
+import '../../utils/app_options.dart';
 import '../../utils/utils.dart';
 
 /// A page displaying details for a production studio
@@ -248,6 +251,8 @@ class _StudioPageState extends State<StudioPage> {
                     subtitle: subtitle,
                     color: color != Colors.transparent ? color : null,
                     onTap: () => AppNavigation.toMedia(context, media.id),
+                    onLongPress: () =>
+                        unawaited(showMediaOptionsForMedia(context, media)),
                   ),
                 ),
               );

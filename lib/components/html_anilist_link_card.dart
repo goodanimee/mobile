@@ -13,6 +13,7 @@ import '../services/user_service.dart';
 import '../theme/theme.dart';
 import '../utils/anilist_url_parser.dart';
 import '../utils/app_navigation.dart';
+import '../utils/app_options.dart';
 import '../utils/utils.dart';
 import 'lucide_icons_helper.dart';
 import 'relation_card.dart';
@@ -491,6 +492,7 @@ class _HtmlAnilistLinkCardState extends State<HtmlAnilistLinkCard> {
               )
             : null,
         onTap: () => AppNavigation.toMedia(context, media.id),
+        onLongPress: () => unawaited(showMediaOptionsForMedia(context, media)),
       ),
     );
   }

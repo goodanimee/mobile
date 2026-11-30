@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../components/loading_indicator.dart';
@@ -6,6 +8,7 @@ import '../../../models/media_character.dart';
 import '../../../models/media_staff.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
+import '../../../utils/app_options.dart';
 import '../../../utils/utils.dart';
 
 /// Tab displaying media appearances and voice actor roles for a character.
@@ -137,6 +140,8 @@ class CharacterMediaTab extends StatelessWidget {
               rightAlignSubtitle: hasVa,
               color: color != Colors.transparent ? color : null,
               onTap: () => AppNavigation.toMedia(context, media.id),
+              onLongPress: () =>
+                  unawaited(showMediaOptionsForMedia(context, media)),
               onRightTap: hasVa
                   ? () => AppNavigation.toStaff(context, va)
                   : null,

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:timeago/timeago.dart' as timeago;
@@ -9,6 +11,7 @@ import '../../../components/lucide_icons_helper.dart';
 import '../../../models/user_activity.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
+import '../../../utils/app_options.dart';
 import '../../../utils/utils.dart';
 import '../../activity/widgets/activity_comments_sheet.dart';
 
@@ -162,6 +165,9 @@ class _UserActivityCardState extends State<UserActivityCard> {
         children: [
           GestureDetector(
             onTap: media != null ? () => _openMedia(context, media.id) : null,
+            onLongPress: media != null
+                ? () => unawaited(showMediaOptionsForMedia(context, media))
+                : null,
             child: Container(
               width: 56,
               height: 80,
@@ -235,6 +241,11 @@ class _UserActivityCardState extends State<UserActivityCard> {
                             : (media != null
                                   ? () => _openMedia(context, media.id)
                                   : null),
+                        onLongPress: !widget.isFeedMode && media != null
+                            ? () => unawaited(
+                                showMediaOptionsForMedia(context, media),
+                              )
+                            : null,
                         behavior: HitTestBehavior.opaque,
                         child: Text.rich(
                           TextSpan(

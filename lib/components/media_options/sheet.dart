@@ -630,6 +630,7 @@ class _MediaOptionsSheetState extends State<MediaOptionsSheet> {
           MediaOptionsResult(
             entry: _currentEntry.copyWith(
               id: response.id,
+              status: finalStatus,
               customLists: response.customLists.isNotEmpty
                   ? response.customLists
                   : _currentEntry.customLists,

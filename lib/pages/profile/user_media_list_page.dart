@@ -13,6 +13,7 @@ import '../../models/media_list.dart';
 import '../../services/media_list_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_navigation.dart';
+import '../../utils/app_options.dart';
 import '../../utils/utils.dart';
 import '../media_list/widgets/grid_view.dart';
 import '../media_list/widgets/list_view.dart';
@@ -354,6 +355,9 @@ class _UserMediaListPageState extends State<UserMediaListPage>
                         entries: sortedEntries,
                         scrollController: _scrollController,
                         onRefresh: () => unawaited(_loadLists()),
+                        onLongPress: (ctx, entry) => unawaited(
+                          showMediaOptionsForMedia(ctx, entry.media),
+                        ),
                         emptyLabel: emptyLabel,
                       )
                     : MediaListView(
@@ -361,6 +365,9 @@ class _UserMediaListPageState extends State<UserMediaListPage>
                         entries: sortedEntries,
                         scrollController: _scrollController,
                         onRefresh: () => unawaited(_loadLists()),
+                        onLongPress: (ctx, entry) => unawaited(
+                          showMediaOptionsForMedia(ctx, entry.media),
+                        ),
                         emptyLabel: emptyLabel,
                       ),
               ),

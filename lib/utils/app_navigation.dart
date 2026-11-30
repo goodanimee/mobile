@@ -26,7 +26,7 @@ class AppNavigation {
       GlobalKey<ScaffoldMessengerState>();
 
   /// Global state for the active tab on the HomePage
-  static final ValueNotifier<int> currentTab = ValueNotifier<int>(1);
+  static final ValueNotifier<int> currentTab = ValueNotifier<int>(0);
 
   /// Notifier to track when new search filters are pending.
   static final ValueNotifier<int> pendingFiltersVersion = ValueNotifier<int>(0);

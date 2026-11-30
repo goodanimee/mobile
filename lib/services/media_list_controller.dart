@@ -64,6 +64,39 @@ class MediaListController extends ChangeNotifier {
   /// Whether the cached list data needs a refresh.
   bool get needsRefresh => _needsRefresh;
 
+  /// Looks up a cached [MediaListEntryWithMedia] by [mediaId] across status and custom lists.
+  MediaListEntryWithMedia? findEntryByMediaId(int mediaId) {
+    if (mediaId <= 0) return null;
+    for (final list in _lists) {
+      if (list.isCustomList) continue;
+      for (final entry in list.entries) {
+        if (entry.media.id == mediaId) {
+          return entry;
+        }
+      }
+    }
+    for (final list in _lists) {
+      if (!list.isCustomList) continue;
+      for (final entry in list.entries) {
+        if (entry.media.id == mediaId) {
+          return entry;
+        }
+      }
+    }
+    return null;
+  }
+
+  /// Ensures local cached lists are hydrated into memory before looking up an entry.
+  Future<void> ensureCacheLoaded() async {
+    if (_lists.isNotEmpty) return;
+    final userId = await UserService.getUserId();
+    if (userId == null) return;
+    final lists = await MediaListService.getLists(userId, mediaType);
+    if (_lists.isEmpty && lists.isNotEmpty) {
+      _updateLists(lists);
+    }
+  }
+
   /// Marks that the list data is stale and requires refreshing.
   void markNeedsRefresh() {
     _needsRefresh = true;

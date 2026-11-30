@@ -39,8 +39,14 @@ class RelationCard extends StatelessWidget {
   /// Callback when tapped
   final VoidCallback? onTap;
 
+  /// Callback when long-pressed
+  final VoidCallback? onLongPress;
+
   /// Optional callback when the right image is tapped
   final VoidCallback? onRightTap;
+
+  /// Optional callback when the right image is long-pressed
+  final VoidCallback? onRightLongPress;
 
   /// Creates a relation card
   const RelationCard({
@@ -56,7 +62,9 @@ class RelationCard extends StatelessWidget {
     this.color,
     this.trailing,
     this.onTap,
+    this.onLongPress,
     this.onRightTap,
+    this.onRightLongPress,
   });
 
   Widget _buildLeftImage() {
@@ -185,7 +193,8 @@ class RelationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasRightImage = rightImageUrl != null && rightImageUrl!.isNotEmpty;
-    final isDualTap = onRightTap != null && hasRightImage;
+    final isDualTap =
+        (onRightTap != null || onRightLongPress != null) && hasRightImage;
 
     final cardDecoration = BoxDecoration(
       gradient: color != null
@@ -217,6 +226,7 @@ class RelationCard extends StatelessWidget {
                     color: Colors.transparent,
                     child: InkWell(
                       onTap: onTap,
+                      onLongPress: onLongPress,
                       borderRadius: const BorderRadius.only(
                         topLeft: Radius.circular(11),
                         bottomLeft: Radius.circular(11),
@@ -237,6 +247,7 @@ class RelationCard extends StatelessWidget {
                   color: Colors.transparent,
                   child: InkWell(
                     onTap: onRightTap,
+                    onLongPress: onRightLongPress,
                     borderRadius: const BorderRadius.only(
                       topRight: Radius.circular(11),
                       bottomRight: Radius.circular(11),
@@ -255,6 +266,7 @@ class RelationCard extends StatelessWidget {
 
     return InkWell(
       onTap: onTap,
+      onLongPress: onLongPress,
       borderRadius: BorderRadius.circular(12),
       child: Container(
         decoration: cardDecoration,
