@@ -19,6 +19,9 @@ var homeDiscoveryQuery string
 //go:embed graphql/following_activities.graphql
 var followingActivitiesQuery string
 
+//go:embed graphql/discovery_section_page.graphql
+var discoverySectionPageQuery string
+
 // GetHomeDiscovery fetches the home discovery feed and followed user stories.
 //
 //export GetHomeDiscovery
@@ -38,6 +41,9 @@ func GetHomeDiscovery(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.
 	}
 	if req.AiringAtGreater > 0 {
 		variables["airingAtGreater"] = req.AiringAtGreater
+	}
+	if req.AiringAtLesser > 0 {
+		variables["airingAtLesser"] = req.AiringAtLesser
 	}
 	if len(req.AiringMediaIds) > 0 {
 		variables["airingMediaIds"] = req.AiringMediaIds
@@ -63,6 +69,71 @@ func GetHomeDiscovery(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.
 	)
 
 	pbResponse = data.ToProto(extraStories)
+	return marshalAndReturn(pbResponse, outLen)
+}
+
+// GetDiscoverySectionPage fetches a paginated page for a single discovery carousel section.
+//
+//export GetDiscoverySectionPage
+func GetDiscoverySectionPage(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
+	tk := C.GoString(token)
+	pbResponse := &pb.GetDiscoverySectionPageResponse{}
+
+	var req pb.GetDiscoverySectionPageRequest
+	if err := decodeRequest(reqPtr, reqLen, &req); err != nil {
+		pbResponse.Error = err.Error()
+		return marshalAndReturn(pbResponse, outLen)
+	}
+
+	page := req.Page
+	if page <= 0 {
+		page = 1
+	}
+	perPage := req.PerPage
+	if perPage <= 0 {
+		perPage = 15
+	}
+
+	variables := map[string]any{
+		"page":    page,
+		"perPage": perPage,
+		"isAdult": req.IsAdult,
+	}
+
+	switch req.Section {
+	case "trending_anime":
+		variables["type"] = "ANIME"
+		variables["sort"] = []string{"TRENDING_DESC"}
+	case "next_season_anime":
+		if req.NextSeason == "" || req.NextSeasonYear <= 0 {
+			pbResponse.Error = "Must provide nextSeason and nextSeasonYear for next_season_anime"
+			return marshalAndReturn(pbResponse, outLen)
+		}
+		variables["type"] = "ANIME"
+		variables["sort"] = []string{"POPULARITY_DESC"}
+		variables["season"] = req.NextSeason
+		variables["seasonYear"] = req.NextSeasonYear
+	case "trending_manga":
+		variables["type"] = "MANGA"
+		variables["sort"] = []string{"TRENDING_DESC"}
+	case "newly_added_anime":
+		variables["type"] = "ANIME"
+		variables["sort"] = []string{"ID_DESC"}
+	case "newly_added_manga":
+		variables["type"] = "MANGA"
+		variables["sort"] = []string{"ID_DESC"}
+	default:
+		pbResponse.Error = "unsupported discovery section"
+		return marshalAndReturn(pbResponse, outLen)
+	}
+
+	data, err := executeGraphQL[models.DiscoverySectionPageDTO](tk, discoverySectionPageQuery, variables)
+	if err != nil {
+		pbResponse.Error = err.Error()
+		return marshalAndReturn(pbResponse, outLen)
+	}
+
+	pbResponse = data.ToProto()
 	return marshalAndReturn(pbResponse, outLen)
 }
 
