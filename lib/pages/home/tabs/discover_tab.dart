@@ -6,11 +6,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../../components/error_view.dart';
 import '../../../components/floating_nav.dart';
 import '../../../components/skeleton.dart';
+import '../../../models/common.dart';
 import '../../../models/home_discovery.dart';
 import '../../../models/media_list.dart';
 import '../../../models/user_activity.dart';
 import '../../../services/discovery_service.dart';
 import '../../../services/media_list_controller.dart';
+import '../../../services/media_list_service.dart';
+import '../../../services/user_service.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/season_utils.dart';
 import '../widgets/current_activity_section.dart';
@@ -63,13 +66,24 @@ class DiscoverTab extends StatefulWidget {
 }
 
 class _DiscoverTabState extends State<DiscoverTab> {
+  static const Set<MediaListStatus> _eligibleAiringStatuses = <MediaListStatus>{
+    MediaListStatus.current,
+    MediaListStatus.repeating,
+    MediaListStatus.planning,
+    MediaListStatus.paused,
+  };
+
+  static const Set<MediaListStatus> _excludedAiringStatuses = <MediaListStatus>{
+    MediaListStatus.dropped,
+    MediaListStatus.completed,
+  };
+
   final GlobalKey _storiesKey = GlobalKey();
   final GlobalKey _currentKey = GlobalKey();
-  final GlobalKey _userAiringKey = GlobalKey();
+  final GlobalKey _airingKey = GlobalKey();
   final GlobalKey _trendingKey = GlobalKey();
   final GlobalKey _nextSeasonKey = GlobalKey();
   final GlobalKey _newKey = GlobalKey();
-  final GlobalKey _generalAiringKey = GlobalKey();
 
   HomeDiscoveryData? _data;
   Map<int, int> _seenStories = <int, int>{};
@@ -113,6 +127,25 @@ class _DiscoverTabState extends State<DiscoverTab> {
     return DateTime.fromMillisecondsSinceEpoch(_nowEpoch * 1000, isUtc: true);
   }
 
+  Future<Set<int>> _resolveEligibleUserAnimeIdsForFetch() async {
+    if (widget.currentEntriesOverride != null) {
+      return _collectEligibleUserAnimeIds();
+    }
+    if (MediaListController.anime.lists.isNotEmpty) {
+      return _collectEligibleUserAnimeIds(MediaListController.anime.lists);
+    }
+    try {
+      final userId = await UserService.getUserId();
+      if (userId == null) {
+        return <int>{};
+      }
+      final lists = await MediaListService.getLists(userId, 'ANIME');
+      return _collectEligibleUserAnimeIds(lists);
+    } catch (_) {
+      return <int>{};
+    }
+  }
+
   Future<void> _loadData() async {
     if (_data == null) {
       setState(() {
@@ -122,10 +155,19 @@ class _DiscoverTabState extends State<DiscoverTab> {
     }
 
     try {
+      final Future<HomeDiscoveryData> discoveryFuture;
+      if (widget.fetchDiscovery != null) {
+        discoveryFuture = widget.fetchDiscovery!();
+      } else {
+        final eligibleIds = await _resolveEligibleUserAnimeIdsForFetch();
+        discoveryFuture = DiscoveryService.getHomeDiscovery(
+          now: _nowDateTime,
+          airingMediaIds: eligibleIds.toList(),
+        );
+      }
+
       final results = await Future.wait<Object>([
-        widget.fetchDiscovery != null
-            ? widget.fetchDiscovery!()
-            : DiscoveryService.getHomeDiscovery(now: _nowDateTime),
+        discoveryFuture,
         widget.loadSeenStories != null
             ? widget.loadSeenStories!()
             : DiscoveryService.getSeenStoryActivityIds(),
@@ -148,23 +190,61 @@ class _DiscoverTabState extends State<DiscoverTab> {
     }
   }
 
-  Set<int> _collectLocalUserAnimeIds() {
+  Set<int> _collectEligibleUserAnimeIds([List<MediaList>? listsOverride]) {
     final ids = <int>{};
     if (widget.currentEntriesOverride != null) {
       for (final entry in widget.currentEntriesOverride!) {
-        if (entry.media.type.toUpperCase() == 'ANIME') {
+        if (entry.media.type.toUpperCase() != 'ANIME') continue;
+        final status = entry.status;
+        if (status != null && _eligibleAiringStatuses.contains(status)) {
           ids.add(entry.media.id);
         }
       }
       return ids;
     }
 
-    for (final list in MediaListController.anime.lists) {
+    final lists = listsOverride ?? MediaListController.anime.lists;
+    for (final list in lists) {
+      if (list.isCustomList) continue;
       for (final entry in list.entries) {
-        ids.add(entry.media.id);
+        final status = entry.status ?? list.status;
+        if (status != null && _eligibleAiringStatuses.contains(status)) {
+          ids.add(entry.media.id);
+        }
       }
     }
     return ids;
+  }
+
+  Set<int> _collectExcludedUserAnimeIds([List<MediaList>? listsOverride]) {
+    final eligible = _collectEligibleUserAnimeIds(listsOverride);
+    final excluded = <int>{};
+    if (widget.currentEntriesOverride != null) {
+      for (final entry in widget.currentEntriesOverride!) {
+        if (entry.media.type.toUpperCase() != 'ANIME') continue;
+        final status = entry.status;
+        if (status != null &&
+            _excludedAiringStatuses.contains(status) &&
+            !eligible.contains(entry.media.id)) {
+          excluded.add(entry.media.id);
+        }
+      }
+      return excluded;
+    }
+
+    final lists = listsOverride ?? MediaListController.anime.lists;
+    for (final list in lists) {
+      if (list.isCustomList) continue;
+      for (final entry in list.entries) {
+        final status = entry.status ?? list.status;
+        if (status != null &&
+            _excludedAiringStatuses.contains(status) &&
+            !eligible.contains(entry.media.id)) {
+          excluded.add(entry.media.id);
+        }
+      }
+    }
+    return excluded;
   }
 
   void _scheduleQuickNavUpdate() {
@@ -175,16 +255,17 @@ class _DiscoverTabState extends State<DiscoverTab> {
       if (data == null) return;
 
       final now = _nowEpoch;
-      final localAnimeIds = _collectLocalUserAnimeIds();
+      final eligibleAnimeIds = _collectEligibleUserAnimeIds();
+      final excludedAnimeIds = _collectExcludedUserAnimeIds();
       final storyGroups = UserStoryGroup.groupActivities(
         data.stories,
         seenMaxActivityIdByUser: _seenStories,
       );
       final userAiring = data.filterUserListAiringSoon(
         nowEpochSeconds: now,
-        localUserAnimeIds: localAnimeIds,
+        localUserAnimeIds: eligibleAnimeIds,
+        excludedAnimeIds: excludedAnimeIds,
       );
-      final generalAiring = data.filterGeneralAiringSoon(nowEpochSeconds: now);
 
       final sections = <QuickNavSection>[
         if (storyGroups.isNotEmpty)
@@ -202,7 +283,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
           QuickNavSection(
             icon: LucideIcons.calendarClock,
             label: 'Airing on List',
-            onTap: () => _scrollToKey(_userAiringKey),
+            onTap: () => _scrollToKey(_airingKey),
           ),
         if (data.trendingAnime.isNotEmpty || data.trendingManga.isNotEmpty)
           QuickNavSection(
@@ -221,12 +302,6 @@ class _DiscoverTabState extends State<DiscoverTab> {
             icon: LucideIcons.badgePlus,
             label: 'Newly Added',
             onTap: () => _scrollToKey(_newKey),
-          ),
-        if (generalAiring.isNotEmpty)
-          QuickNavSection(
-            icon: LucideIcons.calendarClock,
-            label: 'Airing Soon',
-            onTap: () => _scrollToKey(_generalAiringKey),
           ),
       ];
 
@@ -327,7 +402,8 @@ class _DiscoverTabState extends State<DiscoverTab> {
     final data = _data ?? const HomeDiscoveryData();
     final now = _nowEpoch;
     final nextSeasonLabel = SeasonUtils.nextSeason(_nowDateTime).label;
-    final localAnimeIds = _collectLocalUserAnimeIds();
+    final eligibleAnimeIds = _collectEligibleUserAnimeIds();
+    final excludedAnimeIds = _collectExcludedUserAnimeIds();
 
     final storyGroups = UserStoryGroup.groupActivities(
       data.stories,
@@ -335,9 +411,9 @@ class _DiscoverTabState extends State<DiscoverTab> {
     );
     final userAiring = data.filterUserListAiringSoon(
       nowEpochSeconds: now,
-      localUserAnimeIds: localAnimeIds,
+      localUserAnimeIds: eligibleAnimeIds,
+      excludedAnimeIds: excludedAnimeIds,
     );
-    final generalAiring = data.filterGeneralAiringSoon(nowEpochSeconds: now);
 
     return RefreshIndicator(
       onRefresh: _loadData,
@@ -370,7 +446,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
             if (userAiring.isNotEmpty) ...[
               const SizedBox(height: 24),
               KeyedSubtree(
-                key: _userAiringKey,
+                key: _airingKey,
                 child: DiscoveryCarouselSection.airing(
                   title: 'Airing Soon on Your List',
                   items: userAiring,
@@ -420,17 +496,6 @@ class _DiscoverTabState extends State<DiscoverTab> {
               DiscoveryCarouselSection(
                 title: 'Newly Added Manga',
                 items: data.newlyAddedManga,
-              ),
-            ],
-            if (generalAiring.isNotEmpty) ...[
-              const SizedBox(height: 24),
-              KeyedSubtree(
-                key: _generalAiringKey,
-                child: DiscoveryCarouselSection.airing(
-                  title: 'Airing Soon',
-                  items: generalAiring,
-                  nowEpochSeconds: now,
-                ),
               ),
             ],
           ],

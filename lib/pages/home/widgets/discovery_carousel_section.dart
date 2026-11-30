@@ -66,8 +66,12 @@ class DiscoveryCarouselSection extends StatelessWidget {
     if (remaining <= 0) {
       return 'Now';
     }
-    final hours = remaining ~/ 3600;
+    final days = remaining ~/ 86400;
+    final hours = (remaining % 86400) ~/ 3600;
     final minutes = (remaining % 3600) ~/ 60;
+    if (days > 0) {
+      return hours > 0 ? '${days}d ${hours}h' : '${days}d';
+    }
     if (hours > 0) {
       return minutes > 0 ? '${hours}h ${minutes}m' : '${hours}h';
     }

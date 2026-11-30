@@ -123,6 +123,13 @@ class UserStoryGroup {
 
 /// Upcoming anime broadcast schedule entry.
 class AiringScheduleItem {
+  static const Set<String> _eligibleAiringStatuses = <String>{
+    'CURRENT',
+    'REPEATING',
+    'PLANNING',
+    'PAUSED',
+  };
+
   /// Airing schedule node ID.
   final int id;
 
@@ -181,9 +188,15 @@ class AiringScheduleItem {
     );
   }
 
-  /// Whether this episode airs within `[nowEpochSeconds, nowEpochSeconds + 86400]`.
-  bool isWithin24Hours(int nowEpochSeconds) {
-    return airingAt >= nowEpochSeconds && airingAt <= nowEpochSeconds + 86400;
+  /// Whether this episode airs at or after [nowEpochSeconds].
+  bool isUpcoming(int nowEpochSeconds) {
+    return airingAt >= nowEpochSeconds;
+  }
+
+  /// Whether [userListStatus] is empty or in `{CURRENT, REPEATING, PLANNING, PAUSED}`.
+  bool get isEligibleStatus {
+    return userListStatus.isEmpty ||
+        _eligibleAiringStatuses.contains(userListStatus.toUpperCase());
   }
 
   /// Whether this anime belongs to the user's list via backend flag or local IDs.
@@ -194,6 +207,9 @@ class AiringScheduleItem {
 
 /// Aggregated payload for the Home Discovery & Stories feed.
 class HomeDiscoveryData {
+  /// Maximum number of deduplicated upcoming user-list anime entries to display.
+  static const int maxAiringSoonItems = 25;
+
   /// Recent list activities from followed users for the stories bar.
   final List<UserActivity> stories;
 
@@ -239,29 +255,27 @@ class HomeDiscoveryData {
     );
   }
 
-  /// Filters [airingSoon] to user-list anime airing in the next 24 hours.
+  /// Filters [airingSoon] to eligible user-list anime airing at or after [nowEpochSeconds].
   List<AiringScheduleItem> filterUserListAiringSoon({
     required int nowEpochSeconds,
     Set<int> localUserAnimeIds = const <int>{},
+    Set<int> excludedAnimeIds = const <int>{},
+    int limit = maxAiringSoonItems,
   }) {
     final matching = airingSoon
         .where(
           (item) =>
-              item.isWithin24Hours(nowEpochSeconds) &&
+              item.isUpcoming(nowEpochSeconds) &&
+              !excludedAnimeIds.contains(item.media.id) &&
+              item.isEligibleStatus &&
               item.isOnUserList(localUserAnimeIds),
         )
         .toList();
-    return _sortAndDeduplicateByMedia(matching);
-  }
-
-  /// Filters [airingSoon] to all anime airing in the next 24 hours.
-  List<AiringScheduleItem> filterGeneralAiringSoon({
-    required int nowEpochSeconds,
-  }) {
-    final matching = airingSoon
-        .where((item) => item.isWithin24Hours(nowEpochSeconds))
-        .toList();
-    return _sortAndDeduplicateByMedia(matching);
+    final deduplicated = _sortAndDeduplicateByMedia(matching);
+    if (limit >= 0 && deduplicated.length > limit) {
+      return deduplicated.take(limit).toList();
+    }
+    return deduplicated;
   }
 
   static List<AiringScheduleItem> _sortAndDeduplicateByMedia(

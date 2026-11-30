@@ -139,7 +139,6 @@ void main() {
         'Trending Manga',
         'Newly Added Anime',
         'Newly Added Manga',
-        'Airing Soon',
       ];
 
       double previousY = -1;
@@ -154,23 +153,38 @@ void main() {
         );
         previousY = currentY;
       }
+
+      expect(find.text('Airing Soon'), findsNothing);
     });
 
     testWidgets(
-      'selectively hides user list airing section when only general airing items exist',
+      'formats multi-day airing countdowns for eligible list statuses and hides dropped or empty airing list',
       (tester) async {
         final nowEpoch =
             DateTime.utc(2026, 5, 1, 12).millisecondsSinceEpoch ~/ 1000;
-        final generalAnime = buildMedia(99, 'General Broadcast');
+        final planningAnime = buildMedia(99, 'Planned Show');
+        final droppedAnime = buildMedia(100, 'Dropped Show');
+        const threeDaysTwoHours = 3 * 86400 + 2 * 3600;
 
         final discoveryData = HomeDiscoveryData(
           airingSoon: [
             AiringScheduleItem(
               id: 1,
+              airingAt: nowEpoch + threeDaysTwoHours,
+              timeUntilAiring: threeDaysTwoHours,
+              episode: 4,
+              media: planningAnime,
+              onUserList: true,
+              userListStatus: 'PLANNING',
+            ),
+            AiringScheduleItem(
+              id: 2,
               airingAt: nowEpoch + 1800,
               timeUntilAiring: 1800,
               episode: 2,
-              media: generalAnime,
+              media: droppedAnime,
+              onUserList: true,
+              userListStatus: 'DROPPED',
             ),
           ],
         );
@@ -182,16 +196,31 @@ void main() {
                 nowEpochOverride: nowEpoch,
                 fetchDiscovery: () async => discoveryData,
                 loadSeenStories: () async => <int, int>{},
-                currentEntriesOverride: const <MediaListEntryWithMedia>[],
+                currentEntriesOverride: [
+                  buildListEntry(
+                    id: 10,
+                    media: planningAnime,
+                    status: MediaListStatus.planning,
+                    progress: 0,
+                  ),
+                  buildListEntry(
+                    id: 11,
+                    media: droppedAnime,
+                    status: MediaListStatus.dropped,
+                    progress: 1,
+                  ),
+                ],
               ),
             ),
           ),
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Airing Soon on Your List'), findsNothing);
-        expect(find.text('Airing Soon'), findsOneWidget);
-        expect(find.text('Ep 2 - 30m'), findsOneWidget);
+        expect(find.text('Airing Soon on Your List'), findsOneWidget);
+        expect(find.text('Airing Soon'), findsNothing);
+        expect(find.text('Planned Show'), findsOneWidget);
+        expect(find.text('Ep 4 - 3d 2h'), findsOneWidget);
+        expect(find.text('Dropped Show'), findsNothing);
       },
     );
   });

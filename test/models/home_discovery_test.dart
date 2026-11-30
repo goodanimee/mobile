@@ -195,9 +195,13 @@ void main() {
     });
 
     test(
-      'filters user list and general airing soon to 24h window and deduplicates by media id',
+      'filters user list airing soon across multi-day horizons, excludes dropped/completed, deduplicates by media id, and caps at 25',
       () {
         const now = 1700000000;
+        final animeD = buildMedia(4, 'Anime D');
+        final animeDropped = buildMedia(5, 'Dropped Anime');
+        final animeCompleted = buildMedia(6, 'Completed Anime');
+
         final protoResp = pb.GetHomeDiscoveryResponse(
           airingSoon: [
             AiringScheduleItem(
@@ -207,6 +211,7 @@ void main() {
               episode: 1,
               media: animeA,
               onUserList: true,
+              userListStatus: 'CURRENT',
             ).toProto(),
             AiringScheduleItem(
               id: 2,
@@ -215,6 +220,7 @@ void main() {
               episode: 3,
               media: animeA,
               onUserList: true,
+              userListStatus: 'CURRENT',
             ).toProto(),
             AiringScheduleItem(
               id: 3,
@@ -223,28 +229,51 @@ void main() {
               episode: 2,
               media: animeA,
               onUserList: true,
+              userListStatus: 'CURRENT',
             ).toProto(),
             AiringScheduleItem(
               id: 4,
-              airingAt: now + 1800,
-              timeUntilAiring: 1800,
+              airingAt: now + 3 * 86400,
+              timeUntilAiring: 3 * 86400,
               episode: 5,
               media: animeB,
+              onUserList: true,
+              userListStatus: 'PLANNING',
             ).toProto(),
             AiringScheduleItem(
               id: 5,
-              airingAt: now + 86400,
-              timeUntilAiring: 86400,
+              airingAt: now + 10 * 86400,
+              timeUntilAiring: 10 * 86400,
               episode: 1,
               media: animeC,
+              userListStatus: 'PAUSED',
             ).toProto(),
             AiringScheduleItem(
               id: 6,
-              airingAt: now + 86401,
-              timeUntilAiring: 86401,
+              airingAt: now + 5 * 86400,
+              timeUntilAiring: 5 * 86400,
               episode: 2,
-              media: animeC,
+              media: animeD,
               onUserList: true,
+              userListStatus: 'REPEATING',
+            ).toProto(),
+            AiringScheduleItem(
+              id: 7,
+              airingAt: now + 1800,
+              timeUntilAiring: 1800,
+              episode: 4,
+              media: animeDropped,
+              onUserList: true,
+              userListStatus: 'DROPPED',
+            ).toProto(),
+            AiringScheduleItem(
+              id: 8,
+              airingAt: now + 1800,
+              timeUntilAiring: 1800,
+              episode: 12,
+              media: animeCompleted,
+              onUserList: true,
+              userListStatus: 'COMPLETED',
             ).toProto(),
           ],
           trendingAnime: [animeA.toProto() as pb_media.MediaMin],
@@ -256,18 +285,38 @@ void main() {
         final userAiringBackendOnly = data.filterUserListAiringSoon(
           nowEpochSeconds: now,
         );
-        expect(userAiringBackendOnly.map((e) => e.id).toList(), [3]);
+        expect(userAiringBackendOnly.map((e) => e.id).toList(), [3, 4, 6]);
 
-        final userAiringWithLocalSet = data.filterUserListAiringSoon(
+        final userAiringWithLocalAndExclusion = data.filterUserListAiringSoon(
           nowEpochSeconds: now,
           localUserAnimeIds: {animeC.id},
+          excludedAnimeIds: {animeD.id},
         );
-        expect(userAiringWithLocalSet.map((e) => e.id).toList(), [3, 5]);
+        expect(userAiringWithLocalAndExclusion.map((e) => e.id).toList(), [
+          3,
+          4,
+          5,
+        ]);
 
-        final generalAiring = data.filterGeneralAiringSoon(
+        final thirtyItems = List<AiringScheduleItem>.generate(30, (index) {
+          final id = index + 100;
+          return AiringScheduleItem(
+            id: id,
+            airingAt: now + (index + 1) * 3600,
+            timeUntilAiring: (index + 1) * 3600,
+            episode: 1,
+            media: buildMedia(id, 'Series $id'),
+            onUserList: true,
+            userListStatus: 'CURRENT',
+          );
+        });
+        final cappedData = HomeDiscoveryData(airingSoon: thirtyItems);
+        final capped = cappedData.filterUserListAiringSoon(
           nowEpochSeconds: now,
         );
-        expect(generalAiring.map((e) => e.id).toList(), [4, 3, 5]);
+        expect(capped, hasLength(HomeDiscoveryData.maxAiringSoonItems));
+        expect(capped.first.id, 100);
+        expect(capped.last.id, 124);
       },
     );
   });

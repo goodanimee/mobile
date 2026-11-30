@@ -7,20 +7,20 @@ class DiscoveryApi {
   /// Fetches the Home Discovery payload from the Go backend.
   static Future<HomeDiscoveryData> getHomeDiscovery({
     required int airingAtGreater,
-    required int airingAtLesser,
     required String nextSeason,
     required int nextSeasonYear,
     bool isAdult = false,
     required int storiesMinCreatedAt,
+    List<int> airingMediaIds = const <int>[],
     required String token,
   }) async {
     final request = GetHomeDiscoveryRequest(
       airingAtGreater: airingAtGreater,
-      airingAtLesser: airingAtLesser,
       nextSeason: nextSeason,
       nextSeasonYear: nextSeasonYear,
       isAdult: isAdult,
       storiesMinCreatedAt: storiesMinCreatedAt,
+      airingMediaIds: airingMediaIds,
     );
     final bytes = await FfiCore.executeProtoCall(
       'GetHomeDiscovery',

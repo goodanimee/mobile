@@ -12,9 +12,6 @@ class DiscoveryService {
   /// SharedPreferences key storing the user-to-activity high-water mark JSON map.
   static const String keySeenStoryActivityIds = 'seen_story_activity_ids_v1';
 
-  /// Lookahead window in seconds for the airing schedule section (24 hours).
-  static const int airingWindowSeconds = 86400;
-
   /// Lookback window in seconds for followed users' story activities (7 days).
   static const int storiesWindowSeconds = 7 * 86400;
 
@@ -22,19 +19,24 @@ class DiscoveryService {
   static Future<HomeDiscoveryData> getHomeDiscovery({
     bool isAdult = false,
     DateTime? now,
+    List<int> airingMediaIds = const <int>[],
   }) async {
     final targetNow = (now ?? DateTime.now()).toUtc();
     final nowEpoch = targetNow.millisecondsSinceEpoch ~/ 1000;
     final upcomingSeason = SeasonUtils.nextSeason(targetNow);
     final token = await AuthService.getRawToken() ?? '';
+    final sanitizedIds = <int>{
+      for (final id in airingMediaIds)
+        if (id > 0) id,
+    }.toList();
 
     return DiscoveryApi.getHomeDiscovery(
       airingAtGreater: nowEpoch,
-      airingAtLesser: nowEpoch + airingWindowSeconds,
       nextSeason: upcomingSeason.season.apiValue,
       nextSeasonYear: upcomingSeason.year,
       isAdult: isAdult,
       storiesMinCreatedAt: nowEpoch - storiesWindowSeconds,
+      airingMediaIds: sanitizedIds,
       token: token,
     );
   }
