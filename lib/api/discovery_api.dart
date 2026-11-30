@@ -7,6 +7,7 @@ class DiscoveryApi {
   /// Fetches the Home Discovery payload from the Go backend.
   static Future<HomeDiscoveryData> getHomeDiscovery({
     required int airingAtGreater,
+    required int airingAtLesser,
     required String nextSeason,
     required int nextSeasonYear,
     bool isAdult = false,
@@ -16,6 +17,7 @@ class DiscoveryApi {
   }) async {
     final request = GetHomeDiscoveryRequest(
       airingAtGreater: airingAtGreater,
+      airingAtLesser: airingAtLesser,
       nextSeason: nextSeason,
       nextSeasonYear: nextSeasonYear,
       isAdult: isAdult,
@@ -30,5 +32,33 @@ class DiscoveryApi {
     final response = GetHomeDiscoveryResponse.fromBuffer(bytes);
     if (response.error.isNotEmpty) throw Exception(response.error);
     return HomeDiscoveryData.fromProto(response);
+  }
+
+  /// Fetches a subsequent page for a single discovery carousel section.
+  static Future<DiscoverySectionPageResult> getDiscoverySectionPage({
+    required String section,
+    required int page,
+    int perPage = 15,
+    String nextSeason = '',
+    int nextSeasonYear = 0,
+    bool isAdult = false,
+    required String token,
+  }) async {
+    final request = GetDiscoverySectionPageRequest(
+      section: section,
+      page: page,
+      perPage: perPage,
+      nextSeason: nextSeason,
+      nextSeasonYear: nextSeasonYear,
+      isAdult: isAdult,
+    );
+    final bytes = await FfiCore.executeProtoCall(
+      'GetDiscoverySectionPage',
+      request.writeToBuffer(),
+      token,
+    );
+    final response = GetDiscoverySectionPageResponse.fromBuffer(bytes);
+    if (response.error.isNotEmpty) throw Exception(response.error);
+    return DiscoverySectionPageResult.fromProto(response);
   }
 }

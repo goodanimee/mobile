@@ -3,10 +3,11 @@ import 'package:goodanime/models/home_discovery.dart';
 import 'package:goodanime/models/media_min.dart';
 import 'package:goodanime/models/user_activity.dart';
 import 'package:goodanime/proto/api.pb.dart' as pb;
+import 'package:goodanime/proto/common.pb.dart' as pb_common;
 import 'package:goodanime/proto/media_min.pb.dart' as pb_media;
 
 void main() {
-  MediaMin buildMedia(int id, String title) {
+  MediaMin buildMedia(int id, String title, {bool isAdult = false}) {
     return MediaMin(
       id: id,
       type: 'ANIME',
@@ -27,7 +28,7 @@ void main() {
       chapters: 0,
       volumes: 0,
       format: 'TV',
-      isAdult: false,
+      isAdult: isAdult,
       isFavourite: false,
       siteUrl: 'https://anilist.co/anime/$id',
       startYear: 2026,
@@ -166,6 +167,34 @@ void main() {
         expect(groups.single.stories.map((s) => s.id).toList(), [101, 102]);
       },
     );
+
+    test('preserves adult media activities in story groups', () {
+      final adultAnime = buildMedia(666, 'Adult Title', isAdult: true);
+      final raw = <UserActivity>[
+        UserActivity(
+          id: 200,
+          type: 'ANIME_LIST',
+          createdAt: 1000,
+          status: 'watched episode',
+          progress: '1',
+          user: userAlice,
+          media: adultAnime,
+        ),
+        UserActivity(
+          id: 201,
+          type: 'ANIME_LIST',
+          createdAt: 1050,
+          status: 'watched episode',
+          progress: '1',
+          user: userBob,
+          media: frieren,
+        ),
+      ];
+
+      final groups = UserStoryGroup.groupActivities(raw);
+      expect(groups.map((g) => g.user.id).toList(), [userBob.id, userAlice.id]);
+      expect(groups[1].stories.single.media?.isAdult, isTrue);
+    });
   });
 
   group('AiringScheduleItem & HomeDiscoveryData', () {
@@ -195,10 +224,11 @@ void main() {
     });
 
     test(
-      'filters user list airing soon across multi-day horizons, excludes dropped/completed, deduplicates by media id, and caps at 25',
+      'filters user list airing soon to 7-day window, excludes dropped/completed, deduplicates by media id, and caps at 25',
       () {
         const now = 1700000000;
         final animeD = buildMedia(4, 'Anime D');
+        final animeBeyond7d = buildMedia(7, 'Anime Beyond 7d');
         final animeDropped = buildMedia(5, 'Dropped Anime');
         final animeCompleted = buildMedia(6, 'Completed Anime');
 
@@ -242,8 +272,8 @@ void main() {
             ).toProto(),
             AiringScheduleItem(
               id: 5,
-              airingAt: now + 10 * 86400,
-              timeUntilAiring: 10 * 86400,
+              airingAt: now + 7 * 86400,
+              timeUntilAiring: 7 * 86400,
               episode: 1,
               media: animeC,
               userListStatus: 'PAUSED',
@@ -256,6 +286,15 @@ void main() {
               media: animeD,
               onUserList: true,
               userListStatus: 'REPEATING',
+            ).toProto(),
+            AiringScheduleItem(
+              id: 9,
+              airingAt: now + 7 * 86400 + 1,
+              timeUntilAiring: 7 * 86400 + 1,
+              episode: 1,
+              media: animeBeyond7d,
+              onUserList: true,
+              userListStatus: 'CURRENT',
             ).toProto(),
             AiringScheduleItem(
               id: 7,
@@ -277,10 +316,15 @@ void main() {
             ).toProto(),
           ],
           trendingAnime: [animeA.toProto() as pb_media.MediaMin],
+          trendingAnimeHasNextPage: true,
+          nextSeasonAnimeHasNextPage: true,
         );
 
         final data = HomeDiscoveryData.fromProto(protoResp);
         expect(data.trendingAnime, hasLength(1));
+        expect(data.trendingAnimeHasNextPage, isTrue);
+        expect(data.nextSeasonAnimeHasNextPage, isTrue);
+        expect(data.trendingMangaHasNextPage, isFalse);
 
         final userAiringBackendOnly = data.filterUserListAiringSoon(
           nowEpochSeconds: now,
@@ -289,7 +333,7 @@ void main() {
 
         final userAiringWithLocalAndExclusion = data.filterUserListAiringSoon(
           nowEpochSeconds: now,
-          localUserAnimeIds: {animeC.id},
+          localUserAnimeIds: {animeC.id, animeBeyond7d.id},
           excludedAnimeIds: {animeD.id},
         );
         expect(userAiringWithLocalAndExclusion.map((e) => e.id).toList(), [
@@ -317,6 +361,117 @@ void main() {
         expect(capped, hasLength(HomeDiscoveryData.maxAiringSoonItems));
         expect(capped.first.id, 100);
         expect(capped.last.id, 124);
+      },
+    );
+
+    test(
+      'maps DiscoverySectionPageResult from protobuf and exposes section apiValue keys',
+      () {
+        expect(
+          DiscoveryCarouselSectionType.trendingAnime.apiValue,
+          'trending_anime',
+        );
+        expect(
+          DiscoveryCarouselSectionType.nextSeasonAnime.apiValue,
+          'next_season_anime',
+        );
+        expect(
+          DiscoveryCarouselSectionType.trendingManga.apiValue,
+          'trending_manga',
+        );
+        expect(
+          DiscoveryCarouselSectionType.newlyAddedAnime.apiValue,
+          'newly_added_anime',
+        );
+        expect(
+          DiscoveryCarouselSectionType.newlyAddedManga.apiValue,
+          'newly_added_manga',
+        );
+
+        final pageProto = pb.GetDiscoverySectionPageResponse(
+          media: [
+            animeA.toProto() as pb_media.MediaMin,
+            animeB.toProto() as pb_media.MediaMin,
+            buildMedia(999, 'Adult Entry', isAdult: true).toProto()
+                as pb_media.MediaMin,
+          ],
+          pageInfo: pb_common.PageInfo(currentPage: 2, hasNextPage: true),
+        );
+        final pageResult = DiscoverySectionPageResult.fromProto(pageProto);
+        expect(pageResult.currentPage, 2);
+        expect(pageResult.hasNextPage, isTrue);
+        expect(pageResult.items.map((m) => m.id).toList(), [1, 2]);
+      },
+    );
+
+    test(
+      'filters out adult media across HomeDiscoveryData.fromProto and filterUserListAiringSoon',
+      () {
+        const now = 1700000000;
+        final adultMedia = buildMedia(888, 'Adult Series', isAdult: true);
+        final protoResp = pb.GetHomeDiscoveryResponse(
+          stories: [
+            UserActivity(
+              id: 1,
+              type: 'ANIME_LIST',
+              createdAt: now - 60,
+              status: 'watched episode',
+              progress: '1',
+              user: const UserActivityAuthor(id: 10, name: 'u10'),
+              media: adultMedia,
+            ).toProto(),
+          ],
+          airingSoon: [
+            AiringScheduleItem(
+              id: 10,
+              airingAt: now + 3600,
+              timeUntilAiring: 3600,
+              episode: 1,
+              media: adultMedia,
+              onUserList: true,
+              userListStatus: 'CURRENT',
+            ).toProto(),
+          ],
+          trendingAnime: [
+            animeA.toProto() as pb_media.MediaMin,
+            adultMedia.toProto() as pb_media.MediaMin,
+          ],
+          trendingManga: [adultMedia.toProto() as pb_media.MediaMin],
+          nextSeasonAnime: [adultMedia.toProto() as pb_media.MediaMin],
+          newlyAddedAnime: [adultMedia.toProto() as pb_media.MediaMin],
+          newlyAddedManga: [adultMedia.toProto() as pb_media.MediaMin],
+        );
+
+        final fromProto = HomeDiscoveryData.fromProto(protoResp);
+        expect(fromProto.stories, hasLength(1));
+        expect(fromProto.stories.single.media?.isAdult, isTrue);
+        expect(fromProto.airingSoon, isEmpty);
+        expect(fromProto.trendingAnime.map((m) => m.id).toList(), [animeA.id]);
+        expect(fromProto.trendingManga, isEmpty);
+        expect(fromProto.nextSeasonAnime, isEmpty);
+        expect(fromProto.newlyAddedAnime, isEmpty);
+        expect(fromProto.newlyAddedManga, isEmpty);
+
+        final directData = HomeDiscoveryData(
+          airingSoon: [
+            AiringScheduleItem(
+              id: 20,
+              airingAt: now + 3600,
+              timeUntilAiring: 3600,
+              episode: 1,
+              media: adultMedia,
+              onUserList: true,
+              userListStatus: 'CURRENT',
+            ),
+          ],
+        );
+        expect(
+          directData.filterUserListAiringSoon(
+            nowEpochSeconds: now,
+            localUserAnimeIds: {adultMedia.id},
+          ),
+          isEmpty,
+        );
       },
     );
   });

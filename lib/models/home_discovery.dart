@@ -3,6 +3,65 @@ import '../proto/media_min.pb.dart' as pb_media;
 import 'media_min.dart';
 import 'user_activity.dart';
 
+/// Identifiers for paginated discovery media carousels below Airing Soon.
+enum DiscoveryCarouselSectionType {
+  /// Trending anime carousel.
+  trendingAnime('trending_anime'),
+
+  /// Next season anime carousel.
+  nextSeasonAnime('next_season_anime'),
+
+  /// Trending manga carousel.
+  trendingManga('trending_manga'),
+
+  /// Newly added anime carousel.
+  newlyAddedAnime('newly_added_anime'),
+
+  /// Newly added manga carousel.
+  newlyAddedManga('newly_added_manga');
+
+  /// Backend API section key sent in `GetDiscoverySectionPageRequest`.
+  final String apiValue;
+
+  const DiscoveryCarouselSectionType(this.apiValue);
+}
+
+/// Paginated response payload for a single discovery carousel section.
+class DiscoverySectionPageResult {
+  /// Media items returned for the requested page.
+  final List<MediaMin> items;
+
+  /// Whether another page of results is available.
+  final bool hasNextPage;
+
+  /// Current 1-based page number.
+  final int currentPage;
+
+  /// Creates a discovery section page result.
+  const DiscoverySectionPageResult({
+    required this.items,
+    required this.hasNextPage,
+    required this.currentPage,
+  });
+
+  /// Creates a [DiscoverySectionPageResult] from its protobuf response.
+  factory DiscoverySectionPageResult.fromProto(
+    pb.GetDiscoverySectionPageResponse proto,
+  ) {
+    final pageInfo = proto.hasPageInfo() ? proto.pageInfo : null;
+    return DiscoverySectionPageResult(
+      items: proto.media
+          .map(MediaMin.fromProto)
+          .where((m) => !m.isAdult)
+          .toList(),
+      hasNextPage: pageInfo?.hasNextPage ?? false,
+      currentPage: (pageInfo != null && pageInfo.currentPage > 0)
+          ? pageInfo.currentPage
+          : 1,
+    );
+  }
+}
+
 /// Grouped list of recent media list story activities for a single followed user.
 class UserStoryGroup {
   /// Author of the stories in this group.
@@ -188,9 +247,13 @@ class AiringScheduleItem {
     );
   }
 
-  /// Whether this episode airs at or after [nowEpochSeconds].
-  bool isUpcoming(int nowEpochSeconds) {
-    return airingAt >= nowEpochSeconds;
+  /// Whether this episode airs within `[nowEpochSeconds, nowEpochSeconds + maxWindowSeconds]`.
+  bool isUpcoming(
+    int nowEpochSeconds, {
+    int maxWindowSeconds = HomeDiscoveryData.airingWindowSeconds,
+  }) {
+    return airingAt >= nowEpochSeconds &&
+        airingAt <= nowEpochSeconds + maxWindowSeconds;
   }
 
   /// Whether [userListStatus] is empty or in `{CURRENT, REPEATING, PLANNING, PAUSED}`.
@@ -209,6 +272,9 @@ class AiringScheduleItem {
 class HomeDiscoveryData {
   /// Maximum number of deduplicated upcoming user-list anime entries to display.
   static const int maxAiringSoonItems = 25;
+
+  /// Lookahead window in seconds for upcoming user-list broadcasts (7 days).
+  static const int airingWindowSeconds = 7 * 86400;
 
   /// Recent list activities from followed users for the stories bar.
   final List<UserActivity> stories;
@@ -231,6 +297,21 @@ class HomeDiscoveryData {
   /// Recently created manga entries on AniList.
   final List<MediaMin> newlyAddedManga;
 
+  /// Whether additional pages exist for [trendingAnime].
+  final bool trendingAnimeHasNextPage;
+
+  /// Whether additional pages exist for [trendingManga].
+  final bool trendingMangaHasNextPage;
+
+  /// Whether additional pages exist for [nextSeasonAnime].
+  final bool nextSeasonAnimeHasNextPage;
+
+  /// Whether additional pages exist for [newlyAddedAnime].
+  final bool newlyAddedAnimeHasNextPage;
+
+  /// Whether additional pages exist for [newlyAddedManga].
+  final bool newlyAddedMangaHasNextPage;
+
   /// Creates a home discovery data bundle.
   const HomeDiscoveryData({
     this.stories = const <UserActivity>[],
@@ -240,22 +321,86 @@ class HomeDiscoveryData {
     this.nextSeasonAnime = const <MediaMin>[],
     this.newlyAddedAnime = const <MediaMin>[],
     this.newlyAddedManga = const <MediaMin>[],
+    this.trendingAnimeHasNextPage = false,
+    this.trendingMangaHasNextPage = false,
+    this.nextSeasonAnimeHasNextPage = false,
+    this.newlyAddedAnimeHasNextPage = false,
+    this.newlyAddedMangaHasNextPage = false,
   });
 
   /// Creates [HomeDiscoveryData] from a `GetHomeDiscoveryResponse` protobuf.
   factory HomeDiscoveryData.fromProto(pb.GetHomeDiscoveryResponse proto) {
     return HomeDiscoveryData(
       stories: proto.stories.map(UserActivity.fromProto).toList(),
-      airingSoon: proto.airingSoon.map(AiringScheduleItem.fromProto).toList(),
-      trendingAnime: proto.trendingAnime.map(MediaMin.fromProto).toList(),
-      trendingManga: proto.trendingManga.map(MediaMin.fromProto).toList(),
-      nextSeasonAnime: proto.nextSeasonAnime.map(MediaMin.fromProto).toList(),
-      newlyAddedAnime: proto.newlyAddedAnime.map(MediaMin.fromProto).toList(),
-      newlyAddedManga: proto.newlyAddedManga.map(MediaMin.fromProto).toList(),
+      airingSoon: proto.airingSoon
+          .map(AiringScheduleItem.fromProto)
+          .where((a) => !a.media.isAdult)
+          .toList(),
+      trendingAnime: proto.trendingAnime
+          .map(MediaMin.fromProto)
+          .where((m) => !m.isAdult)
+          .toList(),
+      trendingManga: proto.trendingManga
+          .map(MediaMin.fromProto)
+          .where((m) => !m.isAdult)
+          .toList(),
+      nextSeasonAnime: proto.nextSeasonAnime
+          .map(MediaMin.fromProto)
+          .where((m) => !m.isAdult)
+          .toList(),
+      newlyAddedAnime: proto.newlyAddedAnime
+          .map(MediaMin.fromProto)
+          .where((m) => !m.isAdult)
+          .toList(),
+      newlyAddedManga: proto.newlyAddedManga
+          .map(MediaMin.fromProto)
+          .where((m) => !m.isAdult)
+          .toList(),
+      trendingAnimeHasNextPage: proto.trendingAnimeHasNextPage,
+      trendingMangaHasNextPage: proto.trendingMangaHasNextPage,
+      nextSeasonAnimeHasNextPage: proto.nextSeasonAnimeHasNextPage,
+      newlyAddedAnimeHasNextPage: proto.newlyAddedAnimeHasNextPage,
+      newlyAddedMangaHasNextPage: proto.newlyAddedMangaHasNextPage,
     );
   }
 
-  /// Filters [airingSoon] to eligible user-list anime airing at or after [nowEpochSeconds].
+  /// Creates a copy of this discovery data bundle with updated fields.
+  HomeDiscoveryData copyWith({
+    List<UserActivity>? stories,
+    List<AiringScheduleItem>? airingSoon,
+    List<MediaMin>? trendingAnime,
+    List<MediaMin>? trendingManga,
+    List<MediaMin>? nextSeasonAnime,
+    List<MediaMin>? newlyAddedAnime,
+    List<MediaMin>? newlyAddedManga,
+    bool? trendingAnimeHasNextPage,
+    bool? trendingMangaHasNextPage,
+    bool? nextSeasonAnimeHasNextPage,
+    bool? newlyAddedAnimeHasNextPage,
+    bool? newlyAddedMangaHasNextPage,
+  }) {
+    return HomeDiscoveryData(
+      stories: stories ?? this.stories,
+      airingSoon: airingSoon ?? this.airingSoon,
+      trendingAnime: trendingAnime ?? this.trendingAnime,
+      trendingManga: trendingManga ?? this.trendingManga,
+      nextSeasonAnime: nextSeasonAnime ?? this.nextSeasonAnime,
+      newlyAddedAnime: newlyAddedAnime ?? this.newlyAddedAnime,
+      newlyAddedManga: newlyAddedManga ?? this.newlyAddedManga,
+      trendingAnimeHasNextPage:
+          trendingAnimeHasNextPage ?? this.trendingAnimeHasNextPage,
+      trendingMangaHasNextPage:
+          trendingMangaHasNextPage ?? this.trendingMangaHasNextPage,
+      nextSeasonAnimeHasNextPage:
+          nextSeasonAnimeHasNextPage ?? this.nextSeasonAnimeHasNextPage,
+      newlyAddedAnimeHasNextPage:
+          newlyAddedAnimeHasNextPage ?? this.newlyAddedAnimeHasNextPage,
+      newlyAddedMangaHasNextPage:
+          newlyAddedMangaHasNextPage ?? this.newlyAddedMangaHasNextPage,
+    );
+  }
+
+  /// Filters [airingSoon] to eligible user-list anime airing within the 7-day window.
   List<AiringScheduleItem> filterUserListAiringSoon({
     required int nowEpochSeconds,
     Set<int> localUserAnimeIds = const <int>{},
@@ -265,6 +410,7 @@ class HomeDiscoveryData {
     final matching = airingSoon
         .where(
           (item) =>
+              !item.media.isAdult &&
               item.isUpcoming(nowEpochSeconds) &&
               !excludedAnimeIds.contains(item.media.id) &&
               item.isEligibleStatus &&

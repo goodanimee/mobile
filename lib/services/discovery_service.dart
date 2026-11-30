@@ -12,12 +12,14 @@ class DiscoveryService {
   /// SharedPreferences key storing the user-to-activity high-water mark JSON map.
   static const String keySeenStoryActivityIds = 'seen_story_activity_ids_v1';
 
+  /// Lookahead window in seconds for the airing schedule section (7 days).
+  static const int airingWindowSeconds = HomeDiscoveryData.airingWindowSeconds;
+
   /// Lookback window in seconds for followed users' story activities (7 days).
   static const int storiesWindowSeconds = 7 * 86400;
 
   /// Fetches the Home Discovery feed computed relative to [now] (or current UTC time).
   static Future<HomeDiscoveryData> getHomeDiscovery({
-    bool isAdult = false,
     DateTime? now,
     List<int> airingMediaIds = const <int>[],
   }) async {
@@ -32,11 +34,34 @@ class DiscoveryService {
 
     return DiscoveryApi.getHomeDiscovery(
       airingAtGreater: nowEpoch,
+      airingAtLesser: nowEpoch + airingWindowSeconds,
       nextSeason: upcomingSeason.season.apiValue,
       nextSeasonYear: upcomingSeason.year,
-      isAdult: isAdult,
       storiesMinCreatedAt: nowEpoch - storiesWindowSeconds,
       airingMediaIds: sanitizedIds,
+      token: token,
+    );
+  }
+
+  /// Fetches page [page] for a single paginated discovery carousel [section].
+  static Future<DiscoverySectionPageResult> getDiscoverySectionPage({
+    required DiscoveryCarouselSectionType section,
+    required int page,
+    int perPage = 15,
+    DateTime? now,
+  }) async {
+    final targetNow = (now ?? DateTime.now()).toUtc();
+    final upcomingSeason = SeasonUtils.nextSeason(targetNow);
+    final token = await AuthService.getRawToken() ?? '';
+    final isNextSeason =
+        section == DiscoveryCarouselSectionType.nextSeasonAnime;
+
+    return DiscoveryApi.getDiscoverySectionPage(
+      section: section.apiValue,
+      page: page,
+      perPage: perPage,
+      nextSeason: isNextSeason ? upcomingSeason.season.apiValue : '',
+      nextSeasonYear: isNextSeason ? upcomingSeason.year : 0,
       token: token,
     );
   }
