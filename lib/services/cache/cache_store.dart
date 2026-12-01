@@ -45,6 +45,7 @@ class CacheStore {
 
   final Map<CacheNamespace, LinkedHashMap<String, _L1Entry>> _l1 = {};
   final Map<String, ({Future<dynamic> future})> _inFlight = {};
+  final Set<Future<void>> _pendingDiskWrites = <Future<void>>{};
   final Set<VoidCallback> _clearHooks = <VoidCallback>{};
   Directory? _overrideDir;
   Directory? _resolvedDir;
@@ -66,6 +67,16 @@ class CacheStore {
     _overrideDir = dir;
     _resolvedDir = null;
   }
+
+  Future<void> _flushPendingDiskWrites() async {
+    while (_pendingDiskWrites.isNotEmpty) {
+      await Future.wait(_pendingDiskWrites.toList());
+    }
+  }
+
+  /// Waits for all in-flight binary disk writes to complete.
+  @visibleForTesting
+  Future<void> flushForTesting() => _flushPendingDiskWrites();
 
   /// Clears in-memory state and restores the default clock for tests.
   @visibleForTesting
@@ -133,13 +144,32 @@ class CacheStore {
     Uint8List bytes, {
     DateTime? now,
     int? expectedEpoch,
-  }) async {
+  }) {
     final epoch = expectedEpoch ?? _clearEpoch;
-    if (epoch != _clearEpoch) return;
+    if (epoch != _clearEpoch) return Future<void>.value();
 
     final updatedAt = now ?? clock();
     _putL1(ns, key, _L1Entry(bytes, updatedAt));
 
+    late final Future<void> writeFuture;
+    writeFuture = _writeDisk(
+      ns,
+      key,
+      bytes,
+      updatedAt,
+      epoch,
+    ).whenComplete(() => _pendingDiskWrites.remove(writeFuture));
+    _pendingDiskWrites.add(writeFuture);
+    return writeFuture;
+  }
+
+  Future<void> _writeDisk(
+    CacheNamespace ns,
+    String key,
+    Uint8List bytes,
+    DateTime updatedAt,
+    int epoch,
+  ) async {
     final dir = await _namespaceDir(ns);
     if (dir == null || epoch != _clearEpoch) return;
     if (!await dir.exists()) {
@@ -243,6 +273,8 @@ class CacheStore {
     for (final hook in _clearHooks.toList()) {
       hook();
     }
+
+    await _flushPendingDiskWrites();
 
     final root = await _resolveRootDir();
     if (root != null && await root.exists()) {

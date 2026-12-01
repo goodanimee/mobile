@@ -55,6 +55,7 @@ void main() {
     PreviewCacheService.debugResolverOverride = null;
     PreviewCacheService.debugBatchResolverOverride = null;
     RateLimitGuard.resetForTesting();
+    await store.flushForTesting();
     store.resetForTesting();
     store.setCacheDirectoryForTesting(null);
     if (await tempDir.exists()) {
@@ -90,7 +91,7 @@ void main() {
         'Steins;Gate',
       );
 
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await store.flushForTesting();
       PreviewCacheService.clearMemoryCache();
       store.resetForTesting();
       store.clock = () => baseTime.add(const Duration(hours: 23));
@@ -166,7 +167,7 @@ void main() {
       const target = AnilistRouteTarget(type: AnilistEntityType.anime, id: 5);
       final initial = await PreviewCacheService.resolve(target);
       expect((initial! as AnilistMediaPreview).media.title.english, 'Pass 1');
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await store.flushForTesting();
 
       await store.clearAll();
 
