@@ -415,33 +415,6 @@ class _ActivityFeedTabState extends State<ActivityFeedTab> {
               ),
             ),
           ),
-          const Spacer(),
-          Tooltip(
-            message: 'Refresh feed',
-            child: Material(
-              color: hoverBgColor,
-              borderRadius: BorderRadius.circular(18),
-              child: InkWell(
-                onTap: () => unawaited(_loadFirstPage(forceRefresh: true)),
-                borderRadius: BorderRadius.circular(18),
-                splashColor: pressBgColor,
-                highlightColor: pressBgColor,
-                child: Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: cardBorderColor),
-                  ),
-                  child: const Icon(
-                    LucideIcons.refreshCw,
-                    size: 16,
-                    color: textSecondary,
-                  ),
-                ),
-              ),
-            ),
-          ),
         ],
       ),
     );

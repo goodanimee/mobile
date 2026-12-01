@@ -1,9 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/models/activity/activity.dart';
+import 'package:goodanime/models/media/media.dart';
 import 'package:goodanime/pages/activity/page.dart';
 import 'package:goodanime/pages/profile/widgets/user_activity_card.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Title;
 
 void main() {
   const dummyAuthor = UserActivityAuthor(id: 101, name: 'MakiseKurisu');
@@ -65,6 +66,83 @@ void main() {
       expect(find.byKey(const ValueKey('activity-like-42')), findsNothing);
       expect(find.byKey(const ValueKey('activity-comment-42')), findsNothing);
     });
+
+    testWidgets(
+      'renders redesigned large feed list card with full-height portrait, overlapping avatar, and metadata',
+      (tester) async {
+        final nowEpoch =
+            DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000 - 180;
+        final listActivity = UserActivity(
+          id: 99,
+          type: 'ANIME_LIST',
+          createdAt: nowEpoch,
+          status: 'watched episode',
+          progress: '7',
+          likeCount: 12,
+          replyCount: 4,
+          user: dummyAuthor,
+          media: const MediaMin(
+            id: 555,
+            type: 'ANIME',
+            title: Title(
+              english: 'Steins;Gate',
+              native: 'Steins;Gate',
+              romaji: 'Steins;Gate',
+              userPreferred: 'Steins;Gate',
+            ),
+            averageScore: 91,
+            coverImage: CoverImage(
+              medium: '',
+              large: '',
+              extraLarge: '',
+              color: '#3B82F6',
+            ),
+            episodes: 24,
+            chapters: 0,
+            volumes: 0,
+            format: 'TV',
+            isAdult: false,
+            isFavourite: false,
+            siteUrl: 'https://anilist.co/anime/555',
+            startYear: 2011,
+          ),
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  UserActivityCard(
+                    activity: listActivity,
+                    isLargeFeedCard: true,
+                    onToggleLike: () {},
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('MakiseKurisu'), findsOneWidget);
+        expect(find.text('3 minutes ago'), findsOneWidget);
+        expect(
+          find.text('Watched episode 7 of Steins;Gate', findRichText: true),
+          findsOneWidget,
+        );
+        expect(find.text('TV'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('activity-comment-99')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const ValueKey('activity-like-99')), findsOneWidget);
+        expect(find.text('4'), findsOneWidget);
+        expect(find.text('12'), findsOneWidget);
+      },
+    );
   });
 
   group('ActivityPage layout and FAB tests', () {
