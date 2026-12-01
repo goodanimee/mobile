@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'discover_tab.dart';
 import 'feed_tab.dart';
+import 'top_charts_tab.dart';
 
 /// Callback notifying [HomePage] when quick-navigation sections update.
 typedef HomeHubQuickNavCallback = void Function(List<QuickNavSection> sections);
@@ -87,6 +88,7 @@ class HomeHubTab extends StatefulWidget {
 class HomeHubTabState extends State<HomeHubTab> {
   int _selectedSubTab = 0;
   bool _feedInitialized = false;
+  bool _topChartsInitialized = false;
   ActivityFeedScope _feedScope = ActivityFeedScope.following;
 
   @override
@@ -99,7 +101,7 @@ class HomeHubTabState extends State<HomeHubTab> {
     });
   }
 
-  /// Navigates back from the Feed sub-tab to Discover when active.
+  /// Navigates back to Discover from Feed or Top Charts when active.
   bool handleBack() {
     if (_selectedSubTab == 0) return false;
     _selectSubTab(0);
@@ -107,13 +109,18 @@ class HomeHubTabState extends State<HomeHubTab> {
   }
 
   void _selectSubTab(int index) {
-    final clamped = index.clamp(0, 1);
+    final clamped = index.clamp(0, 2);
     final shouldInitFeed = clamped == 1 && !_feedInitialized;
-    if (_selectedSubTab == clamped && !shouldInitFeed) return;
+    final shouldInitTopCharts = clamped == 2 && !_topChartsInitialized;
+    if (_selectedSubTab == clamped && !shouldInitFeed && !shouldInitTopCharts) {
+      return;
+    }
     setState(() {
       _selectedSubTab = clamped;
       if (clamped == 1) {
         _feedInitialized = true;
+      } else if (clamped == 2) {
+        _topChartsInitialized = true;
       }
     });
     _emitQuickNav();
@@ -145,6 +152,7 @@ class HomeHubTabState extends State<HomeHubTab> {
         tabs: const [
           (icon: LucideIcons.sparkles, label: 'Discover'),
           (icon: LucideIcons.newspaper, label: 'Feed'),
+          (icon: LucideIcons.barChart3, label: 'Top Charts'),
         ],
         selectedIndex: _selectedSubTab,
         onSelect: _selectSubTab,
@@ -182,6 +190,10 @@ class HomeHubTabState extends State<HomeHubTab> {
             fetchFeed: widget.fetchFeed,
             toggleLike: widget.toggleFeedLike,
           )
+        else
+          const SizedBox.shrink(),
+        if (_topChartsInitialized)
+          const TopChartsTab()
         else
           const SizedBox.shrink(),
       ],
