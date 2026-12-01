@@ -10,6 +10,7 @@ import '../../components/loading_indicator.dart';
 import '../../components/update_dialog.dart';
 import '../../models/common.dart';
 import '../../services/auth_service.dart';
+import '../../services/cache/cache.dart';
 import '../../services/custom_list_service.dart';
 import '../../services/deep_link_service.dart';
 import '../../services/discovery_service.dart';
@@ -157,6 +158,7 @@ class _HomePageState extends State<HomePage> {
     await AuthService.clearToken();
     await UserService.clearCache();
     await DiscoveryService.clearSeenStoryActivityIds();
+    await CacheStore.instance.clearAll();
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(HomePage.keyLastHomeTab);
     DeepLinkService.instance.markUnauthenticated();
