@@ -2023,6 +2023,7 @@ const GetHomeDiscoveryRequest$json = {
       '5': 5,
       '10': 'mangaEndDateGreater'
     },
+    {'1': 'viewer_id', '3': 14, '4': 1, '5': 5, '10': 'viewerId'},
   ],
   '9': [
     {'1': 2, '2': 3},
@@ -2041,7 +2042,7 @@ final $typed_data.Uint8List getHomeDiscoveryRequestDescriptor = $convert.base64D
     'NvblllYXISNwoYbWFuZ2Ffc3RhcnRfZGF0ZV9ncmVhdGVyGAsgASgFUhVtYW5nYVN0YXJ0RGF0'
     'ZUdyZWF0ZXISNQoXbWFuZ2Ffc3RhcnRfZGF0ZV9sZXNzZXIYDCABKAVSFG1hbmdhU3RhcnREYX'
     'RlTGVzc2VyEjMKFm1hbmdhX2VuZF9kYXRlX2dyZWF0ZXIYDSABKAVSE21hbmdhRW5kRGF0ZUdy'
-    'ZWF0ZXJKBAgCEAM=');
+    'ZWF0ZXISGwoJdmlld2VyX2lkGA4gASgFUgh2aWV3ZXJJZEoECAIQAw==');
 
 @$core.Deprecated('Use getHomeDiscoveryResponseDescriptor instead')
 const GetHomeDiscoveryResponse$json = {
@@ -2184,6 +2185,22 @@ const GetHomeDiscoveryResponse$json = {
       '5': 8,
       '10': 'recentlyFinishedMangaHasNextPage'
     },
+    {
+      '1': 'recommended_anime',
+      '3': 20,
+      '4': 3,
+      '5': 11,
+      '6': '.goodanime.MediaMin',
+      '10': 'recommendedAnime'
+    },
+    {
+      '1': 'recommended_manga',
+      '3': 21,
+      '4': 3,
+      '5': 11,
+      '6': '.goodanime.MediaMin',
+      '10': 'recommendedManga'
+    },
   ],
 };
 
@@ -2211,7 +2228,10 @@ final $typed_data.Uint8List getHomeDiscoveryResponseDescriptor = $convert.base64
     '9uZXh0X3BhZ2UYESABKAhSG25ld1RoaXNZZWFyTWFuZ2FIYXNOZXh0UGFnZRJLChdyZWNlbnRs'
     'eV9maW5pc2hlZF9tYW5nYRgSIAMoCzITLmdvb2RhbmltZS5NZWRpYU1pblIVcmVjZW50bHlGaW'
     '5pc2hlZE1hbmdhEk8KJXJlY2VudGx5X2ZpbmlzaGVkX21hbmdhX2hhc19uZXh0X3BhZ2UYEyAB'
-    'KAhSIHJlY2VudGx5RmluaXNoZWRNYW5nYUhhc05leHRQYWdl');
+    'KAhSIHJlY2VudGx5RmluaXNoZWRNYW5nYUhhc05leHRQYWdlEkAKEXJlY29tbWVuZGVkX2FuaW'
+    '1lGBQgAygLMhMuZ29vZGFuaW1lLk1lZGlhTWluUhByZWNvbW1lbmRlZEFuaW1lEkAKEXJlY29t'
+    'bWVuZGVkX21hbmdhGBUgAygLMhMuZ29vZGFuaW1lLk1lZGlhTWluUhByZWNvbW1lbmRlZE1hbm'
+    'dh');
 
 @$core.Deprecated('Use getDiscoverySectionPageRequestDescriptor instead')
 const GetDiscoverySectionPageRequest$json = {

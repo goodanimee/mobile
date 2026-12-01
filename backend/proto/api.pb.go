@@ -4815,6 +4815,7 @@ type GetHomeDiscoveryRequest struct {
 	MangaStartDateGreater int32                  `protobuf:"varint,11,opt,name=manga_start_date_greater,json=mangaStartDateGreater,proto3" json:"manga_start_date_greater,omitempty"`
 	MangaStartDateLesser  int32                  `protobuf:"varint,12,opt,name=manga_start_date_lesser,json=mangaStartDateLesser,proto3" json:"manga_start_date_lesser,omitempty"`
 	MangaEndDateGreater   int32                  `protobuf:"varint,13,opt,name=manga_end_date_greater,json=mangaEndDateGreater,proto3" json:"manga_end_date_greater,omitempty"`
+	ViewerId              int32                  `protobuf:"varint,14,opt,name=viewer_id,json=viewerId,proto3" json:"viewer_id,omitempty"`
 	unknownFields         protoimpl.UnknownFields
 	sizeCache             protoimpl.SizeCache
 }
@@ -4933,6 +4934,13 @@ func (x *GetHomeDiscoveryRequest) GetMangaEndDateGreater() int32 {
 	return 0
 }
 
+func (x *GetHomeDiscoveryRequest) GetViewerId() int32 {
+	if x != nil {
+		return x.ViewerId
+	}
+	return 0
+}
+
 type GetHomeDiscoveryResponse struct {
 	state                            protoimpl.MessageState `protogen:"open.v1"`
 	Stories                          []*UserActivity        `protobuf:"bytes,1,rep,name=stories,proto3" json:"stories,omitempty"`
@@ -4954,6 +4962,8 @@ type GetHomeDiscoveryResponse struct {
 	NewThisYearMangaHasNextPage      bool                   `protobuf:"varint,17,opt,name=new_this_year_manga_has_next_page,json=newThisYearMangaHasNextPage,proto3" json:"new_this_year_manga_has_next_page,omitempty"`
 	RecentlyFinishedManga            []*MediaMin            `protobuf:"bytes,18,rep,name=recently_finished_manga,json=recentlyFinishedManga,proto3" json:"recently_finished_manga,omitempty"`
 	RecentlyFinishedMangaHasNextPage bool                   `protobuf:"varint,19,opt,name=recently_finished_manga_has_next_page,json=recentlyFinishedMangaHasNextPage,proto3" json:"recently_finished_manga_has_next_page,omitempty"`
+	RecommendedAnime                 []*MediaMin            `protobuf:"bytes,20,rep,name=recommended_anime,json=recommendedAnime,proto3" json:"recommended_anime,omitempty"`
+	RecommendedManga                 []*MediaMin            `protobuf:"bytes,21,rep,name=recommended_manga,json=recommendedManga,proto3" json:"recommended_manga,omitempty"`
 	unknownFields                    protoimpl.UnknownFields
 	sizeCache                        protoimpl.SizeCache
 }
@@ -5119,6 +5129,20 @@ func (x *GetHomeDiscoveryResponse) GetRecentlyFinishedMangaHasNextPage() bool {
 		return x.RecentlyFinishedMangaHasNextPage
 	}
 	return false
+}
+
+func (x *GetHomeDiscoveryResponse) GetRecommendedAnime() []*MediaMin {
+	if x != nil {
+		return x.RecommendedAnime
+	}
+	return nil
+}
+
+func (x *GetHomeDiscoveryResponse) GetRecommendedManga() []*MediaMin {
+	if x != nil {
+		return x.RecommendedManga
+	}
+	return nil
 }
 
 type GetDiscoverySectionPageRequest struct {
@@ -5853,7 +5877,7 @@ const file_api_proto_rawDesc = "" +
 	"\x05media\x18\x05 \x01(\v2\x13.goodanime.MediaMinR\x05media\x12 \n" +
 	"\fon_user_list\x18\x06 \x01(\bR\n" +
 	"onUserList\x12(\n" +
-	"\x10user_list_status\x18\a \x01(\tR\x0euserListStatus\"\xb6\x04\n" +
+	"\x10user_list_status\x18\a \x01(\tR\x0euserListStatus\"\xd3\x04\n" +
 	"\x17GetHomeDiscoveryRequest\x12*\n" +
 	"\x11airing_at_greater\x18\x01 \x01(\x05R\x0fairingAtGreater\x12\x1f\n" +
 	"\vnext_season\x18\x03 \x01(\tR\n" +
@@ -5868,7 +5892,9 @@ const file_api_proto_rawDesc = "" +
 	" \x01(\x05R\x11currentSeasonYear\x127\n" +
 	"\x18manga_start_date_greater\x18\v \x01(\x05R\x15mangaStartDateGreater\x125\n" +
 	"\x17manga_start_date_lesser\x18\f \x01(\x05R\x14mangaStartDateLesser\x123\n" +
-	"\x16manga_end_date_greater\x18\r \x01(\x05R\x13mangaEndDateGreaterJ\x04\b\x02\x10\x03\"\xe9\t\n" +
+	"\x16manga_end_date_greater\x18\r \x01(\x05R\x13mangaEndDateGreater\x12\x1b\n" +
+	"\tviewer_id\x18\x0e \x01(\x05R\bviewerIdJ\x04\b\x02\x10\x03\"\xed\n" +
+	"\n" +
 	"\x18GetHomeDiscoveryResponse\x121\n" +
 	"\astories\x18\x01 \x03(\v2\x17.goodanime.UserActivityR\astories\x12>\n" +
 	"\vairing_soon\x18\x02 \x03(\v2\x1d.goodanime.AiringScheduleItemR\n" +
@@ -5890,7 +5916,9 @@ const file_api_proto_rawDesc = "" +
 	"\x13new_this_year_manga\x18\x10 \x03(\v2\x13.goodanime.MediaMinR\x10newThisYearManga\x12F\n" +
 	"!new_this_year_manga_has_next_page\x18\x11 \x01(\bR\x1bnewThisYearMangaHasNextPage\x12K\n" +
 	"\x17recently_finished_manga\x18\x12 \x03(\v2\x13.goodanime.MediaMinR\x15recentlyFinishedManga\x12O\n" +
-	"%recently_finished_manga_has_next_page\x18\x13 \x01(\bR recentlyFinishedMangaHasNextPage\"\xaa\x03\n" +
+	"%recently_finished_manga_has_next_page\x18\x13 \x01(\bR recentlyFinishedMangaHasNextPage\x12@\n" +
+	"\x11recommended_anime\x18\x14 \x03(\v2\x13.goodanime.MediaMinR\x10recommendedAnime\x12@\n" +
+	"\x11recommended_manga\x18\x15 \x03(\v2\x13.goodanime.MediaMinR\x10recommendedManga\"\xaa\x03\n" +
 	"\x1eGetDiscoverySectionPageRequest\x12\x18\n" +
 	"\asection\x18\x01 \x01(\tR\asection\x12\x12\n" +
 	"\x04page\x18\x02 \x01(\x05R\x04page\x12\x19\n" +
@@ -6100,15 +6128,17 @@ var file_api_proto_depIdxs = []int32{
 	96,  // 54: goodanime.GetHomeDiscoveryResponse.current_season_anime:type_name -> goodanime.MediaMin
 	96,  // 55: goodanime.GetHomeDiscoveryResponse.new_this_year_manga:type_name -> goodanime.MediaMin
 	96,  // 56: goodanime.GetHomeDiscoveryResponse.recently_finished_manga:type_name -> goodanime.MediaMin
-	96,  // 57: goodanime.GetDiscoverySectionPageResponse.media:type_name -> goodanime.MediaMin
-	91,  // 58: goodanime.GetDiscoverySectionPageResponse.page_info:type_name -> goodanime.PageInfo
-	91,  // 59: goodanime.GetActivityFeedResponse.page_info:type_name -> goodanime.PageInfo
-	100, // 60: goodanime.GetActivityFeedResponse.activities:type_name -> goodanime.UserActivity
-	61,  // [61:61] is the sub-list for method output_type
-	61,  // [61:61] is the sub-list for method input_type
-	61,  // [61:61] is the sub-list for extension type_name
-	61,  // [61:61] is the sub-list for extension extendee
-	0,   // [0:61] is the sub-list for field type_name
+	96,  // 57: goodanime.GetHomeDiscoveryResponse.recommended_anime:type_name -> goodanime.MediaMin
+	96,  // 58: goodanime.GetHomeDiscoveryResponse.recommended_manga:type_name -> goodanime.MediaMin
+	96,  // 59: goodanime.GetDiscoverySectionPageResponse.media:type_name -> goodanime.MediaMin
+	91,  // 60: goodanime.GetDiscoverySectionPageResponse.page_info:type_name -> goodanime.PageInfo
+	91,  // 61: goodanime.GetActivityFeedResponse.page_info:type_name -> goodanime.PageInfo
+	100, // 62: goodanime.GetActivityFeedResponse.activities:type_name -> goodanime.UserActivity
+	63,  // [63:63] is the sub-list for method output_type
+	63,  // [63:63] is the sub-list for method input_type
+	63,  // [63:63] is the sub-list for extension type_name
+	63,  // [63:63] is the sub-list for extension extendee
+	0,   // [0:63] is the sub-list for field type_name
 }
 
 func init() { file_api_proto_init() }
