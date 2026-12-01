@@ -53,6 +53,15 @@ class DiscoveryService {
     return '${h.toRadixString(16).padLeft(8, '0')}_${sortedIds.length}';
   }
 
+  static int _computeMangaEndDateGreater(DateTime targetNow) {
+    final oneYearAgo = DateTime.utc(
+      targetNow.year - 1,
+      targetNow.month,
+      targetNow.day,
+    );
+    return oneYearAgo.year * 10000 + oneYearAgo.month * 100 + oneYearAgo.day;
+  }
+
   static Future<String> _homeDiscoveryKey({
     int? viewerId,
     required DateTime targetNow,
@@ -61,10 +70,12 @@ class DiscoveryService {
     final resolvedViewerId = viewerId ?? await UserService.getCachedUserId();
     final currentSeason = SeasonUtils.currentSeason(targetNow);
     final upcomingSeason = SeasonUtils.nextSeason(targetNow);
+    final mangaEndDateGreater = _computeMangaEndDateGreater(targetNow);
     final airingHash = _hashMediaIds(sortedIds);
-    return 'v2:${resolvedViewerId ?? 0}:'
+    return 'v4:${resolvedViewerId ?? 0}:'
         '${currentSeason.season.apiValue}:${currentSeason.year}:'
-        '${upcomingSeason.season.apiValue}:${upcomingSeason.year}:$airingHash';
+        '${upcomingSeason.season.apiValue}:${upcomingSeason.year}:'
+        '${targetNow.year}:$mangaEndDateGreater:$airingHash';
   }
 
   /// Reads cached Home Discovery payload from [CacheStore] if present.
@@ -124,6 +135,9 @@ class DiscoveryService {
       final nowEpoch = targetNow.millisecondsSinceEpoch ~/ 1000;
       final currentSeason = SeasonUtils.currentSeason(targetNow);
       final upcomingSeason = SeasonUtils.nextSeason(targetNow);
+      final mangaStartDateGreater = (targetNow.year - 1) * 10000 + 1231;
+      final mangaStartDateLesser = (targetNow.year + 1) * 10000;
+      final mangaEndDateGreater = _computeMangaEndDateGreater(targetNow);
       final token = await AuthService.getRawToken() ?? '';
       final response = await DiscoveryApi.getHomeDiscoveryResponse(
         airingAtGreater: nowEpoch,
@@ -132,6 +146,9 @@ class DiscoveryService {
         currentSeasonYear: currentSeason.year,
         nextSeason: upcomingSeason.season.apiValue,
         nextSeasonYear: upcomingSeason.year,
+        mangaStartDateGreater: mangaStartDateGreater,
+        mangaStartDateLesser: mangaStartDateLesser,
+        mangaEndDateGreater: mangaEndDateGreater,
         storiesMinCreatedAt: nowEpoch - storiesWindowSeconds,
         airingMediaIds: sanitizedIds,
         token: token,
@@ -161,10 +178,23 @@ class DiscoveryService {
         section == DiscoveryCarouselSectionType.currentSeasonAnime;
     final isNextSeason =
         section == DiscoveryCarouselSectionType.nextSeasonAnime;
-    final seasonScope = isCurrentSeason
-        ? '${currentSeason.season.apiValue}:${currentSeason.year}'
-        : '${upcomingSeason.season.apiValue}:${upcomingSeason.year}';
-    final key = '${section.apiValue}:$page:$perPage:$seasonScope';
+    final isNewThisYearManga =
+        section == DiscoveryCarouselSectionType.newThisYearManga;
+    final isRecentlyFinishedManga =
+        section == DiscoveryCarouselSectionType.recentlyFinishedManga;
+    final mangaStartDateGreater = (targetNow.year - 1) * 10000 + 1231;
+    final mangaStartDateLesser = (targetNow.year + 1) * 10000;
+    final mangaEndDateGreater = _computeMangaEndDateGreater(targetNow);
+    final scopeKey = switch (section) {
+      DiscoveryCarouselSectionType.currentSeasonAnime =>
+        '${currentSeason.season.apiValue}:${currentSeason.year}',
+      DiscoveryCarouselSectionType.newThisYearManga =>
+        '${targetNow.year}:$mangaStartDateGreater:$mangaStartDateLesser',
+      DiscoveryCarouselSectionType.recentlyFinishedManga =>
+        'v2:$mangaEndDateGreater',
+      _ => '${upcomingSeason.season.apiValue}:${upcomingSeason.year}',
+    };
+    final key = '${section.apiValue}:$page:$perPage:$scopeKey';
 
     if (!forceRefresh) {
       final cached = await CacheStore.instance.readProto(
@@ -188,6 +218,9 @@ class DiscoveryService {
         currentSeasonYear: isCurrentSeason ? currentSeason.year : 0,
         nextSeason: isNextSeason ? upcomingSeason.season.apiValue : '',
         nextSeasonYear: isNextSeason ? upcomingSeason.year : 0,
+        startDateGreater: isNewThisYearManga ? mangaStartDateGreater : 0,
+        startDateLesser: isNewThisYearManga ? mangaStartDateLesser : 0,
+        endDateGreater: isRecentlyFinishedManga ? mangaEndDateGreater : 0,
         token: token,
       );
       await CacheStore.instance.writeProto(

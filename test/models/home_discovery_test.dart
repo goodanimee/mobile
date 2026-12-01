@@ -380,6 +380,14 @@ void main() {
           'next_season_anime',
         );
         expect(
+          DiscoveryCarouselSectionType.newThisYearManga.apiValue,
+          'new_this_year_manga',
+        );
+        expect(
+          DiscoveryCarouselSectionType.recentlyFinishedManga.apiValue,
+          'recently_finished_manga',
+        );
+        expect(
           DiscoveryCarouselSectionType.trendingManga.apiValue,
           'trending_manga',
         );
@@ -446,9 +454,19 @@ void main() {
           ],
           trendingManga: [adultMedia.toProto() as pb_media.MediaMin],
           nextSeasonAnime: [adultMedia.toProto() as pb_media.MediaMin],
+          newThisYearManga: [
+            animeB.toProto() as pb_media.MediaMin,
+            adultMedia.toProto() as pb_media.MediaMin,
+          ],
+          recentlyFinishedManga: [
+            animeA.toProto() as pb_media.MediaMin,
+            adultMedia.toProto() as pb_media.MediaMin,
+          ],
           newlyAddedAnime: [adultMedia.toProto() as pb_media.MediaMin],
           newlyAddedManga: [adultMedia.toProto() as pb_media.MediaMin],
           currentSeasonAnimeHasNextPage: true,
+          newThisYearMangaHasNextPage: true,
+          recentlyFinishedMangaHasNextPage: true,
         );
 
         final fromProto = HomeDiscoveryData.fromProto(protoResp);
@@ -462,6 +480,14 @@ void main() {
         expect(fromProto.trendingAnime.map((m) => m.id).toList(), [animeA.id]);
         expect(fromProto.trendingManga, isEmpty);
         expect(fromProto.nextSeasonAnime, isEmpty);
+        expect(fromProto.newThisYearManga.map((m) => m.id).toList(), [
+          animeB.id,
+        ]);
+        expect(fromProto.newThisYearMangaHasNextPage, isTrue);
+        expect(fromProto.recentlyFinishedManga.map((m) => m.id).toList(), [
+          animeA.id,
+        ]);
+        expect(fromProto.recentlyFinishedMangaHasNextPage, isTrue);
         expect(fromProto.newlyAddedAnime, isEmpty);
         expect(fromProto.newlyAddedManga, isEmpty);
 
@@ -470,6 +496,14 @@ void main() {
           animeA.id,
         ]);
         expect(roundtrip.currentSeasonAnimeHasNextPage, isTrue);
+        expect(roundtrip.newThisYearManga.map((m) => m.id).toList(), [
+          animeB.id,
+        ]);
+        expect(roundtrip.newThisYearMangaHasNextPage, isTrue);
+        expect(roundtrip.recentlyFinishedManga.map((m) => m.id).toList(), [
+          animeA.id,
+        ]);
+        expect(roundtrip.recentlyFinishedMangaHasNextPage, isTrue);
         expect(roundtrip.trendingAnime.map((m) => m.id).toList(), [animeA.id]);
 
         final directData = HomeDiscoveryData(

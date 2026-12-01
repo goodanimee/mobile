@@ -14,6 +14,12 @@ enum DiscoveryCarouselSectionType {
   /// Next season anime carousel.
   nextSeasonAnime('next_season_anime'),
 
+  /// Manga started during the current year carousel.
+  newThisYearManga('new_this_year_manga'),
+
+  /// Manga finished within the past year carousel.
+  recentlyFinishedManga('recently_finished_manga'),
+
   /// Trending manga carousel.
   trendingManga('trending_manga'),
 
@@ -297,6 +303,12 @@ class HomeDiscoveryData {
   /// Top popular anime scheduled for the upcoming season.
   final List<MediaMin> nextSeasonAnime;
 
+  /// Top popular manga serialized during the current calendar year.
+  final List<MediaMin> newThisYearManga;
+
+  /// Top popular manga finished within the trailing 12 months.
+  final List<MediaMin> recentlyFinishedManga;
+
   /// Recently created anime entries on AniList.
   final List<MediaMin> newlyAddedAnime;
 
@@ -315,6 +327,12 @@ class HomeDiscoveryData {
   /// Whether additional pages exist for [nextSeasonAnime].
   final bool nextSeasonAnimeHasNextPage;
 
+  /// Whether additional pages exist for [newThisYearManga].
+  final bool newThisYearMangaHasNextPage;
+
+  /// Whether additional pages exist for [recentlyFinishedManga].
+  final bool recentlyFinishedMangaHasNextPage;
+
   /// Whether additional pages exist for [newlyAddedAnime].
   final bool newlyAddedAnimeHasNextPage;
 
@@ -329,12 +347,16 @@ class HomeDiscoveryData {
     this.trendingAnime = const <MediaMin>[],
     this.trendingManga = const <MediaMin>[],
     this.nextSeasonAnime = const <MediaMin>[],
+    this.newThisYearManga = const <MediaMin>[],
+    this.recentlyFinishedManga = const <MediaMin>[],
     this.newlyAddedAnime = const <MediaMin>[],
     this.newlyAddedManga = const <MediaMin>[],
     this.currentSeasonAnimeHasNextPage = false,
     this.trendingAnimeHasNextPage = false,
     this.trendingMangaHasNextPage = false,
     this.nextSeasonAnimeHasNextPage = false,
+    this.newThisYearMangaHasNextPage = false,
+    this.recentlyFinishedMangaHasNextPage = false,
     this.newlyAddedAnimeHasNextPage = false,
     this.newlyAddedMangaHasNextPage = false,
   });
@@ -363,6 +385,14 @@ class HomeDiscoveryData {
           .map(MediaMin.fromProto)
           .where((m) => !m.isAdult)
           .toList(),
+      newThisYearManga: proto.newThisYearManga
+          .map(MediaMin.fromProto)
+          .where((m) => !m.isAdult)
+          .toList(),
+      recentlyFinishedManga: proto.recentlyFinishedManga
+          .map(MediaMin.fromProto)
+          .where((m) => !m.isAdult)
+          .toList(),
       newlyAddedAnime: proto.newlyAddedAnime
           .map(MediaMin.fromProto)
           .where((m) => !m.isAdult)
@@ -375,6 +405,8 @@ class HomeDiscoveryData {
       trendingAnimeHasNextPage: proto.trendingAnimeHasNextPage,
       trendingMangaHasNextPage: proto.trendingMangaHasNextPage,
       nextSeasonAnimeHasNextPage: proto.nextSeasonAnimeHasNextPage,
+      newThisYearMangaHasNextPage: proto.newThisYearMangaHasNextPage,
+      recentlyFinishedMangaHasNextPage: proto.recentlyFinishedMangaHasNextPage,
       newlyAddedAnimeHasNextPage: proto.newlyAddedAnimeHasNextPage,
       newlyAddedMangaHasNextPage: proto.newlyAddedMangaHasNextPage,
     );
@@ -393,6 +425,12 @@ class HomeDiscoveryData {
       nextSeasonAnime: nextSeasonAnime.map(
         (m) => m.toProto() as pb_media.MediaMin,
       ),
+      newThisYearManga: newThisYearManga.map(
+        (m) => m.toProto() as pb_media.MediaMin,
+      ),
+      recentlyFinishedManga: recentlyFinishedManga.map(
+        (m) => m.toProto() as pb_media.MediaMin,
+      ),
       newlyAddedAnime: newlyAddedAnime.map(
         (m) => m.toProto() as pb_media.MediaMin,
       ),
@@ -403,6 +441,8 @@ class HomeDiscoveryData {
       trendingAnimeHasNextPage: trendingAnimeHasNextPage,
       trendingMangaHasNextPage: trendingMangaHasNextPage,
       nextSeasonAnimeHasNextPage: nextSeasonAnimeHasNextPage,
+      newThisYearMangaHasNextPage: newThisYearMangaHasNextPage,
+      recentlyFinishedMangaHasNextPage: recentlyFinishedMangaHasNextPage,
       newlyAddedAnimeHasNextPage: newlyAddedAnimeHasNextPage,
       newlyAddedMangaHasNextPage: newlyAddedMangaHasNextPage,
     );
@@ -416,12 +456,16 @@ class HomeDiscoveryData {
     List<MediaMin>? trendingAnime,
     List<MediaMin>? trendingManga,
     List<MediaMin>? nextSeasonAnime,
+    List<MediaMin>? newThisYearManga,
+    List<MediaMin>? recentlyFinishedManga,
     List<MediaMin>? newlyAddedAnime,
     List<MediaMin>? newlyAddedManga,
     bool? currentSeasonAnimeHasNextPage,
     bool? trendingAnimeHasNextPage,
     bool? trendingMangaHasNextPage,
     bool? nextSeasonAnimeHasNextPage,
+    bool? newThisYearMangaHasNextPage,
+    bool? recentlyFinishedMangaHasNextPage,
     bool? newlyAddedAnimeHasNextPage,
     bool? newlyAddedMangaHasNextPage,
   }) {
@@ -432,6 +476,9 @@ class HomeDiscoveryData {
       trendingAnime: trendingAnime ?? this.trendingAnime,
       trendingManga: trendingManga ?? this.trendingManga,
       nextSeasonAnime: nextSeasonAnime ?? this.nextSeasonAnime,
+      newThisYearManga: newThisYearManga ?? this.newThisYearManga,
+      recentlyFinishedManga:
+          recentlyFinishedManga ?? this.recentlyFinishedManga,
       newlyAddedAnime: newlyAddedAnime ?? this.newlyAddedAnime,
       newlyAddedManga: newlyAddedManga ?? this.newlyAddedManga,
       currentSeasonAnimeHasNextPage:
@@ -442,6 +489,11 @@ class HomeDiscoveryData {
           trendingMangaHasNextPage ?? this.trendingMangaHasNextPage,
       nextSeasonAnimeHasNextPage:
           nextSeasonAnimeHasNextPage ?? this.nextSeasonAnimeHasNextPage,
+      newThisYearMangaHasNextPage:
+          newThisYearMangaHasNextPage ?? this.newThisYearMangaHasNextPage,
+      recentlyFinishedMangaHasNextPage:
+          recentlyFinishedMangaHasNextPage ??
+          this.recentlyFinishedMangaHasNextPage,
       newlyAddedAnimeHasNextPage:
           newlyAddedAnimeHasNextPage ?? this.newlyAddedAnimeHasNextPage,
       newlyAddedMangaHasNextPage:
