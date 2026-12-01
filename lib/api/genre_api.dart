@@ -8,9 +8,10 @@ class GenreApi {
   static Future<List<String>> fetchGenres(String token) async {
     final bytes = await FfiCore.executeTokenCall('FetchGenres', token);
     final response = FetchGenresResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) {
-      throw Exception('Error fetching genres: ${response.error}');
-    }
+    FfiCore.throwIfError(
+      response.error,
+      contextPrefix: 'Error fetching genres',
+    );
     return response.genres;
   }
 
@@ -18,9 +19,7 @@ class GenreApi {
   static Future<List<MediaTag>> fetchTags(String token) async {
     final bytes = await FfiCore.executeTokenCall('FetchTags', token);
     final response = FetchTagsResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) {
-      throw Exception('Error fetching tags: ${response.error}');
-    }
+    FfiCore.throwIfError(response.error, contextPrefix: 'Error fetching tags');
     return response.tags.map(MediaTag.fromProto).toList();
   }
 }

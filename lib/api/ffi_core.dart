@@ -10,12 +10,75 @@ typedef _FreeBufferC = ffi.Void Function(ffi.Pointer<ffi.Uint8> ptr);
 /// Dart function signature for freeing buffers allocated by the backend
 typedef _FreeBufferDart = void Function(ffi.Pointer<ffi.Uint8> ptr);
 
+/// Native function signature for reading remaining rate-limit quota.
+typedef _GetRateLimitRemainingC = ffi.Int32 Function();
+
+/// Dart function signature for reading remaining rate-limit quota.
+typedef _GetRateLimitRemainingDart = int Function();
+
+/// Exception thrown when AniList API requests exceed the rate limit.
+class RateLimitException implements Exception {
+  /// Number of seconds to wait before retrying.
+  final int retryAfterSeconds;
+
+  /// User-facing rate-limit error message.
+  final String message;
+
+  /// Creates a [RateLimitException] with [retryAfterSeconds] and optional [message].
+  const RateLimitException(
+    this.retryAfterSeconds, [
+    this.message = 'Too many requests to AniList',
+  ]);
+
+  /// Returns [message].
+  @override
+  String toString() => message;
+}
+
 /// Core FFI utilities for interacting with the native backend
 class FfiCore {
   /// The dynamic library instance for the backend
   static late ffi.DynamicLibrary lib;
   static late _FreeBufferDart _freeBuffer;
+  static _GetRateLimitRemainingDart? _getRateLimitRemaining;
   static bool _initialized = false;
+  static final RegExp _rateLimitPattern = RegExp(
+    r'RATE_LIMITED:(\d+)',
+    caseSensitive: false,
+  );
+
+  /// Throws a [RateLimitException] or [Exception] when [error] is non-empty.
+  static void throwIfError(String error, {String? contextPrefix}) {
+    if (error.isEmpty) return;
+    final match = _rateLimitPattern.firstMatch(error);
+    if (match != null) {
+      throw RateLimitException(int.tryParse(match.group(1)!) ?? 60);
+    }
+    final lower = error.toLowerCase();
+    if (lower.contains('too many requests') ||
+        lower.contains('http error 429')) {
+      throw const RateLimitException(60);
+    }
+    throw Exception(
+      contextPrefix != null && contextPrefix.isNotEmpty
+          ? '$contextPrefix: $error'
+          : error,
+    );
+  }
+
+  /// Returns the remaining AniList API rate-limit quota, or -1 if unavailable.
+  static int getRateLimitRemaining() {
+    try {
+      init();
+      _getRateLimitRemaining ??= lib
+          .lookupFunction<_GetRateLimitRemainingC, _GetRateLimitRemainingDart>(
+            'GetRateLimitRemaining',
+          );
+      return _getRateLimitRemaining!();
+    } catch (_) {
+      return -1;
+    }
+  }
 
   /// Resolves the platform-specific dynamic library path
   static String getLibraryPath() {

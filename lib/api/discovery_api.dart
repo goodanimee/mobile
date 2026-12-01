@@ -30,7 +30,7 @@ class DiscoveryApi {
       token,
     );
     final response = GetHomeDiscoveryResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
     return HomeDiscoveryData.fromProto(response);
   }
 
@@ -58,7 +58,7 @@ class DiscoveryApi {
       token,
     );
     final response = GetDiscoverySectionPageResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
     return DiscoverySectionPageResult.fromProto(response);
   }
 }

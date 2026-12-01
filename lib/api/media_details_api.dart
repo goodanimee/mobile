@@ -22,7 +22,7 @@ class MediaApi {
       token,
     );
     final response = FetchMediaDetailsResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
     return Media.fromProto(response.media);
   }
 
@@ -38,7 +38,7 @@ class MediaApi {
       token,
     );
     final response = FetchMediaCharactersResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
     return CharacterConnection.fromProto(response.media.characters);
   }
 
@@ -53,7 +53,7 @@ class MediaApi {
       token,
     );
     final response = FetchMediaStaffResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
     return StaffConnection.fromProto(response.media.staff);
   }
 
@@ -68,7 +68,7 @@ class MediaApi {
       token,
     );
     final response = FetchMediaRecommendationsResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
     return RecommendationConnection.fromProto(response.media.recommendations);
   }
 
@@ -83,7 +83,7 @@ class MediaApi {
       token,
     );
     final response = FetchMediaReviewsResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
     return ReviewConnection.fromProto(response.media.reviews);
   }
 
@@ -98,7 +98,7 @@ class MediaApi {
       token,
     );
     final response = ToggleFavouriteAnimeResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
     return response;
   }
 
@@ -113,7 +113,7 @@ class MediaApi {
       token,
     );
     final response = ToggleFavouriteMangaResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
     return response;
   }
 
@@ -128,7 +128,7 @@ class MediaApi {
       token,
     );
     final response = ToggleActivityLikeResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
     return response;
   }
 
@@ -143,7 +143,7 @@ class MediaApi {
       token,
     );
     final response = RateReviewResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
     return ReviewNode.fromProto(response.review);
   }
 
@@ -158,7 +158,7 @@ class MediaApi {
       token,
     );
     final response = FetchMediaActivitiesResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
     return ListActivityConnection(
       pageInfo: PageInfo.fromProto(response.pageInfo),
       nodes: response.activities.map(ListActivity.fromProto).toList(),
@@ -176,7 +176,7 @@ class MediaApi {
       token,
     );
     final response = FetchStudioDetailsResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
     return Studio.fromProto(response.studio);
   }
 
@@ -191,7 +191,7 @@ class MediaApi {
       token,
     );
     final response = ToggleFavouriteStudioResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
     return response;
   }
 
@@ -206,7 +206,7 @@ class MediaApi {
       token,
     );
     final response = FetchStaffDetailsResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
     return Staff.fromProto(response.staff);
   }
 
@@ -221,7 +221,7 @@ class MediaApi {
       token,
     );
     final response = ToggleFavouriteStaffResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
     return response;
   }
 }

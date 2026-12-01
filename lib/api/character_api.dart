@@ -15,7 +15,7 @@ class CharacterApi {
       token,
     );
     final response = FetchCharacterDetailsResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
     return Character.fromProto(response.character);
   }
 
@@ -30,7 +30,7 @@ class CharacterApi {
       token,
     );
     final response = ToggleFavouriteCharacterResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
     return response;
   }
 }

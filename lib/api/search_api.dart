@@ -14,9 +14,7 @@ class SearchApi {
       token,
     );
     final response = FetchMediaSearchResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) {
-      throw Exception(response.error);
-    }
+    FfiCore.throwIfError(response.error);
     return response;
   }
 
@@ -31,9 +29,7 @@ class SearchApi {
       token,
     );
     final response = FetchStudioSearchResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) {
-      throw Exception(response.error);
-    }
+    FfiCore.throwIfError(response.error);
     return response;
   }
 
@@ -48,9 +44,7 @@ class SearchApi {
       token,
     );
     final response = FetchCharacterSearchResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) {
-      throw Exception(response.error);
-    }
+    FfiCore.throwIfError(response.error);
     return response;
   }
 
@@ -65,9 +59,7 @@ class SearchApi {
       token,
     );
     final response = FetchStaffSearchResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) {
-      throw Exception(response.error);
-    }
+    FfiCore.throwIfError(response.error);
     return response;
   }
 
@@ -82,9 +74,7 @@ class SearchApi {
       token,
     );
     final response = FetchUserSearchResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) {
-      throw Exception(response.error);
-    }
+    FfiCore.throwIfError(response.error);
     return response;
   }
 }

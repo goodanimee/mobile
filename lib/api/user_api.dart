@@ -13,9 +13,10 @@ class UserApi {
   static Future<Viewer> fetchViewer(String token) async {
     final bytes = await FfiCore.executeTokenCall('FetchViewer', token);
     final response = FetchViewerResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) {
-      throw Exception('Error fetching viewer: ${response.error}');
-    }
+    FfiCore.throwIfError(
+      response.error,
+      contextPrefix: 'Error fetching viewer',
+    );
     return Viewer.fromProto(response.viewer);
   }
 
@@ -39,7 +40,7 @@ class UserApi {
       token,
     );
     final response = GetUserProfileResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
     return UserProfile.fromProto(response.profile);
   }
 
@@ -55,7 +56,7 @@ class UserApi {
       token,
     );
     final response = ToggleFollowResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
     return response;
   }
 
@@ -79,7 +80,7 @@ class UserApi {
       token,
     );
     final response = GetUserActivitiesResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
     return UserActivityPage.fromProto(response);
   }
 
@@ -94,7 +95,7 @@ class UserApi {
       token,
     );
     final response = ResolveAnilistPreviewsResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
     return response;
   }
 
@@ -118,7 +119,7 @@ class UserApi {
       token,
     );
     final response = GetUserFavouritesResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
     return response.hasFavourites()
         ? UserFavourites.fromProto(response.favourites)
         : const UserFavourites();
@@ -144,7 +145,7 @@ class UserApi {
       token,
     );
     final response = GetUserSocialResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
     return SocialUserPage.fromProto(response);
   }
 
@@ -160,7 +161,7 @@ class UserApi {
       token,
     );
     final response = GetUserStatisticsResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
     return response.hasStatistics()
         ? UserStatistics.fromProto(response.statistics)
         : const UserStatistics();

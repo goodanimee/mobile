@@ -43,6 +43,13 @@ class AppNavigation {
   /// Pending tag name filter.
   static String? pendingTagName;
 
+  static const Duration _toastCooldown = Duration(seconds: 4);
+  static final Map<String, DateTime> _lastToastAt = <String, DateTime>{};
+
+  /// Clock source used for toast throttling.
+  @visibleForTesting
+  static DateTime Function() clock = DateTime.now;
+
   static Route<T> _buildPageRoute<T>(Widget page) {
     return PageRouteBuilder<T>(
       pageBuilder: (context, animation, secondaryAnimation) => page,
@@ -68,6 +75,41 @@ class AppNavigation {
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  static void _showThrottledToast(String message) {
+    final now = clock();
+    final lastShown = _lastToastAt[message];
+    if (lastShown != null && now.difference(lastShown) < _toastCooldown) {
+      return;
+    }
+    _lastToastAt[message] = now;
+    showSnackBar(message);
+  }
+
+  /// Displays a throttled rate-limit toast notification.
+  static void showRateLimitToast() {
+    _showThrottledToast('Too many requests to AniList');
+  }
+
+  /// Displays a throttled delayed-load toast notification.
+  static void showDelayedLoadToast() {
+    _showThrottledToast('This might take longer than expected');
+  }
+
+  /// Shows a delayed-load toast and pops [context] when navigation can pop.
+  static void handleColdRateLimit(BuildContext context) {
+    showDelayedLoadToast();
+    if (context.mounted && Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    }
+  }
+
+  /// Resets toast throttle timestamps and restores the default clock.
+  @visibleForTesting
+  static void resetToastThrottles() {
+    _lastToastAt.clear();
+    clock = DateTime.now;
   }
 
   /// Navigates to the native page corresponding to [target]
