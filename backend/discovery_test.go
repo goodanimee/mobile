@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"goodanime-backend/models"
+	pb "goodanime-backend/proto"
 )
 
 func makeTestActivity(id int32, userID int32, createdAt int32) models.UserActivityDTO {
@@ -164,5 +165,59 @@ func TestFetchAdditionalWeekStoriesStopsWhenBudgetExhausted(t *testing.T) {
 	}
 	if budgetChecks != 2 {
 		t.Fatalf("expected 2 budget checks, got %d", budgetChecks)
+	}
+}
+
+func TestBuildHomeDiscoveryVariablesIncludesCurrentSeason(t *testing.T) {
+	vars := buildHomeDiscoveryVariables(&pb.GetHomeDiscoveryRequest{
+		CurrentSeason:     "WINTER",
+		CurrentSeasonYear: 2026,
+		NextSeason:        "SPRING",
+		NextSeasonYear:    2026,
+		IsAdult:           true,
+	})
+
+	if vars["currentSeason"] != "WINTER" {
+		t.Fatalf("expected currentSeason WINTER, got %v", vars["currentSeason"])
+	}
+	if vars["currentSeasonYear"] != int32(2026) {
+		t.Fatalf("expected currentSeasonYear 2026, got %v", vars["currentSeasonYear"])
+	}
+	if vars["nextSeason"] != "SPRING" {
+		t.Fatalf("expected nextSeason SPRING, got %v", vars["nextSeason"])
+	}
+}
+
+func TestBuildDiscoverySectionPageVariablesCurrentSeasonAnime(t *testing.T) {
+	_, err := buildDiscoverySectionPageVariables(&pb.GetDiscoverySectionPageRequest{
+		Section: "current_season_anime",
+	})
+	if err == nil || err.Error() != "Must provide currentSeason and currentSeasonYear for current_season_anime" {
+		t.Fatalf("expected missing currentSeason error, got %v", err)
+	}
+
+	vars, err := buildDiscoverySectionPageVariables(&pb.GetDiscoverySectionPageRequest{
+		Section:           "current_season_anime",
+		Page:              2,
+		PerPage:           20,
+		CurrentSeason:     "FALL",
+		CurrentSeasonYear: 2026,
+		IsAdult:           false,
+	})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if vars["type"] != "ANIME" {
+		t.Fatalf("expected type ANIME, got %v", vars["type"])
+	}
+	if vars["season"] != "FALL" {
+		t.Fatalf("expected season FALL, got %v", vars["season"])
+	}
+	if vars["seasonYear"] != int32(2026) {
+		t.Fatalf("expected seasonYear 2026, got %v", vars["seasonYear"])
+	}
+	sortSlice, ok := vars["sort"].([]string)
+	if !ok || !slices.Equal(sortSlice, []string{"TRENDING_DESC"}) {
+		t.Fatalf("expected sort [TRENDING_DESC], got %v", vars["sort"])
 	}
 }

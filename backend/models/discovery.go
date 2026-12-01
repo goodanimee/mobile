@@ -52,6 +52,10 @@ type HomeDiscoveryDTO struct {
 	AiringSoon struct {
 		AiringSchedules []AiringScheduleItemDTO `json:"airingSchedules"`
 	} `json:"airingSoon"`
+	CurrentSeasonAnime struct {
+		PageInfo PageInfo   `json:"pageInfo"`
+		Media    []MediaMin `json:"media"`
+	} `json:"currentSeasonAnime"`
 	TrendingAnime struct {
 		PageInfo PageInfo   `json:"pageInfo"`
 		Media    []MediaMin `json:"media"`
@@ -99,18 +103,20 @@ func (d *HomeDiscoveryDTO) ToProto(extraStories []UserActivityDTO) *pb.GetHomeDi
 	}
 
 	return &pb.GetHomeDiscoveryResponse{
-		Stories:                    stories,
-		AiringSoon:                 airingSoon,
-		TrendingAnime:              mapMediaMinSlice(d.TrendingAnime.Media),
-		TrendingManga:              mapMediaMinSlice(d.TrendingManga.Media),
-		NextSeasonAnime:            mapMediaMinSlice(d.NextSeasonAnime.Media),
-		NewlyAddedAnime:            mapMediaMinSlice(d.NewlyAddedAnime.Media),
-		NewlyAddedManga:            mapMediaMinSlice(d.NewlyAddedManga.Media),
-		TrendingAnimeHasNextPage:   d.TrendingAnime.PageInfo.HasNextPage,
-		TrendingMangaHasNextPage:   d.TrendingManga.PageInfo.HasNextPage,
-		NextSeasonAnimeHasNextPage: d.NextSeasonAnime.PageInfo.HasNextPage,
-		NewlyAddedAnimeHasNextPage: d.NewlyAddedAnime.PageInfo.HasNextPage,
-		NewlyAddedMangaHasNextPage: d.NewlyAddedManga.PageInfo.HasNextPage,
+		Stories:                       stories,
+		AiringSoon:                    airingSoon,
+		CurrentSeasonAnime:            mapMediaMinSlice(d.CurrentSeasonAnime.Media),
+		TrendingAnime:                 mapMediaMinSlice(d.TrendingAnime.Media),
+		TrendingManga:                 mapMediaMinSlice(d.TrendingManga.Media),
+		NextSeasonAnime:               mapMediaMinSlice(d.NextSeasonAnime.Media),
+		NewlyAddedAnime:               mapMediaMinSlice(d.NewlyAddedAnime.Media),
+		NewlyAddedManga:               mapMediaMinSlice(d.NewlyAddedManga.Media),
+		CurrentSeasonAnimeHasNextPage: d.CurrentSeasonAnime.PageInfo.HasNextPage,
+		TrendingAnimeHasNextPage:      d.TrendingAnime.PageInfo.HasNextPage,
+		TrendingMangaHasNextPage:      d.TrendingManga.PageInfo.HasNextPage,
+		NextSeasonAnimeHasNextPage:    d.NextSeasonAnime.PageInfo.HasNextPage,
+		NewlyAddedAnimeHasNextPage:    d.NewlyAddedAnime.PageInfo.HasNextPage,
+		NewlyAddedMangaHasNextPage:    d.NewlyAddedManga.PageInfo.HasNextPage,
 	}
 }
 

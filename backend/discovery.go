@@ -8,6 +8,7 @@ import "C"
 
 import (
 	_ "embed"
+	"fmt"
 	"slices"
 
 	"goodanime-backend/models"
@@ -38,28 +39,7 @@ func GetHomeDiscovery(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.
 		return marshalAndReturn(pbResponse, outLen)
 	}
 
-	variables := map[string]any{
-		"isAdult":       req.IsAdult,
-		"includeAiring": len(req.AiringMediaIds) > 0,
-	}
-	if req.AiringAtGreater > 0 {
-		variables["airingAtGreater"] = req.AiringAtGreater
-	}
-	if req.AiringAtLesser > 0 {
-		variables["airingAtLesser"] = req.AiringAtLesser
-	}
-	if len(req.AiringMediaIds) > 0 {
-		variables["airingMediaIds"] = req.AiringMediaIds
-	}
-	if req.NextSeason != "" {
-		variables["nextSeason"] = req.NextSeason
-	}
-	if req.NextSeasonYear > 0 {
-		variables["nextSeasonYear"] = req.NextSeasonYear
-	}
-	if req.StoriesMinCreatedAt > 0 {
-		variables["storiesMinCreatedAt"] = req.StoriesMinCreatedAt - 1
-	}
+	variables := buildHomeDiscoveryVariables(&req)
 
 	data, err := executeGraphQL[models.HomeDiscoveryDTO](tk, homeDiscoveryQuery, variables)
 	if err != nil {
@@ -78,6 +58,42 @@ func GetHomeDiscovery(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.
 	return marshalAndReturn(pbResponse, outLen)
 }
 
+func buildHomeDiscoveryVariables(req *pb.GetHomeDiscoveryRequest) map[string]any {
+	if req == nil {
+		req = &pb.GetHomeDiscoveryRequest{}
+	}
+
+	variables := map[string]any{
+		"isAdult":       req.IsAdult,
+		"includeAiring": len(req.AiringMediaIds) > 0,
+	}
+	if req.AiringAtGreater > 0 {
+		variables["airingAtGreater"] = req.AiringAtGreater
+	}
+	if req.AiringAtLesser > 0 {
+		variables["airingAtLesser"] = req.AiringAtLesser
+	}
+	if len(req.AiringMediaIds) > 0 {
+		variables["airingMediaIds"] = req.AiringMediaIds
+	}
+	if req.CurrentSeason != "" {
+		variables["currentSeason"] = req.CurrentSeason
+	}
+	if req.CurrentSeasonYear > 0 {
+		variables["currentSeasonYear"] = req.CurrentSeasonYear
+	}
+	if req.NextSeason != "" {
+		variables["nextSeason"] = req.NextSeason
+	}
+	if req.NextSeasonYear > 0 {
+		variables["nextSeasonYear"] = req.NextSeasonYear
+	}
+	if req.StoriesMinCreatedAt > 0 {
+		variables["storiesMinCreatedAt"] = req.StoriesMinCreatedAt - 1
+	}
+	return variables
+}
+
 // GetDiscoverySectionPage fetches a paginated page for a single discovery carousel section.
 //
 //export GetDiscoverySectionPage
@@ -89,6 +105,27 @@ func GetDiscoverySectionPage(reqPtr *C.uint8_t, reqLen C.int, token *C.char, out
 	if err := decodeRequest(reqPtr, reqLen, &req); err != nil {
 		pbResponse.Error = err.Error()
 		return marshalAndReturn(pbResponse, outLen)
+	}
+
+	variables, err := buildDiscoverySectionPageVariables(&req)
+	if err != nil {
+		pbResponse.Error = err.Error()
+		return marshalAndReturn(pbResponse, outLen)
+	}
+
+	data, err := executeGraphQL[models.DiscoverySectionPageDTO](tk, discoverySectionPageQuery, variables)
+	if err != nil {
+		pbResponse.Error = err.Error()
+		return marshalAndReturn(pbResponse, outLen)
+	}
+
+	pbResponse = data.ToProto()
+	return marshalAndReturn(pbResponse, outLen)
+}
+
+func buildDiscoverySectionPageVariables(req *pb.GetDiscoverySectionPageRequest) (map[string]any, error) {
+	if req == nil {
+		req = &pb.GetDiscoverySectionPageRequest{}
 	}
 
 	page := req.Page
@@ -107,13 +144,20 @@ func GetDiscoverySectionPage(reqPtr *C.uint8_t, reqLen C.int, token *C.char, out
 	}
 
 	switch req.Section {
+	case "current_season_anime":
+		if req.CurrentSeason == "" || req.CurrentSeasonYear <= 0 {
+			return nil, fmt.Errorf("Must provide currentSeason and currentSeasonYear for current_season_anime")
+		}
+		variables["type"] = "ANIME"
+		variables["sort"] = []string{"TRENDING_DESC"}
+		variables["season"] = req.CurrentSeason
+		variables["seasonYear"] = req.CurrentSeasonYear
 	case "trending_anime":
 		variables["type"] = "ANIME"
 		variables["sort"] = []string{"TRENDING_DESC"}
 	case "next_season_anime":
 		if req.NextSeason == "" || req.NextSeasonYear <= 0 {
-			pbResponse.Error = "Must provide nextSeason and nextSeasonYear for next_season_anime"
-			return marshalAndReturn(pbResponse, outLen)
+			return nil, fmt.Errorf("Must provide nextSeason and nextSeasonYear for next_season_anime")
 		}
 		variables["type"] = "ANIME"
 		variables["sort"] = []string{"POPULARITY_DESC"}
@@ -129,18 +173,10 @@ func GetDiscoverySectionPage(reqPtr *C.uint8_t, reqLen C.int, token *C.char, out
 		variables["type"] = "MANGA"
 		variables["sort"] = []string{"ID_DESC"}
 	default:
-		pbResponse.Error = "unsupported discovery section"
-		return marshalAndReturn(pbResponse, outLen)
+		return nil, fmt.Errorf("unsupported discovery section")
 	}
 
-	data, err := executeGraphQL[models.DiscoverySectionPageDTO](tk, discoverySectionPageQuery, variables)
-	if err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	pbResponse = data.ToProto()
-	return marshalAndReturn(pbResponse, outLen)
+	return variables, nil
 }
 
 func fetchAdditionalWeekStories(
