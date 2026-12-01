@@ -8,10 +8,13 @@ import "C"
 
 import (
 	_ "embed"
+	"slices"
 
 	"goodanime-backend/models"
 	pb "goodanime-backend/proto"
 )
+
+const maxStoryFollowUpWaves = 5
 
 //go:embed graphql/home_discovery.graphql
 var homeDiscoveryQuery string
@@ -53,6 +56,9 @@ func GetHomeDiscovery(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.
 	}
 	if req.NextSeasonYear > 0 {
 		variables["nextSeasonYear"] = req.NextSeasonYear
+	}
+	if req.StoriesMinCreatedAt > 0 {
+		variables["storiesMinCreatedAt"] = req.StoriesMinCreatedAt - 1
 	}
 
 	data, err := executeGraphQL[models.HomeDiscoveryDTO](tk, homeDiscoveryQuery, variables)
@@ -143,6 +149,30 @@ func fetchAdditionalWeekStories(
 	hasNextPage bool,
 	minCreatedAt int32,
 ) []models.UserActivityDTO {
+	return fetchAdditionalWeekStoriesWithFetcher(
+		firstPage,
+		hasNextPage,
+		minCreatedAt,
+		hasBackgroundRateLimitBudget,
+		func(createdAtGreater int32, excludeUserIds []int32) (*models.FollowingActivitiesBatchDTO, error) {
+			variables := map[string]any{
+				"createdAtGreater": createdAtGreater,
+			}
+			if len(excludeUserIds) > 0 {
+				variables["excludeUserIds"] = excludeUserIds
+			}
+			return executeGraphQL[models.FollowingActivitiesBatchDTO](token, followingActivitiesQuery, variables)
+		},
+	)
+}
+
+func fetchAdditionalWeekStoriesWithFetcher(
+	firstPage []models.UserActivityDTO,
+	hasNextPage bool,
+	minCreatedAt int32,
+	hasBudget func() bool,
+	fetcher func(createdAtGreater int32, excludeUserIds []int32) (*models.FollowingActivitiesBatchDTO, error),
+) []models.UserActivityDTO {
 	if !hasNextPage || minCreatedAt <= 0 || len(firstPage) == 0 {
 		return nil
 	}
@@ -152,21 +182,58 @@ func fetchAdditionalWeekStories(
 		return nil
 	}
 
-	var extra []models.UserActivityDTO
-	for page := int32(2); page <= 5; page++ {
-		variables := map[string]any{
-			"page":             page,
-			"perPage":          50,
-			"createdAtGreater": minCreatedAt - 1,
+	seenUsers := make(map[int32]struct{}, len(firstPage))
+	for i := range firstPage {
+		if firstPage[i].User != nil && firstPage[i].User.ID > 0 {
+			seenUsers[firstPage[i].User.ID] = struct{}{}
 		}
-		pageData, err := executeGraphQL[models.UserActivitiesPageDTO](token, followingActivitiesQuery, variables)
-		if err != nil || len(pageData.Page.Activities) == 0 {
+	}
+
+	createdAtGreater := minCreatedAt - 1
+	var extra []models.UserActivityDTO
+	for wave := 0; wave < maxStoryFollowUpWaves; wave++ {
+		if hasBudget != nil && !hasBudget() {
 			break
 		}
-		extra = append(extra, pageData.Page.Activities...)
-		if !pageData.Page.PageInfo.HasNextPage {
+
+		excludeUserIds := sortedMapKeys(seenUsers)
+		batch, err := fetcher(createdAtGreater, excludeUserIds)
+		if err != nil {
+			break
+		}
+
+		activities := batch.Activities()
+		if len(activities) == 0 {
+			break
+		}
+
+		extra = append(extra, activities...)
+		addedNewUser := false
+		for i := range activities {
+			if activities[i].User != nil && activities[i].User.ID > 0 {
+				uid := activities[i].User.ID
+				if _, exists := seenUsers[uid]; !exists {
+					seenUsers[uid] = struct{}{}
+					addedNewUser = true
+				}
+			}
+		}
+
+		if !batch.HasMorePages() || !addedNewUser {
 			break
 		}
 	}
 	return extra
+}
+
+func sortedMapKeys(m map[int32]struct{}) []int32 {
+	if len(m) == 0 {
+		return nil
+	}
+	keys := make([]int32, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+	return keys
 }
