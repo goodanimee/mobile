@@ -807,6 +807,28 @@ final $typed_data.Uint8List fetchTagsResponseDescriptor = $convert.base64Decode(
     'ChFGZXRjaFRhZ3NSZXNwb25zZRInCgR0YWdzGAEgAygLMhMuZ29vZGFuaW1lLk1lZGlhVGFnUg'
     'R0YWdzEhQKBWVycm9yGAIgASgJUgVlcnJvcg==');
 
+@$core.Deprecated('Use fetchTaxonomyResponseDescriptor instead')
+const FetchTaxonomyResponse$json = {
+  '1': 'FetchTaxonomyResponse',
+  '2': [
+    {'1': 'genres', '3': 1, '4': 3, '5': 9, '10': 'genres'},
+    {
+      '1': 'tags',
+      '3': 2,
+      '4': 3,
+      '5': 11,
+      '6': '.goodanime.MediaTag',
+      '10': 'tags'
+    },
+    {'1': 'error', '3': 3, '4': 1, '5': 9, '10': 'error'},
+  ],
+};
+
+/// Descriptor for `FetchTaxonomyResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List fetchTaxonomyResponseDescriptor = $convert.base64Decode(
+    'ChVGZXRjaFRheG9ub215UmVzcG9uc2USFgoGZ2VucmVzGAEgAygJUgZnZW5yZXMSJwoEdGFncx'
+    'gCIAMoCzITLmdvb2RhbmltZS5NZWRpYVRhZ1IEdGFncxIUCgVlcnJvchgDIAEoCVIFZXJyb3I=');
+
 @$core.Deprecated('Use fetchMediaSearchRequestDescriptor instead')
 const FetchMediaSearchRequest$json = {
   '1': 'FetchMediaSearchRequest',

@@ -3071,6 +3071,78 @@ class FetchTagsResponse extends $pb.GeneratedMessage {
   void clearError() => $_clearField(2);
 }
 
+class FetchTaxonomyResponse extends $pb.GeneratedMessage {
+  factory FetchTaxonomyResponse({
+    $core.Iterable<$core.String>? genres,
+    $core.Iterable<$9.MediaTag>? tags,
+    $core.String? error,
+  }) {
+    final result = FetchTaxonomyResponse._();
+    if (genres != null) result.genres.addAll(genres);
+    if (tags != null) result.tags.addAll(tags);
+    if (error != null) result.error = error;
+    return result;
+  }
+
+  FetchTaxonomyResponse._();
+
+  factory FetchTaxonomyResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      FetchTaxonomyResponse()..mergeFromBuffer(data, registry);
+  factory FetchTaxonomyResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      FetchTaxonomyResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'FetchTaxonomyResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'goodanime'),
+      createEmptyInstance: FetchTaxonomyResponse.$_createMessage)
+    ..pPS(1, _omitFieldNames ? '' : 'genres')
+    ..pPM<$9.MediaTag>(2, _omitFieldNames ? '' : 'tags',
+        subBuilder: $9.MediaTag.$_createMessage)
+    ..aOS(3, _omitFieldNames ? '' : 'error')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  FetchTaxonomyResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  FetchTaxonomyResponse copyWith(
+          void Function(FetchTaxonomyResponse) updates) =>
+      super.copyWith((message) => updates(message as FetchTaxonomyResponse))
+          as FetchTaxonomyResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use FetchTaxonomyResponse() / FetchTaxonomyResponse.new instead')
+  static FetchTaxonomyResponse create() => FetchTaxonomyResponse._();
+  static $pb.GeneratedMessage $_createMessage() => FetchTaxonomyResponse._();
+  @$core.override
+  FetchTaxonomyResponse createEmptyInstance() => FetchTaxonomyResponse._();
+  @$core.pragma('dart2js:noInline')
+  static FetchTaxonomyResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<FetchTaxonomyResponse>(
+          FetchTaxonomyResponse.$_createMessage);
+  static FetchTaxonomyResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $pb.PbList<$core.String> get genres => $_getList(0);
+
+  @$pb.TagNumber(2)
+  $pb.PbList<$9.MediaTag> get tags => $_getList(1);
+
+  @$pb.TagNumber(3)
+  $core.String get error => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set error($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasError() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearError() => $_clearField(3);
+}
+
 class FetchMediaSearchRequest extends $pb.GeneratedMessage {
   factory FetchMediaSearchRequest({
     $core.int? page,
