@@ -41,7 +41,7 @@ class StoriesBar extends StatelessWidget {
       children: [
         const Padding(
           padding: EdgeInsets.symmetric(horizontal: 16),
-          child: SectionTitle(title: 'Friends Activity', bottomPadding: 12),
+          child: SectionTitle(title: 'Friends', bottomPadding: 12),
         ),
         if (groups.isEmpty)
           Padding(
@@ -98,14 +98,17 @@ class StoriesBar extends StatelessWidget {
                               width: avatarOuterSize,
                               height: avatarOuterSize,
                               decoration: BoxDecoration(
-                                color: neutralLight,
+                                color: Colors.white.withValues(alpha: 0.06),
                                 shape: BoxShape.circle,
-                                border: Border.all(color: cardBorderColor),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.16),
+                                  width: 1.5,
+                                ),
                               ),
                               child: Center(
                                 child: Icon(
                                   LucideIcons.chevronRight,
-                                  color: bgColor,
+                                  color: textPrimary,
                                   size: getResponsiveSize(context, 24),
                                 ),
                               ),

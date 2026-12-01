@@ -109,7 +109,7 @@ void main() {
           ),
         );
 
-        expect(find.text('Friends Activity'), findsOneWidget);
+        expect(find.text('Friends'), findsOneWidget);
         expect(find.text('alice'), findsOneWidget);
         expect(find.text('bob'), findsOneWidget);
         expect(find.text('2'), findsNothing);
@@ -139,7 +139,7 @@ void main() {
           ),
         );
 
-        expect(find.text('Friends Activity'), findsOneWidget);
+        expect(find.text('Friends'), findsOneWidget);
         expect(find.text('No recent activity. '), findsOneWidget);
         expect(find.text('See full feed'), findsOneWidget);
         expect(find.text('See All'), findsNothing);

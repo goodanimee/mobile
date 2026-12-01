@@ -230,7 +230,7 @@ class _CurrentActivitySectionState extends State<CurrentActivitySection> {
       children: [
         const Padding(
           padding: EdgeInsets.symmetric(horizontal: 16),
-          child: SectionTitle(title: 'Current Activity', bottomPadding: 12),
+          child: SectionTitle(title: 'Continue', bottomPadding: 12),
         ),
         SizedBox(
           height: totalHeight,

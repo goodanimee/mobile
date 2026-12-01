@@ -188,6 +188,8 @@ class _DiscoverTabState extends State<DiscoverTab> {
     DiscoveryCarouselSectionType section,
   ) {
     return switch (section) {
+      DiscoveryCarouselSectionType.currentSeasonAnime =>
+        data.currentSeasonAnimeHasNextPage,
       DiscoveryCarouselSectionType.trendingAnime =>
         data.trendingAnimeHasNextPage,
       DiscoveryCarouselSectionType.nextSeasonAnime =>
@@ -210,6 +212,9 @@ class _DiscoverTabState extends State<DiscoverTab> {
     DiscoveryCarouselSectionType section,
   ) {
     return switch (section) {
+      DiscoveryCarouselSectionType.currentSeasonAnime => _nonAdult(
+        data.currentSeasonAnime,
+      ),
       DiscoveryCarouselSectionType.trendingAnime => _nonAdult(
         data.trendingAnime,
       ),
@@ -235,6 +240,10 @@ class _DiscoverTabState extends State<DiscoverTab> {
     bool hasNextPage,
   ) {
     return switch (section) {
+      DiscoveryCarouselSectionType.currentSeasonAnime => data.copyWith(
+        currentSeasonAnime: items,
+        currentSeasonAnimeHasNextPage: hasNextPage,
+      ),
       DiscoveryCarouselSectionType.trendingAnime => data.copyWith(
         trendingAnime: items,
         trendingAnimeHasNextPage: hasNextPage,
@@ -583,6 +592,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
 
     final data = _data ?? const HomeDiscoveryData();
     final now = _nowEpoch;
+    final currentSeason = SeasonUtils.currentSeason(_nowDateTime);
     final nextSeason = SeasonUtils.nextSeason(_nowDateTime);
     final eligibleAnimeIds = _collectEligibleUserAnimeIds();
     final excludedAnimeIds = _collectExcludedUserAnimeIds();
@@ -596,6 +606,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
       localUserAnimeIds: eligibleAnimeIds,
       excludedAnimeIds: excludedAnimeIds,
     );
+    final currentSeasonAnime = _nonAdult(data.currentSeasonAnime);
     final trendingAnime = _nonAdult(data.trendingAnime);
     final nextSeasonAnime = _nonAdult(data.nextSeasonAnime);
     final trendingManga = _nonAdult(data.trendingManga);
@@ -626,9 +637,27 @@ class _DiscoverTabState extends State<DiscoverTab> {
             if (userAiring.isNotEmpty) ...[
               const SizedBox(height: 24),
               DiscoveryCarouselSection.airing(
-                title: 'Airing Soon on Your List',
+                title: 'Up Next',
                 items: userAiring,
                 nowEpochSeconds: now,
+              ),
+            ],
+            if (currentSeasonAnime.isNotEmpty) ...[
+              const SizedBox(height: 24),
+              _buildPaginatedCarousel(
+                title: 'This Season',
+                section: DiscoveryCarouselSectionType.currentSeasonAnime,
+                items: currentSeasonAnime,
+                titleTrailing: SeasonBadge(seasonYear: currentSeason),
+              ),
+            ],
+            if (nextSeasonAnime.isNotEmpty) ...[
+              const SizedBox(height: 24),
+              _buildPaginatedCarousel(
+                title: 'Coming Soon',
+                section: DiscoveryCarouselSectionType.nextSeasonAnime,
+                items: nextSeasonAnime,
+                titleTrailing: SeasonBadge(seasonYear: nextSeason),
               ),
             ],
             if (trendingAnime.isNotEmpty) ...[
@@ -637,15 +666,6 @@ class _DiscoverTabState extends State<DiscoverTab> {
                 title: 'Trending Anime',
                 section: DiscoveryCarouselSectionType.trendingAnime,
                 items: trendingAnime,
-              ),
-            ],
-            if (nextSeasonAnime.isNotEmpty) ...[
-              const SizedBox(height: 24),
-              _buildPaginatedCarousel(
-                title: 'Next Season',
-                section: DiscoveryCarouselSectionType.nextSeasonAnime,
-                items: nextSeasonAnime,
-                titleTrailing: SeasonBadge(seasonYear: nextSeason),
               ),
             ],
             if (trendingManga.isNotEmpty) ...[
@@ -659,7 +679,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
             if (newlyAddedAnime.isNotEmpty) ...[
               const SizedBox(height: 24),
               _buildPaginatedCarousel(
-                title: 'Newly Added Anime',
+                title: 'Fresh Anime',
                 section: DiscoveryCarouselSectionType.newlyAddedAnime,
                 items: newlyAddedAnime,
               ),
@@ -667,7 +687,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
             if (newlyAddedManga.isNotEmpty) ...[
               const SizedBox(height: 24),
               _buildPaginatedCarousel(
-                title: 'Newly Added Manga',
+                title: 'Fresh Manga',
                 section: DiscoveryCarouselSectionType.newlyAddedManga,
                 items: newlyAddedManga,
               ),

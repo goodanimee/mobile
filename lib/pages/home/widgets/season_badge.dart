@@ -36,20 +36,20 @@ class SeasonBadge extends StatelessWidget {
       AnimeSeason.summer => (
         icon: LucideIcons.sun,
         gradientColors: <Color>[
-          const Color(0xFFF59E0B).withValues(alpha: 0.30),
-          const Color(0xFFEF4444).withValues(alpha: 0.32),
+          const Color(0xFF22C55E).withValues(alpha: 0.34),
+          const Color(0xFFFACC15).withValues(alpha: 0.28),
         ],
-        borderColor: const Color(0xFFFBBF24).withValues(alpha: 0.45),
+        borderColor: const Color(0xFF4ADE80).withValues(alpha: 0.48),
         iconColor: const Color(0xFFFDE047),
       ),
       AnimeSeason.fall => (
         icon: LucideIcons.leaf,
         gradientColors: <Color>[
-          const Color(0xFFEA580C).withValues(alpha: 0.32),
-          const Color(0xFFEAB308).withValues(alpha: 0.28),
+          const Color(0xFFEA580C).withValues(alpha: 0.34),
+          const Color(0xFFD97706).withValues(alpha: 0.28),
         ],
-        borderColor: const Color(0xFFF59E0B).withValues(alpha: 0.45),
-        iconColor: const Color(0xFFFCD34D),
+        borderColor: const Color(0xFFFB923C).withValues(alpha: 0.48),
+        iconColor: const Color(0xFFFDBA74),
       ),
     };
 

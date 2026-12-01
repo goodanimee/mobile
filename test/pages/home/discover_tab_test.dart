@@ -114,13 +114,12 @@ void main() {
             media: generalAiringAnime,
           ),
         ],
+        currentSeasonAnime: [buildMedia(25, 'This Season Entry')],
         trendingAnime: [buildMedia(30, 'Trending Anime Entry')],
-        nextSeasonAnime: [buildMedia(40, 'Next Season Entry')],
+        nextSeasonAnime: [buildMedia(40, 'Coming Soon Entry')],
         trendingManga: [buildMedia(50, 'Trending Manga Entry', type: 'MANGA')],
-        newlyAddedAnime: [buildMedia(60, 'Newly Added Anime Entry')],
-        newlyAddedManga: [
-          buildMedia(70, 'Newly Added Manga Entry', type: 'MANGA'),
-        ],
+        newlyAddedAnime: [buildMedia(60, 'Fresh Anime Entry')],
+        newlyAddedManga: [buildMedia(70, 'Fresh Manga Entry', type: 'MANGA')],
       );
 
       await tester.pumpWidget(
@@ -144,14 +143,15 @@ void main() {
       await tester.pumpAndSettle();
 
       final titles = <String>[
-        'Friends Activity',
-        'Current Activity',
-        'Airing Soon on Your List',
+        'Friends',
+        'Continue',
+        'Up Next',
+        'This Season',
+        'Coming Soon',
         'Trending Anime',
-        'Next Season',
         'Trending Manga',
-        'Newly Added Anime',
-        'Newly Added Manga',
+        'Fresh Anime',
+        'Fresh Manga',
       ];
 
       double previousY = -1;
@@ -167,8 +167,12 @@ void main() {
         previousY = currentY;
       }
 
+      expect(find.text('Winter 2026'), findsOneWidget);
       expect(find.text('Spring 2026'), findsOneWidget);
+      expect(find.text('Summer 2026'), findsNothing);
+      expect(find.text('Fall 2026'), findsNothing);
       expect(find.text('Airing Soon'), findsNothing);
+      expect(find.byType(SeasonBadge), findsNWidgets(2));
     });
 
     testWidgets(
@@ -230,7 +234,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Airing Soon on Your List'), findsOneWidget);
+        expect(find.text('Up Next'), findsOneWidget);
         expect(find.text('Airing Soon'), findsNothing);
         expect(find.text('Planned Show'), findsOneWidget);
         expect(find.text('Ep 4 - 3d 2h'), findsOneWidget);
@@ -294,6 +298,64 @@ void main() {
     );
 
     testWidgets(
+      'horizontally scrolling This Season loads next page and filters adult items',
+      (tester) async {
+        final nowEpoch =
+            DateTime.utc(2026, 5, 10, 12).millisecondsSinceEpoch ~/ 1000;
+        final initialSeason = List<MediaMin>.generate(
+          8,
+          (i) => buildMedia(310 + i, 'Season Page1 #$i'),
+        );
+        final pageCalls = <(DiscoveryCarouselSectionType, int)>[];
+
+        final discoveryData = HomeDiscoveryData(
+          currentSeasonAnime: initialSeason,
+          currentSeasonAnimeHasNextPage: true,
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: DiscoverTab(
+                nowEpochOverride: nowEpoch,
+                fetchDiscovery: () async => discoveryData,
+                loadSeenStories: () async => <int, int>{},
+                currentEntriesOverride: const <MediaListEntryWithMedia>[],
+                fetchSectionPage: (section, page) async {
+                  pageCalls.add((section, page));
+                  return DiscoverySectionPageResult(
+                    currentPage: page,
+                    hasNextPage: false,
+                    items: [
+                      buildMedia(398, 'Adult Season', isAdult: true),
+                      buildMedia(399, 'Season Page2 New'),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('This Season'), findsOneWidget);
+        expect(find.text('Spring 2026'), findsOneWidget);
+
+        final listFinder = find.byType(ListView).first;
+        await tester.drag(listFinder, const Offset(-600, 0));
+        await tester.pumpAndSettle();
+        await tester.drag(listFinder, const Offset(-600, 0));
+        await tester.pumpAndSettle();
+
+        expect(pageCalls, [
+          (DiscoveryCarouselSectionType.currentSeasonAnime, 2),
+        ]);
+        expect(find.text('Season Page2 New'), findsOneWidget);
+        expect(find.text('Adult Season'), findsNothing);
+      },
+    );
+
+    testWidgets(
       'filters out adult anime and manga across Discover carousels and airing sections',
       (tester) async {
         final safeAnime = buildMedia(10, 'Safe Anime');
@@ -340,6 +402,7 @@ void main() {
               userListStatus: 'CURRENT',
             ),
           ],
+          currentSeasonAnime: [safeAnime, adultAnime],
           trendingAnime: [safeAnime, adultAnime],
           nextSeasonAnime: [safeAnime, adultAnime],
           trendingManga: [adultManga],
@@ -379,9 +442,9 @@ void main() {
         expect(find.text('AdultFriend'), findsOneWidget);
         expect(find.text('Adult Anime'), findsOneWidget);
         expect(find.text('Adult Manga'), findsOneWidget);
-        expect(find.text('Airing Soon on Your List'), findsNothing);
+        expect(find.text('Up Next'), findsNothing);
         expect(find.text('Trending Manga'), findsNothing);
-        expect(find.byType(SeasonBadge), findsOneWidget);
+        expect(find.byType(SeasonBadge), findsNWidgets(2));
       },
     );
 
@@ -403,7 +466,7 @@ void main() {
                     onLongPressMedia: (m) => longPressedIds.add(m.id),
                   ),
                   DiscoveryCarouselSection.airing(
-                    title: 'Airing Soon on Your List',
+                    title: 'Up Next',
                     items: [
                       AiringScheduleItem(
                         id: 1,
@@ -728,13 +791,26 @@ void main() {
         expect(feedFetchCount, 1);
         expect(find.byType(ActivityFeedTab), findsOneWidget);
         expect(find.byType(FeedScopeFab), findsOneWidget);
-        expect(find.byIcon(LucideIcons.users), findsAtLeastNWidgets(1));
+        expect(
+          find.descendant(
+            of: find.byType(FeedScopeFab),
+            matching: find.byIcon(LucideIcons.globe),
+          ),
+          findsOneWidget,
+        );
         expect(find.text('Feed entry from Following'), findsOneWidget);
         expect(quickNav[1].isSelected, isTrue);
 
         await tester.tap(find.byType(FeedScopeFab));
         await tester.pumpAndSettle();
         expect(feedScope, ActivityFeedScope.global);
+        expect(
+          find.descendant(
+            of: find.byType(FeedScopeFab),
+            matching: find.byIcon(LucideIcons.users),
+          ),
+          findsOneWidget,
+        );
         expect(find.text('Feed entry from Global'), findsOneWidget);
 
         expect(hubKey.currentState!.handleBack(), isTrue);
