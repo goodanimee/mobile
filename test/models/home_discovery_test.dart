@@ -368,6 +368,10 @@ void main() {
       'maps DiscoverySectionPageResult from protobuf and exposes section apiValue keys',
       () {
         expect(
+          DiscoveryCarouselSectionType.currentSeasonAnime.apiValue,
+          'current_season_anime',
+        );
+        expect(
           DiscoveryCarouselSectionType.trendingAnime.apiValue,
           'trending_anime',
         );
@@ -432,6 +436,10 @@ void main() {
               userListStatus: 'CURRENT',
             ).toProto(),
           ],
+          currentSeasonAnime: [
+            animeA.toProto() as pb_media.MediaMin,
+            adultMedia.toProto() as pb_media.MediaMin,
+          ],
           trendingAnime: [
             animeA.toProto() as pb_media.MediaMin,
             adultMedia.toProto() as pb_media.MediaMin,
@@ -440,17 +448,29 @@ void main() {
           nextSeasonAnime: [adultMedia.toProto() as pb_media.MediaMin],
           newlyAddedAnime: [adultMedia.toProto() as pb_media.MediaMin],
           newlyAddedManga: [adultMedia.toProto() as pb_media.MediaMin],
+          currentSeasonAnimeHasNextPage: true,
         );
 
         final fromProto = HomeDiscoveryData.fromProto(protoResp);
         expect(fromProto.stories, hasLength(1));
         expect(fromProto.stories.single.media?.isAdult, isTrue);
         expect(fromProto.airingSoon, isEmpty);
+        expect(fromProto.currentSeasonAnime.map((m) => m.id).toList(), [
+          animeA.id,
+        ]);
+        expect(fromProto.currentSeasonAnimeHasNextPage, isTrue);
         expect(fromProto.trendingAnime.map((m) => m.id).toList(), [animeA.id]);
         expect(fromProto.trendingManga, isEmpty);
         expect(fromProto.nextSeasonAnime, isEmpty);
         expect(fromProto.newlyAddedAnime, isEmpty);
         expect(fromProto.newlyAddedManga, isEmpty);
+
+        final roundtrip = HomeDiscoveryData.fromProto(fromProto.toProto());
+        expect(roundtrip.currentSeasonAnime.map((m) => m.id).toList(), [
+          animeA.id,
+        ]);
+        expect(roundtrip.currentSeasonAnimeHasNextPage, isTrue);
+        expect(roundtrip.trendingAnime.map((m) => m.id).toList(), [animeA.id]);
 
         final directData = HomeDiscoveryData(
           airingSoon: [

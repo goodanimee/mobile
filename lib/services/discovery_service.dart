@@ -59,9 +59,11 @@ class DiscoveryService {
     required List<int> sortedIds,
   }) async {
     final resolvedViewerId = viewerId ?? await UserService.getCachedUserId();
+    final currentSeason = SeasonUtils.currentSeason(targetNow);
     final upcomingSeason = SeasonUtils.nextSeason(targetNow);
     final airingHash = _hashMediaIds(sortedIds);
-    return 'v1:${resolvedViewerId ?? 0}:'
+    return 'v2:${resolvedViewerId ?? 0}:'
+        '${currentSeason.season.apiValue}:${currentSeason.year}:'
         '${upcomingSeason.season.apiValue}:${upcomingSeason.year}:$airingHash';
   }
 
@@ -120,11 +122,14 @@ class DiscoveryService {
     return CacheStore.instance.singleflight('discovery:$key', () async {
       final epoch = CacheStore.instance.clearEpoch;
       final nowEpoch = targetNow.millisecondsSinceEpoch ~/ 1000;
+      final currentSeason = SeasonUtils.currentSeason(targetNow);
       final upcomingSeason = SeasonUtils.nextSeason(targetNow);
       final token = await AuthService.getRawToken() ?? '';
       final response = await DiscoveryApi.getHomeDiscoveryResponse(
         airingAtGreater: nowEpoch,
         airingAtLesser: nowEpoch + airingWindowSeconds,
+        currentSeason: currentSeason.season.apiValue,
+        currentSeasonYear: currentSeason.year,
         nextSeason: upcomingSeason.season.apiValue,
         nextSeasonYear: upcomingSeason.year,
         storiesMinCreatedAt: nowEpoch - storiesWindowSeconds,
@@ -150,12 +155,16 @@ class DiscoveryService {
     bool forceRefresh = false,
   }) async {
     final targetNow = (now ?? DateTime.now()).toUtc();
+    final currentSeason = SeasonUtils.currentSeason(targetNow);
     final upcomingSeason = SeasonUtils.nextSeason(targetNow);
+    final isCurrentSeason =
+        section == DiscoveryCarouselSectionType.currentSeasonAnime;
     final isNextSeason =
         section == DiscoveryCarouselSectionType.nextSeasonAnime;
-    final key =
-        '${section.apiValue}:$page:$perPage:'
-        '${upcomingSeason.season.apiValue}:${upcomingSeason.year}';
+    final seasonScope = isCurrentSeason
+        ? '${currentSeason.season.apiValue}:${currentSeason.year}'
+        : '${upcomingSeason.season.apiValue}:${upcomingSeason.year}';
+    final key = '${section.apiValue}:$page:$perPage:$seasonScope';
 
     if (!forceRefresh) {
       final cached = await CacheStore.instance.readProto(
@@ -175,6 +184,8 @@ class DiscoveryService {
         section: section.apiValue,
         page: page,
         perPage: perPage,
+        currentSeason: isCurrentSeason ? currentSeason.season.apiValue : '',
+        currentSeasonYear: isCurrentSeason ? currentSeason.year : 0,
         nextSeason: isNextSeason ? upcomingSeason.season.apiValue : '',
         nextSeasonYear: isNextSeason ? upcomingSeason.year : 0,
         token: token,

@@ -3,8 +3,11 @@ import '../../proto/media_min.pb.dart' as pb_media;
 import '../activity/activity.dart';
 import '../media/media.dart';
 
-/// Identifiers for paginated discovery media carousels below Airing Soon.
+/// Identifiers for paginated discovery media carousels below Up Next.
 enum DiscoveryCarouselSectionType {
+  /// Current season anime carousel.
+  currentSeasonAnime('current_season_anime'),
+
   /// Trending anime carousel.
   trendingAnime('trending_anime'),
 
@@ -282,6 +285,9 @@ class HomeDiscoveryData {
   /// Upcoming episode broadcasts within the requested window.
   final List<AiringScheduleItem> airingSoon;
 
+  /// Top popular anime airing in the current broadcast season.
+  final List<MediaMin> currentSeasonAnime;
+
   /// Currently trending anime.
   final List<MediaMin> trendingAnime;
 
@@ -296,6 +302,9 @@ class HomeDiscoveryData {
 
   /// Recently created manga entries on AniList.
   final List<MediaMin> newlyAddedManga;
+
+  /// Whether additional pages exist for [currentSeasonAnime].
+  final bool currentSeasonAnimeHasNextPage;
 
   /// Whether additional pages exist for [trendingAnime].
   final bool trendingAnimeHasNextPage;
@@ -316,11 +325,13 @@ class HomeDiscoveryData {
   const HomeDiscoveryData({
     this.stories = const <UserActivity>[],
     this.airingSoon = const <AiringScheduleItem>[],
+    this.currentSeasonAnime = const <MediaMin>[],
     this.trendingAnime = const <MediaMin>[],
     this.trendingManga = const <MediaMin>[],
     this.nextSeasonAnime = const <MediaMin>[],
     this.newlyAddedAnime = const <MediaMin>[],
     this.newlyAddedManga = const <MediaMin>[],
+    this.currentSeasonAnimeHasNextPage = false,
     this.trendingAnimeHasNextPage = false,
     this.trendingMangaHasNextPage = false,
     this.nextSeasonAnimeHasNextPage = false,
@@ -335,6 +346,10 @@ class HomeDiscoveryData {
       airingSoon: proto.airingSoon
           .map(AiringScheduleItem.fromProto)
           .where((a) => !a.media.isAdult)
+          .toList(),
+      currentSeasonAnime: proto.currentSeasonAnime
+          .map(MediaMin.fromProto)
+          .where((m) => !m.isAdult)
           .toList(),
       trendingAnime: proto.trendingAnime
           .map(MediaMin.fromProto)
@@ -356,6 +371,7 @@ class HomeDiscoveryData {
           .map(MediaMin.fromProto)
           .where((m) => !m.isAdult)
           .toList(),
+      currentSeasonAnimeHasNextPage: proto.currentSeasonAnimeHasNextPage,
       trendingAnimeHasNextPage: proto.trendingAnimeHasNextPage,
       trendingMangaHasNextPage: proto.trendingMangaHasNextPage,
       nextSeasonAnimeHasNextPage: proto.nextSeasonAnimeHasNextPage,
@@ -364,15 +380,45 @@ class HomeDiscoveryData {
     );
   }
 
+  /// Converts this discovery data bundle to its protobuf representation.
+  pb.GetHomeDiscoveryResponse toProto() {
+    return pb.GetHomeDiscoveryResponse(
+      stories: stories.map((s) => s.toProto()),
+      airingSoon: airingSoon.map((a) => a.toProto()),
+      currentSeasonAnime: currentSeasonAnime.map(
+        (m) => m.toProto() as pb_media.MediaMin,
+      ),
+      trendingAnime: trendingAnime.map((m) => m.toProto() as pb_media.MediaMin),
+      trendingManga: trendingManga.map((m) => m.toProto() as pb_media.MediaMin),
+      nextSeasonAnime: nextSeasonAnime.map(
+        (m) => m.toProto() as pb_media.MediaMin,
+      ),
+      newlyAddedAnime: newlyAddedAnime.map(
+        (m) => m.toProto() as pb_media.MediaMin,
+      ),
+      newlyAddedManga: newlyAddedManga.map(
+        (m) => m.toProto() as pb_media.MediaMin,
+      ),
+      currentSeasonAnimeHasNextPage: currentSeasonAnimeHasNextPage,
+      trendingAnimeHasNextPage: trendingAnimeHasNextPage,
+      trendingMangaHasNextPage: trendingMangaHasNextPage,
+      nextSeasonAnimeHasNextPage: nextSeasonAnimeHasNextPage,
+      newlyAddedAnimeHasNextPage: newlyAddedAnimeHasNextPage,
+      newlyAddedMangaHasNextPage: newlyAddedMangaHasNextPage,
+    );
+  }
+
   /// Creates a copy of this discovery data bundle with updated fields.
   HomeDiscoveryData copyWith({
     List<UserActivity>? stories,
     List<AiringScheduleItem>? airingSoon,
+    List<MediaMin>? currentSeasonAnime,
     List<MediaMin>? trendingAnime,
     List<MediaMin>? trendingManga,
     List<MediaMin>? nextSeasonAnime,
     List<MediaMin>? newlyAddedAnime,
     List<MediaMin>? newlyAddedManga,
+    bool? currentSeasonAnimeHasNextPage,
     bool? trendingAnimeHasNextPage,
     bool? trendingMangaHasNextPage,
     bool? nextSeasonAnimeHasNextPage,
@@ -382,11 +428,14 @@ class HomeDiscoveryData {
     return HomeDiscoveryData(
       stories: stories ?? this.stories,
       airingSoon: airingSoon ?? this.airingSoon,
+      currentSeasonAnime: currentSeasonAnime ?? this.currentSeasonAnime,
       trendingAnime: trendingAnime ?? this.trendingAnime,
       trendingManga: trendingManga ?? this.trendingManga,
       nextSeasonAnime: nextSeasonAnime ?? this.nextSeasonAnime,
       newlyAddedAnime: newlyAddedAnime ?? this.newlyAddedAnime,
       newlyAddedManga: newlyAddedManga ?? this.newlyAddedManga,
+      currentSeasonAnimeHasNextPage:
+          currentSeasonAnimeHasNextPage ?? this.currentSeasonAnimeHasNextPage,
       trendingAnimeHasNextPage:
           trendingAnimeHasNextPage ?? this.trendingAnimeHasNextPage,
       trendingMangaHasNextPage:
