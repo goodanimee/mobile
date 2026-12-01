@@ -54,6 +54,9 @@ class CacheStore {
   @visibleForTesting
   DateTime Function() clock = DateTime.now;
 
+  /// Returns the current timestamp from [clock].
+  DateTime now() => clock();
+
   /// Monotonic counter incremented on every [clearAll] call.
   int get clearEpoch => _clearEpoch;
 
@@ -193,15 +196,13 @@ class CacheStore {
     T message, {
     DateTime? now,
     int? expectedEpoch,
-  }) {
-    return writeRaw(
-      ns,
-      key,
-      message.writeToBuffer(),
-      now: now,
-      expectedEpoch: expectedEpoch,
-    );
-  }
+  }) => writeRaw(
+    ns,
+    key,
+    message.writeToBuffer(),
+    now: now,
+    expectedEpoch: expectedEpoch,
+  );
 
   /// Deletes the cached entry for [key] in [ns] from L1 and L2.
   Future<void> delete(CacheNamespace ns, String key) async {
@@ -331,8 +332,8 @@ class CacheStore {
     } catch (_) {}
   }
 
-  String _hashKey(String key) {
-    final bytes = utf8.encode(key);
+  /// Computes a deterministic filesystem-safe hex digest for [bytes].
+  static String hashBytes(List<int> bytes) {
     var h1 = 0x811c9dc5;
     var h2 = 0x9e3779b9;
     for (final byte in bytes) {
@@ -344,4 +345,6 @@ class CacheStore {
         '${h2.toRadixString(16).padLeft(8, '0')}'
         '${bytes.length.toRadixString(16).padLeft(4, '0')}';
   }
+
+  String _hashKey(String key) => hashBytes(utf8.encode(key));
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../api/ffi_core.dart';
 import '../../components/paged_scroll_listener.dart';
 import '../../components/sort_menu.dart';
 import '../../models/media_character.dart';
@@ -17,7 +18,7 @@ import '../../services/user_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/anilist_url_parser.dart';
 import '../../utils/app_navigation.dart';
-import 'utils/search_request_builder.dart';
+import 'utils/search_sort_options.dart';
 import 'widgets/common/active_dropdown.dart';
 import 'widgets/layout/character_results_list.dart';
 import 'widgets/layout/search_filters_panel.dart';
@@ -58,49 +59,6 @@ class SearchPage extends StatefulWidget {
 }
 
 class _SearchPageState extends State<SearchPage> with TickerProviderStateMixin {
-  static const Map<String, List<({String type, String label})>> _sortOptions = {
-    'ANIME': [
-      (type: 'search_match', label: 'Search Match'),
-      (type: 'title_romaji', label: 'Title (Asc)'),
-      (type: 'title_romaji_desc', label: 'Title (Desc)'),
-      (type: 'score_desc', label: 'Highest Score'),
-      (type: 'episodes_desc', label: 'Most Episodes'),
-      (type: 'popularity_desc', label: 'Most Popular'),
-      (type: 'trending_desc', label: 'Trending'),
-    ],
-    'MANGA': [
-      (type: 'search_match', label: 'Search Match'),
-      (type: 'title_romaji', label: 'Title (Asc)'),
-      (type: 'title_romaji_desc', label: 'Title (Desc)'),
-      (type: 'score_desc', label: 'Highest Score'),
-      (type: 'chapters_desc', label: 'Most Chapters'),
-      (type: 'popularity_desc', label: 'Most Popular'),
-      (type: 'trending_desc', label: 'Trending'),
-    ],
-    'STUDIO': [
-      (type: 'search_match', label: 'Search Match'),
-      (type: 'name', label: 'Name (Asc)'),
-      (type: 'name_desc', label: 'Name (Desc)'),
-      (type: 'favourites', label: 'Favourites (Asc)'),
-      (type: 'favourites_desc', label: 'Favourites (Desc)'),
-    ],
-    'CHARACTER': [
-      (type: 'search_match', label: 'Search Match'),
-      (type: 'favourites_desc', label: 'Favourites'),
-    ],
-    'STAFF': [
-      (type: 'search_match', label: 'Search Match'),
-      (type: 'favourites_desc', label: 'Favourites'),
-    ],
-    'USER': [
-      (type: 'search_match', label: 'Search Match'),
-      (type: 'username', label: 'Username (Asc)'),
-      (type: 'username_desc', label: 'Username (Desc)'),
-      (type: 'watched_time_desc', label: 'Most Watched Time'),
-      (type: 'chapters_read_desc', label: 'Most Chapters Read'),
-    ],
-  };
-
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
   bool _hasSearchText = false;
@@ -153,6 +111,7 @@ class _SearchPageState extends State<SearchPage> with TickerProviderStateMixin {
   late final Animation<double> _filtersAnimation;
 
   Timer? _debounceTimer;
+  Timer? _retryTimer;
   String _lastQueryText = '';
   int _searchGeneration = 0;
   bool _hasInitialSearchRun = false;
@@ -212,6 +171,7 @@ class _SearchPageState extends State<SearchPage> with TickerProviderStateMixin {
   @override
   void dispose() {
     _debounceTimer?.cancel();
+    _retryTimer?.cancel();
     _searchController.removeListener(_onSearchChanged);
     AppNavigation.pendingFiltersVersion.removeListener(_checkPendingFilters);
     _searchController.dispose();
@@ -343,7 +303,71 @@ class _SearchPageState extends State<SearchPage> with TickerProviderStateMixin {
     _searchFocusNode.requestFocus();
   }
 
+  bool get _hasCurrentResults => switch (_searchType) {
+    'STUDIO' => _studioResults.isNotEmpty,
+    'CHARACTER' => _characterResults.isNotEmpty,
+    'STAFF' => _staffResults.isNotEmpty,
+    'USER' => _userResults.isNotEmpty,
+    _ => _mediaResults.isNotEmpty,
+  };
+
+  void _applySearchPayload(SearchPagePayload payload, {required bool append}) {
+    if (payload.studios != null) {
+      if (!append) _studioResults.clear();
+      _studioResults.addAll(payload.studios!);
+    } else if (payload.characters != null) {
+      if (!append) _characterResults.clear();
+      _characterResults.addAll(payload.characters!);
+    } else if (payload.staff != null) {
+      if (!append) _staffResults.clear();
+      _staffResults.addAll(payload.staff!);
+    } else if (payload.users != null) {
+      if (!append) _userResults.clear();
+      _userResults.addAll(payload.users!);
+    } else if (payload.media != null) {
+      if (!append) _mediaResults.clear();
+      _mediaResults.addAll(payload.media!);
+    }
+    _hasNextPage = payload.hasNextPage;
+  }
+
+  Future<SearchPagePayload> _runSearchPage(
+    int page, {
+    void Function(SearchPagePayload fresh)? onBackgroundUpdated,
+    void Function(Object error)? onBackgroundError,
+  }) {
+    return executeTypedSearch(
+      searchType: _searchType,
+      page: page,
+      query: _searchController.text,
+      sortBy: _sortBy,
+      formats: _formats,
+      status: _status,
+      onList: _onList,
+      scoreMin: _scoreMin,
+      scoreMax: _scoreMax,
+      season: _season,
+      startYearMin: _startYearMin,
+      startYearMax: _startYearMax,
+      countMin: _countMin,
+      countMax: _countMax,
+      durationMin: _durationMin,
+      durationMax: _durationMax,
+      isAdult: _isAdult,
+      isBirthday: _isBirthday,
+      genres: _genres,
+      tags: _tags,
+      allTags: _allTags,
+      minTagPercentage: _minTagPercentage,
+      searchMediaOverride: widget.searchMediaOverride,
+      onBackgroundUpdated: onBackgroundUpdated,
+      onBackgroundError: onBackgroundError,
+    );
+  }
+
   Future<void> _performSearch() async {
+    _retryTimer?.cancel();
+    _retryTimer = null;
     final gen = ++_searchGeneration;
     if (mounted) {
       setState(() {
@@ -352,104 +376,49 @@ class _SearchPageState extends State<SearchPage> with TickerProviderStateMixin {
       });
     }
     try {
-      if (_searchType == 'STUDIO') {
-        final req = buildStudioSearchRequest(
-          page: 1,
-          query: _searchController.text,
-          sortBy: _sortBy,
-        );
-        final result = await SearchService.searchStudios(req);
-        if (!mounted || gen != _searchGeneration) return;
+      final payload = await _runSearchPage(
+        1,
+        onBackgroundUpdated: (fresh) {
+          if (!mounted || gen != _searchGeneration) return;
+          setState(() {
+            _applySearchPayload(fresh, append: false);
+            _currentPage = 1;
+            _isSearching = false;
+          });
+        },
+        onBackgroundError: (error) {
+          if (!mounted || gen != _searchGeneration) return;
+          if (error is RateLimitException) {
+            AppNavigation.showRateLimitToast();
+          }
+        },
+      );
+      if (!mounted || gen != _searchGeneration) return;
+      setState(() {
+        _applySearchPayload(payload, append: false);
+        _currentPage = 1;
+        _isSearching = false;
+      });
+    } on RateLimitException catch (e) {
+      if (!mounted || gen != _searchGeneration) return;
+      if (_hasCurrentResults) {
         setState(() {
-          _studioResults.clear();
-          _studioResults.addAll(result.studios);
-          _currentPage = 1;
-          _hasNextPage = result.pageInfo.hasNextPage;
           _isSearching = false;
+          _searchError = null;
         });
-      } else if (_searchType == 'CHARACTER') {
-        final req = buildCharacterSearchRequest(
-          page: 1,
-          query: _searchController.text,
-          sortBy: _sortBy,
-          isBirthday: _isBirthday,
-        );
-        final result = await SearchService.searchCharacters(req);
-        if (!mounted || gen != _searchGeneration) return;
-        setState(() {
-          _characterResults.clear();
-          _characterResults.addAll(result.characters);
-          _currentPage = 1;
-          _hasNextPage = result.pageInfo.hasNextPage;
-          _isSearching = false;
-        });
-      } else if (_searchType == 'STAFF') {
-        final req = buildStaffSearchRequest(
-          page: 1,
-          query: _searchController.text,
-          sortBy: _sortBy,
-          isBirthday: _isBirthday,
-        );
-        final result = await SearchService.searchStaff(req);
-        if (!mounted || gen != _searchGeneration) return;
-        setState(() {
-          _staffResults.clear();
-          _staffResults.addAll(result.staff);
-          _currentPage = 1;
-          _hasNextPage = result.pageInfo.hasNextPage;
-          _isSearching = false;
-        });
-      } else if (_searchType == 'USER') {
-        final req = buildUserSearchRequest(
-          page: 1,
-          query: _searchController.text,
-          sortBy: _sortBy,
-        );
-        final result = await SearchService.searchUsers(req);
-        if (!mounted || gen != _searchGeneration) return;
-        setState(() {
-          _userResults.clear();
-          _userResults.addAll(result.users);
-          _currentPage = 1;
-          _hasNextPage = result.pageInfo.hasNextPage;
-          _isSearching = false;
-        });
-      } else {
-        final req = buildSearchRequest(
-          page: 1,
-          query: _searchController.text,
-          mediaType: _searchType,
-          sortBy: _sortBy,
-          formats: _formats,
-          status: _status,
-          onList: _onList,
-          scoreMin: _scoreMin,
-          scoreMax: _scoreMax,
-          season: _season,
-          startYearMin: _startYearMin,
-          startYearMax: _startYearMax,
-          countMin: _countMin,
-          countMax: _countMax,
-          durationMin: _durationMin,
-          durationMax: _durationMax,
-          isAdult: _isAdult,
-          genres: _genres,
-          tags: _tags,
-          allTags: _allTags,
-          minTagPercentage: _minTagPercentage,
-        );
-        final result =
-            await (widget.searchMediaOverride?.call(req) ??
-                SearchService.searchMedia(req));
-        if (!mounted || gen != _searchGeneration) return;
-        setState(() {
-          _mediaResults.clear();
-          _mediaResults.addAll(result.media);
-          _currentPage = 1;
-          _hasNextPage = result.pageInfo.hasNextPage;
-          _isSearching = false;
-        });
+        AppNavigation.showRateLimitToast();
+        return;
       }
+      setState(() {
+        _isSearching = true;
+        _searchError = null;
+      });
+      AppNavigation.showDelayedLoadToast();
+      final retrySeconds = e.retryAfterSeconds > 0 ? e.retryAfterSeconds : 60;
+      _retryTimer = Timer(
+        Duration(seconds: retrySeconds),
+        () => unawaited(_performSearch()),
+      );
     } catch (e) {
       if (!mounted || gen != _searchGeneration) return;
       setState(() {
@@ -472,102 +441,19 @@ class _SearchPageState extends State<SearchPage> with TickerProviderStateMixin {
       _isSearchingMore = true;
     });
     try {
-      if (_searchType == 'STUDIO') {
-        final req = buildStudioSearchRequest(
-          page: _currentPage + 1,
-          query: _searchController.text,
-          sortBy: _sortBy,
-        );
-        final result = await SearchService.searchStudios(req);
-        if (mounted) {
-          setState(() {
-            _studioResults.addAll(result.studios);
-            _currentPage++;
-            _hasNextPage = result.pageInfo.hasNextPage;
-            _isSearchingMore = false;
-          });
-        }
-      } else if (_searchType == 'CHARACTER') {
-        final req = buildCharacterSearchRequest(
-          page: _currentPage + 1,
-          query: _searchController.text,
-          sortBy: _sortBy,
-          isBirthday: _isBirthday,
-        );
-        final result = await SearchService.searchCharacters(req);
-        if (mounted) {
-          setState(() {
-            _characterResults.addAll(result.characters);
-            _currentPage++;
-            _hasNextPage = result.pageInfo.hasNextPage;
-            _isSearchingMore = false;
-          });
-        }
-      } else if (_searchType == 'STAFF') {
-        final req = buildStaffSearchRequest(
-          page: _currentPage + 1,
-          query: _searchController.text,
-          sortBy: _sortBy,
-          isBirthday: _isBirthday,
-        );
-        final result = await SearchService.searchStaff(req);
-        if (mounted) {
-          setState(() {
-            _staffResults.addAll(result.staff);
-            _currentPage++;
-            _hasNextPage = result.pageInfo.hasNextPage;
-            _isSearchingMore = false;
-          });
-        }
-      } else if (_searchType == 'USER') {
-        final req = buildUserSearchRequest(
-          page: _currentPage + 1,
-          query: _searchController.text,
-          sortBy: _sortBy,
-        );
-        final result = await SearchService.searchUsers(req);
-        if (mounted) {
-          setState(() {
-            _userResults.addAll(result.users);
-            _currentPage++;
-            _hasNextPage = result.pageInfo.hasNextPage;
-            _isSearchingMore = false;
-          });
-        }
-      } else {
-        final req = buildSearchRequest(
-          page: _currentPage + 1,
-          query: _searchController.text,
-          mediaType: _searchType,
-          sortBy: _sortBy,
-          formats: _formats,
-          status: _status,
-          onList: _onList,
-          scoreMin: _scoreMin,
-          scoreMax: _scoreMax,
-          season: _season,
-          startYearMin: _startYearMin,
-          startYearMax: _startYearMax,
-          countMin: _countMin,
-          countMax: _countMax,
-          durationMin: _durationMin,
-          durationMax: _durationMax,
-          isAdult: _isAdult,
-          genres: _genres,
-          tags: _tags,
-          allTags: _allTags,
-          minTagPercentage: _minTagPercentage,
-        );
-        final result = await SearchService.searchMedia(req);
-        if (mounted) {
-          setState(() {
-            _mediaResults.addAll(result.media);
-            _currentPage++;
-            _hasNextPage = result.pageInfo.hasNextPage;
-            _isSearchingMore = false;
-          });
-        }
-      }
+      final payload = await _runSearchPage(_currentPage + 1);
+      if (!mounted) return;
+      setState(() {
+        _applySearchPayload(payload, append: true);
+        _currentPage++;
+        _isSearchingMore = false;
+      });
+    } on RateLimitException {
+      if (!mounted) return;
+      setState(() {
+        _isSearchingMore = false;
+      });
+      AppNavigation.showRateLimitToast();
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -778,6 +664,7 @@ class _SearchPageState extends State<SearchPage> with TickerProviderStateMixin {
                                   _formats.updateAll((key, val) => null);
                                   _isBirthday = null;
                                   _sortBy = 'search_match';
+                                  _mediaResults.clear();
                                   _studioResults.clear();
                                   _characterResults.clear();
                                   _staffResults.clear();
@@ -961,7 +848,9 @@ class _SearchPageState extends State<SearchPage> with TickerProviderStateMixin {
               ),
               SortMenuOverlay(
                 visible: _activeDropdown == ActiveDropdown.sort,
-                options: _sortOptions[_searchType] ?? _sortOptions['ANIME']!,
+                options:
+                    searchSortOptions[_searchType] ??
+                    searchSortOptions['ANIME']!,
                 activeSortType: _sortBy,
                 sizeAnimation: _sortMenuAnimation,
                 fadeAnimation: _iconsFade,

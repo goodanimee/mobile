@@ -1,6 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:goodanime/api/ffi_core.dart';
+import 'package:goodanime/components/error_view.dart';
+import 'package:goodanime/components/skeleton.dart';
 import 'package:goodanime/models/common.dart';
 import 'package:goodanime/models/media_min.dart';
 import 'package:goodanime/models/media_misc.dart';
@@ -172,4 +175,73 @@ void main() {
     expect(find.text('Fresh Result'), findsOneWidget);
     expect(find.text('Stale Result'), findsNothing);
   });
+
+  testWidgets(
+    'keeps skeleton visible and shows delayed-load toast on cold-miss RateLimitException',
+    (tester) async {
+      AppNavigation.resetToastThrottles();
+      addTearDown(AppNavigation.resetToastThrottles);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          scaffoldMessengerKey: AppNavigation.scaffoldMessengerKey,
+          home: SearchPage(
+            fetchGenresOverride: () async => const <String>[],
+            fetchTagsOverride: () async => const <MediaTag>[],
+            searchMediaOverride: (_) async {
+              throw const RateLimitException(45);
+            },
+          ),
+        ),
+      );
+
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.byType(SkeletonShimmer), findsOneWidget);
+      expect(find.byType(AppErrorView), findsNothing);
+      expect(find.text('This might take longer than expected'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'preserves existing results and shows rate-limit toast when subsequent search hits 429',
+    (tester) async {
+      AppNavigation.resetToastThrottles();
+      addTearDown(AppNavigation.resetToastThrottles);
+
+      var callCount = 0;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          scaffoldMessengerKey: AppNavigation.scaffoldMessengerKey,
+          home: SearchPage(
+            fetchGenresOverride: () async => const <String>[],
+            fetchTagsOverride: () async => const <MediaTag>[],
+            searchMediaOverride: (_) async {
+              callCount++;
+              if (callCount == 1) {
+                return SearchResult(
+                  media: <MediaMin>[_mediaItem(10, 'Existing Anime Result')],
+                  pageInfo: const PageInfo(currentPage: 1, hasNextPage: false),
+                );
+              }
+              throw const RateLimitException(60);
+            },
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+      expect(find.text('Existing Anime Result'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'Bleach');
+      await tester.pump(const Duration(milliseconds: 550));
+      await tester.pump();
+
+      expect(find.text('Existing Anime Result'), findsOneWidget);
+      expect(find.byType(AppErrorView), findsNothing);
+      expect(find.text('Too many requests to AniList'), findsOneWidget);
+    },
+  );
 }
