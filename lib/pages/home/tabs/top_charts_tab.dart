@@ -192,8 +192,12 @@ class _TopChartsTabState extends State<TopChartsTab>
         requestToken: token,
       );
       if (!mounted || token != _requestToken) return;
+      final existingIds = _entries.map((m) => m.id).toSet();
+      final newEntries = result.media
+          .where((m) => existingIds.add(m.id))
+          .toList();
       setState(() {
-        _entries.addAll(result.media);
+        _entries.addAll(newEntries);
         _currentPage = result.pageInfo.currentPage > 0
             ? result.pageInfo.currentPage
             : nextPageNum;
@@ -542,7 +546,7 @@ class _TopChartsTabState extends State<TopChartsTab>
 
   Widget _buildChartResults(BuildContext context) {
     if (_isLoading && _entries.isEmpty) {
-      return Skeleton.list();
+      return Skeleton.list(padding: EdgeInsets.zero);
     }
 
     if (_error != null && _entries.isEmpty) {

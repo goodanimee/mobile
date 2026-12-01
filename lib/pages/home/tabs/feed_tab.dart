@@ -246,8 +246,12 @@ class _ActivityFeedTabState extends State<ActivityFeedTab> {
         requestToken: token,
       );
       if (!mounted || token != _requestToken) return;
+      final existingIds = _activities.map((a) => a.id).toSet();
+      final newActivities = page.activities
+          .where((a) => existingIds.add(a.id))
+          .toList();
       setState(() {
-        _activities.addAll(page.activities);
+        _activities.addAll(newActivities);
         _currentPage = page.pageInfo.currentPage > 0
             ? page.pageInfo.currentPage
             : nextPageNum;
@@ -285,6 +289,16 @@ class _ActivityFeedTabState extends State<ActivityFeedTab> {
     unawaited(_loadFirstPage());
   }
 
+  void _rollbackToggleLike(int activityId, UserActivity previous) {
+    setState(() {
+      final rollbackIdx = _activities.indexWhere((a) => a.id == activityId);
+      if (rollbackIdx != -1) {
+        _activities[rollbackIdx] = previous;
+      }
+      _togglingIds.remove(activityId);
+    });
+  }
+
   Future<void> _handleToggleLike(UserActivity activity) async {
     if (_togglingIds.contains(activity.id)) return;
 
@@ -304,15 +318,13 @@ class _ActivityFeedTabState extends State<ActivityFeedTab> {
       if (mounted) {
         setState(() => _togglingIds.remove(activity.id));
       }
+    } on RateLimitException {
+      if (!mounted) return;
+      _rollbackToggleLike(activity.id, previous);
+      AppNavigation.showRateLimitToast();
     } catch (e) {
       if (!mounted) return;
-      setState(() {
-        final rollbackIdx = _activities.indexWhere((a) => a.id == activity.id);
-        if (rollbackIdx != -1) {
-          _activities[rollbackIdx] = previous;
-        }
-        _togglingIds.remove(activity.id);
-      });
+      _rollbackToggleLike(activity.id, previous);
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('Failed to update like: $e')));

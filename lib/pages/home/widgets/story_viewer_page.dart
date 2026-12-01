@@ -8,7 +8,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
-import '../../../api/ffi_core.dart';
 import '../../../services/discovery_service.dart';
 import '../../../services/media_service.dart';
 import '../../../theme/theme.dart';
@@ -27,9 +26,6 @@ class StoryViewerPage extends StatefulWidget {
   /// Map of `userId -> maxSeenActivityId` at the time the viewer is opened.
   final Map<int, int> seenMaxActivityIdByUser;
 
-  /// Story filtering mode separating unread and read viewer sessions.
-  final StoryViewerFilterMode filterMode;
-
   /// Optional callback invoked when a story becomes active and is marked seen.
   final Future<void> Function(int userId, int activityId)? onStorySeen;
 
@@ -43,11 +39,6 @@ class StoryViewerPage extends StatefulWidget {
   final void Function(BuildContext context, UserActivity activity)?
   onOpenComments;
 
-  /// Optional override for loading full per-user story history.
-  @visibleForTesting
-  final Future<List<UserActivity>> Function(int userId)?
-  fetchUserStoriesOverride;
-
   /// Duration each story segment plays before auto-advancing.
   final Duration storyDuration;
 
@@ -57,12 +48,10 @@ class StoryViewerPage extends StatefulWidget {
     required this.groups,
     this.initialGroupIndex = 0,
     this.seenMaxActivityIdByUser = const <int, int>{},
-    this.filterMode = StoryViewerFilterMode.all,
     this.onStorySeen,
     this.onToggleLike,
     this.onActivityUpdated,
     this.onOpenComments,
-    this.fetchUserStoriesOverride,
     this.storyDuration = const Duration(seconds: 5),
   });
 
@@ -83,7 +72,6 @@ class _StoryViewerPageState extends State<StoryViewerPage>
   final Map<int, int> _storyIndexByGroup = <int, int>{};
   final Set<int> _togglingLikeIds = <int>{};
   final Set<int> _revealedAdultStoryIds = <int>{};
-  final Set<int> _hydratedUserIds = <int>{};
 
   @override
   void initState() {
@@ -172,63 +160,6 @@ class _StoryViewerPageState extends State<StoryViewerPage>
       unawaited(_progressController.forward());
     }
     _recordSeen(group.user.id, story.id);
-    if (group.user.id > 0 && !_hydratedUserIds.contains(group.user.id)) {
-      unawaited(_hydrateGroupStories(_currentGroupIndex));
-    }
-  }
-
-  Future<void> _hydrateGroupStories(int groupIndex) async {
-    if (groupIndex < 0 || groupIndex >= _groups.length) return;
-    final group = _groups[groupIndex];
-    final userId = group.user.id;
-    if (userId <= 0 || !_hydratedUserIds.add(userId)) return;
-
-    try {
-      final fetched =
-          await (widget.fetchUserStoriesOverride?.call(userId) ??
-              DiscoveryService.getUserStories(userId));
-      if (!mounted || groupIndex >= _groups.length) return;
-      final latestGroup = _groups[groupIndex];
-      final liveIdx = (_storyIndexByGroup[groupIndex] ?? 0).clamp(
-        0,
-        latestGroup.stories.length - 1,
-      );
-      final liveStoryId = latestGroup.stories.isNotEmpty
-          ? latestGroup.stories[liveIdx].id
-          : null;
-
-      final merged = DiscoveryService.mergeUserStoriesForViewer(
-        latestGroup.stories,
-        fetched,
-      );
-      final filtered = UserStoryGroup.filterStoriesForMode(
-        merged,
-        userId: userId,
-        seenMaxActivityIdByUser: widget.seenMaxActivityIdByUser,
-        mode: widget.filterMode,
-      );
-      if (filtered.isEmpty) return;
-
-      var preservedIndex = liveIdx.clamp(0, filtered.length - 1);
-      if (liveStoryId != null) {
-        final foundIdx = filtered.indexWhere((s) => s.id == liveStoryId);
-        if (foundIdx != -1) {
-          preservedIndex = foundIdx;
-        }
-      }
-
-      setState(() {
-        _groups[groupIndex] = UserStoryGroup(
-          user: latestGroup.user,
-          stories: filtered,
-        );
-        _storyIndexByGroup[groupIndex] = preservedIndex;
-      });
-    } on RateLimitException {
-      if (mounted) {
-        AppNavigation.showRateLimitToast();
-      }
-    } catch (_) {}
   }
 
   void _recordSeen(int userId, int activityId) {

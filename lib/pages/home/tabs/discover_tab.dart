@@ -138,24 +138,6 @@ class _DiscoverTabState extends State<DiscoverTab> {
     return DateTime.fromMillisecondsSinceEpoch(_nowEpoch * 1000, isUtc: true);
   }
 
-  Future<Set<int>> _resolveEligibleUserAnimeIdsForCacheRead() async {
-    if (widget.currentEntriesOverride != null) {
-      return _collectEligibleUserAnimeIds();
-    }
-    if (MediaListController.anime.lists.isNotEmpty) {
-      return _collectEligibleUserAnimeIds(MediaListController.anime.lists);
-    }
-    try {
-      final userId = await UserService.getCachedUserId();
-      if (userId == null) return <int>{};
-      final cached = await MediaListService.getCachedLists(userId, 'ANIME');
-      if (cached == null) return <int>{};
-      return _collectEligibleUserAnimeIds(cached.value);
-    } catch (_) {
-      return <int>{};
-    }
-  }
-
   Future<Set<int>> _resolveEligibleUserAnimeIdsForFetch() async {
     if (widget.currentEntriesOverride != null) {
       return _collectEligibleUserAnimeIds();
@@ -323,6 +305,11 @@ class _DiscoverTabState extends State<DiscoverTab> {
               section: section,
               page: nextPage,
               now: _nowDateTime,
+              onBackgroundError: (error) {
+                if (mounted && error is RateLimitException) {
+                  AppNavigation.showRateLimitToast();
+                }
+              },
             );
 
       if (!mounted) return;
@@ -375,12 +362,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
 
     if (!forceRefresh && widget.fetchDiscovery == null) {
       final cacheResults = await Future.wait<Object?>([
-        _resolveEligibleUserAnimeIdsForCacheRead().then(
-          (ids) => DiscoveryService.getCachedHomeDiscovery(
-            now: _nowDateTime,
-            airingMediaIds: ids.toList(),
-          ),
-        ),
+        DiscoveryService.getCachedHomeDiscovery(now: _nowDateTime),
         _loadSeenStories(),
       ]);
       if (!mounted) return;
@@ -576,6 +558,12 @@ class _DiscoverTabState extends State<DiscoverTab> {
     setState(() {
       _data = currentData.copyWith(stories: updatedStories);
     });
+    unawaited(
+      DiscoveryService.patchCachedStoryActivity(
+        updatedActivity,
+        now: _nowDateTime,
+      ),
+    );
   }
 
   Future<void> _openStoryViewer(
@@ -597,7 +585,6 @@ class _DiscoverTabState extends State<DiscoverTab> {
               groups: session.groups,
               initialGroupIndex: session.initialIndex,
               seenMaxActivityIdByUser: snapshotSeen,
-              filterMode: session.filterMode,
               onStorySeen: _handleStorySeen,
               onActivityUpdated: _handleActivityUpdated,
             ),
