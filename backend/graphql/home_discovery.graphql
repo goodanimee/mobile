@@ -14,9 +14,6 @@ query HomeDiscovery(
   $storiesMinCreatedAt: Int
 ) {
   stories: Page(page: 1, perPage: 50) {
-    pageInfo {
-      ...PageInfoFields
-    }
     activities(
       isFollowing: true
       type: MEDIA_LIST

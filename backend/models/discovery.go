@@ -46,7 +46,6 @@ func (a *AiringScheduleItemDTO) ToProto() *pb.AiringScheduleItem {
 // HomeDiscoveryDTO represents the combined GraphQL response for home discovery.
 type HomeDiscoveryDTO struct {
 	Stories struct {
-		PageInfo   PageInfo          `json:"pageInfo"`
 		Activities []UserActivityDTO `json:"activities"`
 	} `json:"stories"`
 	AiringSoon struct {
@@ -86,19 +85,15 @@ type HomeDiscoveryDTO struct {
 	} `json:"newlyAddedManga"`
 }
 
-// ToProto converts HomeDiscoveryDTO and any extra stories to GetHomeDiscoveryResponse.
-func (d *HomeDiscoveryDTO) ToProto(extraStories []UserActivityDTO) *pb.GetHomeDiscoveryResponse {
+// ToProto converts HomeDiscoveryDTO to GetHomeDiscoveryResponse.
+func (d *HomeDiscoveryDTO) ToProto() *pb.GetHomeDiscoveryResponse {
 	if d == nil {
 		return &pb.GetHomeDiscoveryResponse{}
 	}
 
-	allActivities := make([]UserActivityDTO, 0, len(d.Stories.Activities)+len(extraStories))
-	allActivities = append(allActivities, d.Stories.Activities...)
-	allActivities = append(allActivities, extraStories...)
-
-	stories := make([]*pb.UserActivity, 0, len(allActivities))
-	for i := range allActivities {
-		if protoAct := allActivities[i].ToProto(); protoAct != nil {
+	stories := make([]*pb.UserActivity, 0, len(d.Stories.Activities))
+	for i := range d.Stories.Activities {
+		if protoAct := d.Stories.Activities[i].ToProto(); protoAct != nil {
 			stories = append(stories, protoAct)
 		}
 	}
@@ -138,43 +133,6 @@ type DiscoverySectionPageDTO struct {
 		PageInfo PageInfo   `json:"pageInfo"`
 		Media    []MediaMin `json:"media"`
 	} `json:"Page"`
-}
-
-// FollowingActivitiesPageDTO represents a single aliased page of following activities.
-type FollowingActivitiesPageDTO struct {
-	PageInfo   PageInfo          `json:"pageInfo"`
-	Activities []UserActivityDTO `json:"activities"`
-}
-
-// FollowingActivitiesBatchDTO represents a 3-page batched response for following activities.
-type FollowingActivitiesBatchDTO struct {
-	P1 FollowingActivitiesPageDTO `json:"p1"`
-	P2 FollowingActivitiesPageDTO `json:"p2"`
-	P3 FollowingActivitiesPageDTO `json:"p3"`
-}
-
-// Activities returns all activities across the batched pages in order.
-func (b *FollowingActivitiesBatchDTO) Activities() []UserActivityDTO {
-	if b == nil {
-		return nil
-	}
-	total := len(b.P1.Activities) + len(b.P2.Activities) + len(b.P3.Activities)
-	if total == 0 {
-		return nil
-	}
-	all := make([]UserActivityDTO, 0, total)
-	all = append(all, b.P1.Activities...)
-	all = append(all, b.P2.Activities...)
-	all = append(all, b.P3.Activities...)
-	return all
-}
-
-// HasMorePages reports whether additional pages exist beyond the batched third page.
-func (b *FollowingActivitiesBatchDTO) HasMorePages() bool {
-	if b == nil {
-		return false
-	}
-	return len(b.P3.Activities) > 0 && b.P3.PageInfo.HasNextPage
 }
 
 // ToProto converts DiscoverySectionPageDTO to GetDiscoverySectionPageResponse.

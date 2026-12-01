@@ -24,8 +24,6 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-const backgroundRateLimitReserve = 20
-
 var nowFunc = time.Now
 
 var httpClient = &http.Client{
@@ -110,11 +108,6 @@ func (r *rateLimitTracker) activateCooldown(retryAfterHeader int, now time.Time)
 	return retryAfter
 }
 
-func isRateLimitCooldownActive() bool {
-	_, active := rateLimit.checkCooldown(nowFunc())
-	return active
-}
-
 func currentRateLimitRemaining() int {
 	now := nowFunc()
 	rateLimit.mu.Lock()
@@ -129,14 +122,6 @@ func currentRateLimitRemaining() int {
 		return -1
 	}
 	return rateLimit.remaining
-}
-
-func hasBackgroundRateLimitBudget() bool {
-	if isRateLimitCooldownActive() {
-		return false
-	}
-	rem := currentRateLimitRemaining()
-	return rem < 0 || rem > backgroundRateLimitReserve
 }
 
 func resetRateLimitState() {
