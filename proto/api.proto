@@ -541,3 +541,18 @@ message GetDiscoverySectionPageResponse {
   string error = 3;
 }
 
+message GetActivityFeedRequest {
+  int32 page = 1;
+  int32 per_page = 2;
+  bool is_following = 3;
+  bool has_replies = 4;
+  repeated string type_in = 5;
+}
+
+message GetActivityFeedResponse {
+  PageInfo page_info = 1;
+  repeated UserActivity activities = 2;
+  string error = 3;
+}
+
+

@@ -2177,3 +2177,51 @@ final $typed_data.Uint8List getDiscoverySectionPageResponseDescriptor =
         'Ch9HZXREaXNjb3ZlcnlTZWN0aW9uUGFnZVJlc3BvbnNlEikKBW1lZGlhGAEgAygLMhMuZ29vZG'
         'FuaW1lLk1lZGlhTWluUgVtZWRpYRIwCglwYWdlX2luZm8YAiABKAsyEy5nb29kYW5pbWUuUGFn'
         'ZUluZm9SCHBhZ2VJbmZvEhQKBWVycm9yGAMgASgJUgVlcnJvcg==');
+
+@$core.Deprecated('Use getActivityFeedRequestDescriptor instead')
+const GetActivityFeedRequest$json = {
+  '1': 'GetActivityFeedRequest',
+  '2': [
+    {'1': 'page', '3': 1, '4': 1, '5': 5, '10': 'page'},
+    {'1': 'per_page', '3': 2, '4': 1, '5': 5, '10': 'perPage'},
+    {'1': 'is_following', '3': 3, '4': 1, '5': 8, '10': 'isFollowing'},
+    {'1': 'has_replies', '3': 4, '4': 1, '5': 8, '10': 'hasReplies'},
+    {'1': 'type_in', '3': 5, '4': 3, '5': 9, '10': 'typeIn'},
+  ],
+};
+
+/// Descriptor for `GetActivityFeedRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List getActivityFeedRequestDescriptor = $convert.base64Decode(
+    'ChZHZXRBY3Rpdml0eUZlZWRSZXF1ZXN0EhIKBHBhZ2UYASABKAVSBHBhZ2USGQoIcGVyX3BhZ2'
+    'UYAiABKAVSB3BlclBhZ2USIQoMaXNfZm9sbG93aW5nGAMgASgIUgtpc0ZvbGxvd2luZxIfCgto'
+    'YXNfcmVwbGllcxgEIAEoCFIKaGFzUmVwbGllcxIXCgd0eXBlX2luGAUgAygJUgZ0eXBlSW4=');
+
+@$core.Deprecated('Use getActivityFeedResponseDescriptor instead')
+const GetActivityFeedResponse$json = {
+  '1': 'GetActivityFeedResponse',
+  '2': [
+    {
+      '1': 'page_info',
+      '3': 1,
+      '4': 1,
+      '5': 11,
+      '6': '.goodanime.PageInfo',
+      '10': 'pageInfo'
+    },
+    {
+      '1': 'activities',
+      '3': 2,
+      '4': 3,
+      '5': 11,
+      '6': '.goodanime.UserActivity',
+      '10': 'activities'
+    },
+    {'1': 'error', '3': 3, '4': 1, '5': 9, '10': 'error'},
+  ],
+};
+
+/// Descriptor for `GetActivityFeedResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List getActivityFeedResponseDescriptor = $convert.base64Decode(
+    'ChdHZXRBY3Rpdml0eUZlZWRSZXNwb25zZRIwCglwYWdlX2luZm8YASABKAsyEy5nb29kYW5pbW'
+    'UuUGFnZUluZm9SCHBhZ2VJbmZvEjcKCmFjdGl2aXRpZXMYAiADKAsyFy5nb29kYW5pbWUuVXNl'
+    'ckFjdGl2aXR5UgphY3Rpdml0aWVzEhQKBWVycm9yGAMgASgJUgVlcnJvcg==');

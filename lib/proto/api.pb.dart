@@ -7148,6 +7148,188 @@ class GetDiscoverySectionPageResponse extends $pb.GeneratedMessage {
   void clearError() => $_clearField(3);
 }
 
+class GetActivityFeedRequest extends $pb.GeneratedMessage {
+  factory GetActivityFeedRequest({
+    $core.int? page,
+    $core.int? perPage,
+    $core.bool? isFollowing,
+    $core.bool? hasReplies,
+    $core.Iterable<$core.String>? typeIn,
+  }) {
+    final result = GetActivityFeedRequest._();
+    if (page != null) result.page = page;
+    if (perPage != null) result.perPage = perPage;
+    if (isFollowing != null) result.isFollowing = isFollowing;
+    if (hasReplies != null) result.hasReplies = hasReplies;
+    if (typeIn != null) result.typeIn.addAll(typeIn);
+    return result;
+  }
+
+  GetActivityFeedRequest._();
+
+  factory GetActivityFeedRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetActivityFeedRequest()..mergeFromBuffer(data, registry);
+  factory GetActivityFeedRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetActivityFeedRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetActivityFeedRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'goodanime'),
+      createEmptyInstance: GetActivityFeedRequest.$_createMessage)
+    ..aI(1, _omitFieldNames ? '' : 'page')
+    ..aI(2, _omitFieldNames ? '' : 'perPage')
+    ..aOB(3, _omitFieldNames ? '' : 'isFollowing')
+    ..aOB(4, _omitFieldNames ? '' : 'hasReplies')
+    ..pPS(5, _omitFieldNames ? '' : 'typeIn')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetActivityFeedRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetActivityFeedRequest copyWith(
+          void Function(GetActivityFeedRequest) updates) =>
+      super.copyWith((message) => updates(message as GetActivityFeedRequest))
+          as GetActivityFeedRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use GetActivityFeedRequest() / GetActivityFeedRequest.new instead')
+  static GetActivityFeedRequest create() => GetActivityFeedRequest._();
+  static $pb.GeneratedMessage $_createMessage() => GetActivityFeedRequest._();
+  @$core.override
+  GetActivityFeedRequest createEmptyInstance() => GetActivityFeedRequest._();
+  @$core.pragma('dart2js:noInline')
+  static GetActivityFeedRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetActivityFeedRequest>(
+          GetActivityFeedRequest.$_createMessage);
+  static GetActivityFeedRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.int get page => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set page($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasPage() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearPage() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.int get perPage => $_getIZ(1);
+  @$pb.TagNumber(2)
+  set perPage($core.int value) => $_setSignedInt32(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasPerPage() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearPerPage() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.bool get isFollowing => $_getBF(2);
+  @$pb.TagNumber(3)
+  set isFollowing($core.bool value) => $_setBool(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasIsFollowing() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearIsFollowing() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.bool get hasReplies => $_getBF(3);
+  @$pb.TagNumber(4)
+  set hasReplies($core.bool value) => $_setBool(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasHasReplies() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearHasReplies() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $pb.PbList<$core.String> get typeIn => $_getList(4);
+}
+
+class GetActivityFeedResponse extends $pb.GeneratedMessage {
+  factory GetActivityFeedResponse({
+    $5.PageInfo? pageInfo,
+    $core.Iterable<$12.UserActivity>? activities,
+    $core.String? error,
+  }) {
+    final result = GetActivityFeedResponse._();
+    if (pageInfo != null) result.pageInfo = pageInfo;
+    if (activities != null) result.activities.addAll(activities);
+    if (error != null) result.error = error;
+    return result;
+  }
+
+  GetActivityFeedResponse._();
+
+  factory GetActivityFeedResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetActivityFeedResponse()..mergeFromBuffer(data, registry);
+  factory GetActivityFeedResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetActivityFeedResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetActivityFeedResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'goodanime'),
+      createEmptyInstance: GetActivityFeedResponse.$_createMessage)
+    ..aOM<$5.PageInfo>(1, _omitFieldNames ? '' : 'pageInfo',
+        subBuilder: $5.PageInfo.$_createMessage)
+    ..pPM<$12.UserActivity>(2, _omitFieldNames ? '' : 'activities',
+        subBuilder: $12.UserActivity.$_createMessage)
+    ..aOS(3, _omitFieldNames ? '' : 'error')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetActivityFeedResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetActivityFeedResponse copyWith(
+          void Function(GetActivityFeedResponse) updates) =>
+      super.copyWith((message) => updates(message as GetActivityFeedResponse))
+          as GetActivityFeedResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use GetActivityFeedResponse() / GetActivityFeedResponse.new instead')
+  static GetActivityFeedResponse create() => GetActivityFeedResponse._();
+  static $pb.GeneratedMessage $_createMessage() => GetActivityFeedResponse._();
+  @$core.override
+  GetActivityFeedResponse createEmptyInstance() => GetActivityFeedResponse._();
+  @$core.pragma('dart2js:noInline')
+  static GetActivityFeedResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetActivityFeedResponse>(
+          GetActivityFeedResponse.$_createMessage);
+  static GetActivityFeedResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $5.PageInfo get pageInfo => $_getN(0);
+  @$pb.TagNumber(1)
+  set pageInfo($5.PageInfo value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasPageInfo() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearPageInfo() => $_clearField(1);
+  @$pb.TagNumber(1)
+  $5.PageInfo ensurePageInfo() => $_ensure(0);
+
+  @$pb.TagNumber(2)
+  $pb.PbList<$12.UserActivity> get activities => $_getList(1);
+
+  @$pb.TagNumber(3)
+  $core.String get error => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set error($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasError() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearError() => $_clearField(3);
+}
+
 const $core.bool _omitFieldNames =
     $core.bool.fromEnvironment('protobuf.omit_field_names');
 const $core.bool _omitMessageNames =
