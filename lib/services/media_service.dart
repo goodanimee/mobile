@@ -13,7 +13,7 @@ import '../models/media_studio.dart';
 import '../proto/api.pb.dart';
 import '../proto/media.pb.dart' as pb_media;
 import '../proto/media_review.pb.dart' as pb_review;
-import '../utils/utils.dart';
+import '../utils/app_options.dart';
 import 'auth_service.dart';
 import 'media_list_controller.dart';
 
@@ -46,6 +46,55 @@ class MediaService {
     return media;
   }
 
+  /// Saves [media] details to the local disk cache.
+  static Future<void> saveCachedMediaDetails(Media media) async {
+    final prefs = await SharedPreferences.getInstance();
+    await _saveToDiskCache(
+      prefs,
+      media.id,
+      base64Encode(media.toProto().writeToBuffer()),
+    );
+  }
+
+  /// Patches the cached list entry for [mediaId] in disk cache if present.
+  static Future<void> patchCachedMediaEntry(
+    int mediaId,
+    MediaOptionsResult result,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    final cached = await _getFromDiskCache(prefs, mediaId);
+    if (cached == null) return;
+
+    final Media updated;
+    if (result.deleted) {
+      updated = cached.copyWith(clearMediaListEntry: true);
+    } else if (result.entry != null) {
+      updated = cached.copyWith(
+        mediaListEntry: result.entry!.toMediaListEntry(),
+      );
+    } else {
+      return;
+    }
+
+    await _saveToDiskCache(
+      prefs,
+      mediaId,
+      base64Encode(updated.toProto().writeToBuffer()),
+    );
+  }
+
+  static Future<void> _updateFavouriteCache(
+    int mediaId,
+    Media currentMedia,
+    MediaListController controller,
+  ) async {
+    final updatedMedia = currentMedia.copyWith(
+      isFavourite: !currentMedia.isFavourite,
+    );
+    await saveCachedMediaDetails(updatedMedia);
+    controller.patchMediaFavourite(mediaId, updatedMedia.isFavourite);
+  }
+
   /// Toggles the favorite status of an anime.
   static Future<void> toggleFavouriteAnime(
     int mediaId,
@@ -55,20 +104,11 @@ class MediaService {
     final req = ToggleFavouriteAnimeRequest()..animeId = mediaId;
 
     await MediaApi.toggleFavouriteAnime(req, token);
-
-    final updatedMedia = currentMedia.copyWith(
-      isFavourite: !currentMedia.isFavourite,
-    );
-
-    final prefs = await SharedPreferences.getInstance();
-    await _saveToDiskCache(
-      prefs,
+    await _updateFavouriteCache(
       mediaId,
-      base64Encode(updatedMedia.toProto().writeToBuffer()),
+      currentMedia,
+      MediaListController.anime,
     );
-
-    await CacheUtils.invalidateMedia(mediaId);
-    MediaListController.anime.markNeedsRefresh();
   }
 
   /// Toggles the favorite status of a manga.
@@ -80,20 +120,11 @@ class MediaService {
     final req = ToggleFavouriteMangaRequest()..mangaId = mediaId;
 
     await MediaApi.toggleFavouriteManga(req, token);
-
-    final updatedMedia = currentMedia.copyWith(
-      isFavourite: !currentMedia.isFavourite,
-    );
-
-    final prefs = await SharedPreferences.getInstance();
-    await _saveToDiskCache(
-      prefs,
+    await _updateFavouriteCache(
       mediaId,
-      base64Encode(updatedMedia.toProto().writeToBuffer()),
+      currentMedia,
+      MediaListController.manga,
     );
-
-    await CacheUtils.invalidateMedia(mediaId);
-    MediaListController.manga.markNeedsRefresh();
   }
 
   /// Toggles the like status of an activity.

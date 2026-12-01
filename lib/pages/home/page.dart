@@ -30,7 +30,11 @@ class HomePage extends StatefulWidget {
   static const String keyLastHomeTab = 'cached_last_home_tab_index';
 
   /// Creates the home page
-  const HomePage({super.key});
+  const HomePage({super.key, this.tabBuilderOverride});
+
+  /// Optional tab builder override for widget tests.
+  @visibleForTesting
+  final Widget Function(int index)? tabBuilderOverride;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -55,8 +59,10 @@ class _HomePageState extends State<HomePage> {
   int _navIndex = 0;
   int _lastPrimaryTab = 0;
   bool _isGridMode = true;
+  final Set<int> _initializedTabs = <int>{};
   List<QuickNavSection> _discoverQuickNavSections = [];
-  List<QuickNavSection> _quickNavSections = [];
+  List<QuickNavSection> _animeQuickNavSections = [];
+  List<QuickNavSection> _mangaQuickNavSections = [];
   List<QuickNavSection> _profileQuickNavSections = [];
 
   static bool _isPrimaryTab(int tabIndex) =>
@@ -116,7 +122,6 @@ class _HomePageState extends State<HomePage> {
       });
       if (token != null) {
         DeepLinkService.instance.markReady();
-        unawaited(CustomListService.instance.syncFromRemote());
         await _checkForUpdate();
       }
     }
@@ -144,7 +149,7 @@ class _HomePageState extends State<HomePage> {
     if (!mounted) return;
     setState(() => _token = token);
     DeepLinkService.instance.markReady();
-    unawaited(CustomListService.instance.syncFromRemote());
+    unawaited(CustomListService.instance.syncFromRemote(forceRefresh: true));
   }
 
   /// Resets state on sign out
@@ -163,30 +168,42 @@ class _HomePageState extends State<HomePage> {
         _token = null;
         _navIndex = 0;
         _lastPrimaryTab = 0;
+        _initializedTabs.clear();
+        _discoverQuickNavSections = [];
+        _animeQuickNavSections = [];
+        _mangaQuickNavSections = [];
+        _profileQuickNavSections = [];
       });
     }
   }
 
   /// Updates the quick navigation sections based on visible list categories
   void _handleSectionsChanged(
+    String mediaType,
     List<MediaListStatus> statuses,
     MediaListStatus? activeStatus,
     void Function(MediaListStatus) scrollTo,
   ) {
     if (!mounted) return;
+    final isManga = mediaType == 'MANGA';
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      final sections = statuses
+          .map(
+            (s) => QuickNavSection(
+              icon: _statusIcon(s, isManga: isManga),
+              label: s.displayName(isManga: isManga),
+              onTap: () => scrollTo(s),
+              isSelected: s == activeStatus,
+            ),
+          )
+          .toList();
       setState(() {
-        _quickNavSections = statuses
-            .map(
-              (s) => QuickNavSection(
-                icon: _statusIcon(s, isManga: _navIndex == 2),
-                label: s.displayName(isManga: _navIndex == 2),
-                onTap: () => scrollTo(s),
-                isSelected: s == activeStatus,
-              ),
-            )
-            .toList();
+        if (isManga) {
+          _mangaQuickNavSections = sections;
+        } else {
+          _animeQuickNavSections = sections;
+        }
       });
     });
   }
@@ -201,42 +218,51 @@ class _HomePageState extends State<HomePage> {
     setState(() => _profileQuickNavSections = sections);
   }
 
+  Widget _buildTab(int index) {
+    final override = widget.tabBuilderOverride;
+    if (override != null) return override(index);
+    return switch (index) {
+      0 => DiscoverTab(onQuickNavChanged: _handleDiscoverQuickNavChanged),
+      1 => MediaListTab(
+        key: const ValueKey('anime_tab'),
+        mediaType: 'ANIME',
+        isGridMode: _isGridMode,
+        onSignOut: _handleSignOut,
+        onSectionsChanged: (statuses, activeStatus, scrollTo) =>
+            _handleSectionsChanged('ANIME', statuses, activeStatus, scrollTo),
+      ),
+      2 => MediaListTab(
+        key: const ValueKey('manga_tab'),
+        mediaType: 'MANGA',
+        isGridMode: _isGridMode,
+        onSignOut: _handleSignOut,
+        onSectionsChanged: (statuses, activeStatus, scrollTo) =>
+            _handleSectionsChanged('MANGA', statuses, activeStatus, scrollTo),
+      ),
+      3 => const SearchPage(),
+      4 => ProfilePage(
+        onSignOut: _handleSignOut,
+        onQuickNavChanged: _handleProfileQuickNavChanged,
+      ),
+      _ => Center(
+        child: Text('Tab $index', style: const TextStyle(color: textColor)),
+      ),
+    };
+  }
+
   /// Builds the body content based on the selected navigation index
   Widget _buildBody() {
-    switch (_navIndex) {
-      case 0:
-        return DiscoverTab(onQuickNavChanged: _handleDiscoverQuickNavChanged);
-      case 1:
-        return MediaListTab(
-          key: const ValueKey('anime_tab'),
-          mediaType: 'ANIME',
-          isGridMode: _isGridMode,
-          onSignOut: _handleSignOut,
-          onSectionsChanged: _handleSectionsChanged,
-        );
-      case 2:
-        return MediaListTab(
-          key: const ValueKey('manga_tab'),
-          mediaType: 'MANGA',
-          isGridMode: _isGridMode,
-          onSignOut: _handleSignOut,
-          onSectionsChanged: _handleSectionsChanged,
-        );
-      case 3:
-        return const SearchPage();
-      case 4:
-        return ProfilePage(
-          onSignOut: _handleSignOut,
-          onQuickNavChanged: _handleProfileQuickNavChanged,
-        );
-      default:
-        return Center(
-          child: Text(
-            'Tab $_navIndex',
-            style: const TextStyle(color: textColor),
-          ),
-        );
-    }
+    final activeIndex = (_navIndex >= 0 && _navIndex < 5) ? _navIndex : 0;
+    _initializedTabs.add(activeIndex);
+    return IndexedStack(
+      index: activeIndex,
+      children: List.generate(
+        5,
+        (i) => _initializedTabs.contains(i)
+            ? _buildTab(i)
+            : const SizedBox.shrink(),
+      ),
+    );
   }
 
   @override
@@ -277,7 +303,8 @@ class _HomePageState extends State<HomePage> {
                       onTap: (i) => AppNavigation.currentTab.value = i,
                       quickNavSections: switch (_navIndex) {
                         0 => _discoverQuickNavSections,
-                        1 || 2 => _quickNavSections,
+                        1 => _animeQuickNavSections,
+                        2 => _mangaQuickNavSections,
                         4 => _profileQuickNavSections,
                         _ => null,
                       },

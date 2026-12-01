@@ -22,4 +22,20 @@ class GenreApi {
     FfiCore.throwIfError(response.error, contextPrefix: 'Error fetching tags');
     return response.tags.map(MediaTag.fromProto).toList();
   }
+
+  /// Fetches all genres and media tags in a single taxonomy request.
+  static Future<({List<String> genres, List<MediaTag> tags})> fetchTaxonomy(
+    String token,
+  ) async {
+    final bytes = await FfiCore.executeTokenCall('FetchTaxonomy', token);
+    final response = FetchTaxonomyResponse.fromBuffer(bytes);
+    FfiCore.throwIfError(
+      response.error,
+      contextPrefix: 'Error fetching taxonomy',
+    );
+    return (
+      genres: response.genres,
+      tags: response.tags.map(MediaTag.fromProto).toList(),
+    );
+  }
 }

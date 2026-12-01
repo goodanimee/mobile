@@ -6,9 +6,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/common.dart';
 import '../models/media_list.dart';
 import '../services/media_list_service.dart';
+import '../services/media_service.dart';
 import '../services/user_service.dart';
 import '../utils/app_options.dart';
-import '../utils/utils.dart';
 
 /// Controller managing state, caching, and invalidation for media lists.
 class MediaListController extends ChangeNotifier {
@@ -222,9 +222,39 @@ class MediaListController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Patches the favourite flag for [mediaId] across cached lists in-place.
+  void patchMediaFavourite(int mediaId, bool isFavourite) {
+    var changed = false;
+    _lists = _lists.map((section) {
+      var sectionChanged = false;
+      final updatedEntries = section.entries.map((entry) {
+        if (entry.media.id == mediaId &&
+            entry.media.isFavourite != isFavourite) {
+          sectionChanged = true;
+          changed = true;
+          return entry.copyWith(
+            media: entry.media.copyWith(isFavourite: isFavourite),
+          );
+        }
+        return entry;
+      }).toList();
+      if (!sectionChanged) return section;
+      return MediaList(
+        name: section.name,
+        isCustomList: section.isCustomList,
+        status: section.status,
+        entries: updatedEntries,
+      );
+    }).toList();
+    if (changed) {
+      unawaited(MediaListService.saveListsToCache(_lists, mediaType));
+      notifyListeners();
+    }
+  }
+
   /// Updates an entry across lists and persists modifications.
   Future<void> updateEntry(int mediaId, MediaOptionsResult result) async {
-    await CacheUtils.invalidateMedia(mediaId);
+    await MediaService.patchCachedMediaEntry(mediaId, result);
     final updatedLists = await MediaListService.updateEntryInLists(
       _lists,
       mediaId,

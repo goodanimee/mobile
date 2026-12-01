@@ -31,6 +31,11 @@ class PagedScrollListener extends StatelessWidget {
   Widget build(BuildContext context) {
     return NotificationListener<ScrollNotification>(
       onNotification: (notification) {
+        if (notification is! ScrollUpdateNotification ||
+            notification.depth != 0 ||
+            notification.metrics.axis != Axis.vertical) {
+          return false;
+        }
         if (!hasMore || isLoading) return false;
         final metrics = notification.metrics;
         if (metrics.maxScrollExtent > 0 &&

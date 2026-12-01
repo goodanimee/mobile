@@ -50,7 +50,7 @@ class CustomListService extends ChangeNotifier {
   }
 
   /// Synchronizes custom lists from AniList viewer settings.
-  Future<void> syncFromRemote({bool forceRefresh = true}) async {
+  Future<void> syncFromRemote({bool forceRefresh = false}) async {
     try {
       final token = await AuthService.getRawToken();
       if (token == null || token.isEmpty) return;

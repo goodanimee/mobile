@@ -7,12 +7,10 @@ import '../../components/floating_nav.dart';
 import '../../components/skeleton.dart';
 import '../../models/media.dart';
 import '../../models/media_list.dart';
-import '../../models/media_list_entry.dart';
 import '../../services/media_list_controller.dart';
 import '../../services/media_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_options.dart';
-import '../../utils/utils.dart';
 import 'tabs/content_tab.dart';
 import 'tabs/info_tab.dart';
 import 'tabs/people_tab.dart';
@@ -156,34 +154,18 @@ class _MediaPageState extends State<MediaPage> {
       _didUpdate = true;
       setState(() {
         if (result.deleted) {
-          _mediaData = media.copyWith();
+          _mediaData = media.copyWith(clearMediaListEntry: true);
         } else if (result.entry != null) {
-          final typedEntry = result.entry!;
-          final updatedEntry = MediaListEntry(
-            id: typedEntry.id,
-            status: typedEntry.status,
-            progress: typedEntry.progress,
-            score: typedEntry.score,
-            repeat: typedEntry.repeat,
-            progressVolumes: typedEntry.progressVolumes,
-            startedAt: typedEntry.startedAt,
-            completedAt: typedEntry.completedAt,
-            private: typedEntry.private,
-            hiddenFromStatusLists: typedEntry.hiddenFromStatusLists,
-            customLists: typedEntry.customLists,
-            notes: typedEntry.notes,
+          _mediaData = media.copyWith(
+            mediaListEntry: result.entry!.toMediaListEntry(),
           );
-          _mediaData = media.copyWith(mediaListEntry: updatedEntry);
         }
       });
 
-      await CacheUtils.invalidateMedia(widget.mediaId);
-      if (_mediaData!.type == 'ANIME') {
-        MediaListController.anime.markNeedsRefresh();
-      } else if (_mediaData!.type == 'MANGA') {
-        MediaListController.manga.markNeedsRefresh();
-      }
-      await _fetchMediaDetails(forceRefresh: true);
+      await MediaService.saveCachedMediaDetails(_mediaData!);
+      await MediaListController.forType(
+        media.type,
+      ).updateEntry(widget.mediaId, result);
     }
   }
 

@@ -266,6 +266,7 @@ class Media extends MediaMin {
     List<MediaTag>? tags,
     List<ExternalLink>? externalLinks,
     MediaListEntry? mediaListEntry,
+    bool clearMediaListEntry = false,
     List<StreamingEpisode>? streamingEpisodes,
     StaffConnection? staff,
     AiringSchedule? nextAiringEpisode,
@@ -305,7 +306,9 @@ class Media extends MediaMin {
       studios: studios ?? this.studios,
       tags: tags ?? this.tags,
       externalLinks: externalLinks ?? this.externalLinks,
-      mediaListEntry: mediaListEntry ?? this.mediaListEntry,
+      mediaListEntry: clearMediaListEntry
+          ? null
+          : (mediaListEntry ?? this.mediaListEntry),
       streamingEpisodes: streamingEpisodes ?? this.streamingEpisodes,
       staff: staff ?? this.staff,
       nextAiringEpisode: nextAiringEpisode ?? this.nextAiringEpisode,

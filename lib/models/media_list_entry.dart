@@ -56,6 +56,24 @@ class MediaListEntry {
     this.notes = '',
   });
 
+  /// Returns a standalone [MediaListEntry] copy with base entry fields.
+  MediaListEntry toMediaListEntry() {
+    return MediaListEntry(
+      id: id,
+      status: status,
+      progress: progress,
+      score: score,
+      repeat: repeat,
+      progressVolumes: progressVolumes,
+      startedAt: startedAt,
+      completedAt: completedAt,
+      private: private,
+      hiddenFromStatusLists: hiddenFromStatusLists,
+      customLists: customLists,
+      notes: notes,
+    );
+  }
+
   /// Creates a media list entry from a protobuf object
   factory MediaListEntry.fromProto(pb.MediaListEntry pbObj) {
     return MediaListEntry(
