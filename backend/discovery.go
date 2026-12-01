@@ -88,6 +88,15 @@ func buildHomeDiscoveryVariables(req *pb.GetHomeDiscoveryRequest) map[string]any
 	if req.NextSeasonYear > 0 {
 		variables["nextSeasonYear"] = req.NextSeasonYear
 	}
+	if req.MangaStartDateGreater > 0 {
+		variables["mangaStartDateGreater"] = req.MangaStartDateGreater
+	}
+	if req.MangaStartDateLesser > 0 {
+		variables["mangaStartDateLesser"] = req.MangaStartDateLesser
+	}
+	if req.MangaEndDateGreater > 0 {
+		variables["mangaEndDateGreater"] = req.MangaEndDateGreater
+	}
 	if req.StoriesMinCreatedAt > 0 {
 		variables["storiesMinCreatedAt"] = req.StoriesMinCreatedAt - 1
 	}
@@ -166,6 +175,22 @@ func buildDiscoverySectionPageVariables(req *pb.GetDiscoverySectionPageRequest) 
 	case "trending_manga":
 		variables["type"] = "MANGA"
 		variables["sort"] = []string{"TRENDING_DESC"}
+	case "new_this_year_manga":
+		if req.StartDateGreater <= 0 || req.StartDateLesser <= 0 {
+			return nil, fmt.Errorf("Must provide startDateGreater and startDateLesser for new_this_year_manga")
+		}
+		variables["type"] = "MANGA"
+		variables["sort"] = []string{"POPULARITY_DESC"}
+		variables["startDateGreater"] = req.StartDateGreater
+		variables["startDateLesser"] = req.StartDateLesser
+	case "recently_finished_manga":
+		if req.EndDateGreater <= 0 {
+			return nil, fmt.Errorf("Must provide endDateGreater for recently_finished_manga")
+		}
+		variables["type"] = "MANGA"
+		variables["status"] = "FINISHED"
+		variables["sort"] = []string{"END_DATE_DESC"}
+		variables["endDateGreater"] = req.EndDateGreater
 	case "newly_added_anime":
 		variables["type"] = "ANIME"
 		variables["sort"] = []string{"ID_DESC"}
