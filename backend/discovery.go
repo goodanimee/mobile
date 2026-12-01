@@ -41,7 +41,7 @@ func GetHomeDiscovery(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.
 		return marshalAndReturn(pbResponse, outLen)
 	}
 
-	pbResponse = data.ToProto()
+	pbResponse = data.ToProto(req.IsAdult)
 	return marshalAndReturn(pbResponse, outLen)
 }
 
@@ -51,8 +51,12 @@ func buildHomeDiscoveryVariables(req *pb.GetHomeDiscoveryRequest) map[string]any
 	}
 
 	variables := map[string]any{
-		"isAdult":       req.IsAdult,
-		"includeAiring": len(req.AiringMediaIds) > 0,
+		"isAdult":                req.IsAdult,
+		"includeAiring":          len(req.AiringMediaIds) > 0,
+		"includeRecommendations": req.ViewerId > 0,
+	}
+	if req.ViewerId > 0 {
+		variables["viewerId"] = req.ViewerId
 	}
 	if req.AiringAtGreater > 0 {
 		variables["airingAtGreater"] = req.AiringAtGreater
