@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:goodanime/components/html/html.dart';
 import 'package:goodanime/models/activity/activity.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,7 +8,6 @@ import 'package:timeago/timeago.dart' as timeago;
 
 import '../../../components/app_network_image.dart';
 import '../../../components/clamped_feed_content.dart';
-import '../../../components/html_description.dart';
 import '../../../components/lucide_icons_helper.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';

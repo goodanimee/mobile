@@ -5,17 +5,17 @@ import 'package:goodanime/models/user/user.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../services/cache/preview_cache_service.dart';
-import '../theme/theme.dart';
-import '../utils/anilist_url_parser.dart';
-import '../utils/app_navigation.dart';
-import '../utils/app_options.dart';
-import '../utils/utils.dart';
-import 'lucide_icons_helper.dart';
-import 'relation_card.dart';
-import 'skeleton.dart';
+import '../../services/cache/preview_cache_service.dart';
+import '../../theme/theme.dart';
+import '../../utils/anilist_url_parser.dart';
+import '../../utils/app_navigation.dart';
+import '../../utils/app_options.dart';
+import '../../utils/utils.dart';
+import '../lucide_icons_helper.dart';
+import '../relation_card.dart';
+import '../skeleton.dart';
 
-export '../services/cache/preview_cache_service.dart'
+export '../../services/cache/preview_cache_service.dart'
     show
         AnilistBatchPreviewResolver,
         AnilistCharacterPreview,

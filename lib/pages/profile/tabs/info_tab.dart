@@ -1,8 +1,8 @@
+import 'package:goodanime/components/html/html.dart';
 import 'package:goodanime/models/user/user.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../components/html_description.dart';
 import '../../../components/section.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/utils.dart';

@@ -2,8 +2,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../theme/theme.dart';
-import '../utils/app_navigation.dart';
+import '../../theme/theme.dart';
+import '../../utils/app_navigation.dart';
 
 /// An inline tap-to-reveal spoiler pill for [InlineSpan] content.
 class HtmlInlineSpoiler extends StatefulWidget {
