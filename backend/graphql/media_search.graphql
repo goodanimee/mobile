@@ -12,6 +12,7 @@ query MediaSearch(
   $maxAverageScore: Int
   $averageScore: Int
   $season: MediaSeason
+  $seasonYear: Int
   $startDate: FuzzyDateInt
   $minStartDate: FuzzyDateInt
   $maxStartDate: FuzzyDateInt
@@ -49,6 +50,7 @@ query MediaSearch(
       averageScore_greater: $minAverageScore
       averageScore_lesser: $maxAverageScore
       season: $season
+      seasonYear: $seasonYear
       startDate: $startDate
       startDate_greater: $minStartDate
       startDate_lesser: $maxStartDate

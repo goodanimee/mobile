@@ -94,8 +94,12 @@ func FetchMediaSearch(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.
 			variables["maxStartDate"] = (*req.MaxStartDate+1)*10000 + 101
 		}
 	} else if req.StartDate != nil {
-		variables["minStartDate"] = (*req.StartDate-1)*10000 + 1231
-		variables["maxStartDate"] = (*req.StartDate+1)*10000 + 101
+		if req.Season != nil {
+			variables["seasonYear"] = *req.StartDate
+		} else {
+			variables["minStartDate"] = (*req.StartDate-1)*10000 + 1231
+			variables["maxStartDate"] = (*req.StartDate+1)*10000 + 101
+		}
 	}
 
 	setIntRangeFilter(variables, req.MinEpisodes, req.MaxEpisodes, req.Episodes, "minEpisodes", "maxEpisodes", "episodes", 1)
@@ -122,7 +126,7 @@ func FetchMediaSearch(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.
 		variables["minimumTagRank"] = *req.MinimumTagRank
 	}
 	if len(req.Sort) > 0 {
-		variables["sort"] = []string{req.Sort[0]}
+		variables["sort"] = req.Sort
 	}
 
 	data, err := executeGraphQL[mediaSearchDTO](tk, mediaSearchQuery, variables)
