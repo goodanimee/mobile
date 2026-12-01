@@ -17,6 +17,19 @@ class ActivityService {
   static final VoidCallback _clearHook = _clearMemoryCache;
   static final Map<int, ({int activityId, int page, int perPage})>
   _replyLocations = <int, ({int activityId, int page, int perPage})>{};
+  static final Set<String> _feedCacheKeys = <String>{};
+
+  /// Optional test override for fetching global or following activity feed pages.
+  @visibleForTesting
+  static Future<UserActivityPage> Function({
+    required bool isFollowing,
+    required bool hasReplies,
+    required List<String> typeIn,
+    required int page,
+    required int perPage,
+    required String token,
+  })?
+  fetchActivityFeedOverride;
 
   /// Optional test override for fetching a single activity by ID.
   @visibleForTesting
@@ -56,12 +69,14 @@ class ActivityService {
 
   static void _clearMemoryCache() {
     _replyLocations.clear();
+    _feedCacheKeys.clear();
   }
 
   /// Clears in-memory reply location mappings and test overrides.
   @visibleForTesting
   static void resetForTesting() {
     _clearMemoryCache();
+    fetchActivityFeedOverride = null;
     fetchActivityByIdOverride = null;
     fetchActivityRepliesOverride = null;
     saveActivityReplyOverride = null;
@@ -160,6 +175,58 @@ class ActivityService {
       );
       return result;
     });
+  }
+
+  /// Fetches paginated home activity feed entries with 5-minute caching and SWR.
+  static Future<UserActivityPage> getActivityFeed({
+    required ActivityFeedScope scope,
+    ActivityFeedTypeFilter filter = ActivityFeedTypeFilter.all,
+    bool hasReplies = false,
+    int page = 1,
+    int perPage = 25,
+    bool forceRefresh = false,
+    void Function(UserActivityPage fresh)? onBackgroundUpdated,
+    void Function(Object error)? onBackgroundError,
+  }) async {
+    final viewerId = scope.isFollowing
+        ? (await UserService.getCachedUserId() ?? await UserService.getUserId())
+        : null;
+    final scopeOwner = scope.isFollowing ? '${viewerId ?? 0}' : 'all';
+    final key =
+        'v1:${scope.name}:$scopeOwner:${filter.name}:r${hasReplies ? 1 : 0}:$page:$perPage';
+    _feedCacheKeys.add(key);
+
+    return _getOrFetchCached<GetActivityFeedResponse, UserActivityPage>(
+      namespace: CacheNamespace.activityFeed,
+      key: key,
+      singleflightKey: 'activityFeed:$key',
+      decoder: GetActivityFeedResponse.fromBuffer,
+      fromProto: UserActivityPage.fromFeedProto,
+      toProto: (feedPage) => feedPage.toFeedProto(),
+      fetcher: (token) {
+        if (fetchActivityFeedOverride != null) {
+          return fetchActivityFeedOverride!(
+            isFollowing: scope.isFollowing,
+            hasReplies: hasReplies,
+            typeIn: filter.apiTypes,
+            page: page,
+            perPage: perPage,
+            token: token,
+          );
+        }
+        return ActivityApi.getActivityFeed(
+          isFollowing: scope.isFollowing,
+          hasReplies: hasReplies,
+          typeIn: filter.apiTypes,
+          page: page,
+          perPage: perPage,
+          token: token,
+        );
+      },
+      forceRefresh: forceRefresh,
+      onBackgroundUpdated: onBackgroundUpdated,
+      onBackgroundError: onBackgroundError,
+    );
   }
 
   /// Fetches a single activity by [activityId] with 5-minute caching and SWR.
@@ -327,6 +394,10 @@ class ActivityService {
           updatedActivity.toProto(),
         );
       }
+      await _patchCachedFeedEntries(
+        activityId,
+        (current) => current.copyWith(replyCount: current.replyCount + 1),
+      );
     }
 
     return reply;
@@ -402,34 +473,78 @@ class ActivityService {
     return res;
   }
 
-  /// Patches cached activity like state after [MediaService.toggleActivityLike].
-  static Future<void> patchCachedActivityLike(
-    int activityId,
-    List<int> likedUserIds, {
-    int? viewerId,
-  }) async {
-    final activityKey = _activityKey(activityId);
-    final cached = await CacheStore.instance.readProto(
-      CacheNamespace.activityDetail,
-      activityKey,
-      pb_user.UserActivity.fromBuffer,
-    );
-    if (cached == null) return;
-
-    final current = UserActivity.fromProto(cached.value);
-    final resolvedViewerId = viewerId ?? await UserService.getCachedUserId();
+  static UserActivity _applyActivityLikeUpdate(
+    UserActivity current,
+    List<int> likedUserIds,
+    int? resolvedViewerId,
+  ) {
     final nextLiked = resolvedViewerId != null
         ? likedUserIds.contains(resolvedViewerId)
         : !current.isLiked;
     final nextCount = likedUserIds.isNotEmpty
         ? likedUserIds.length
         : (nextLiked ? current.likeCount + 1 : 0);
+    return current.copyWith(isLiked: nextLiked, likeCount: nextCount);
+  }
 
-    final updated = current.copyWith(isLiked: nextLiked, likeCount: nextCount);
-    await CacheStore.instance.writeProto(
+  static Future<void> _patchCachedFeedEntries(
+    int activityId,
+    UserActivity Function(UserActivity current) transform,
+  ) async {
+    for (final feedKey in _feedCacheKeys.toList()) {
+      final cachedFeed = await CacheStore.instance.readProto(
+        CacheNamespace.activityFeed,
+        feedKey,
+        GetActivityFeedResponse.fromBuffer,
+      );
+      if (cachedFeed == null) continue;
+      final feedPage = UserActivityPage.fromFeedProto(cachedFeed.value);
+      final idx = feedPage.activities.indexWhere((a) => a.id == activityId);
+      if (idx == -1) continue;
+      final updatedActivities = List<UserActivity>.of(feedPage.activities);
+      updatedActivities[idx] = transform(updatedActivities[idx]);
+      final updatedFeed = UserActivityPage(
+        pageInfo: feedPage.pageInfo,
+        activities: updatedActivities,
+      );
+      await CacheStore.instance.writeProto(
+        CacheNamespace.activityFeed,
+        feedKey,
+        updatedFeed.toFeedProto(),
+      );
+    }
+  }
+
+  /// Patches cached activity like state after [MediaService.toggleActivityLike].
+  static Future<void> patchCachedActivityLike(
+    int activityId,
+    List<int> likedUserIds, {
+    int? viewerId,
+  }) async {
+    final resolvedViewerId = viewerId ?? await UserService.getCachedUserId();
+    final activityKey = _activityKey(activityId);
+    final cached = await CacheStore.instance.readProto(
       CacheNamespace.activityDetail,
       activityKey,
-      updated.toProto(),
+      pb_user.UserActivity.fromBuffer,
+    );
+    if (cached != null) {
+      final updated = _applyActivityLikeUpdate(
+        UserActivity.fromProto(cached.value),
+        likedUserIds,
+        resolvedViewerId,
+      );
+      await CacheStore.instance.writeProto(
+        CacheNamespace.activityDetail,
+        activityKey,
+        updated.toProto(),
+      );
+    }
+
+    await _patchCachedFeedEntries(
+      activityId,
+      (current) =>
+          _applyActivityLikeUpdate(current, likedUserIds, resolvedViewerId),
     );
   }
 }

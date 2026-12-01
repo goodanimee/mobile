@@ -283,7 +283,7 @@ class _MediaListTabState extends State<MediaListTab>
                 border: Border(bottom: BorderSide(color: cardBorderColor)),
               ),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.only(left: 16, right: 4),
                 child: Row(
                   children: [
                     Text(

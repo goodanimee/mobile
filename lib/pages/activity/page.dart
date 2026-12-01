@@ -187,7 +187,7 @@ class _ActivityPageState extends State<ActivityPage> {
   Widget _buildAppBar(BuildContext context) {
     return Container(
       height: 56,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 4),
       decoration: BoxDecoration(
         color: bgColor,
         border: Border(bottom: BorderSide(color: cardBorderColor)),

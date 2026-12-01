@@ -4802,16 +4802,22 @@ func (x *AiringScheduleItem) GetUserListStatus() string {
 }
 
 type GetHomeDiscoveryRequest struct {
-	state               protoimpl.MessageState `protogen:"open.v1"`
-	AiringAtGreater     int32                  `protobuf:"varint,1,opt,name=airing_at_greater,json=airingAtGreater,proto3" json:"airing_at_greater,omitempty"`
-	NextSeason          string                 `protobuf:"bytes,3,opt,name=next_season,json=nextSeason,proto3" json:"next_season,omitempty"`
-	NextSeasonYear      int32                  `protobuf:"varint,4,opt,name=next_season_year,json=nextSeasonYear,proto3" json:"next_season_year,omitempty"`
-	IsAdult             bool                   `protobuf:"varint,5,opt,name=is_adult,json=isAdult,proto3" json:"is_adult,omitempty"`
-	StoriesMinCreatedAt int32                  `protobuf:"varint,6,opt,name=stories_min_created_at,json=storiesMinCreatedAt,proto3" json:"stories_min_created_at,omitempty"`
-	AiringMediaIds      []int32                `protobuf:"varint,7,rep,packed,name=airing_media_ids,json=airingMediaIds,proto3" json:"airing_media_ids,omitempty"`
-	AiringAtLesser      int32                  `protobuf:"varint,8,opt,name=airing_at_lesser,json=airingAtLesser,proto3" json:"airing_at_lesser,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	state                 protoimpl.MessageState `protogen:"open.v1"`
+	AiringAtGreater       int32                  `protobuf:"varint,1,opt,name=airing_at_greater,json=airingAtGreater,proto3" json:"airing_at_greater,omitempty"`
+	NextSeason            string                 `protobuf:"bytes,3,opt,name=next_season,json=nextSeason,proto3" json:"next_season,omitempty"`
+	NextSeasonYear        int32                  `protobuf:"varint,4,opt,name=next_season_year,json=nextSeasonYear,proto3" json:"next_season_year,omitempty"`
+	IsAdult               bool                   `protobuf:"varint,5,opt,name=is_adult,json=isAdult,proto3" json:"is_adult,omitempty"`
+	StoriesMinCreatedAt   int32                  `protobuf:"varint,6,opt,name=stories_min_created_at,json=storiesMinCreatedAt,proto3" json:"stories_min_created_at,omitempty"`
+	AiringMediaIds        []int32                `protobuf:"varint,7,rep,packed,name=airing_media_ids,json=airingMediaIds,proto3" json:"airing_media_ids,omitempty"`
+	AiringAtLesser        int32                  `protobuf:"varint,8,opt,name=airing_at_lesser,json=airingAtLesser,proto3" json:"airing_at_lesser,omitempty"`
+	CurrentSeason         string                 `protobuf:"bytes,9,opt,name=current_season,json=currentSeason,proto3" json:"current_season,omitempty"`
+	CurrentSeasonYear     int32                  `protobuf:"varint,10,opt,name=current_season_year,json=currentSeasonYear,proto3" json:"current_season_year,omitempty"`
+	MangaStartDateGreater int32                  `protobuf:"varint,11,opt,name=manga_start_date_greater,json=mangaStartDateGreater,proto3" json:"manga_start_date_greater,omitempty"`
+	MangaStartDateLesser  int32                  `protobuf:"varint,12,opt,name=manga_start_date_lesser,json=mangaStartDateLesser,proto3" json:"manga_start_date_lesser,omitempty"`
+	MangaEndDateGreater   int32                  `protobuf:"varint,13,opt,name=manga_end_date_greater,json=mangaEndDateGreater,proto3" json:"manga_end_date_greater,omitempty"`
+	ViewerId              int32                  `protobuf:"varint,14,opt,name=viewer_id,json=viewerId,proto3" json:"viewer_id,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *GetHomeDiscoveryRequest) Reset() {
@@ -4893,23 +4899,73 @@ func (x *GetHomeDiscoveryRequest) GetAiringAtLesser() int32 {
 	return 0
 }
 
+func (x *GetHomeDiscoveryRequest) GetCurrentSeason() string {
+	if x != nil {
+		return x.CurrentSeason
+	}
+	return ""
+}
+
+func (x *GetHomeDiscoveryRequest) GetCurrentSeasonYear() int32 {
+	if x != nil {
+		return x.CurrentSeasonYear
+	}
+	return 0
+}
+
+func (x *GetHomeDiscoveryRequest) GetMangaStartDateGreater() int32 {
+	if x != nil {
+		return x.MangaStartDateGreater
+	}
+	return 0
+}
+
+func (x *GetHomeDiscoveryRequest) GetMangaStartDateLesser() int32 {
+	if x != nil {
+		return x.MangaStartDateLesser
+	}
+	return 0
+}
+
+func (x *GetHomeDiscoveryRequest) GetMangaEndDateGreater() int32 {
+	if x != nil {
+		return x.MangaEndDateGreater
+	}
+	return 0
+}
+
+func (x *GetHomeDiscoveryRequest) GetViewerId() int32 {
+	if x != nil {
+		return x.ViewerId
+	}
+	return 0
+}
+
 type GetHomeDiscoveryResponse struct {
-	state                      protoimpl.MessageState `protogen:"open.v1"`
-	Stories                    []*UserActivity        `protobuf:"bytes,1,rep,name=stories,proto3" json:"stories,omitempty"`
-	AiringSoon                 []*AiringScheduleItem  `protobuf:"bytes,2,rep,name=airing_soon,json=airingSoon,proto3" json:"airing_soon,omitempty"`
-	TrendingAnime              []*MediaMin            `protobuf:"bytes,3,rep,name=trending_anime,json=trendingAnime,proto3" json:"trending_anime,omitempty"`
-	TrendingManga              []*MediaMin            `protobuf:"bytes,4,rep,name=trending_manga,json=trendingManga,proto3" json:"trending_manga,omitempty"`
-	NextSeasonAnime            []*MediaMin            `protobuf:"bytes,5,rep,name=next_season_anime,json=nextSeasonAnime,proto3" json:"next_season_anime,omitempty"`
-	NewlyAddedAnime            []*MediaMin            `protobuf:"bytes,6,rep,name=newly_added_anime,json=newlyAddedAnime,proto3" json:"newly_added_anime,omitempty"`
-	NewlyAddedManga            []*MediaMin            `protobuf:"bytes,7,rep,name=newly_added_manga,json=newlyAddedManga,proto3" json:"newly_added_manga,omitempty"`
-	Error                      string                 `protobuf:"bytes,8,opt,name=error,proto3" json:"error,omitempty"`
-	TrendingAnimeHasNextPage   bool                   `protobuf:"varint,9,opt,name=trending_anime_has_next_page,json=trendingAnimeHasNextPage,proto3" json:"trending_anime_has_next_page,omitempty"`
-	TrendingMangaHasNextPage   bool                   `protobuf:"varint,10,opt,name=trending_manga_has_next_page,json=trendingMangaHasNextPage,proto3" json:"trending_manga_has_next_page,omitempty"`
-	NextSeasonAnimeHasNextPage bool                   `protobuf:"varint,11,opt,name=next_season_anime_has_next_page,json=nextSeasonAnimeHasNextPage,proto3" json:"next_season_anime_has_next_page,omitempty"`
-	NewlyAddedAnimeHasNextPage bool                   `protobuf:"varint,12,opt,name=newly_added_anime_has_next_page,json=newlyAddedAnimeHasNextPage,proto3" json:"newly_added_anime_has_next_page,omitempty"`
-	NewlyAddedMangaHasNextPage bool                   `protobuf:"varint,13,opt,name=newly_added_manga_has_next_page,json=newlyAddedMangaHasNextPage,proto3" json:"newly_added_manga_has_next_page,omitempty"`
-	unknownFields              protoimpl.UnknownFields
-	sizeCache                  protoimpl.SizeCache
+	state                            protoimpl.MessageState `protogen:"open.v1"`
+	Stories                          []*UserActivity        `protobuf:"bytes,1,rep,name=stories,proto3" json:"stories,omitempty"`
+	AiringSoon                       []*AiringScheduleItem  `protobuf:"bytes,2,rep,name=airing_soon,json=airingSoon,proto3" json:"airing_soon,omitempty"`
+	TrendingAnime                    []*MediaMin            `protobuf:"bytes,3,rep,name=trending_anime,json=trendingAnime,proto3" json:"trending_anime,omitempty"`
+	TrendingManga                    []*MediaMin            `protobuf:"bytes,4,rep,name=trending_manga,json=trendingManga,proto3" json:"trending_manga,omitempty"`
+	NextSeasonAnime                  []*MediaMin            `protobuf:"bytes,5,rep,name=next_season_anime,json=nextSeasonAnime,proto3" json:"next_season_anime,omitempty"`
+	NewlyAddedAnime                  []*MediaMin            `protobuf:"bytes,6,rep,name=newly_added_anime,json=newlyAddedAnime,proto3" json:"newly_added_anime,omitempty"`
+	NewlyAddedManga                  []*MediaMin            `protobuf:"bytes,7,rep,name=newly_added_manga,json=newlyAddedManga,proto3" json:"newly_added_manga,omitempty"`
+	Error                            string                 `protobuf:"bytes,8,opt,name=error,proto3" json:"error,omitempty"`
+	TrendingAnimeHasNextPage         bool                   `protobuf:"varint,9,opt,name=trending_anime_has_next_page,json=trendingAnimeHasNextPage,proto3" json:"trending_anime_has_next_page,omitempty"`
+	TrendingMangaHasNextPage         bool                   `protobuf:"varint,10,opt,name=trending_manga_has_next_page,json=trendingMangaHasNextPage,proto3" json:"trending_manga_has_next_page,omitempty"`
+	NextSeasonAnimeHasNextPage       bool                   `protobuf:"varint,11,opt,name=next_season_anime_has_next_page,json=nextSeasonAnimeHasNextPage,proto3" json:"next_season_anime_has_next_page,omitempty"`
+	NewlyAddedAnimeHasNextPage       bool                   `protobuf:"varint,12,opt,name=newly_added_anime_has_next_page,json=newlyAddedAnimeHasNextPage,proto3" json:"newly_added_anime_has_next_page,omitempty"`
+	NewlyAddedMangaHasNextPage       bool                   `protobuf:"varint,13,opt,name=newly_added_manga_has_next_page,json=newlyAddedMangaHasNextPage,proto3" json:"newly_added_manga_has_next_page,omitempty"`
+	CurrentSeasonAnime               []*MediaMin            `protobuf:"bytes,14,rep,name=current_season_anime,json=currentSeasonAnime,proto3" json:"current_season_anime,omitempty"`
+	CurrentSeasonAnimeHasNextPage    bool                   `protobuf:"varint,15,opt,name=current_season_anime_has_next_page,json=currentSeasonAnimeHasNextPage,proto3" json:"current_season_anime_has_next_page,omitempty"`
+	NewThisYearManga                 []*MediaMin            `protobuf:"bytes,16,rep,name=new_this_year_manga,json=newThisYearManga,proto3" json:"new_this_year_manga,omitempty"`
+	NewThisYearMangaHasNextPage      bool                   `protobuf:"varint,17,opt,name=new_this_year_manga_has_next_page,json=newThisYearMangaHasNextPage,proto3" json:"new_this_year_manga_has_next_page,omitempty"`
+	RecentlyFinishedManga            []*MediaMin            `protobuf:"bytes,18,rep,name=recently_finished_manga,json=recentlyFinishedManga,proto3" json:"recently_finished_manga,omitempty"`
+	RecentlyFinishedMangaHasNextPage bool                   `protobuf:"varint,19,opt,name=recently_finished_manga_has_next_page,json=recentlyFinishedMangaHasNextPage,proto3" json:"recently_finished_manga_has_next_page,omitempty"`
+	RecommendedAnime                 []*MediaMin            `protobuf:"bytes,20,rep,name=recommended_anime,json=recommendedAnime,proto3" json:"recommended_anime,omitempty"`
+	RecommendedManga                 []*MediaMin            `protobuf:"bytes,21,rep,name=recommended_manga,json=recommendedManga,proto3" json:"recommended_manga,omitempty"`
+	unknownFields                    protoimpl.UnknownFields
+	sizeCache                        protoimpl.SizeCache
 }
 
 func (x *GetHomeDiscoveryResponse) Reset() {
@@ -5033,16 +5089,77 @@ func (x *GetHomeDiscoveryResponse) GetNewlyAddedMangaHasNextPage() bool {
 	return false
 }
 
+func (x *GetHomeDiscoveryResponse) GetCurrentSeasonAnime() []*MediaMin {
+	if x != nil {
+		return x.CurrentSeasonAnime
+	}
+	return nil
+}
+
+func (x *GetHomeDiscoveryResponse) GetCurrentSeasonAnimeHasNextPage() bool {
+	if x != nil {
+		return x.CurrentSeasonAnimeHasNextPage
+	}
+	return false
+}
+
+func (x *GetHomeDiscoveryResponse) GetNewThisYearManga() []*MediaMin {
+	if x != nil {
+		return x.NewThisYearManga
+	}
+	return nil
+}
+
+func (x *GetHomeDiscoveryResponse) GetNewThisYearMangaHasNextPage() bool {
+	if x != nil {
+		return x.NewThisYearMangaHasNextPage
+	}
+	return false
+}
+
+func (x *GetHomeDiscoveryResponse) GetRecentlyFinishedManga() []*MediaMin {
+	if x != nil {
+		return x.RecentlyFinishedManga
+	}
+	return nil
+}
+
+func (x *GetHomeDiscoveryResponse) GetRecentlyFinishedMangaHasNextPage() bool {
+	if x != nil {
+		return x.RecentlyFinishedMangaHasNextPage
+	}
+	return false
+}
+
+func (x *GetHomeDiscoveryResponse) GetRecommendedAnime() []*MediaMin {
+	if x != nil {
+		return x.RecommendedAnime
+	}
+	return nil
+}
+
+func (x *GetHomeDiscoveryResponse) GetRecommendedManga() []*MediaMin {
+	if x != nil {
+		return x.RecommendedManga
+	}
+	return nil
+}
+
 type GetDiscoverySectionPageRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	Section        string                 `protobuf:"bytes,1,opt,name=section,proto3" json:"section,omitempty"`
-	Page           int32                  `protobuf:"varint,2,opt,name=page,proto3" json:"page,omitempty"`
-	PerPage        int32                  `protobuf:"varint,3,opt,name=per_page,json=perPage,proto3" json:"per_page,omitempty"`
-	NextSeason     string                 `protobuf:"bytes,4,opt,name=next_season,json=nextSeason,proto3" json:"next_season,omitempty"`
-	NextSeasonYear int32                  `protobuf:"varint,5,opt,name=next_season_year,json=nextSeasonYear,proto3" json:"next_season_year,omitempty"`
-	IsAdult        bool                   `protobuf:"varint,6,opt,name=is_adult,json=isAdult,proto3" json:"is_adult,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	Section           string                 `protobuf:"bytes,1,opt,name=section,proto3" json:"section,omitempty"`
+	Page              int32                  `protobuf:"varint,2,opt,name=page,proto3" json:"page,omitempty"`
+	PerPage           int32                  `protobuf:"varint,3,opt,name=per_page,json=perPage,proto3" json:"per_page,omitempty"`
+	NextSeason        string                 `protobuf:"bytes,4,opt,name=next_season,json=nextSeason,proto3" json:"next_season,omitempty"`
+	NextSeasonYear    int32                  `protobuf:"varint,5,opt,name=next_season_year,json=nextSeasonYear,proto3" json:"next_season_year,omitempty"`
+	IsAdult           bool                   `protobuf:"varint,6,opt,name=is_adult,json=isAdult,proto3" json:"is_adult,omitempty"`
+	CurrentSeason     string                 `protobuf:"bytes,7,opt,name=current_season,json=currentSeason,proto3" json:"current_season,omitempty"`
+	CurrentSeasonYear int32                  `protobuf:"varint,8,opt,name=current_season_year,json=currentSeasonYear,proto3" json:"current_season_year,omitempty"`
+	StartDateGreater  int32                  `protobuf:"varint,9,opt,name=start_date_greater,json=startDateGreater,proto3" json:"start_date_greater,omitempty"`
+	StartDateLesser   int32                  `protobuf:"varint,10,opt,name=start_date_lesser,json=startDateLesser,proto3" json:"start_date_lesser,omitempty"`
+	EndDateGreater    int32                  `protobuf:"varint,11,opt,name=end_date_greater,json=endDateGreater,proto3" json:"end_date_greater,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *GetDiscoverySectionPageRequest) Reset() {
@@ -5117,6 +5234,41 @@ func (x *GetDiscoverySectionPageRequest) GetIsAdult() bool {
 	return false
 }
 
+func (x *GetDiscoverySectionPageRequest) GetCurrentSeason() string {
+	if x != nil {
+		return x.CurrentSeason
+	}
+	return ""
+}
+
+func (x *GetDiscoverySectionPageRequest) GetCurrentSeasonYear() int32 {
+	if x != nil {
+		return x.CurrentSeasonYear
+	}
+	return 0
+}
+
+func (x *GetDiscoverySectionPageRequest) GetStartDateGreater() int32 {
+	if x != nil {
+		return x.StartDateGreater
+	}
+	return 0
+}
+
+func (x *GetDiscoverySectionPageRequest) GetStartDateLesser() int32 {
+	if x != nil {
+		return x.StartDateLesser
+	}
+	return 0
+}
+
+func (x *GetDiscoverySectionPageRequest) GetEndDateGreater() int32 {
+	if x != nil {
+		return x.EndDateGreater
+	}
+	return 0
+}
+
 type GetDiscoverySectionPageResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Media         []*MediaMin            `protobuf:"bytes,1,rep,name=media,proto3" json:"media,omitempty"`
@@ -5171,6 +5323,142 @@ func (x *GetDiscoverySectionPageResponse) GetPageInfo() *PageInfo {
 }
 
 func (x *GetDiscoverySectionPageResponse) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
+type GetActivityFeedRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Page          int32                  `protobuf:"varint,1,opt,name=page,proto3" json:"page,omitempty"`
+	PerPage       int32                  `protobuf:"varint,2,opt,name=per_page,json=perPage,proto3" json:"per_page,omitempty"`
+	IsFollowing   bool                   `protobuf:"varint,3,opt,name=is_following,json=isFollowing,proto3" json:"is_following,omitempty"`
+	HasReplies    bool                   `protobuf:"varint,4,opt,name=has_replies,json=hasReplies,proto3" json:"has_replies,omitempty"`
+	TypeIn        []string               `protobuf:"bytes,5,rep,name=type_in,json=typeIn,proto3" json:"type_in,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetActivityFeedRequest) Reset() {
+	*x = GetActivityFeedRequest{}
+	mi := &file_api_proto_msgTypes[83]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetActivityFeedRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetActivityFeedRequest) ProtoMessage() {}
+
+func (x *GetActivityFeedRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_api_proto_msgTypes[83]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetActivityFeedRequest.ProtoReflect.Descriptor instead.
+func (*GetActivityFeedRequest) Descriptor() ([]byte, []int) {
+	return file_api_proto_rawDescGZIP(), []int{83}
+}
+
+func (x *GetActivityFeedRequest) GetPage() int32 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+func (x *GetActivityFeedRequest) GetPerPage() int32 {
+	if x != nil {
+		return x.PerPage
+	}
+	return 0
+}
+
+func (x *GetActivityFeedRequest) GetIsFollowing() bool {
+	if x != nil {
+		return x.IsFollowing
+	}
+	return false
+}
+
+func (x *GetActivityFeedRequest) GetHasReplies() bool {
+	if x != nil {
+		return x.HasReplies
+	}
+	return false
+}
+
+func (x *GetActivityFeedRequest) GetTypeIn() []string {
+	if x != nil {
+		return x.TypeIn
+	}
+	return nil
+}
+
+type GetActivityFeedResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PageInfo      *PageInfo              `protobuf:"bytes,1,opt,name=page_info,json=pageInfo,proto3" json:"page_info,omitempty"`
+	Activities    []*UserActivity        `protobuf:"bytes,2,rep,name=activities,proto3" json:"activities,omitempty"`
+	Error         string                 `protobuf:"bytes,3,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetActivityFeedResponse) Reset() {
+	*x = GetActivityFeedResponse{}
+	mi := &file_api_proto_msgTypes[84]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetActivityFeedResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetActivityFeedResponse) ProtoMessage() {}
+
+func (x *GetActivityFeedResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_api_proto_msgTypes[84]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetActivityFeedResponse.ProtoReflect.Descriptor instead.
+func (*GetActivityFeedResponse) Descriptor() ([]byte, []int) {
+	return file_api_proto_rawDescGZIP(), []int{84}
+}
+
+func (x *GetActivityFeedResponse) GetPageInfo() *PageInfo {
+	if x != nil {
+		return x.PageInfo
+	}
+	return nil
+}
+
+func (x *GetActivityFeedResponse) GetActivities() []*UserActivity {
+	if x != nil {
+		return x.Activities
+	}
+	return nil
+}
+
+func (x *GetActivityFeedResponse) GetError() string {
 	if x != nil {
 		return x.Error
 	}
@@ -5589,7 +5877,7 @@ const file_api_proto_rawDesc = "" +
 	"\x05media\x18\x05 \x01(\v2\x13.goodanime.MediaMinR\x05media\x12 \n" +
 	"\fon_user_list\x18\x06 \x01(\bR\n" +
 	"onUserList\x12(\n" +
-	"\x10user_list_status\x18\a \x01(\tR\x0euserListStatus\"\xba\x02\n" +
+	"\x10user_list_status\x18\a \x01(\tR\x0euserListStatus\"\xd3\x04\n" +
 	"\x17GetHomeDiscoveryRequest\x12*\n" +
 	"\x11airing_at_greater\x18\x01 \x01(\x05R\x0fairingAtGreater\x12\x1f\n" +
 	"\vnext_season\x18\x03 \x01(\tR\n" +
@@ -5598,7 +5886,15 @@ const file_api_proto_rawDesc = "" +
 	"\bis_adult\x18\x05 \x01(\bR\aisAdult\x123\n" +
 	"\x16stories_min_created_at\x18\x06 \x01(\x05R\x13storiesMinCreatedAt\x12(\n" +
 	"\x10airing_media_ids\x18\a \x03(\x05R\x0eairingMediaIds\x12(\n" +
-	"\x10airing_at_lesser\x18\b \x01(\x05R\x0eairingAtLesserJ\x04\b\x02\x10\x03\"\xad\x06\n" +
+	"\x10airing_at_lesser\x18\b \x01(\x05R\x0eairingAtLesser\x12%\n" +
+	"\x0ecurrent_season\x18\t \x01(\tR\rcurrentSeason\x12.\n" +
+	"\x13current_season_year\x18\n" +
+	" \x01(\x05R\x11currentSeasonYear\x127\n" +
+	"\x18manga_start_date_greater\x18\v \x01(\x05R\x15mangaStartDateGreater\x125\n" +
+	"\x17manga_start_date_lesser\x18\f \x01(\x05R\x14mangaStartDateLesser\x123\n" +
+	"\x16manga_end_date_greater\x18\r \x01(\x05R\x13mangaEndDateGreater\x12\x1b\n" +
+	"\tviewer_id\x18\x0e \x01(\x05R\bviewerIdJ\x04\b\x02\x10\x03\"\xed\n" +
+	"\n" +
 	"\x18GetHomeDiscoveryResponse\x121\n" +
 	"\astories\x18\x01 \x03(\v2\x17.goodanime.UserActivityR\astories\x12>\n" +
 	"\vairing_soon\x18\x02 \x03(\v2\x1d.goodanime.AiringScheduleItemR\n" +
@@ -5614,7 +5910,15 @@ const file_api_proto_rawDesc = "" +
 	" \x01(\bR\x18trendingMangaHasNextPage\x12C\n" +
 	"\x1fnext_season_anime_has_next_page\x18\v \x01(\bR\x1anextSeasonAnimeHasNextPage\x12C\n" +
 	"\x1fnewly_added_anime_has_next_page\x18\f \x01(\bR\x1anewlyAddedAnimeHasNextPage\x12C\n" +
-	"\x1fnewly_added_manga_has_next_page\x18\r \x01(\bR\x1anewlyAddedMangaHasNextPage\"\xcf\x01\n" +
+	"\x1fnewly_added_manga_has_next_page\x18\r \x01(\bR\x1anewlyAddedMangaHasNextPage\x12E\n" +
+	"\x14current_season_anime\x18\x0e \x03(\v2\x13.goodanime.MediaMinR\x12currentSeasonAnime\x12I\n" +
+	"\"current_season_anime_has_next_page\x18\x0f \x01(\bR\x1dcurrentSeasonAnimeHasNextPage\x12B\n" +
+	"\x13new_this_year_manga\x18\x10 \x03(\v2\x13.goodanime.MediaMinR\x10newThisYearManga\x12F\n" +
+	"!new_this_year_manga_has_next_page\x18\x11 \x01(\bR\x1bnewThisYearMangaHasNextPage\x12K\n" +
+	"\x17recently_finished_manga\x18\x12 \x03(\v2\x13.goodanime.MediaMinR\x15recentlyFinishedManga\x12O\n" +
+	"%recently_finished_manga_has_next_page\x18\x13 \x01(\bR recentlyFinishedMangaHasNextPage\x12@\n" +
+	"\x11recommended_anime\x18\x14 \x03(\v2\x13.goodanime.MediaMinR\x10recommendedAnime\x12@\n" +
+	"\x11recommended_manga\x18\x15 \x03(\v2\x13.goodanime.MediaMinR\x10recommendedManga\"\xaa\x03\n" +
 	"\x1eGetDiscoverySectionPageRequest\x12\x18\n" +
 	"\asection\x18\x01 \x01(\tR\asection\x12\x12\n" +
 	"\x04page\x18\x02 \x01(\x05R\x04page\x12\x19\n" +
@@ -5622,10 +5926,29 @@ const file_api_proto_rawDesc = "" +
 	"\vnext_season\x18\x04 \x01(\tR\n" +
 	"nextSeason\x12(\n" +
 	"\x10next_season_year\x18\x05 \x01(\x05R\x0enextSeasonYear\x12\x19\n" +
-	"\bis_adult\x18\x06 \x01(\bR\aisAdult\"\x94\x01\n" +
+	"\bis_adult\x18\x06 \x01(\bR\aisAdult\x12%\n" +
+	"\x0ecurrent_season\x18\a \x01(\tR\rcurrentSeason\x12.\n" +
+	"\x13current_season_year\x18\b \x01(\x05R\x11currentSeasonYear\x12,\n" +
+	"\x12start_date_greater\x18\t \x01(\x05R\x10startDateGreater\x12*\n" +
+	"\x11start_date_lesser\x18\n" +
+	" \x01(\x05R\x0fstartDateLesser\x12(\n" +
+	"\x10end_date_greater\x18\v \x01(\x05R\x0eendDateGreater\"\x94\x01\n" +
 	"\x1fGetDiscoverySectionPageResponse\x12)\n" +
 	"\x05media\x18\x01 \x03(\v2\x13.goodanime.MediaMinR\x05media\x120\n" +
 	"\tpage_info\x18\x02 \x01(\v2\x13.goodanime.PageInfoR\bpageInfo\x12\x14\n" +
+	"\x05error\x18\x03 \x01(\tR\x05error\"\xa4\x01\n" +
+	"\x16GetActivityFeedRequest\x12\x12\n" +
+	"\x04page\x18\x01 \x01(\x05R\x04page\x12\x19\n" +
+	"\bper_page\x18\x02 \x01(\x05R\aperPage\x12!\n" +
+	"\fis_following\x18\x03 \x01(\bR\visFollowing\x12\x1f\n" +
+	"\vhas_replies\x18\x04 \x01(\bR\n" +
+	"hasReplies\x12\x17\n" +
+	"\atype_in\x18\x05 \x03(\tR\x06typeIn\"\x9a\x01\n" +
+	"\x17GetActivityFeedResponse\x120\n" +
+	"\tpage_info\x18\x01 \x01(\v2\x13.goodanime.PageInfoR\bpageInfo\x127\n" +
+	"\n" +
+	"activities\x18\x02 \x03(\v2\x17.goodanime.UserActivityR\n" +
+	"activities\x12\x14\n" +
 	"\x05error\x18\x03 \x01(\tR\x05errorB\x19Z\x17goodanime/backend/protob\x06proto3"
 
 var (
@@ -5640,7 +5963,7 @@ func file_api_proto_rawDescGZIP() []byte {
 	return file_api_proto_rawDescData
 }
 
-var file_api_proto_msgTypes = make([]protoimpl.MessageInfo, 83)
+var file_api_proto_msgTypes = make([]protoimpl.MessageInfo, 85)
 var file_api_proto_goTypes = []any{
 	(*FetchMediaListRequest)(nil),             // 0: goodanime.FetchMediaListRequest
 	(*FetchMediaListResponse)(nil),            // 1: goodanime.FetchMediaListResponse
@@ -5725,88 +6048,97 @@ var file_api_proto_goTypes = []any{
 	(*GetHomeDiscoveryResponse)(nil),          // 80: goodanime.GetHomeDiscoveryResponse
 	(*GetDiscoverySectionPageRequest)(nil),    // 81: goodanime.GetDiscoverySectionPageRequest
 	(*GetDiscoverySectionPageResponse)(nil),   // 82: goodanime.GetDiscoverySectionPageResponse
-	(*MediaListCollection)(nil),               // 83: goodanime.MediaListCollection
-	(*Viewer)(nil),                            // 84: goodanime.Viewer
-	(*MediaListEntry)(nil),                    // 85: goodanime.MediaListEntry
-	(*Media)(nil),                             // 86: goodanime.Media
-	(ReviewUserRating)(0),                     // 87: goodanime.ReviewUserRating
-	(*ReviewNode)(nil),                        // 88: goodanime.ReviewNode
-	(*PageInfo)(nil),                          // 89: goodanime.PageInfo
-	(*ListActivity)(nil),                      // 90: goodanime.ListActivity
-	(*Studio)(nil),                            // 91: goodanime.Studio
-	(*Staff)(nil),                             // 92: goodanime.Staff
-	(*MediaTag)(nil),                          // 93: goodanime.MediaTag
-	(*MediaMin)(nil),                          // 94: goodanime.MediaMin
-	(*Character)(nil),                         // 95: goodanime.Character
-	(*SocialUser)(nil),                        // 96: goodanime.SocialUser
-	(*UserProfile)(nil),                       // 97: goodanime.UserProfile
-	(*UserActivity)(nil),                      // 98: goodanime.UserActivity
-	(*UserFavourites)(nil),                    // 99: goodanime.UserFavourites
-	(*UserStatistics)(nil),                    // 100: goodanime.UserStatistics
-	(*ActivityReply)(nil),                     // 101: goodanime.ActivityReply
+	(*GetActivityFeedRequest)(nil),            // 83: goodanime.GetActivityFeedRequest
+	(*GetActivityFeedResponse)(nil),           // 84: goodanime.GetActivityFeedResponse
+	(*MediaListCollection)(nil),               // 85: goodanime.MediaListCollection
+	(*Viewer)(nil),                            // 86: goodanime.Viewer
+	(*MediaListEntry)(nil),                    // 87: goodanime.MediaListEntry
+	(*Media)(nil),                             // 88: goodanime.Media
+	(ReviewUserRating)(0),                     // 89: goodanime.ReviewUserRating
+	(*ReviewNode)(nil),                        // 90: goodanime.ReviewNode
+	(*PageInfo)(nil),                          // 91: goodanime.PageInfo
+	(*ListActivity)(nil),                      // 92: goodanime.ListActivity
+	(*Studio)(nil),                            // 93: goodanime.Studio
+	(*Staff)(nil),                             // 94: goodanime.Staff
+	(*MediaTag)(nil),                          // 95: goodanime.MediaTag
+	(*MediaMin)(nil),                          // 96: goodanime.MediaMin
+	(*Character)(nil),                         // 97: goodanime.Character
+	(*SocialUser)(nil),                        // 98: goodanime.SocialUser
+	(*UserProfile)(nil),                       // 99: goodanime.UserProfile
+	(*UserActivity)(nil),                      // 100: goodanime.UserActivity
+	(*UserFavourites)(nil),                    // 101: goodanime.UserFavourites
+	(*UserStatistics)(nil),                    // 102: goodanime.UserStatistics
+	(*ActivityReply)(nil),                     // 103: goodanime.ActivityReply
 }
 var file_api_proto_depIdxs = []int32{
-	83,  // 0: goodanime.FetchMediaListResponse.collection:type_name -> goodanime.MediaListCollection
-	84,  // 1: goodanime.FetchViewerResponse.viewer:type_name -> goodanime.Viewer
+	85,  // 0: goodanime.FetchMediaListResponse.collection:type_name -> goodanime.MediaListCollection
+	86,  // 1: goodanime.FetchViewerResponse.viewer:type_name -> goodanime.Viewer
 	3,   // 2: goodanime.SaveMediaListEntryRequest.started_at:type_name -> goodanime.FuzzyDateInput
 	3,   // 3: goodanime.SaveMediaListEntryRequest.completed_at:type_name -> goodanime.FuzzyDateInput
 	4,   // 4: goodanime.SaveMediaListEntryRequest.custom_lists:type_name -> goodanime.CustomListsInput
-	85,  // 5: goodanime.SaveMediaListEntryResponse.entry:type_name -> goodanime.MediaListEntry
-	86,  // 6: goodanime.FetchMediaDetailsResponse.media:type_name -> goodanime.Media
-	86,  // 7: goodanime.FetchMediaStaffResponse.media:type_name -> goodanime.Media
-	86,  // 8: goodanime.FetchMediaCharactersResponse.media:type_name -> goodanime.Media
-	86,  // 9: goodanime.FetchMediaRecommendationsResponse.media:type_name -> goodanime.Media
-	86,  // 10: goodanime.FetchMediaReviewsResponse.media:type_name -> goodanime.Media
-	87,  // 11: goodanime.RateReviewRequest.rating:type_name -> goodanime.ReviewUserRating
-	88,  // 12: goodanime.RateReviewResponse.review:type_name -> goodanime.ReviewNode
-	89,  // 13: goodanime.FetchMediaActivitiesResponse.page_info:type_name -> goodanime.PageInfo
-	90,  // 14: goodanime.FetchMediaActivitiesResponse.activities:type_name -> goodanime.ListActivity
-	91,  // 15: goodanime.FetchStudioDetailsResponse.studio:type_name -> goodanime.Studio
-	92,  // 16: goodanime.FetchStaffDetailsResponse.staff:type_name -> goodanime.Staff
-	93,  // 17: goodanime.FetchTagsResponse.tags:type_name -> goodanime.MediaTag
-	93,  // 18: goodanime.FetchTaxonomyResponse.tags:type_name -> goodanime.MediaTag
-	94,  // 19: goodanime.FetchMediaSearchResponse.media:type_name -> goodanime.MediaMin
-	89,  // 20: goodanime.FetchMediaSearchResponse.page_info:type_name -> goodanime.PageInfo
-	91,  // 21: goodanime.FetchStudioSearchResponse.studios:type_name -> goodanime.Studio
-	89,  // 22: goodanime.FetchStudioSearchResponse.page_info:type_name -> goodanime.PageInfo
-	95,  // 23: goodanime.FetchCharacterDetailsResponse.character:type_name -> goodanime.Character
-	95,  // 24: goodanime.FetchCharacterSearchResponse.characters:type_name -> goodanime.Character
-	89,  // 25: goodanime.FetchCharacterSearchResponse.page_info:type_name -> goodanime.PageInfo
-	92,  // 26: goodanime.FetchStaffSearchResponse.staff:type_name -> goodanime.Staff
-	89,  // 27: goodanime.FetchStaffSearchResponse.page_info:type_name -> goodanime.PageInfo
-	96,  // 28: goodanime.FetchUserSearchResponse.users:type_name -> goodanime.SocialUser
-	89,  // 29: goodanime.FetchUserSearchResponse.page_info:type_name -> goodanime.PageInfo
-	97,  // 30: goodanime.GetUserProfileResponse.profile:type_name -> goodanime.UserProfile
-	89,  // 31: goodanime.GetUserActivitiesResponse.page_info:type_name -> goodanime.PageInfo
-	98,  // 32: goodanime.GetUserActivitiesResponse.activities:type_name -> goodanime.UserActivity
-	94,  // 33: goodanime.ResolveAnilistPreviewsResponse.media:type_name -> goodanime.MediaMin
-	95,  // 34: goodanime.ResolveAnilistPreviewsResponse.characters:type_name -> goodanime.Character
-	92,  // 35: goodanime.ResolveAnilistPreviewsResponse.staff:type_name -> goodanime.Staff
-	91,  // 36: goodanime.ResolveAnilistPreviewsResponse.studios:type_name -> goodanime.Studio
-	97,  // 37: goodanime.ResolveAnilistPreviewsResponse.users:type_name -> goodanime.UserProfile
-	99,  // 38: goodanime.GetUserFavouritesResponse.favourites:type_name -> goodanime.UserFavourites
-	89,  // 39: goodanime.GetUserSocialResponse.page_info:type_name -> goodanime.PageInfo
-	96,  // 40: goodanime.GetUserSocialResponse.users:type_name -> goodanime.SocialUser
-	100, // 41: goodanime.GetUserStatisticsResponse.statistics:type_name -> goodanime.UserStatistics
-	98,  // 42: goodanime.GetActivityByIdResponse.activity:type_name -> goodanime.UserActivity
-	89,  // 43: goodanime.GetActivityRepliesResponse.page_info:type_name -> goodanime.PageInfo
-	101, // 44: goodanime.GetActivityRepliesResponse.replies:type_name -> goodanime.ActivityReply
-	101, // 45: goodanime.SaveActivityReplyResponse.reply:type_name -> goodanime.ActivityReply
-	94,  // 46: goodanime.AiringScheduleItem.media:type_name -> goodanime.MediaMin
-	98,  // 47: goodanime.GetHomeDiscoveryResponse.stories:type_name -> goodanime.UserActivity
+	87,  // 5: goodanime.SaveMediaListEntryResponse.entry:type_name -> goodanime.MediaListEntry
+	88,  // 6: goodanime.FetchMediaDetailsResponse.media:type_name -> goodanime.Media
+	88,  // 7: goodanime.FetchMediaStaffResponse.media:type_name -> goodanime.Media
+	88,  // 8: goodanime.FetchMediaCharactersResponse.media:type_name -> goodanime.Media
+	88,  // 9: goodanime.FetchMediaRecommendationsResponse.media:type_name -> goodanime.Media
+	88,  // 10: goodanime.FetchMediaReviewsResponse.media:type_name -> goodanime.Media
+	89,  // 11: goodanime.RateReviewRequest.rating:type_name -> goodanime.ReviewUserRating
+	90,  // 12: goodanime.RateReviewResponse.review:type_name -> goodanime.ReviewNode
+	91,  // 13: goodanime.FetchMediaActivitiesResponse.page_info:type_name -> goodanime.PageInfo
+	92,  // 14: goodanime.FetchMediaActivitiesResponse.activities:type_name -> goodanime.ListActivity
+	93,  // 15: goodanime.FetchStudioDetailsResponse.studio:type_name -> goodanime.Studio
+	94,  // 16: goodanime.FetchStaffDetailsResponse.staff:type_name -> goodanime.Staff
+	95,  // 17: goodanime.FetchTagsResponse.tags:type_name -> goodanime.MediaTag
+	95,  // 18: goodanime.FetchTaxonomyResponse.tags:type_name -> goodanime.MediaTag
+	96,  // 19: goodanime.FetchMediaSearchResponse.media:type_name -> goodanime.MediaMin
+	91,  // 20: goodanime.FetchMediaSearchResponse.page_info:type_name -> goodanime.PageInfo
+	93,  // 21: goodanime.FetchStudioSearchResponse.studios:type_name -> goodanime.Studio
+	91,  // 22: goodanime.FetchStudioSearchResponse.page_info:type_name -> goodanime.PageInfo
+	97,  // 23: goodanime.FetchCharacterDetailsResponse.character:type_name -> goodanime.Character
+	97,  // 24: goodanime.FetchCharacterSearchResponse.characters:type_name -> goodanime.Character
+	91,  // 25: goodanime.FetchCharacterSearchResponse.page_info:type_name -> goodanime.PageInfo
+	94,  // 26: goodanime.FetchStaffSearchResponse.staff:type_name -> goodanime.Staff
+	91,  // 27: goodanime.FetchStaffSearchResponse.page_info:type_name -> goodanime.PageInfo
+	98,  // 28: goodanime.FetchUserSearchResponse.users:type_name -> goodanime.SocialUser
+	91,  // 29: goodanime.FetchUserSearchResponse.page_info:type_name -> goodanime.PageInfo
+	99,  // 30: goodanime.GetUserProfileResponse.profile:type_name -> goodanime.UserProfile
+	91,  // 31: goodanime.GetUserActivitiesResponse.page_info:type_name -> goodanime.PageInfo
+	100, // 32: goodanime.GetUserActivitiesResponse.activities:type_name -> goodanime.UserActivity
+	96,  // 33: goodanime.ResolveAnilistPreviewsResponse.media:type_name -> goodanime.MediaMin
+	97,  // 34: goodanime.ResolveAnilistPreviewsResponse.characters:type_name -> goodanime.Character
+	94,  // 35: goodanime.ResolveAnilistPreviewsResponse.staff:type_name -> goodanime.Staff
+	93,  // 36: goodanime.ResolveAnilistPreviewsResponse.studios:type_name -> goodanime.Studio
+	99,  // 37: goodanime.ResolveAnilistPreviewsResponse.users:type_name -> goodanime.UserProfile
+	101, // 38: goodanime.GetUserFavouritesResponse.favourites:type_name -> goodanime.UserFavourites
+	91,  // 39: goodanime.GetUserSocialResponse.page_info:type_name -> goodanime.PageInfo
+	98,  // 40: goodanime.GetUserSocialResponse.users:type_name -> goodanime.SocialUser
+	102, // 41: goodanime.GetUserStatisticsResponse.statistics:type_name -> goodanime.UserStatistics
+	100, // 42: goodanime.GetActivityByIdResponse.activity:type_name -> goodanime.UserActivity
+	91,  // 43: goodanime.GetActivityRepliesResponse.page_info:type_name -> goodanime.PageInfo
+	103, // 44: goodanime.GetActivityRepliesResponse.replies:type_name -> goodanime.ActivityReply
+	103, // 45: goodanime.SaveActivityReplyResponse.reply:type_name -> goodanime.ActivityReply
+	96,  // 46: goodanime.AiringScheduleItem.media:type_name -> goodanime.MediaMin
+	100, // 47: goodanime.GetHomeDiscoveryResponse.stories:type_name -> goodanime.UserActivity
 	78,  // 48: goodanime.GetHomeDiscoveryResponse.airing_soon:type_name -> goodanime.AiringScheduleItem
-	94,  // 49: goodanime.GetHomeDiscoveryResponse.trending_anime:type_name -> goodanime.MediaMin
-	94,  // 50: goodanime.GetHomeDiscoveryResponse.trending_manga:type_name -> goodanime.MediaMin
-	94,  // 51: goodanime.GetHomeDiscoveryResponse.next_season_anime:type_name -> goodanime.MediaMin
-	94,  // 52: goodanime.GetHomeDiscoveryResponse.newly_added_anime:type_name -> goodanime.MediaMin
-	94,  // 53: goodanime.GetHomeDiscoveryResponse.newly_added_manga:type_name -> goodanime.MediaMin
-	94,  // 54: goodanime.GetDiscoverySectionPageResponse.media:type_name -> goodanime.MediaMin
-	89,  // 55: goodanime.GetDiscoverySectionPageResponse.page_info:type_name -> goodanime.PageInfo
-	56,  // [56:56] is the sub-list for method output_type
-	56,  // [56:56] is the sub-list for method input_type
-	56,  // [56:56] is the sub-list for extension type_name
-	56,  // [56:56] is the sub-list for extension extendee
-	0,   // [0:56] is the sub-list for field type_name
+	96,  // 49: goodanime.GetHomeDiscoveryResponse.trending_anime:type_name -> goodanime.MediaMin
+	96,  // 50: goodanime.GetHomeDiscoveryResponse.trending_manga:type_name -> goodanime.MediaMin
+	96,  // 51: goodanime.GetHomeDiscoveryResponse.next_season_anime:type_name -> goodanime.MediaMin
+	96,  // 52: goodanime.GetHomeDiscoveryResponse.newly_added_anime:type_name -> goodanime.MediaMin
+	96,  // 53: goodanime.GetHomeDiscoveryResponse.newly_added_manga:type_name -> goodanime.MediaMin
+	96,  // 54: goodanime.GetHomeDiscoveryResponse.current_season_anime:type_name -> goodanime.MediaMin
+	96,  // 55: goodanime.GetHomeDiscoveryResponse.new_this_year_manga:type_name -> goodanime.MediaMin
+	96,  // 56: goodanime.GetHomeDiscoveryResponse.recently_finished_manga:type_name -> goodanime.MediaMin
+	96,  // 57: goodanime.GetHomeDiscoveryResponse.recommended_anime:type_name -> goodanime.MediaMin
+	96,  // 58: goodanime.GetHomeDiscoveryResponse.recommended_manga:type_name -> goodanime.MediaMin
+	96,  // 59: goodanime.GetDiscoverySectionPageResponse.media:type_name -> goodanime.MediaMin
+	91,  // 60: goodanime.GetDiscoverySectionPageResponse.page_info:type_name -> goodanime.PageInfo
+	91,  // 61: goodanime.GetActivityFeedResponse.page_info:type_name -> goodanime.PageInfo
+	100, // 62: goodanime.GetActivityFeedResponse.activities:type_name -> goodanime.UserActivity
+	63,  // [63:63] is the sub-list for method output_type
+	63,  // [63:63] is the sub-list for method input_type
+	63,  // [63:63] is the sub-list for extension type_name
+	63,  // [63:63] is the sub-list for extension extendee
+	0,   // [0:63] is the sub-list for field type_name
 }
 
 func init() { file_api_proto_init() }
@@ -5841,7 +6173,7 @@ func file_api_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_api_proto_rawDesc), len(file_api_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   83,
+			NumMessages:   85,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -3,13 +3,22 @@ import '../../proto/media_min.pb.dart' as pb_media;
 import '../activity/activity.dart';
 import '../media/media.dart';
 
-/// Identifiers for paginated discovery media carousels below Airing Soon.
+/// Identifiers for paginated discovery media carousels below Up Next.
 enum DiscoveryCarouselSectionType {
+  /// Current season anime carousel.
+  currentSeasonAnime('current_season_anime'),
+
   /// Trending anime carousel.
   trendingAnime('trending_anime'),
 
   /// Next season anime carousel.
   nextSeasonAnime('next_season_anime'),
+
+  /// Manga started during the current year carousel.
+  newThisYearManga('new_this_year_manga'),
+
+  /// Manga finished within the past year carousel.
+  recentlyFinishedManga('recently_finished_manga'),
 
   /// Trending manga carousel.
   trendingManga('trending_manga'),
@@ -62,6 +71,18 @@ class DiscoverySectionPageResult {
   }
 }
 
+/// Story filtering modes separating unread and read viewer sessions.
+enum StoryViewerFilterMode {
+  /// Show all discovered and hydrated stories.
+  all,
+
+  /// Show only stories newer than each user's recorded seen high-water mark.
+  unreadOnly,
+
+  /// Show only stories at or below each user's recorded seen high-water mark.
+  readOnly,
+}
+
 /// Grouped list of recent media list story activities for a single followed user.
 class UserStoryGroup {
   /// Author of the stories in this group.
@@ -110,6 +131,78 @@ class UserStoryGroup {
       }
     }
     return 0;
+  }
+
+  /// Filters [stories] for [userId] according to [mode] and [seenMaxActivityIdByUser].
+  static List<UserActivity> filterStoriesForMode(
+    List<UserActivity> stories, {
+    required int userId,
+    required Map<int, int> seenMaxActivityIdByUser,
+    required StoryViewerFilterMode mode,
+  }) {
+    final seenMaxId = seenMaxActivityIdByUser[userId] ?? 0;
+    return switch (mode) {
+      StoryViewerFilterMode.all => List<UserActivity>.from(stories),
+      StoryViewerFilterMode.unreadOnly =>
+        stories.where((s) => s.id > seenMaxId).toList(),
+      StoryViewerFilterMode.readOnly =>
+        seenMaxId > 0
+            ? stories.where((s) => s.id <= seenMaxId).toList()
+            : List<UserActivity>.from(stories),
+    };
+  }
+
+  /// Builds a segregated unread-only or read-only viewer session from [allGroups].
+  static ({
+    List<UserStoryGroup> groups,
+    int initialIndex,
+    StoryViewerFilterMode filterMode,
+  })
+  buildViewerSession({
+    required List<UserStoryGroup> allGroups,
+    required int initialGroupIndex,
+    required Map<int, int> seenMaxActivityIdByUser,
+  }) {
+    if (allGroups.isEmpty) {
+      return (
+        groups: const <UserStoryGroup>[],
+        initialIndex: 0,
+        filterMode: StoryViewerFilterMode.all,
+      );
+    }
+
+    final safeIndex = initialGroupIndex.clamp(0, allGroups.length - 1);
+    final tapped = allGroups[safeIndex];
+    final isTappedUnread = tapped.hasUnseen(seenMaxActivityIdByUser);
+    final mode = isTappedUnread
+        ? StoryViewerFilterMode.unreadOnly
+        : StoryViewerFilterMode.readOnly;
+
+    final filteredGroups = <UserStoryGroup>[];
+    for (final group in allGroups) {
+      if (group.hasUnseen(seenMaxActivityIdByUser) != isTappedUnread) {
+        continue;
+      }
+      final filteredStories = filterStoriesForMode(
+        group.stories,
+        userId: group.user.id,
+        seenMaxActivityIdByUser: seenMaxActivityIdByUser,
+        mode: mode,
+      );
+      if (filteredStories.isEmpty) continue;
+      filteredGroups.add(
+        UserStoryGroup(user: group.user, stories: filteredStories),
+      );
+    }
+
+    final foundIndex = filteredGroups.indexWhere(
+      (g) => g.user.id == tapped.user.id,
+    );
+    return (
+      groups: filteredGroups,
+      initialIndex: foundIndex >= 0 ? foundIndex : 0,
+      filterMode: mode,
+    );
   }
 
   /// Groups, deduplicates, and sorts raw activities into story rings per user.
@@ -282,6 +375,9 @@ class HomeDiscoveryData {
   /// Upcoming episode broadcasts within the requested window.
   final List<AiringScheduleItem> airingSoon;
 
+  /// Top popular anime airing in the current broadcast season.
+  final List<MediaMin> currentSeasonAnime;
+
   /// Currently trending anime.
   final List<MediaMin> trendingAnime;
 
@@ -291,11 +387,26 @@ class HomeDiscoveryData {
   /// Top popular anime scheduled for the upcoming season.
   final List<MediaMin> nextSeasonAnime;
 
+  /// Top popular manga serialized during the current calendar year.
+  final List<MediaMin> newThisYearManga;
+
+  /// Top popular manga finished within the trailing 12 months.
+  final List<MediaMin> recentlyFinishedManga;
+
   /// Recently created anime entries on AniList.
   final List<MediaMin> newlyAddedAnime;
 
   /// Recently created manga entries on AniList.
   final List<MediaMin> newlyAddedManga;
+
+  /// Personalized anime recommendations based on viewer taste.
+  final List<MediaMin> recommendedAnime;
+
+  /// Personalized manga recommendations based on viewer taste.
+  final List<MediaMin> recommendedManga;
+
+  /// Whether additional pages exist for [currentSeasonAnime].
+  final bool currentSeasonAnimeHasNextPage;
 
   /// Whether additional pages exist for [trendingAnime].
   final bool trendingAnimeHasNextPage;
@@ -305,6 +416,12 @@ class HomeDiscoveryData {
 
   /// Whether additional pages exist for [nextSeasonAnime].
   final bool nextSeasonAnimeHasNextPage;
+
+  /// Whether additional pages exist for [newThisYearManga].
+  final bool newThisYearMangaHasNextPage;
+
+  /// Whether additional pages exist for [recentlyFinishedManga].
+  final bool recentlyFinishedMangaHasNextPage;
 
   /// Whether additional pages exist for [newlyAddedAnime].
   final bool newlyAddedAnimeHasNextPage;
@@ -316,14 +433,22 @@ class HomeDiscoveryData {
   const HomeDiscoveryData({
     this.stories = const <UserActivity>[],
     this.airingSoon = const <AiringScheduleItem>[],
+    this.currentSeasonAnime = const <MediaMin>[],
     this.trendingAnime = const <MediaMin>[],
     this.trendingManga = const <MediaMin>[],
     this.nextSeasonAnime = const <MediaMin>[],
+    this.newThisYearManga = const <MediaMin>[],
+    this.recentlyFinishedManga = const <MediaMin>[],
     this.newlyAddedAnime = const <MediaMin>[],
     this.newlyAddedManga = const <MediaMin>[],
+    this.recommendedAnime = const <MediaMin>[],
+    this.recommendedManga = const <MediaMin>[],
+    this.currentSeasonAnimeHasNextPage = false,
     this.trendingAnimeHasNextPage = false,
     this.trendingMangaHasNextPage = false,
     this.nextSeasonAnimeHasNextPage = false,
+    this.newThisYearMangaHasNextPage = false,
+    this.recentlyFinishedMangaHasNextPage = false,
     this.newlyAddedAnimeHasNextPage = false,
     this.newlyAddedMangaHasNextPage = false,
   });
@@ -335,6 +460,10 @@ class HomeDiscoveryData {
       airingSoon: proto.airingSoon
           .map(AiringScheduleItem.fromProto)
           .where((a) => !a.media.isAdult)
+          .toList(),
+      currentSeasonAnime: proto.currentSeasonAnime
+          .map(MediaMin.fromProto)
+          .where((m) => !m.isAdult)
           .toList(),
       trendingAnime: proto.trendingAnime
           .map(MediaMin.fromProto)
@@ -348,6 +477,14 @@ class HomeDiscoveryData {
           .map(MediaMin.fromProto)
           .where((m) => !m.isAdult)
           .toList(),
+      newThisYearManga: proto.newThisYearManga
+          .map(MediaMin.fromProto)
+          .where((m) => !m.isAdult)
+          .toList(),
+      recentlyFinishedManga: proto.recentlyFinishedManga
+          .map(MediaMin.fromProto)
+          .where((m) => !m.isAdult)
+          .toList(),
       newlyAddedAnime: proto.newlyAddedAnime
           .map(MediaMin.fromProto)
           .where((m) => !m.isAdult)
@@ -356,11 +493,64 @@ class HomeDiscoveryData {
           .map(MediaMin.fromProto)
           .where((m) => !m.isAdult)
           .toList(),
+      recommendedAnime: proto.recommendedAnime
+          .map(MediaMin.fromProto)
+          .where((m) => !m.isAdult)
+          .toList(),
+      recommendedManga: proto.recommendedManga
+          .map(MediaMin.fromProto)
+          .where((m) => !m.isAdult)
+          .toList(),
+      currentSeasonAnimeHasNextPage: proto.currentSeasonAnimeHasNextPage,
       trendingAnimeHasNextPage: proto.trendingAnimeHasNextPage,
       trendingMangaHasNextPage: proto.trendingMangaHasNextPage,
       nextSeasonAnimeHasNextPage: proto.nextSeasonAnimeHasNextPage,
+      newThisYearMangaHasNextPage: proto.newThisYearMangaHasNextPage,
+      recentlyFinishedMangaHasNextPage: proto.recentlyFinishedMangaHasNextPage,
       newlyAddedAnimeHasNextPage: proto.newlyAddedAnimeHasNextPage,
       newlyAddedMangaHasNextPage: proto.newlyAddedMangaHasNextPage,
+    );
+  }
+
+  /// Converts this discovery data bundle to its protobuf representation.
+  pb.GetHomeDiscoveryResponse toProto() {
+    return pb.GetHomeDiscoveryResponse(
+      stories: stories.map((s) => s.toProto()),
+      airingSoon: airingSoon.map((a) => a.toProto()),
+      currentSeasonAnime: currentSeasonAnime.map(
+        (m) => m.toProto() as pb_media.MediaMin,
+      ),
+      trendingAnime: trendingAnime.map((m) => m.toProto() as pb_media.MediaMin),
+      trendingManga: trendingManga.map((m) => m.toProto() as pb_media.MediaMin),
+      nextSeasonAnime: nextSeasonAnime.map(
+        (m) => m.toProto() as pb_media.MediaMin,
+      ),
+      newThisYearManga: newThisYearManga.map(
+        (m) => m.toProto() as pb_media.MediaMin,
+      ),
+      recentlyFinishedManga: recentlyFinishedManga.map(
+        (m) => m.toProto() as pb_media.MediaMin,
+      ),
+      newlyAddedAnime: newlyAddedAnime.map(
+        (m) => m.toProto() as pb_media.MediaMin,
+      ),
+      newlyAddedManga: newlyAddedManga.map(
+        (m) => m.toProto() as pb_media.MediaMin,
+      ),
+      recommendedAnime: recommendedAnime.map(
+        (m) => m.toProto() as pb_media.MediaMin,
+      ),
+      recommendedManga: recommendedManga.map(
+        (m) => m.toProto() as pb_media.MediaMin,
+      ),
+      currentSeasonAnimeHasNextPage: currentSeasonAnimeHasNextPage,
+      trendingAnimeHasNextPage: trendingAnimeHasNextPage,
+      trendingMangaHasNextPage: trendingMangaHasNextPage,
+      nextSeasonAnimeHasNextPage: nextSeasonAnimeHasNextPage,
+      newThisYearMangaHasNextPage: newThisYearMangaHasNextPage,
+      recentlyFinishedMangaHasNextPage: recentlyFinishedMangaHasNextPage,
+      newlyAddedAnimeHasNextPage: newlyAddedAnimeHasNextPage,
+      newlyAddedMangaHasNextPage: newlyAddedMangaHasNextPage,
     );
   }
 
@@ -368,31 +558,52 @@ class HomeDiscoveryData {
   HomeDiscoveryData copyWith({
     List<UserActivity>? stories,
     List<AiringScheduleItem>? airingSoon,
+    List<MediaMin>? currentSeasonAnime,
     List<MediaMin>? trendingAnime,
     List<MediaMin>? trendingManga,
     List<MediaMin>? nextSeasonAnime,
+    List<MediaMin>? newThisYearManga,
+    List<MediaMin>? recentlyFinishedManga,
     List<MediaMin>? newlyAddedAnime,
     List<MediaMin>? newlyAddedManga,
+    List<MediaMin>? recommendedAnime,
+    List<MediaMin>? recommendedManga,
+    bool? currentSeasonAnimeHasNextPage,
     bool? trendingAnimeHasNextPage,
     bool? trendingMangaHasNextPage,
     bool? nextSeasonAnimeHasNextPage,
+    bool? newThisYearMangaHasNextPage,
+    bool? recentlyFinishedMangaHasNextPage,
     bool? newlyAddedAnimeHasNextPage,
     bool? newlyAddedMangaHasNextPage,
   }) {
     return HomeDiscoveryData(
       stories: stories ?? this.stories,
       airingSoon: airingSoon ?? this.airingSoon,
+      currentSeasonAnime: currentSeasonAnime ?? this.currentSeasonAnime,
       trendingAnime: trendingAnime ?? this.trendingAnime,
       trendingManga: trendingManga ?? this.trendingManga,
       nextSeasonAnime: nextSeasonAnime ?? this.nextSeasonAnime,
+      newThisYearManga: newThisYearManga ?? this.newThisYearManga,
+      recentlyFinishedManga:
+          recentlyFinishedManga ?? this.recentlyFinishedManga,
       newlyAddedAnime: newlyAddedAnime ?? this.newlyAddedAnime,
       newlyAddedManga: newlyAddedManga ?? this.newlyAddedManga,
+      recommendedAnime: recommendedAnime ?? this.recommendedAnime,
+      recommendedManga: recommendedManga ?? this.recommendedManga,
+      currentSeasonAnimeHasNextPage:
+          currentSeasonAnimeHasNextPage ?? this.currentSeasonAnimeHasNextPage,
       trendingAnimeHasNextPage:
           trendingAnimeHasNextPage ?? this.trendingAnimeHasNextPage,
       trendingMangaHasNextPage:
           trendingMangaHasNextPage ?? this.trendingMangaHasNextPage,
       nextSeasonAnimeHasNextPage:
           nextSeasonAnimeHasNextPage ?? this.nextSeasonAnimeHasNextPage,
+      newThisYearMangaHasNextPage:
+          newThisYearMangaHasNextPage ?? this.newThisYearMangaHasNextPage,
+      recentlyFinishedMangaHasNextPage:
+          recentlyFinishedMangaHasNextPage ??
+          this.recentlyFinishedMangaHasNextPage,
       newlyAddedAnimeHasNextPage:
           newlyAddedAnimeHasNextPage ?? this.newlyAddedAnimeHasNextPage,
       newlyAddedMangaHasNextPage:
@@ -422,6 +633,32 @@ class HomeDiscoveryData {
       return deduplicated.take(limit).toList();
     }
     return deduplicated;
+  }
+
+  /// Filters [recommendedAnime] excluding adult, listed, and duplicate entries.
+  List<MediaMin> filterRecommendedAnime({
+    Set<int> excludedMediaIds = const <int>{},
+  }) => _filterRecommendedMedia(recommendedAnime, excludedMediaIds);
+
+  /// Filters [recommendedManga] excluding adult, listed, and duplicate entries.
+  List<MediaMin> filterRecommendedManga({
+    Set<int> excludedMediaIds = const <int>{},
+  }) => _filterRecommendedMedia(recommendedManga, excludedMediaIds);
+
+  static List<MediaMin> _filterRecommendedMedia(
+    List<MediaMin> items,
+    Set<int> excludedMediaIds,
+  ) {
+    final seenIds = <int>{};
+    final filtered = <MediaMin>[];
+    for (final item in items) {
+      if (item.isAdult) continue;
+      if (excludedMediaIds.contains(item.id)) continue;
+      if (seenIds.add(item.id)) {
+        filtered.add(item);
+      }
+    }
+    return filtered;
   }
 
   static List<AiringScheduleItem> _sortAndDeduplicateByMedia(

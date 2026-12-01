@@ -27,6 +27,43 @@ enum UserActivityTypeFilter {
   const UserActivityTypeFilter({required this.label, required this.apiTypes});
 }
 
+/// Audience scope for the home activity feed.
+enum ActivityFeedScope {
+  /// Activities from followed users and the signed-in viewer.
+  following(label: 'Following', isFollowing: true),
+
+  /// Public global AniList activity stream.
+  global(label: 'Global', isFollowing: false);
+
+  /// Display label for the scope toggle.
+  final String label;
+
+  /// Whether requests filter to followed users.
+  final bool isFollowing;
+
+  const ActivityFeedScope({required this.label, required this.isFollowing});
+}
+
+/// Activity type filter options for the home activity feed.
+enum ActivityFeedTypeFilter {
+  /// Text posts and anime/manga list updates.
+  all(label: 'All', apiTypes: <String>['TEXT', 'ANIME_LIST', 'MANGA_LIST']),
+
+  /// Anime and manga list updates only.
+  list(label: 'List', apiTypes: <String>['ANIME_LIST', 'MANGA_LIST']),
+
+  /// Text status posts only.
+  posts(label: 'Posts', apiTypes: <String>['TEXT']);
+
+  /// Display label for the filter pill.
+  final String label;
+
+  /// AniList `ActivityType` enum strings passed to `type_in`.
+  final List<String> apiTypes;
+
+  const ActivityFeedTypeFilter({required this.label, required this.apiTypes});
+}
+
 /// Discriminator for rendering a [UserActivity] card.
 enum UserActivityKind {
   /// Media progress or status update (`ListActivity`).
@@ -316,6 +353,24 @@ class UserActivityPage {
   /// Converts this page to a `GetUserActivitiesResponse` protobuf.
   pb_api.GetUserActivitiesResponse toProto() {
     return pb_api.GetUserActivitiesResponse(
+      pageInfo: pageInfo.toProto(),
+      activities: activities.map((a) => a.toProto()),
+    );
+  }
+
+  /// Creates a [UserActivityPage] from a `GetActivityFeedResponse` protobuf.
+  factory UserActivityPage.fromFeedProto(pb_api.GetActivityFeedResponse pbObj) {
+    return UserActivityPage(
+      pageInfo: pbObj.hasPageInfo()
+          ? PageInfo.fromProto(pbObj.pageInfo)
+          : const PageInfo(hasNextPage: false, currentPage: 1),
+      activities: pbObj.activities.map(UserActivity.fromProto).toList(),
+    );
+  }
+
+  /// Converts this page to a `GetActivityFeedResponse` protobuf.
+  pb_api.GetActivityFeedResponse toFeedProto() {
+    return pb_api.GetActivityFeedResponse(
       pageInfo: pageInfo.toProto(),
       activities: activities.map((a) => a.toProto()),
     );

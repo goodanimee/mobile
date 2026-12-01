@@ -4,6 +4,32 @@ import 'ffi_core.dart';
 
 /// API client for AniList activities and comments operations.
 class ActivityApi {
+  /// Fetches paginated global or following activity feed entries.
+  static Future<UserActivityPage> getActivityFeed({
+    required bool isFollowing,
+    bool hasReplies = false,
+    List<String> typeIn = const <String>[],
+    int page = 1,
+    int perPage = 25,
+    required String token,
+  }) async {
+    final request = GetActivityFeedRequest(
+      page: page,
+      perPage: perPage,
+      isFollowing: isFollowing,
+      hasReplies: hasReplies,
+      typeIn: typeIn,
+    );
+    final bytes = await FfiCore.executeProtoCall(
+      'GetActivityFeed',
+      request.writeToBuffer(),
+      token,
+    );
+    final response = GetActivityFeedResponse.fromBuffer(bytes);
+    FfiCore.throwIfError(response.error);
+    return UserActivityPage.fromFeedProto(response);
+  }
+
   /// Fetches a single activity by its [activityId].
   static Future<UserActivity> getActivityById({
     required int activityId,

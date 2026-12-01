@@ -106,6 +106,21 @@ void main() {
       expect(page.pageInfo.hasNextPage, isTrue);
       expect(page.pageInfo.currentPage, 1);
       expect(page.activities.length, 3);
+
+      final feedPage = UserActivityPage.fromFeedProto(
+        pb_api.GetActivityFeedResponse(
+          pageInfo: pb_common.PageInfo(hasNextPage: true, currentPage: 2),
+          activities: [listAct.toProto(), textAct.toProto()],
+        ),
+      );
+      final feedRoundtrip = UserActivityPage.fromFeedProto(
+        feedPage.toFeedProto(),
+      );
+      expect(feedRoundtrip.pageInfo.hasNextPage, isTrue);
+      expect(feedRoundtrip.pageInfo.currentPage, 2);
+      expect(feedRoundtrip.activities.length, 2);
+      expect(feedRoundtrip.activities.first.id, 1001);
+      expect(feedRoundtrip.activities.last.id, 1002);
     });
 
     test('formats list activity action prefixes and summaries cleanly', () {
@@ -173,6 +188,30 @@ void main() {
         ]);
         expect(UserActivityTypeFilter.statusPosts.apiTypes, ['TEXT']);
         expect(UserActivityTypeFilter.messages.apiTypes, ['MESSAGE']);
+      },
+    );
+
+    test(
+      'ActivityFeedScope and ActivityFeedTypeFilter map labels and API values',
+      () {
+        expect(ActivityFeedScope.following.label, 'Following');
+        expect(ActivityFeedScope.following.isFollowing, isTrue);
+        expect(ActivityFeedScope.global.label, 'Global');
+        expect(ActivityFeedScope.global.isFollowing, isFalse);
+
+        expect(ActivityFeedTypeFilter.all.label, 'All');
+        expect(ActivityFeedTypeFilter.all.apiTypes, <String>[
+          'TEXT',
+          'ANIME_LIST',
+          'MANGA_LIST',
+        ]);
+        expect(ActivityFeedTypeFilter.list.label, 'List');
+        expect(ActivityFeedTypeFilter.list.apiTypes, <String>[
+          'ANIME_LIST',
+          'MANGA_LIST',
+        ]);
+        expect(ActivityFeedTypeFilter.posts.label, 'Posts');
+        expect(ActivityFeedTypeFilter.posts.apiTypes, <String>['TEXT']);
       },
     );
   });

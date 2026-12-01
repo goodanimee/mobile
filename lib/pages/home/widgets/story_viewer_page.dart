@@ -8,7 +8,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
-import '../../../api/ffi_core.dart';
 import '../../../services/discovery_service.dart';
 import '../../../services/media_service.dart';
 import '../../../theme/theme.dart';
@@ -40,11 +39,6 @@ class StoryViewerPage extends StatefulWidget {
   final void Function(BuildContext context, UserActivity activity)?
   onOpenComments;
 
-  /// Optional override for loading full per-user story history.
-  @visibleForTesting
-  final Future<List<UserActivity>> Function(int userId)?
-  fetchUserStoriesOverride;
-
   /// Duration each story segment plays before auto-advancing.
   final Duration storyDuration;
 
@@ -58,7 +52,6 @@ class StoryViewerPage extends StatefulWidget {
     this.onToggleLike,
     this.onActivityUpdated,
     this.onOpenComments,
-    this.fetchUserStoriesOverride,
     this.storyDuration = const Duration(seconds: 5),
   });
 
@@ -72,10 +65,13 @@ class _StoryViewerPageState extends State<StoryViewerPage>
   late PageController _pageController;
   late AnimationController _progressController;
   late int _currentGroupIndex;
+  late int _targetGroupIndex;
+  bool _isPageTransitioning = false;
+  bool _hasActivatedInitialStory = false;
+  (int, int)? _lastActivatedStoryKey;
   final Map<int, int> _storyIndexByGroup = <int, int>{};
   final Set<int> _togglingLikeIds = <int>{};
   final Set<int> _revealedAdultStoryIds = <int>{};
-  final Set<int> _hydratedUserIds = <int>{};
 
   @override
   void initState() {
@@ -91,6 +87,7 @@ class _StoryViewerPageState extends State<StoryViewerPage>
     _currentGroupIndex = _groups.isEmpty
         ? 0
         : widget.initialGroupIndex.clamp(0, _groups.length - 1);
+    _targetGroupIndex = _currentGroupIndex;
 
     for (var i = 0; i < _groups.length; i++) {
       _storyIndexByGroup[i] = _groups[i].firstUnseenIndex(
@@ -106,7 +103,7 @@ class _StoryViewerPageState extends State<StoryViewerPage>
 
     if (_groups.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _groups.isNotEmpty) {
+        if (mounted && _groups.isNotEmpty && !_hasActivatedInitialStory) {
           _activateCurrentStory();
         }
       });
@@ -148,10 +145,14 @@ class _StoryViewerPageState extends State<StoryViewerPage>
     }
   }
 
-  void _activateCurrentStory() {
+  void _activateCurrentStory({bool forceRestart = false}) {
     if (!mounted || _groups.isEmpty) return;
+    _hasActivatedInitialStory = true;
     final group = _activeGroup;
     final story = _activeStory;
+    final storyKey = (_currentGroupIndex, story.id);
+    if (!forceRestart && _lastActivatedStoryKey == storyKey) return;
+    _lastActivatedStoryKey = storyKey;
     _progressController
       ..stop()
       ..reset();
@@ -159,60 +160,6 @@ class _StoryViewerPageState extends State<StoryViewerPage>
       unawaited(_progressController.forward());
     }
     _recordSeen(group.user.id, story.id);
-    if (group.user.id > 0 && !_hydratedUserIds.contains(group.user.id)) {
-      unawaited(_hydrateGroupStories(_currentGroupIndex));
-    }
-  }
-
-  Future<void> _hydrateGroupStories(int groupIndex) async {
-    if (groupIndex < 0 || groupIndex >= _groups.length) return;
-    final group = _groups[groupIndex];
-    final userId = group.user.id;
-    if (userId <= 0 || !_hydratedUserIds.add(userId)) return;
-
-    final currentIdx = (_storyIndexByGroup[groupIndex] ?? 0).clamp(
-      0,
-      group.stories.length - 1,
-    );
-    final currentStoryId = group.stories.isNotEmpty
-        ? group.stories[currentIdx].id
-        : null;
-
-    try {
-      final fetched =
-          await (widget.fetchUserStoriesOverride?.call(userId) ??
-              DiscoveryService.getUserStories(userId));
-      if (!mounted || groupIndex >= _groups.length) return;
-      final latestGroup = _groups[groupIndex];
-      final merged = DiscoveryService.mergeUserStoriesForViewer(
-        latestGroup.stories,
-        fetched,
-      );
-      if (merged.isEmpty) return;
-
-      var preservedIndex = (_storyIndexByGroup[groupIndex] ?? 0).clamp(
-        0,
-        merged.length - 1,
-      );
-      if (currentStoryId != null) {
-        final foundIdx = merged.indexWhere((s) => s.id == currentStoryId);
-        if (foundIdx != -1) {
-          preservedIndex = foundIdx;
-        }
-      }
-
-      setState(() {
-        _groups[groupIndex] = UserStoryGroup(
-          user: latestGroup.user,
-          stories: merged,
-        );
-        _storyIndexByGroup[groupIndex] = preservedIndex;
-      });
-    } on RateLimitException {
-      if (mounted) {
-        AppNavigation.showRateLimitToast();
-      }
-    } catch (_) {}
   }
 
   void _recordSeen(int userId, int activityId) {
@@ -225,8 +172,35 @@ class _StoryViewerPageState extends State<StoryViewerPage>
     }
   }
 
+  void _settlePendingPageTransition() {
+    if (!_isPageTransitioning) return;
+    _pageController.jumpToPage(_targetGroupIndex);
+    _currentGroupIndex = _targetGroupIndex;
+    _isPageTransitioning = false;
+  }
+
+  void _animateToGroup(int targetIndex) {
+    _targetGroupIndex = targetIndex;
+    _isPageTransitioning = true;
+    unawaited(
+      _pageController
+          .animateToPage(
+            targetIndex,
+            duration: kAnimStandard,
+            curve: kCurveEnter,
+          )
+          .whenComplete(() {
+            if (mounted && _targetGroupIndex == targetIndex) {
+              _isPageTransitioning = false;
+            }
+          }),
+    );
+  }
+
   void _advanceNext() {
     if (!mounted || _groups.isEmpty) return;
+    _hasActivatedInitialStory = true;
+    _settlePendingPageTransition();
     final group = _activeGroup;
     final currentStoryIdx = _activeStoryIndex;
     if (currentStoryIdx + 1 < group.stories.length) {
@@ -238,9 +212,7 @@ class _StoryViewerPageState extends State<StoryViewerPage>
     }
 
     if (_currentGroupIndex + 1 < _groups.length) {
-      unawaited(
-        _pageController.nextPage(duration: kAnimStandard, curve: kCurveEnter),
-      );
+      _animateToGroup(_currentGroupIndex + 1);
       return;
     }
 
@@ -251,6 +223,8 @@ class _StoryViewerPageState extends State<StoryViewerPage>
 
   void _stepPrevious() {
     if (!mounted || _groups.isEmpty) return;
+    _hasActivatedInitialStory = true;
+    _settlePendingPageTransition();
     final currentStoryIdx = _activeStoryIndex;
     if (currentStoryIdx > 0) {
       setState(() {
@@ -261,22 +235,20 @@ class _StoryViewerPageState extends State<StoryViewerPage>
     }
 
     if (_currentGroupIndex > 0) {
-      unawaited(
-        _pageController.previousPage(
-          duration: kAnimStandard,
-          curve: kCurveEnter,
-        ),
-      );
+      _animateToGroup(_currentGroupIndex - 1);
       return;
     }
 
-    _activateCurrentStory();
+    _activateCurrentStory(forceRestart: true);
   }
 
   void _onPageChanged(int newGroupIndex) {
     if (!mounted) return;
     setState(() {
       _currentGroupIndex = newGroupIndex;
+      if (!_isPageTransitioning) {
+        _targetGroupIndex = newGroupIndex;
+      }
     });
     _activateCurrentStory();
   }
@@ -651,24 +623,18 @@ class _StoryViewerPageState extends State<StoryViewerPage>
             ),
           ),
           const SizedBox(height: 20),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-            decoration: BoxDecoration(
-              color: surfaceBackgroundDark,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: accentColor.withValues(alpha: 0.55)),
-            ),
-            child: Text(
-              story.formattedListPrefix,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: textSecondary,
-                fontSize: fontSmall(context),
-                fontWeight: FontWeight.w600,
-              ),
+          Text(
+            story.formattedListPrefix,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: textSecondary,
+              fontSize: fontMedium(context),
+              fontWeight: FontWeight.w500,
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 4),
           if (mediaTitle.isNotEmpty)
             MouseRegion(
               cursor: SystemMouseCursors.click,
@@ -682,7 +648,7 @@ class _StoryViewerPageState extends State<StoryViewerPage>
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: textPrimary,
-                    fontSize: fontTitle(context),
+                    fontSize: getResponsiveFontSize(context, 21.0),
                     fontWeight: FontWeight.w800,
                     height: 1.25,
                   ),

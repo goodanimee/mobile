@@ -278,7 +278,7 @@ class _UserMediaListPageState extends State<UserMediaListPage>
         border: Border(bottom: BorderSide(color: cardBorderColor)),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 4),
         child: Row(
           children: [
             IconButton(

@@ -5,13 +5,17 @@ query HomeDiscovery(
   $includeAiring: Boolean!
   $nextSeason: MediaSeason
   $nextSeasonYear: Int
+  $currentSeason: MediaSeason
+  $currentSeasonYear: Int
+  $mangaStartDateGreater: FuzzyDateInt
+  $mangaStartDateLesser: FuzzyDateInt
+  $mangaEndDateGreater: FuzzyDateInt
   $isAdult: Boolean = false
   $storiesMinCreatedAt: Int
+  $viewerId: Int
+  $includeRecommendations: Boolean!
 ) {
   stories: Page(page: 1, perPage: 50) {
-    pageInfo {
-      ...PageInfoFields
-    }
     activities(
       isFollowing: true
       type: MEDIA_LIST
@@ -63,6 +67,20 @@ query HomeDiscovery(
       }
     }
   }
+  currentSeasonAnime: Page(page: 1, perPage: 15) {
+    pageInfo {
+      ...PageInfoFields
+    }
+    media(
+      type: ANIME
+      season: $currentSeason
+      seasonYear: $currentSeasonYear
+      sort: [TRENDING_DESC]
+      isAdult: $isAdult
+    ) {
+      ...MediaMinFields
+    }
+  }
   trendingAnime: Page(page: 1, perPage: 15) {
     pageInfo {
       ...PageInfoFields
@@ -93,6 +111,34 @@ query HomeDiscovery(
       ...MediaMinFields
     }
   }
+  newThisYearManga: Page(page: 1, perPage: 15) {
+    pageInfo {
+      ...PageInfoFields
+    }
+    media(
+      type: MANGA
+      startDate_greater: $mangaStartDateGreater
+      startDate_lesser: $mangaStartDateLesser
+      sort: [POPULARITY_DESC]
+      isAdult: $isAdult
+    ) {
+      ...MediaMinFields
+    }
+  }
+  recentlyFinishedManga: Page(page: 1, perPage: 15) {
+    pageInfo {
+      ...PageInfoFields
+    }
+    media(
+      type: MANGA
+      status: FINISHED
+      endDate_greater: $mangaEndDateGreater
+      sort: [END_DATE_DESC]
+      isAdult: $isAdult
+    ) {
+      ...MediaMinFields
+    }
+  }
   newlyAddedAnime: Page(page: 1, perPage: 15) {
     pageInfo {
       ...PageInfoFields
@@ -107,6 +153,61 @@ query HomeDiscovery(
     }
     media(type: MANGA, sort: [ID_DESC], isAdult: $isAdult) {
       ...MediaMinFields
+    }
+  }
+  viewerFavourites: Viewer @include(if: $includeRecommendations) {
+    favourites {
+      anime(page: 1, perPage: 5) {
+        nodes {
+          ...RecommendationSeedFields
+        }
+      }
+      manga(page: 1, perPage: 5) {
+        nodes {
+          ...RecommendationSeedFields
+        }
+      }
+    }
+  }
+  topRatedAnime: Page(page: 1, perPage: 5) @include(if: $includeRecommendations) {
+    mediaList(
+      userId: $viewerId
+      type: ANIME
+      status_in: [COMPLETED, CURRENT, REPEATING]
+      sort: [SCORE_DESC, UPDATED_TIME_DESC]
+    ) {
+      score
+      media {
+        ...RecommendationSeedFields
+      }
+    }
+  }
+  topRatedManga: Page(page: 1, perPage: 5) @include(if: $includeRecommendations) {
+    mediaList(
+      userId: $viewerId
+      type: MANGA
+      status_in: [COMPLETED, CURRENT, REPEATING]
+      sort: [SCORE_DESC, UPDATED_TIME_DESC]
+    ) {
+      score
+      media {
+        ...RecommendationSeedFields
+      }
+    }
+  }
+}
+
+fragment RecommendationSeedFields on Media {
+  id
+  recommendations(sort: [RATING_DESC], page: 1, perPage: 15) {
+    nodes {
+      rating
+      mediaRecommendation {
+        ...MediaMinFields
+        mediaListEntry {
+          id
+        }
+      }
     }
   }
 }

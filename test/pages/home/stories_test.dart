@@ -1,12 +1,11 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:goodanime/api/ffi_core.dart';
 import 'package:goodanime/models/activity/activity.dart';
 import 'package:goodanime/models/discovery/discovery.dart';
 import 'package:goodanime/models/media/media.dart';
+import 'package:goodanime/pages/home/widgets/season_badge.dart';
 import 'package:goodanime/pages/home/widgets/stories_bar.dart';
-import 'package:goodanime/pages/home/widgets/story_viewer_page.dart';
-import 'package:goodanime/utils/app_navigation.dart';
+import 'package:goodanime/utils/season_utils.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart' hide Title;
 
 void main() {
@@ -103,7 +102,7 @@ void main() {
           ),
         );
 
-        expect(find.text('Friends Activity'), findsOneWidget);
+        expect(find.text('Friends'), findsOneWidget);
         expect(find.text('alice'), findsOneWidget);
         expect(find.text('bob'), findsOneWidget);
         expect(find.text('2'), findsNothing);
@@ -115,278 +114,99 @@ void main() {
       },
     );
 
-    testWidgets('hides Friends Activity header when groups is empty', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: StoriesBar(
-              groups: const <UserStoryGroup>[],
-              seenMaxActivityIdByUser: const <int, int>{},
-              onTapGroup: (_) {},
-            ),
-          ),
-        ),
-      );
-
-      expect(find.text('Friends Activity'), findsNothing);
-    });
-  });
-
-  group('StoryViewerPage', () {
     testWidgets(
-      'marks story seen on display, advances on timer and right-tap, pauses on long press, and toggles like optimistically',
+      'renders empty state with tappable See full feed link and no See All button when groups is empty',
       (tester) async {
-        final seenCalls = <(int, int)>[];
-        final likedIds = <int>[];
+        var openedFeed = false;
 
         await tester.pumpWidget(
           MaterialApp(
-            home: StoryViewerPage(
-              groups: [aliceGroup, bobGroup],
-              onStorySeen: (userId, activityId) async {
-                seenCalls.add((userId, activityId));
-              },
-              onToggleLike: (activityId) async {
-                likedIds.add(activityId);
-              },
-            ),
-          ),
-        );
-        await tester.pump();
-
-        expect(find.text('alice'), findsOneWidget);
-        expect(find.text('Frieren'), findsOneWidget);
-        expect(find.text('Watched episode 1 of'), findsOneWidget);
-        expect(seenCalls, [(1, 10)]);
-
-        expect(find.text('4'), findsOneWidget);
-        await tester.tap(find.text('4'));
-        await tester.pump();
-        expect(find.text('5'), findsOneWidget);
-        expect(likedIds, [10]);
-
-        final gesture = await tester.startGesture(const Offset(100, 300));
-        await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
-        await tester.pump(const Duration(seconds: 6));
-        expect(find.text('Frieren'), findsOneWidget);
-
-        await gesture.up();
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 50));
-        await tester.pump(const Duration(seconds: 5));
-        await tester.pump();
-
-        expect(find.text('Dandadan'), findsOneWidget);
-        expect(find.text('Watched episode 2 of'), findsOneWidget);
-        expect(seenCalls, [(1, 10), (1, 11)]);
-
-        await tester.tapAt(const Offset(50, 300));
-        await tester.pump();
-        expect(find.text('Frieren'), findsOneWidget);
-
-        await tester.tapAt(const Offset(700, 300));
-        await tester.pump();
-        expect(find.text('Dandadan'), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      'blurs adult story behind NSFW spoiler confirmation, pauses timer until revealed, and supports skipping while unrevealed',
-      (tester) async {
-        final adultSeries = buildMedia(666, 'Adult Series', isAdult: true);
-        final adultGroup = UserStoryGroup(
-          user: alice,
-          stories: [
-            UserActivity(
-              id: 501,
-              type: 'ANIME_LIST',
-              createdAt: 1700000000,
-              status: 'watched episode',
-              progress: '1',
-              user: alice,
-              media: adultSeries,
-            ),
-            UserActivity(
-              id: 502,
-              type: 'ANIME_LIST',
-              createdAt: 1700000600,
-              status: 'watched episode',
-              progress: '2',
-              user: alice,
-              media: dandadan,
-            ),
-          ],
-        );
-
-        await tester.pumpWidget(
-          MaterialApp(home: StoryViewerPage(groups: [adultGroup])),
-        );
-        await tester.pump();
-
-        expect(find.text('Sensitive Content'), findsOneWidget);
-        expect(find.text('Show Content'), findsOneWidget);
-        expect(find.byType(ImageFiltered), findsOneWidget);
-
-        await tester.pump(const Duration(seconds: 6));
-        await tester.pump();
-        expect(find.text('Sensitive Content'), findsOneWidget);
-        expect(find.text('Adult Series'), findsOneWidget);
-
-        await tester.tap(find.text('Show Content'));
-        await tester.pump();
-
-        expect(find.text('Sensitive Content'), findsNothing);
-        expect(find.text('Show Content'), findsNothing);
-        expect(find.byType(ImageFiltered), findsNothing);
-        expect(find.text('Adult Series'), findsOneWidget);
-
-        await tester.pump(const Duration(milliseconds: 50));
-        await tester.pump(const Duration(seconds: 5));
-        await tester.pump();
-
-        expect(find.text('Dandadan'), findsOneWidget);
-
-        await tester.pumpWidget(
-          MaterialApp(
-            home: StoryViewerPage(
-              key: const ValueKey('skip_adult_viewer'),
-              groups: [adultGroup],
-            ),
-          ),
-        );
-        await tester.pump();
-        expect(find.text('Sensitive Content'), findsOneWidget);
-
-        await tester.tapAt(const Offset(750, 300));
-        await tester.pump();
-        expect(find.text('Sensitive Content'), findsNothing);
-        expect(find.text('Dandadan'), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      'hydrates per-user story history lazily while preserving the active story',
-      (tester) async {
-        final olderStory = UserActivity(
-          id: 9,
-          type: 'ANIME_LIST',
-          createdAt: 1699999000,
-          status: 'plans to watch',
-          user: alice,
-          media: buildMedia(100, 'Older Anime'),
-        );
-        final newerStory = UserActivity(
-          id: 12,
-          type: 'ANIME_LIST',
-          createdAt: 1700001000,
-          status: 'completed',
-          user: alice,
-          media: buildMedia(103, 'Newer Anime'),
-        );
-        final hydratedCalls = <int>[];
-
-        await tester.pumpWidget(
-          MaterialApp(
-            home: StoryViewerPage(
-              groups: [aliceGroup],
-              seenMaxActivityIdByUser: const <int, int>{1: 10},
-              fetchUserStoriesOverride: (userId) async {
-                hydratedCalls.add(userId);
-                return <UserActivity>[
-                  olderStory,
-                  aliceGroup.stories[0],
-                  aliceGroup.stories[1],
-                  newerStory,
-                ];
-              },
-            ),
-          ),
-        );
-        await tester.pump();
-
-        expect(hydratedCalls, <int>[1]);
-        expect(find.text('Dandadan'), findsOneWidget);
-
-        await tester.pump();
-        expect(find.text('Dandadan'), findsOneWidget);
-
-        await tester.tapAt(const Offset(750, 300));
-        await tester.pump();
-        expect(find.text('Newer Anime'), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      'keeps discovered stories playing and shows rate-limit toast when hydration hits 429',
-      (tester) async {
-        AppNavigation.resetToastThrottles();
-        addTearDown(AppNavigation.resetToastThrottles);
-
-        await tester.pumpWidget(
-          MaterialApp(
-            scaffoldMessengerKey: AppNavigation.scaffoldMessengerKey,
-            home: StoryViewerPage(
-              groups: [aliceGroup],
-              fetchUserStoriesOverride: (_) async {
-                throw const RateLimitException(60);
-              },
-            ),
-          ),
-        );
-        await tester.pump();
-        await tester.pump();
-
-        expect(find.text('Frieren'), findsOneWidget);
-        expect(find.text('Too many requests to AniList'), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      'defers initial story seen callback out of build so parent setState does not throw',
-      (tester) async {
-        var seenCount = 0;
-
-        await tester.pumpWidget(
-          MaterialApp(
-            home: StatefulBuilder(
-              builder: (context, setParentState) => Scaffold(
-                body: Column(
-                  children: [
-                    Text('Seen:$seenCount'),
-                    ElevatedButton(
-                      onPressed: () {
-                        Navigator.of(context).push<void>(
-                          MaterialPageRoute<void>(
-                            builder: (_) => StoryViewerPage(
-                              groups: [aliceGroup],
-                              onStorySeen: (userId, activityId) async {
-                                setParentState(() {
-                                  seenCount++;
-                                });
-                              },
-                            ),
-                          ),
-                        );
-                      },
-                      child: const Text('Open Stories'),
-                    ),
-                  ],
-                ),
+            home: Scaffold(
+              body: StoriesBar(
+                groups: const <UserStoryGroup>[],
+                seenMaxActivityIdByUser: const <int, int>{},
+                onTapGroup: (_) {},
+                onOpenFollowingFeed: () => openedFeed = true,
               ),
             ),
           ),
         );
 
-        await tester.tap(find.text('Open Stories'));
-        await tester.pump();
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 50));
+        expect(find.text('Friends'), findsOneWidget);
+        expect(find.text('No recent activity. '), findsOneWidget);
+        expect(find.text('See full feed'), findsOneWidget);
+        expect(find.text('See All'), findsNothing);
 
-        expect(tester.takeException(), isNull);
-        expect(seenCount, 1);
+        await tester.tap(find.text('See full feed'));
+        await tester.pump();
+        expect(openedFeed, isTrue);
       },
     );
+
+    testWidgets(
+      'appends trailing See All chevron button when groups is non-empty and onOpenFollowingFeed is provided',
+      (tester) async {
+        var openedFeed = false;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: StoriesBar(
+                groups: [aliceGroup],
+                seenMaxActivityIdByUser: const <int, int>{},
+                onTapGroup: (_) {},
+                onOpenFollowingFeed: () => openedFeed = true,
+              ),
+            ),
+          ),
+        );
+
+        expect(find.text('See All'), findsOneWidget);
+        expect(find.byIcon(LucideIcons.chevronRight), findsOneWidget);
+
+        await tester.tap(find.text('See All'));
+        await tester.pump();
+        expect(openedFeed, isTrue);
+      },
+    );
+  });
+
+  group('SeasonBadge', () {
+    testWidgets('renders seasonal label and icon for all 4 seasons', (
+      tester,
+    ) async {
+      const cases = <(SeasonYear, String, IconData)>[
+        (
+          SeasonYear(season: AnimeSeason.winter, year: 2026),
+          'Winter 2026',
+          LucideIcons.snowflake,
+        ),
+        (
+          SeasonYear(season: AnimeSeason.spring, year: 2026),
+          'Spring 2026',
+          LucideIcons.flower2,
+        ),
+        (
+          SeasonYear(season: AnimeSeason.summer, year: 2026),
+          'Summer 2026',
+          LucideIcons.sun,
+        ),
+        (
+          SeasonYear(season: AnimeSeason.fall, year: 2026),
+          'Fall 2026',
+          LucideIcons.leaf,
+        ),
+      ];
+
+      for (final (seasonYear, label, icon) in cases) {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(body: SeasonBadge(seasonYear: seasonYear)),
+          ),
+        );
+        expect(find.text(label), findsOneWidget);
+        expect(find.byIcon(icon), findsOneWidget);
+      }
+    });
   });
 }

@@ -48,6 +48,9 @@ class UserActivityCard extends StatefulWidget {
   /// Whether to display footer actions (Show more, comments, likes).
   final bool showFooterActions;
 
+  /// Whether to use the expanded home-feed card layout with author header and larger cover.
+  final bool isLargeFeedCard;
+
   /// Creates a user activity card.
   const UserActivityCard({
     super.key,
@@ -61,6 +64,7 @@ class UserActivityCard extends StatefulWidget {
     this.isFeedMode = true,
     this.maxContentHeight = 240.0,
     this.showFooterActions = true,
+    this.isLargeFeedCard = false,
   });
 
   @override
@@ -121,14 +125,39 @@ class _UserActivityCardState extends State<UserActivityCard> {
 
   @override
   Widget build(BuildContext context) {
+    final isLargeListCard =
+        widget.isLargeFeedCard && widget.activity.kind == UserActivityKind.list;
+    final mediaColor = isLargeListCard
+        ? ColorUtils.fromHex(
+            widget.activity.media?.coverImage.color,
+            fallback: borderColor,
+          )
+        : null;
+
     final card = Container(
-      decoration: BoxDecoration(
-        color: hoverBgColor,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: cardBorderColor),
-      ),
+      decoration: isLargeListCard
+          ? BoxDecoration(
+              gradient: LinearGradient(
+                colors: <Color>[
+                  Color.lerp(hoverBgColor, mediaColor!, 0.12)!,
+                  Color.lerp(hoverBgColor, mediaColor, 0.04)!,
+                ],
+              ),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: Color.lerp(cardBorderColor, mediaColor, 0.25)!,
+              ),
+            )
+          : BoxDecoration(
+              color: hoverBgColor,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: cardBorderColor),
+            ),
       child: switch (widget.activity.kind) {
-        UserActivityKind.list => _buildListCard(context),
+        UserActivityKind.list =>
+          isLargeListCard
+              ? _buildLargeListCard(context, mediaColor!)
+              : _buildListCard(context),
         UserActivityKind.text => _buildTextCard(context),
         UserActivityKind.message => _buildMessageCard(context),
       },
@@ -145,6 +174,148 @@ class _UserActivityCardState extends State<UserActivityCard> {
     return card;
   }
 
+  Widget _buildLargeListCard(BuildContext context, Color mediaColor) {
+    final media = widget.activity.media;
+    final author = widget.activity.user;
+    final coverUrl = media == null
+        ? ''
+        : (media.coverImage.large.isNotEmpty
+              ? media.coverImage.large
+              : media.coverImage.medium);
+    final formatLabel = media?.format.replaceAll('_', ' ') ?? '';
+    final timeStr = _formatRelativeTime(widget.activity.createdAt);
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(11),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 138),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                width: 88.0,
+                child: GestureDetector(
+                  onTap: media != null
+                      ? () => _openMedia(context, media.id)
+                      : null,
+                  onLongPress: media != null
+                      ? () =>
+                            unawaited(showMediaOptionsForMedia(context, media))
+                      : null,
+                  behavior: HitTestBehavior.opaque,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Positioned.fill(
+                        child: Container(
+                          color: mediaColor.withValues(alpha: 0.16),
+                        ),
+                      ),
+                      Positioned.fill(
+                        child: AppNetworkImage(
+                          imageUrl: coverUrl,
+                          width: 88.0,
+                          height: double.infinity,
+                          borderRadius: BorderRadius.zero,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Row(
+                            children: [
+                              if (author != null) ...[
+                                GestureDetector(
+                                  onTap: () => _openUser(context, author),
+                                  behavior: HitTestBehavior.opaque,
+                                  child: AppNetworkImage(
+                                    imageUrl: author.avatarUrl,
+                                    width: 28,
+                                    height: 28,
+                                    borderRadius: BorderRadius.circular(14),
+                                    fallbackIcon: LucideIcons.user,
+                                    checkDefault: true,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: GestureDetector(
+                                    onTap: () => _openUser(context, author),
+                                    behavior: HitTestBehavior.opaque,
+                                    child: Text(
+                                      author.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: textPrimary,
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 13.5,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ] else
+                                const Spacer(),
+                              if (timeStr.isNotEmpty) ...[
+                                const SizedBox(width: 8),
+                                Text(
+                                  timeStr,
+                                  style: const TextStyle(
+                                    color: textMuted,
+                                    fontSize: 11.5,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          _buildListSummaryText(
+                            context,
+                            titleSize: 14.5,
+                            titleWeight: FontWeight.w700,
+                          ),
+                        ],
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: Row(
+                          children: [
+                            if (formatLabel.isNotEmpty)
+                              _buildFormatBadge(
+                                formatLabel,
+                                color: mediaColor.withValues(alpha: 0.16),
+                                fontSize: 10.5,
+                              ),
+                            const Spacer(),
+                            if (widget.showFooterActions)
+                              _buildActionButtons(context),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildListCard(BuildContext context) {
     final media = widget.activity.media;
     final coverUrl = media == null
@@ -155,6 +326,9 @@ class _UserActivityCardState extends State<UserActivityCard> {
     final accentColor = ColorUtils.fromHex(media?.coverImage.color);
     final formatLabel = media?.format.replaceAll('_', ' ') ?? '';
     final timeStr = _formatRelativeTime(widget.activity.createdAt);
+
+    const posterWidth = 56.0;
+    const posterHeight = 80.0;
 
     return Padding(
       padding: const EdgeInsets.all(12),
@@ -167,8 +341,8 @@ class _UserActivityCardState extends State<UserActivityCard> {
                 ? () => unawaited(showMediaOptionsForMedia(context, media))
                 : null,
             child: Container(
-              width: 56,
-              height: 80,
+              width: posterWidth,
+              height: posterHeight,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: accentColor.withValues(alpha: 0.45)),
@@ -177,8 +351,8 @@ class _UserActivityCardState extends State<UserActivityCard> {
                 borderRadius: BorderRadius.circular(7),
                 child: AppNetworkImage(
                   imageUrl: coverUrl,
-                  width: 56,
-                  height: 80,
+                  width: posterWidth,
+                  height: posterHeight,
                   borderRadius: BorderRadius.circular(7),
                 ),
               ),
@@ -187,7 +361,7 @@ class _UserActivityCardState extends State<UserActivityCard> {
           const SizedBox(width: 12),
           Expanded(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 80),
+              constraints: const BoxConstraints(minHeight: posterHeight),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -198,23 +372,10 @@ class _UserActivityCardState extends State<UserActivityCard> {
                       Row(
                         children: [
                           if (formatLabel.isNotEmpty) ...[
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: paletteBlue.withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: Text(
-                                formatLabel,
-                                style: const TextStyle(
-                                  color: textSecondary,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
+                            _buildFormatBadge(
+                              formatLabel,
+                              color: paletteBlue.withValues(alpha: 0.15),
+                              fontSize: 10,
                             ),
                             const SizedBox(width: 8),
                           ],
@@ -233,47 +394,10 @@ class _UserActivityCardState extends State<UserActivityCard> {
                         ],
                       ),
                       const SizedBox(height: 6),
-                      GestureDetector(
-                        onTap: widget.isFeedMode
-                            ? () => _openPost(context)
-                            : (media != null
-                                  ? () => _openMedia(context, media.id)
-                                  : null),
-                        onLongPress: !widget.isFeedMode && media != null
-                            ? () => unawaited(
-                                showMediaOptionsForMedia(context, media),
-                              )
-                            : null,
-                        behavior: HitTestBehavior.opaque,
-                        child: Text.rich(
-                          TextSpan(
-                            style: const TextStyle(
-                              fontSize: 13.5,
-                              height: 1.35,
-                              color: textSecondary,
-                            ),
-                            children: [
-                              TextSpan(
-                                text: widget.activity.formattedListPrefix,
-                              ),
-                              if (widget
-                                  .activity
-                                  .mediaDisplayTitle
-                                  .isNotEmpty) ...[
-                                const TextSpan(text: ' '),
-                                TextSpan(
-                                  text: widget.activity.mediaDisplayTitle,
-                                  style: const TextStyle(
-                                    color: textPrimary,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                      _buildListSummaryText(
+                        context,
+                        titleSize: 13.5,
+                        titleWeight: FontWeight.w600,
                       ),
                     ],
                   ),
@@ -286,6 +410,70 @@ class _UserActivityCardState extends State<UserActivityCard> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildFormatBadge(
+    String label, {
+    required Color color,
+    required double fontSize,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: textSecondary,
+          fontSize: fontSize,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildListSummaryText(
+    BuildContext context, {
+    required double titleSize,
+    required FontWeight titleWeight,
+  }) {
+    final media = widget.activity.media;
+    return GestureDetector(
+      onTap: widget.isFeedMode
+          ? () => _openPost(context)
+          : (media != null ? () => _openMedia(context, media.id) : null),
+      onLongPress: !widget.isFeedMode && media != null
+          ? () => unawaited(showMediaOptionsForMedia(context, media))
+          : null,
+      behavior: HitTestBehavior.opaque,
+      child: Text.rich(
+        TextSpan(
+          style: const TextStyle(
+            fontSize: 13.5,
+            height: 1.35,
+            color: textSecondary,
+          ),
+          children: [
+            TextSpan(text: widget.activity.formattedListPrefix),
+            if (widget.activity.mediaDisplayTitle.isNotEmpty) ...[
+              const TextSpan(text: ' '),
+              TextSpan(
+                text: widget.activity.mediaDisplayTitle,
+                style: TextStyle(
+                  color: textPrimary,
+                  fontSize: titleSize,
+                  fontWeight: titleWeight,
+                ),
+              ),
+            ],
+          ],
+        ),
+        maxLines: 3,
+        overflow: TextOverflow.ellipsis,
       ),
     );
   }
@@ -517,6 +705,15 @@ class _UserActivityCardState extends State<UserActivityCard> {
             ),
           ),
         const Spacer(),
+        _buildActionButtons(context),
+      ],
+    );
+  }
+
+  Widget _buildActionButtons(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
         GestureDetector(
           key: ValueKey('activity-comment-${widget.activity.id}'),
           onTap: widget.onOpenComments ?? () => _openComments(context),

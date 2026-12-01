@@ -508,6 +508,12 @@ message GetHomeDiscoveryRequest {
   int32 stories_min_created_at = 6;
   repeated int32 airing_media_ids = 7;
   int32 airing_at_lesser = 8;
+  string current_season = 9;
+  int32 current_season_year = 10;
+  int32 manga_start_date_greater = 11;
+  int32 manga_start_date_lesser = 12;
+  int32 manga_end_date_greater = 13;
+  int32 viewer_id = 14;
 }
 
 message GetHomeDiscoveryResponse {
@@ -524,6 +530,14 @@ message GetHomeDiscoveryResponse {
   bool next_season_anime_has_next_page = 11;
   bool newly_added_anime_has_next_page = 12;
   bool newly_added_manga_has_next_page = 13;
+  repeated MediaMin current_season_anime = 14;
+  bool current_season_anime_has_next_page = 15;
+  repeated MediaMin new_this_year_manga = 16;
+  bool new_this_year_manga_has_next_page = 17;
+  repeated MediaMin recently_finished_manga = 18;
+  bool recently_finished_manga_has_next_page = 19;
+  repeated MediaMin recommended_anime = 20;
+  repeated MediaMin recommended_manga = 21;
 }
 
 message GetDiscoverySectionPageRequest {
@@ -533,6 +547,11 @@ message GetDiscoverySectionPageRequest {
   string next_season = 4;
   int32 next_season_year = 5;
   bool is_adult = 6;
+  string current_season = 7;
+  int32 current_season_year = 8;
+  int32 start_date_greater = 9;
+  int32 start_date_lesser = 10;
+  int32 end_date_greater = 11;
 }
 
 message GetDiscoverySectionPageResponse {
@@ -540,4 +559,19 @@ message GetDiscoverySectionPageResponse {
   PageInfo page_info = 2;
   string error = 3;
 }
+
+message GetActivityFeedRequest {
+  int32 page = 1;
+  int32 per_page = 2;
+  bool is_following = 3;
+  bool has_replies = 4;
+  repeated string type_in = 5;
+}
+
+message GetActivityFeedResponse {
+  PageInfo page_info = 1;
+  repeated UserActivity activities = 2;
+  string error = 3;
+}
+
 

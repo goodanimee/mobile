@@ -6648,6 +6648,12 @@ class GetHomeDiscoveryRequest extends $pb.GeneratedMessage {
     $core.int? storiesMinCreatedAt,
     $core.Iterable<$core.int>? airingMediaIds,
     $core.int? airingAtLesser,
+    $core.String? currentSeason,
+    $core.int? currentSeasonYear,
+    $core.int? mangaStartDateGreater,
+    $core.int? mangaStartDateLesser,
+    $core.int? mangaEndDateGreater,
+    $core.int? viewerId,
   }) {
     final result = GetHomeDiscoveryRequest._();
     if (airingAtGreater != null) result.airingAtGreater = airingAtGreater;
@@ -6658,6 +6664,15 @@ class GetHomeDiscoveryRequest extends $pb.GeneratedMessage {
       result.storiesMinCreatedAt = storiesMinCreatedAt;
     if (airingMediaIds != null) result.airingMediaIds.addAll(airingMediaIds);
     if (airingAtLesser != null) result.airingAtLesser = airingAtLesser;
+    if (currentSeason != null) result.currentSeason = currentSeason;
+    if (currentSeasonYear != null) result.currentSeasonYear = currentSeasonYear;
+    if (mangaStartDateGreater != null)
+      result.mangaStartDateGreater = mangaStartDateGreater;
+    if (mangaStartDateLesser != null)
+      result.mangaStartDateLesser = mangaStartDateLesser;
+    if (mangaEndDateGreater != null)
+      result.mangaEndDateGreater = mangaEndDateGreater;
+    if (viewerId != null) result.viewerId = viewerId;
     return result;
   }
 
@@ -6682,6 +6697,12 @@ class GetHomeDiscoveryRequest extends $pb.GeneratedMessage {
     ..p<$core.int>(
         7, _omitFieldNames ? '' : 'airingMediaIds', $pb.PbFieldType.K3)
     ..aI(8, _omitFieldNames ? '' : 'airingAtLesser')
+    ..aOS(9, _omitFieldNames ? '' : 'currentSeason')
+    ..aI(10, _omitFieldNames ? '' : 'currentSeasonYear')
+    ..aI(11, _omitFieldNames ? '' : 'mangaStartDateGreater')
+    ..aI(12, _omitFieldNames ? '' : 'mangaStartDateLesser')
+    ..aI(13, _omitFieldNames ? '' : 'mangaEndDateGreater')
+    ..aI(14, _omitFieldNames ? '' : 'viewerId')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -6764,6 +6785,60 @@ class GetHomeDiscoveryRequest extends $pb.GeneratedMessage {
   $core.bool hasAiringAtLesser() => $_has(6);
   @$pb.TagNumber(8)
   void clearAiringAtLesser() => $_clearField(8);
+
+  @$pb.TagNumber(9)
+  $core.String get currentSeason => $_getSZ(7);
+  @$pb.TagNumber(9)
+  set currentSeason($core.String value) => $_setString(7, value);
+  @$pb.TagNumber(9)
+  $core.bool hasCurrentSeason() => $_has(7);
+  @$pb.TagNumber(9)
+  void clearCurrentSeason() => $_clearField(9);
+
+  @$pb.TagNumber(10)
+  $core.int get currentSeasonYear => $_getIZ(8);
+  @$pb.TagNumber(10)
+  set currentSeasonYear($core.int value) => $_setSignedInt32(8, value);
+  @$pb.TagNumber(10)
+  $core.bool hasCurrentSeasonYear() => $_has(8);
+  @$pb.TagNumber(10)
+  void clearCurrentSeasonYear() => $_clearField(10);
+
+  @$pb.TagNumber(11)
+  $core.int get mangaStartDateGreater => $_getIZ(9);
+  @$pb.TagNumber(11)
+  set mangaStartDateGreater($core.int value) => $_setSignedInt32(9, value);
+  @$pb.TagNumber(11)
+  $core.bool hasMangaStartDateGreater() => $_has(9);
+  @$pb.TagNumber(11)
+  void clearMangaStartDateGreater() => $_clearField(11);
+
+  @$pb.TagNumber(12)
+  $core.int get mangaStartDateLesser => $_getIZ(10);
+  @$pb.TagNumber(12)
+  set mangaStartDateLesser($core.int value) => $_setSignedInt32(10, value);
+  @$pb.TagNumber(12)
+  $core.bool hasMangaStartDateLesser() => $_has(10);
+  @$pb.TagNumber(12)
+  void clearMangaStartDateLesser() => $_clearField(12);
+
+  @$pb.TagNumber(13)
+  $core.int get mangaEndDateGreater => $_getIZ(11);
+  @$pb.TagNumber(13)
+  set mangaEndDateGreater($core.int value) => $_setSignedInt32(11, value);
+  @$pb.TagNumber(13)
+  $core.bool hasMangaEndDateGreater() => $_has(11);
+  @$pb.TagNumber(13)
+  void clearMangaEndDateGreater() => $_clearField(13);
+
+  @$pb.TagNumber(14)
+  $core.int get viewerId => $_getIZ(12);
+  @$pb.TagNumber(14)
+  set viewerId($core.int value) => $_setSignedInt32(12, value);
+  @$pb.TagNumber(14)
+  $core.bool hasViewerId() => $_has(12);
+  @$pb.TagNumber(14)
+  void clearViewerId() => $_clearField(14);
 }
 
 class GetHomeDiscoveryResponse extends $pb.GeneratedMessage {
@@ -6781,6 +6856,14 @@ class GetHomeDiscoveryResponse extends $pb.GeneratedMessage {
     $core.bool? nextSeasonAnimeHasNextPage,
     $core.bool? newlyAddedAnimeHasNextPage,
     $core.bool? newlyAddedMangaHasNextPage,
+    $core.Iterable<$10.MediaMin>? currentSeasonAnime,
+    $core.bool? currentSeasonAnimeHasNextPage,
+    $core.Iterable<$10.MediaMin>? newThisYearManga,
+    $core.bool? newThisYearMangaHasNextPage,
+    $core.Iterable<$10.MediaMin>? recentlyFinishedManga,
+    $core.bool? recentlyFinishedMangaHasNextPage,
+    $core.Iterable<$10.MediaMin>? recommendedAnime,
+    $core.Iterable<$10.MediaMin>? recommendedManga,
   }) {
     final result = GetHomeDiscoveryResponse._();
     if (stories != null) result.stories.addAll(stories);
@@ -6801,6 +6884,23 @@ class GetHomeDiscoveryResponse extends $pb.GeneratedMessage {
       result.newlyAddedAnimeHasNextPage = newlyAddedAnimeHasNextPage;
     if (newlyAddedMangaHasNextPage != null)
       result.newlyAddedMangaHasNextPage = newlyAddedMangaHasNextPage;
+    if (currentSeasonAnime != null)
+      result.currentSeasonAnime.addAll(currentSeasonAnime);
+    if (currentSeasonAnimeHasNextPage != null)
+      result.currentSeasonAnimeHasNextPage = currentSeasonAnimeHasNextPage;
+    if (newThisYearManga != null)
+      result.newThisYearManga.addAll(newThisYearManga);
+    if (newThisYearMangaHasNextPage != null)
+      result.newThisYearMangaHasNextPage = newThisYearMangaHasNextPage;
+    if (recentlyFinishedManga != null)
+      result.recentlyFinishedManga.addAll(recentlyFinishedManga);
+    if (recentlyFinishedMangaHasNextPage != null)
+      result.recentlyFinishedMangaHasNextPage =
+          recentlyFinishedMangaHasNextPage;
+    if (recommendedAnime != null)
+      result.recommendedAnime.addAll(recommendedAnime);
+    if (recommendedManga != null)
+      result.recommendedManga.addAll(recommendedManga);
     return result;
   }
 
@@ -6837,6 +6937,19 @@ class GetHomeDiscoveryResponse extends $pb.GeneratedMessage {
     ..aOB(11, _omitFieldNames ? '' : 'nextSeasonAnimeHasNextPage')
     ..aOB(12, _omitFieldNames ? '' : 'newlyAddedAnimeHasNextPage')
     ..aOB(13, _omitFieldNames ? '' : 'newlyAddedMangaHasNextPage')
+    ..pPM<$10.MediaMin>(14, _omitFieldNames ? '' : 'currentSeasonAnime',
+        subBuilder: $10.MediaMin.$_createMessage)
+    ..aOB(15, _omitFieldNames ? '' : 'currentSeasonAnimeHasNextPage')
+    ..pPM<$10.MediaMin>(16, _omitFieldNames ? '' : 'newThisYearManga',
+        subBuilder: $10.MediaMin.$_createMessage)
+    ..aOB(17, _omitFieldNames ? '' : 'newThisYearMangaHasNextPage')
+    ..pPM<$10.MediaMin>(18, _omitFieldNames ? '' : 'recentlyFinishedManga',
+        subBuilder: $10.MediaMin.$_createMessage)
+    ..aOB(19, _omitFieldNames ? '' : 'recentlyFinishedMangaHasNextPage')
+    ..pPM<$10.MediaMin>(20, _omitFieldNames ? '' : 'recommendedAnime',
+        subBuilder: $10.MediaMin.$_createMessage)
+    ..pPM<$10.MediaMin>(21, _omitFieldNames ? '' : 'recommendedManga',
+        subBuilder: $10.MediaMin.$_createMessage)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -6938,6 +7051,49 @@ class GetHomeDiscoveryResponse extends $pb.GeneratedMessage {
   $core.bool hasNewlyAddedMangaHasNextPage() => $_has(12);
   @$pb.TagNumber(13)
   void clearNewlyAddedMangaHasNextPage() => $_clearField(13);
+
+  @$pb.TagNumber(14)
+  $pb.PbList<$10.MediaMin> get currentSeasonAnime => $_getList(13);
+
+  @$pb.TagNumber(15)
+  $core.bool get currentSeasonAnimeHasNextPage => $_getBF(14);
+  @$pb.TagNumber(15)
+  set currentSeasonAnimeHasNextPage($core.bool value) => $_setBool(14, value);
+  @$pb.TagNumber(15)
+  $core.bool hasCurrentSeasonAnimeHasNextPage() => $_has(14);
+  @$pb.TagNumber(15)
+  void clearCurrentSeasonAnimeHasNextPage() => $_clearField(15);
+
+  @$pb.TagNumber(16)
+  $pb.PbList<$10.MediaMin> get newThisYearManga => $_getList(15);
+
+  @$pb.TagNumber(17)
+  $core.bool get newThisYearMangaHasNextPage => $_getBF(16);
+  @$pb.TagNumber(17)
+  set newThisYearMangaHasNextPage($core.bool value) => $_setBool(16, value);
+  @$pb.TagNumber(17)
+  $core.bool hasNewThisYearMangaHasNextPage() => $_has(16);
+  @$pb.TagNumber(17)
+  void clearNewThisYearMangaHasNextPage() => $_clearField(17);
+
+  @$pb.TagNumber(18)
+  $pb.PbList<$10.MediaMin> get recentlyFinishedManga => $_getList(17);
+
+  @$pb.TagNumber(19)
+  $core.bool get recentlyFinishedMangaHasNextPage => $_getBF(18);
+  @$pb.TagNumber(19)
+  set recentlyFinishedMangaHasNextPage($core.bool value) =>
+      $_setBool(18, value);
+  @$pb.TagNumber(19)
+  $core.bool hasRecentlyFinishedMangaHasNextPage() => $_has(18);
+  @$pb.TagNumber(19)
+  void clearRecentlyFinishedMangaHasNextPage() => $_clearField(19);
+
+  @$pb.TagNumber(20)
+  $pb.PbList<$10.MediaMin> get recommendedAnime => $_getList(19);
+
+  @$pb.TagNumber(21)
+  $pb.PbList<$10.MediaMin> get recommendedManga => $_getList(20);
 }
 
 class GetDiscoverySectionPageRequest extends $pb.GeneratedMessage {
@@ -6948,6 +7104,11 @@ class GetDiscoverySectionPageRequest extends $pb.GeneratedMessage {
     $core.String? nextSeason,
     $core.int? nextSeasonYear,
     $core.bool? isAdult,
+    $core.String? currentSeason,
+    $core.int? currentSeasonYear,
+    $core.int? startDateGreater,
+    $core.int? startDateLesser,
+    $core.int? endDateGreater,
   }) {
     final result = GetDiscoverySectionPageRequest._();
     if (section != null) result.section = section;
@@ -6956,6 +7117,11 @@ class GetDiscoverySectionPageRequest extends $pb.GeneratedMessage {
     if (nextSeason != null) result.nextSeason = nextSeason;
     if (nextSeasonYear != null) result.nextSeasonYear = nextSeasonYear;
     if (isAdult != null) result.isAdult = isAdult;
+    if (currentSeason != null) result.currentSeason = currentSeason;
+    if (currentSeasonYear != null) result.currentSeasonYear = currentSeasonYear;
+    if (startDateGreater != null) result.startDateGreater = startDateGreater;
+    if (startDateLesser != null) result.startDateLesser = startDateLesser;
+    if (endDateGreater != null) result.endDateGreater = endDateGreater;
     return result;
   }
 
@@ -6978,6 +7144,11 @@ class GetDiscoverySectionPageRequest extends $pb.GeneratedMessage {
     ..aOS(4, _omitFieldNames ? '' : 'nextSeason')
     ..aI(5, _omitFieldNames ? '' : 'nextSeasonYear')
     ..aOB(6, _omitFieldNames ? '' : 'isAdult')
+    ..aOS(7, _omitFieldNames ? '' : 'currentSeason')
+    ..aI(8, _omitFieldNames ? '' : 'currentSeasonYear')
+    ..aI(9, _omitFieldNames ? '' : 'startDateGreater')
+    ..aI(10, _omitFieldNames ? '' : 'startDateLesser')
+    ..aI(11, _omitFieldNames ? '' : 'endDateGreater')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -7061,6 +7232,51 @@ class GetDiscoverySectionPageRequest extends $pb.GeneratedMessage {
   $core.bool hasIsAdult() => $_has(5);
   @$pb.TagNumber(6)
   void clearIsAdult() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $core.String get currentSeason => $_getSZ(6);
+  @$pb.TagNumber(7)
+  set currentSeason($core.String value) => $_setString(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasCurrentSeason() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearCurrentSeason() => $_clearField(7);
+
+  @$pb.TagNumber(8)
+  $core.int get currentSeasonYear => $_getIZ(7);
+  @$pb.TagNumber(8)
+  set currentSeasonYear($core.int value) => $_setSignedInt32(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasCurrentSeasonYear() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearCurrentSeasonYear() => $_clearField(8);
+
+  @$pb.TagNumber(9)
+  $core.int get startDateGreater => $_getIZ(8);
+  @$pb.TagNumber(9)
+  set startDateGreater($core.int value) => $_setSignedInt32(8, value);
+  @$pb.TagNumber(9)
+  $core.bool hasStartDateGreater() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearStartDateGreater() => $_clearField(9);
+
+  @$pb.TagNumber(10)
+  $core.int get startDateLesser => $_getIZ(9);
+  @$pb.TagNumber(10)
+  set startDateLesser($core.int value) => $_setSignedInt32(9, value);
+  @$pb.TagNumber(10)
+  $core.bool hasStartDateLesser() => $_has(9);
+  @$pb.TagNumber(10)
+  void clearStartDateLesser() => $_clearField(10);
+
+  @$pb.TagNumber(11)
+  $core.int get endDateGreater => $_getIZ(10);
+  @$pb.TagNumber(11)
+  set endDateGreater($core.int value) => $_setSignedInt32(10, value);
+  @$pb.TagNumber(11)
+  $core.bool hasEndDateGreater() => $_has(10);
+  @$pb.TagNumber(11)
+  void clearEndDateGreater() => $_clearField(11);
 }
 
 class GetDiscoverySectionPageResponse extends $pb.GeneratedMessage {
@@ -7137,6 +7353,188 @@ class GetDiscoverySectionPageResponse extends $pb.GeneratedMessage {
   void clearPageInfo() => $_clearField(2);
   @$pb.TagNumber(2)
   $5.PageInfo ensurePageInfo() => $_ensure(1);
+
+  @$pb.TagNumber(3)
+  $core.String get error => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set error($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasError() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearError() => $_clearField(3);
+}
+
+class GetActivityFeedRequest extends $pb.GeneratedMessage {
+  factory GetActivityFeedRequest({
+    $core.int? page,
+    $core.int? perPage,
+    $core.bool? isFollowing,
+    $core.bool? hasReplies,
+    $core.Iterable<$core.String>? typeIn,
+  }) {
+    final result = GetActivityFeedRequest._();
+    if (page != null) result.page = page;
+    if (perPage != null) result.perPage = perPage;
+    if (isFollowing != null) result.isFollowing = isFollowing;
+    if (hasReplies != null) result.hasReplies = hasReplies;
+    if (typeIn != null) result.typeIn.addAll(typeIn);
+    return result;
+  }
+
+  GetActivityFeedRequest._();
+
+  factory GetActivityFeedRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetActivityFeedRequest()..mergeFromBuffer(data, registry);
+  factory GetActivityFeedRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetActivityFeedRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetActivityFeedRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'goodanime'),
+      createEmptyInstance: GetActivityFeedRequest.$_createMessage)
+    ..aI(1, _omitFieldNames ? '' : 'page')
+    ..aI(2, _omitFieldNames ? '' : 'perPage')
+    ..aOB(3, _omitFieldNames ? '' : 'isFollowing')
+    ..aOB(4, _omitFieldNames ? '' : 'hasReplies')
+    ..pPS(5, _omitFieldNames ? '' : 'typeIn')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetActivityFeedRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetActivityFeedRequest copyWith(
+          void Function(GetActivityFeedRequest) updates) =>
+      super.copyWith((message) => updates(message as GetActivityFeedRequest))
+          as GetActivityFeedRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use GetActivityFeedRequest() / GetActivityFeedRequest.new instead')
+  static GetActivityFeedRequest create() => GetActivityFeedRequest._();
+  static $pb.GeneratedMessage $_createMessage() => GetActivityFeedRequest._();
+  @$core.override
+  GetActivityFeedRequest createEmptyInstance() => GetActivityFeedRequest._();
+  @$core.pragma('dart2js:noInline')
+  static GetActivityFeedRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetActivityFeedRequest>(
+          GetActivityFeedRequest.$_createMessage);
+  static GetActivityFeedRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.int get page => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set page($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasPage() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearPage() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.int get perPage => $_getIZ(1);
+  @$pb.TagNumber(2)
+  set perPage($core.int value) => $_setSignedInt32(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasPerPage() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearPerPage() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.bool get isFollowing => $_getBF(2);
+  @$pb.TagNumber(3)
+  set isFollowing($core.bool value) => $_setBool(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasIsFollowing() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearIsFollowing() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.bool get hasReplies => $_getBF(3);
+  @$pb.TagNumber(4)
+  set hasReplies($core.bool value) => $_setBool(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasHasReplies() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearHasReplies() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $pb.PbList<$core.String> get typeIn => $_getList(4);
+}
+
+class GetActivityFeedResponse extends $pb.GeneratedMessage {
+  factory GetActivityFeedResponse({
+    $5.PageInfo? pageInfo,
+    $core.Iterable<$12.UserActivity>? activities,
+    $core.String? error,
+  }) {
+    final result = GetActivityFeedResponse._();
+    if (pageInfo != null) result.pageInfo = pageInfo;
+    if (activities != null) result.activities.addAll(activities);
+    if (error != null) result.error = error;
+    return result;
+  }
+
+  GetActivityFeedResponse._();
+
+  factory GetActivityFeedResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetActivityFeedResponse()..mergeFromBuffer(data, registry);
+  factory GetActivityFeedResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetActivityFeedResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetActivityFeedResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'goodanime'),
+      createEmptyInstance: GetActivityFeedResponse.$_createMessage)
+    ..aOM<$5.PageInfo>(1, _omitFieldNames ? '' : 'pageInfo',
+        subBuilder: $5.PageInfo.$_createMessage)
+    ..pPM<$12.UserActivity>(2, _omitFieldNames ? '' : 'activities',
+        subBuilder: $12.UserActivity.$_createMessage)
+    ..aOS(3, _omitFieldNames ? '' : 'error')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetActivityFeedResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetActivityFeedResponse copyWith(
+          void Function(GetActivityFeedResponse) updates) =>
+      super.copyWith((message) => updates(message as GetActivityFeedResponse))
+          as GetActivityFeedResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use GetActivityFeedResponse() / GetActivityFeedResponse.new instead')
+  static GetActivityFeedResponse create() => GetActivityFeedResponse._();
+  static $pb.GeneratedMessage $_createMessage() => GetActivityFeedResponse._();
+  @$core.override
+  GetActivityFeedResponse createEmptyInstance() => GetActivityFeedResponse._();
+  @$core.pragma('dart2js:noInline')
+  static GetActivityFeedResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetActivityFeedResponse>(
+          GetActivityFeedResponse.$_createMessage);
+  static GetActivityFeedResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $5.PageInfo get pageInfo => $_getN(0);
+  @$pb.TagNumber(1)
+  set pageInfo($5.PageInfo value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasPageInfo() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearPageInfo() => $_clearField(1);
+  @$pb.TagNumber(1)
+  $5.PageInfo ensurePageInfo() => $_ensure(0);
+
+  @$pb.TagNumber(2)
+  $pb.PbList<$12.UserActivity> get activities => $_getList(1);
 
   @$pb.TagNumber(3)
   $core.String get error => $_getSZ(2);

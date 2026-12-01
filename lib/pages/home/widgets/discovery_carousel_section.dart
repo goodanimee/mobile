@@ -42,6 +42,9 @@ class DiscoveryCarouselSection extends StatelessWidget {
   /// Callback invoked when the user scrolls near the end of the carousel.
   final VoidCallback? onLoadMore;
 
+  /// Optional trailing widget rendered beside the section title.
+  final Widget? titleTrailing;
+
   /// Creates a standard media carousel section.
   const DiscoveryCarouselSection({
     super.key,
@@ -52,6 +55,7 @@ class DiscoveryCarouselSection extends StatelessWidget {
     this.hasMore = false,
     this.isLoadingMore = false,
     this.onLoadMore,
+    this.titleTrailing,
   }) : airingItems = const <AiringScheduleItem>[],
        isAiringMode = false,
        nowEpochSeconds = null;
@@ -64,6 +68,7 @@ class DiscoveryCarouselSection extends StatelessWidget {
     this.nowEpochSeconds,
     this.onOpenMedia,
     this.onLongPressMedia,
+    this.titleTrailing,
   }) : items = const <MediaMin>[],
        airingItems = items,
        isAiringMode = true,
@@ -121,10 +126,22 @@ class DiscoveryCarouselSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: SectionTitle(title: title, bottomPadding: 12),
-        ),
+        if (titleTrailing != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: Row(
+              children: [
+                SectionTitle(title: title, bottomPadding: 0),
+                const SizedBox(width: 10),
+                titleTrailing!,
+              ],
+            ),
+          )
+        else
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: SectionTitle(title: title, bottomPadding: 12),
+          ),
         SizedBox(
           height: cardHeight,
           child: NotificationListener<ScrollNotification>(

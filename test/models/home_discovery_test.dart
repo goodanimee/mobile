@@ -195,6 +195,163 @@ void main() {
       expect(groups.map((g) => g.user.id).toList(), [userBob.id, userAlice.id]);
       expect(groups[1].stories.single.media?.isAdult, isTrue);
     });
+
+    test(
+      'filterStoriesForMode filters unreadOnly, readOnly, and all deterministically',
+      () {
+        final stories = <UserActivity>[
+          UserActivity(
+            id: 10,
+            type: 'ANIME_LIST',
+            createdAt: 1000,
+            status: 'watched episode',
+            progress: '1',
+            user: userAlice,
+            media: frieren,
+          ),
+          UserActivity(
+            id: 20,
+            type: 'ANIME_LIST',
+            createdAt: 1100,
+            status: 'watched episode',
+            progress: '2',
+            user: userAlice,
+            media: frieren,
+          ),
+          UserActivity(
+            id: 30,
+            type: 'ANIME_LIST',
+            createdAt: 1200,
+            status: 'watched episode',
+            progress: '3',
+            user: userAlice,
+            media: dandadan,
+          ),
+        ];
+        final seen = <int, int>{userAlice.id: 20};
+
+        expect(
+          UserStoryGroup.filterStoriesForMode(
+            stories,
+            userId: userAlice.id,
+            seenMaxActivityIdByUser: seen,
+            mode: StoryViewerFilterMode.unreadOnly,
+          ).map((s) => s.id).toList(),
+          [30],
+        );
+        expect(
+          UserStoryGroup.filterStoriesForMode(
+            stories,
+            userId: userAlice.id,
+            seenMaxActivityIdByUser: seen,
+            mode: StoryViewerFilterMode.readOnly,
+          ).map((s) => s.id).toList(),
+          [10, 20],
+        );
+        expect(
+          UserStoryGroup.filterStoriesForMode(
+            stories,
+            userId: userAlice.id,
+            seenMaxActivityIdByUser: seen,
+            mode: StoryViewerFilterMode.all,
+          ).map((s) => s.id).toList(),
+          [10, 20, 30],
+        );
+        expect(
+          UserStoryGroup.filterStoriesForMode(
+            stories,
+            userId: userBob.id,
+            seenMaxActivityIdByUser: seen,
+            mode: StoryViewerFilterMode.readOnly,
+          ).map((s) => s.id).toList(),
+          [10, 20, 30],
+        );
+      },
+    );
+
+    test(
+      'buildViewerSession separates unread and read groups and remaps initialIndex',
+      () {
+        const userDave = UserActivityAuthor(id: 4, name: 'dave');
+        UserActivity story(int id, UserActivityAuthor user, MediaMin media) =>
+            UserActivity(
+              id: id,
+              type: 'ANIME_LIST',
+              createdAt: 1000 + id,
+              status: 'watched episode',
+              progress: '1',
+              user: user,
+              media: media,
+            );
+
+        final unreadAlice = UserStoryGroup(
+          user: userAlice,
+          stories: [
+            story(10, userAlice, frieren),
+            story(11, userAlice, dandadan),
+          ],
+        );
+        final unreadBob = UserStoryGroup(
+          user: userBob,
+          stories: [story(20, userBob, frieren), story(21, userBob, dandadan)],
+        );
+        final readCara = UserStoryGroup(
+          user: userCara,
+          stories: [story(30, userCara, frieren)],
+        );
+        final readDave = UserStoryGroup(
+          user: userDave,
+          stories: [
+            story(40, userDave, frieren),
+            story(41, userDave, dandadan),
+          ],
+        );
+
+        final allGroups = <UserStoryGroup>[
+          unreadAlice,
+          unreadBob,
+          readCara,
+          readDave,
+        ];
+        final seen = <int, int>{
+          userAlice.id: 10,
+          userBob.id: 20,
+          userCara.id: 30,
+          userDave.id: 41,
+        };
+
+        final unreadSession = UserStoryGroup.buildViewerSession(
+          allGroups: allGroups,
+          initialGroupIndex: 1,
+          seenMaxActivityIdByUser: seen,
+        );
+        expect(unreadSession.filterMode, StoryViewerFilterMode.unreadOnly);
+        expect(unreadSession.initialIndex, 1);
+        expect(unreadSession.groups.map((g) => g.user.id).toList(), [
+          userAlice.id,
+          userBob.id,
+        ]);
+        expect(unreadSession.groups[0].stories.map((s) => s.id).toList(), [11]);
+        expect(unreadSession.groups[1].stories.map((s) => s.id).toList(), [21]);
+
+        final readSession = UserStoryGroup.buildViewerSession(
+          allGroups: allGroups,
+          initialGroupIndex: 3,
+          seenMaxActivityIdByUser: seen,
+        );
+        expect(readSession.filterMode, StoryViewerFilterMode.readOnly);
+        expect(readSession.initialIndex, 1);
+        expect(readSession.groups.map((g) => g.user.id).toList(), [
+          userCara.id,
+          userDave.id,
+        ]);
+        expect(readSession.groups[0].stories.map((s) => s.id).toList(), [30]);
+        expect(readSession.groups[1].stories.map((s) => s.id).toList(), [
+          40,
+          41,
+        ]);
+      },
+    );
   });
 
   group('AiringScheduleItem & HomeDiscoveryData', () {
@@ -368,12 +525,24 @@ void main() {
       'maps DiscoverySectionPageResult from protobuf and exposes section apiValue keys',
       () {
         expect(
+          DiscoveryCarouselSectionType.currentSeasonAnime.apiValue,
+          'current_season_anime',
+        );
+        expect(
           DiscoveryCarouselSectionType.trendingAnime.apiValue,
           'trending_anime',
         );
         expect(
           DiscoveryCarouselSectionType.nextSeasonAnime.apiValue,
           'next_season_anime',
+        );
+        expect(
+          DiscoveryCarouselSectionType.newThisYearManga.apiValue,
+          'new_this_year_manga',
+        );
+        expect(
+          DiscoveryCarouselSectionType.recentlyFinishedManga.apiValue,
+          'recently_finished_manga',
         );
         expect(
           DiscoveryCarouselSectionType.trendingManga.apiValue,
@@ -432,25 +601,87 @@ void main() {
               userListStatus: 'CURRENT',
             ).toProto(),
           ],
+          currentSeasonAnime: [
+            animeA.toProto() as pb_media.MediaMin,
+            adultMedia.toProto() as pb_media.MediaMin,
+          ],
           trendingAnime: [
             animeA.toProto() as pb_media.MediaMin,
             adultMedia.toProto() as pb_media.MediaMin,
           ],
           trendingManga: [adultMedia.toProto() as pb_media.MediaMin],
           nextSeasonAnime: [adultMedia.toProto() as pb_media.MediaMin],
+          newThisYearManga: [
+            animeB.toProto() as pb_media.MediaMin,
+            adultMedia.toProto() as pb_media.MediaMin,
+          ],
+          recentlyFinishedManga: [
+            animeA.toProto() as pb_media.MediaMin,
+            adultMedia.toProto() as pb_media.MediaMin,
+          ],
           newlyAddedAnime: [adultMedia.toProto() as pb_media.MediaMin],
           newlyAddedManga: [adultMedia.toProto() as pb_media.MediaMin],
+          recommendedAnime: [
+            animeA.toProto() as pb_media.MediaMin,
+            adultMedia.toProto() as pb_media.MediaMin,
+          ],
+          recommendedManga: [
+            animeB.toProto() as pb_media.MediaMin,
+            adultMedia.toProto() as pb_media.MediaMin,
+          ],
+          currentSeasonAnimeHasNextPage: true,
+          newThisYearMangaHasNextPage: true,
+          recentlyFinishedMangaHasNextPage: true,
         );
 
         final fromProto = HomeDiscoveryData.fromProto(protoResp);
         expect(fromProto.stories, hasLength(1));
         expect(fromProto.stories.single.media?.isAdult, isTrue);
         expect(fromProto.airingSoon, isEmpty);
+        expect(fromProto.currentSeasonAnime.map((m) => m.id).toList(), [
+          animeA.id,
+        ]);
+        expect(fromProto.currentSeasonAnimeHasNextPage, isTrue);
         expect(fromProto.trendingAnime.map((m) => m.id).toList(), [animeA.id]);
         expect(fromProto.trendingManga, isEmpty);
         expect(fromProto.nextSeasonAnime, isEmpty);
+        expect(fromProto.newThisYearManga.map((m) => m.id).toList(), [
+          animeB.id,
+        ]);
+        expect(fromProto.newThisYearMangaHasNextPage, isTrue);
+        expect(fromProto.recentlyFinishedManga.map((m) => m.id).toList(), [
+          animeA.id,
+        ]);
+        expect(fromProto.recentlyFinishedMangaHasNextPage, isTrue);
         expect(fromProto.newlyAddedAnime, isEmpty);
         expect(fromProto.newlyAddedManga, isEmpty);
+        expect(fromProto.recommendedAnime.map((m) => m.id).toList(), [
+          animeA.id,
+        ]);
+        expect(fromProto.recommendedManga.map((m) => m.id).toList(), [
+          animeB.id,
+        ]);
+
+        final roundtrip = HomeDiscoveryData.fromProto(fromProto.toProto());
+        expect(roundtrip.currentSeasonAnime.map((m) => m.id).toList(), [
+          animeA.id,
+        ]);
+        expect(roundtrip.currentSeasonAnimeHasNextPage, isTrue);
+        expect(roundtrip.newThisYearManga.map((m) => m.id).toList(), [
+          animeB.id,
+        ]);
+        expect(roundtrip.newThisYearMangaHasNextPage, isTrue);
+        expect(roundtrip.recentlyFinishedManga.map((m) => m.id).toList(), [
+          animeA.id,
+        ]);
+        expect(roundtrip.recentlyFinishedMangaHasNextPage, isTrue);
+        expect(roundtrip.trendingAnime.map((m) => m.id).toList(), [animeA.id]);
+        expect(roundtrip.recommendedAnime.map((m) => m.id).toList(), [
+          animeA.id,
+        ]);
+        expect(roundtrip.recommendedManga.map((m) => m.id).toList(), [
+          animeB.id,
+        ]);
 
         final directData = HomeDiscoveryData(
           airingSoon: [
@@ -472,6 +703,30 @@ void main() {
           ),
           isEmpty,
         );
+      },
+    );
+
+    test(
+      'filterRecommendedAnime and filterRecommendedManga exclude listed, adult, and duplicate items',
+      () {
+        final mangaA = buildMedia(10, 'Manga A');
+        final mangaB = buildMedia(11, 'Manga B');
+        final adultEntry = buildMedia(99, 'Adult Rec', isAdult: true);
+
+        final data = HomeDiscoveryData(
+          recommendedAnime: [animeA, animeB, animeA, animeC, adultEntry],
+          recommendedManga: [mangaA, mangaB, mangaA, adultEntry],
+        );
+
+        final filteredAnime = data.filterRecommendedAnime(
+          excludedMediaIds: {animeB.id},
+        );
+        expect(filteredAnime.map((m) => m.id).toList(), [animeA.id, animeC.id]);
+
+        final filteredManga = data.filterRecommendedManga(
+          excludedMediaIds: {mangaA.id},
+        );
+        expect(filteredManga.map((m) => m.id).toList(), [mangaB.id]);
       },
     );
   });

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/components/navigation/navigation.dart';
+import 'package:goodanime/models/activity/activity.dart';
 import 'package:goodanime/models/common/common.dart';
 import 'package:goodanime/utils/app_navigation.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -22,7 +23,8 @@ import '../media_list/page.dart';
 import '../profile/page.dart';
 import '../profile/widgets/profile_fab.dart';
 import '../search/page.dart';
-import 'tabs/discover_tab.dart';
+import 'tabs/home_hub_tab.dart';
+import 'widgets/feed_scope_fab.dart';
 
 /// The main container page for the application
 class HomePage extends StatefulWidget {
@@ -54,11 +56,15 @@ IconData _statusIcon(MediaListStatus status, {bool isManga = false}) =>
 
 /// State for HomePage
 class _HomePageState extends State<HomePage> {
+  final GlobalKey<HomeHubTabState> _homeHubKey = GlobalKey<HomeHubTabState>();
   String? _token;
   bool _isLoading = true;
   int _navIndex = 0;
   int _lastPrimaryTab = 0;
   bool _isGridMode = true;
+  bool _isFeedSubTabActive = false;
+  ActivityFeedScope _feedScope = ActivityFeedScope.following;
+  VoidCallback? _onToggleFeedScope;
   final Set<int> _initializedTabs = <int>{};
   List<QuickNavSection> _discoverQuickNavSections = [];
   List<QuickNavSection> _animeQuickNavSections = [];
@@ -169,6 +175,9 @@ class _HomePageState extends State<HomePage> {
         _token = null;
         _navIndex = 0;
         _lastPrimaryTab = 0;
+        _isFeedSubTabActive = false;
+        _feedScope = ActivityFeedScope.following;
+        _onToggleFeedScope = null;
         _initializedTabs.clear();
         _discoverQuickNavSections = [];
         _animeQuickNavSections = [];
@@ -214,6 +223,19 @@ class _HomePageState extends State<HomePage> {
     setState(() => _discoverQuickNavSections = sections);
   }
 
+  void _handleHomeFeedStateChanged(
+    bool isFeedActive,
+    ActivityFeedScope scope,
+    VoidCallback toggleScope,
+  ) {
+    if (!mounted) return;
+    setState(() {
+      _isFeedSubTabActive = isFeedActive;
+      _feedScope = scope;
+      _onToggleFeedScope = toggleScope;
+    });
+  }
+
   void _handleProfileQuickNavChanged(List<QuickNavSection> sections) {
     if (!mounted) return;
     setState(() => _profileQuickNavSections = sections);
@@ -223,7 +245,11 @@ class _HomePageState extends State<HomePage> {
     final override = widget.tabBuilderOverride;
     if (override != null) return override(index);
     return switch (index) {
-      0 => DiscoverTab(onQuickNavChanged: _handleDiscoverQuickNavChanged),
+      0 => HomeHubTab(
+        key: _homeHubKey,
+        onQuickNavChanged: _handleDiscoverQuickNavChanged,
+        onFeedStateChanged: _handleHomeFeedStateChanged,
+      ),
       1 => MediaListTab(
         key: const ValueKey('anime_tab'),
         mediaType: 'ANIME',
@@ -276,12 +302,17 @@ class _HomePageState extends State<HomePage> {
       return LoginPage(onAuthenticated: _handleAuthenticated);
     }
 
+    final canHandleFeedBack = _navIndex == 0 && _isFeedSubTabActive;
+
     return PopScope(
-      canPop: _navIndex == _lastPrimaryTab,
+      canPop: _navIndex == _lastPrimaryTab && !canHandleFeedBack,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) {
-          AppNavigation.currentTab.value = _lastPrimaryTab;
+        if (didPop) return;
+        if (_navIndex == 0 &&
+            (_homeHubKey.currentState?.handleBack() ?? false)) {
+          return;
         }
+        AppNavigation.currentTab.value = _lastPrimaryTab;
       },
       child: Scaffold(
         body: SafeArea(
@@ -295,6 +326,15 @@ class _HomePageState extends State<HomePage> {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    if (_navIndex == 0 &&
+                        _isFeedSubTabActive &&
+                        _onToggleFeedScope != null) ...[
+                      FeedScopeFab(
+                        scope: _feedScope,
+                        onToggle: _onToggleFeedScope!,
+                      ),
+                      const SizedBox(height: 8),
+                    ],
                     if (_navIndex == 4) ...[
                       ProfileFab(isSelf: true, onSignOut: _handleSignOut),
                       const SizedBox(height: 8),
