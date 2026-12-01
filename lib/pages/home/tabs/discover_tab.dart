@@ -2,12 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/scheduler.dart';
 import 'package:goodanime/components/common/common.dart';
-import 'package:goodanime/components/navigation/navigation.dart';
 import 'package:goodanime/models/activity/activity.dart';
 import 'package:goodanime/models/common/common.dart';
 import 'package:goodanime/models/discovery/discovery.dart';
 import 'package:goodanime/models/media/media.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../api/ffi_core.dart';
@@ -25,11 +23,8 @@ import '../widgets/season_badge.dart';
 import '../widgets/stories_bar.dart';
 import '../widgets/story_viewer_page.dart';
 
-/// Main FYP Discovery & Stories tab rendered at index 0 of [HomePage].
+/// Main FYP Discovery & Stories tab.
 class DiscoverTab extends StatefulWidget {
-  /// Optional callback invoked when quick-navigation sections update.
-  final void Function(List<QuickNavSection> sections)? onQuickNavChanged;
-
   /// Optional callback invoked when the user opens the Following activity feed.
   final VoidCallback? onOpenFollowingFeed;
 
@@ -66,7 +61,6 @@ class DiscoverTab extends StatefulWidget {
   /// Creates the discover tab.
   const DiscoverTab({
     super.key,
-    this.onQuickNavChanged,
     this.onOpenFollowingFeed,
     this.fetchDiscovery,
     this.fetchSectionPage,
@@ -93,13 +87,6 @@ class _DiscoverTabState extends State<DiscoverTab> {
     MediaListStatus.dropped,
     MediaListStatus.completed,
   };
-
-  final GlobalKey _storiesKey = GlobalKey();
-  final GlobalKey _currentKey = GlobalKey();
-  final GlobalKey _airingKey = GlobalKey();
-  final GlobalKey _trendingKey = GlobalKey();
-  final GlobalKey _nextSeasonKey = GlobalKey();
-  final GlobalKey _newKey = GlobalKey();
 
   final Map<DiscoveryCarouselSectionType, int> _sectionPage =
       <DiscoveryCarouselSectionType, int>{};
@@ -137,7 +124,6 @@ class _DiscoverTabState extends State<DiscoverTab> {
   void _onMediaListChanged() {
     if (mounted) {
       setState(() {});
-      _scheduleQuickNavUpdate();
     }
   }
 
@@ -217,15 +203,6 @@ class _DiscoverTabState extends State<DiscoverTab> {
 
   static List<MediaMin> _nonAdult(List<MediaMin> items) {
     return items.where((m) => !m.isAdult).toList();
-  }
-
-  static IconData _iconForSeason(AnimeSeason season) {
-    return switch (season) {
-      AnimeSeason.winter => LucideIcons.snowflake,
-      AnimeSeason.spring => LucideIcons.sprout,
-      AnimeSeason.summer => LucideIcons.sun,
-      AnimeSeason.fall => LucideIcons.leaf,
-    };
   }
 
   List<MediaMin> _itemsForSection(
@@ -390,7 +367,6 @@ class _DiscoverTabState extends State<DiscoverTab> {
           _isLoading = false;
           _error = null;
         });
-        _scheduleQuickNavUpdate();
         if (cached.isFresh || !RateLimitGuard.canRunBackgroundRefresh()) {
           return;
         }
@@ -424,7 +400,6 @@ class _DiscoverTabState extends State<DiscoverTab> {
         _isLoading = false;
         _error = null;
       });
-      _scheduleQuickNavUpdate();
     } on RateLimitException catch (e) {
       if (!mounted) return;
       if (_data != null) {
@@ -458,14 +433,18 @@ class _DiscoverTabState extends State<DiscoverTab> {
     }
   }
 
-  Set<int> _collectEligibleUserAnimeIds([List<MediaList>? listsOverride]) {
+  Set<int> _collectUserAnimeIds(
+    Set<MediaListStatus> targetStatuses, {
+    List<MediaList>? listsOverride,
+    bool skipAdult = false,
+  }) {
     final ids = <int>{};
     if (widget.currentEntriesOverride != null) {
       for (final entry in widget.currentEntriesOverride!) {
-        if (entry.media.isAdult) continue;
+        if (skipAdult && entry.media.isAdult) continue;
         if (entry.media.type.toUpperCase() != 'ANIME') continue;
         final status = entry.status;
-        if (status != null && _eligibleAiringStatuses.contains(status)) {
+        if (status != null && targetStatuses.contains(status)) {
           ids.add(entry.media.id);
         }
       }
@@ -476,9 +455,9 @@ class _DiscoverTabState extends State<DiscoverTab> {
     for (final list in lists) {
       if (list.isCustomList) continue;
       for (final entry in list.entries) {
-        if (entry.media.isAdult) continue;
+        if (skipAdult && entry.media.isAdult) continue;
         final status = entry.status ?? list.status;
-        if (status != null && _eligibleAiringStatuses.contains(status)) {
+        if (status != null && targetStatuses.contains(status)) {
           ids.add(entry.media.id);
         }
       }
@@ -486,116 +465,19 @@ class _DiscoverTabState extends State<DiscoverTab> {
     return ids;
   }
 
+  Set<int> _collectEligibleUserAnimeIds([List<MediaList>? listsOverride]) =>
+      _collectUserAnimeIds(
+        _eligibleAiringStatuses,
+        listsOverride: listsOverride,
+        skipAdult: true,
+      );
+
   Set<int> _collectExcludedUserAnimeIds([List<MediaList>? listsOverride]) {
     final eligible = _collectEligibleUserAnimeIds(listsOverride);
-    final excluded = <int>{};
-    if (widget.currentEntriesOverride != null) {
-      for (final entry in widget.currentEntriesOverride!) {
-        if (entry.media.type.toUpperCase() != 'ANIME') continue;
-        final status = entry.status;
-        if (status != null &&
-            _excludedAiringStatuses.contains(status) &&
-            !eligible.contains(entry.media.id)) {
-          excluded.add(entry.media.id);
-        }
-      }
-      return excluded;
-    }
-
-    final lists = listsOverride ?? MediaListController.anime.lists;
-    for (final list in lists) {
-      if (list.isCustomList) continue;
-      for (final entry in list.entries) {
-        final status = entry.status ?? list.status;
-        if (status != null &&
-            _excludedAiringStatuses.contains(status) &&
-            !eligible.contains(entry.media.id)) {
-          excluded.add(entry.media.id);
-        }
-      }
-    }
-    return excluded;
-  }
-
-  void _scheduleQuickNavUpdate() {
-    if (widget.onQuickNavChanged == null) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || widget.onQuickNavChanged == null) return;
-      final data = _data;
-      if (data == null) return;
-
-      final now = _nowEpoch;
-      final eligibleAnimeIds = _collectEligibleUserAnimeIds();
-      final excludedAnimeIds = _collectExcludedUserAnimeIds();
-      final storyGroups = UserStoryGroup.groupActivities(
-        data.stories,
-        seenMaxActivityIdByUser: _seenStories,
-      );
-      final userAiring = data.filterUserListAiringSoon(
-        nowEpochSeconds: now,
-        localUserAnimeIds: eligibleAnimeIds,
-        excludedAnimeIds: excludedAnimeIds,
-      );
-
-      final nextSeason = SeasonUtils.nextSeason(_nowDateTime).season;
-      final trendingAnime = _nonAdult(data.trendingAnime);
-      final trendingManga = _nonAdult(data.trendingManga);
-      final nextSeasonAnime = _nonAdult(data.nextSeasonAnime);
-      final newlyAddedAnime = _nonAdult(data.newlyAddedAnime);
-      final newlyAddedManga = _nonAdult(data.newlyAddedManga);
-
-      final sections = <QuickNavSection>[
-        if (storyGroups.isNotEmpty)
-          QuickNavSection(
-            icon: LucideIcons.users,
-            label: 'Friends Activity',
-            onTap: () => _scrollToKey(_storiesKey),
-          ),
-        QuickNavSection(
-          icon: LucideIcons.playCircle,
-          label: 'Current',
-          onTap: () => _scrollToKey(_currentKey),
-        ),
-        if (userAiring.isNotEmpty)
-          QuickNavSection(
-            icon: LucideIcons.calendarClock,
-            label: 'Airing on List',
-            onTap: () => _scrollToKey(_airingKey),
-          ),
-        if (trendingAnime.isNotEmpty || trendingManga.isNotEmpty)
-          QuickNavSection(
-            icon: LucideIcons.flame,
-            label: 'Trending',
-            onTap: () => _scrollToKey(_trendingKey),
-          ),
-        if (nextSeasonAnime.isNotEmpty)
-          QuickNavSection(
-            icon: _iconForSeason(nextSeason),
-            label: 'Next Season',
-            onTap: () => _scrollToKey(_nextSeasonKey),
-          ),
-        if (newlyAddedAnime.isNotEmpty || newlyAddedManga.isNotEmpty)
-          QuickNavSection(
-            icon: LucideIcons.badgePlus,
-            label: 'Newly Added',
-            onTap: () => _scrollToKey(_newKey),
-          ),
-      ];
-
-      widget.onQuickNavChanged!(sections);
-    });
-  }
-
-  void _scrollToKey(GlobalKey key) {
-    final ctx = key.currentContext;
-    if (ctx == null) return;
-    unawaited(
-      Scrollable.ensureVisible(
-        ctx,
-        duration: kAnimStandard,
-        curve: kCurveEnter,
-      ),
-    );
+    return _collectUserAnimeIds(
+      _excludedAiringStatuses,
+      listsOverride: listsOverride,
+    )..removeAll(eligible);
   }
 
   void _applyOptimisticSeen(int userId, int activityId) {
@@ -730,55 +612,40 @@ class _DiscoverTabState extends State<DiscoverTab> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            KeyedSubtree(
-              key: _storiesKey,
-              child: StoriesBar(
-                groups: storyGroups,
-                seenMaxActivityIdByUser: _seenStories,
-                onTapGroup: (index) => _openStoryViewer(storyGroups, index),
-                onOpenFollowingFeed: widget.onOpenFollowingFeed,
-              ),
+            StoriesBar(
+              groups: storyGroups,
+              seenMaxActivityIdByUser: _seenStories,
+              onTapGroup: (index) => _openStoryViewer(storyGroups, index),
+              onOpenFollowingFeed: widget.onOpenFollowingFeed,
             ),
             const SizedBox(height: 20),
-            KeyedSubtree(
-              key: _currentKey,
-              child: CurrentActivitySection(
-                entriesOverride: widget.currentEntriesOverride,
-                onIncrementOverride: widget.onIncrementCurrentOverride,
-              ),
+            CurrentActivitySection(
+              entriesOverride: widget.currentEntriesOverride,
+              onIncrementOverride: widget.onIncrementCurrentOverride,
             ),
             if (userAiring.isNotEmpty) ...[
               const SizedBox(height: 24),
-              KeyedSubtree(
-                key: _airingKey,
-                child: DiscoveryCarouselSection.airing(
-                  title: 'Airing Soon on Your List',
-                  items: userAiring,
-                  nowEpochSeconds: now,
-                ),
+              DiscoveryCarouselSection.airing(
+                title: 'Airing Soon on Your List',
+                items: userAiring,
+                nowEpochSeconds: now,
               ),
             ],
             if (trendingAnime.isNotEmpty) ...[
               const SizedBox(height: 24),
-              KeyedSubtree(
-                key: _trendingKey,
-                child: _buildPaginatedCarousel(
-                  title: 'Trending Anime',
-                  section: DiscoveryCarouselSectionType.trendingAnime,
-                  items: trendingAnime,
-                ),
+              _buildPaginatedCarousel(
+                title: 'Trending Anime',
+                section: DiscoveryCarouselSectionType.trendingAnime,
+                items: trendingAnime,
               ),
             ],
             if (nextSeasonAnime.isNotEmpty) ...[
               const SizedBox(height: 24),
-              KeyedSubtree(
-                key: _nextSeasonKey,
-                child: _buildPaginatedCarousel(
-                  title: 'Next Season',
-                  section: DiscoveryCarouselSectionType.nextSeasonAnime,
-                  items: nextSeasonAnime,
-                  titleTrailing: SeasonBadge(seasonYear: nextSeason),
-                ),
+              _buildPaginatedCarousel(
+                title: 'Next Season',
+                section: DiscoveryCarouselSectionType.nextSeasonAnime,
+                items: nextSeasonAnime,
+                titleTrailing: SeasonBadge(seasonYear: nextSeason),
               ),
             ],
             if (trendingManga.isNotEmpty) ...[
@@ -791,13 +658,10 @@ class _DiscoverTabState extends State<DiscoverTab> {
             ],
             if (newlyAddedAnime.isNotEmpty) ...[
               const SizedBox(height: 24),
-              KeyedSubtree(
-                key: _newKey,
-                child: _buildPaginatedCarousel(
-                  title: 'Newly Added Anime',
-                  section: DiscoveryCarouselSectionType.newlyAddedAnime,
-                  items: newlyAddedAnime,
-                ),
+              _buildPaginatedCarousel(
+                title: 'Newly Added Anime',
+                section: DiscoveryCarouselSectionType.newlyAddedAnime,
+                items: newlyAddedAnime,
               ),
             ],
             if (newlyAddedManga.isNotEmpty) ...[

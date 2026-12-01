@@ -8,8 +8,12 @@ import 'package:goodanime/models/discovery/discovery.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:goodanime/pages/home/page.dart';
 import 'package:goodanime/pages/home/tabs/discover_tab.dart';
+import 'package:goodanime/pages/home/tabs/feed_tab.dart';
+import 'package:goodanime/pages/home/tabs/home_hub_tab.dart';
 import 'package:goodanime/pages/home/widgets/current_activity_section.dart';
 import 'package:goodanime/pages/home/widgets/discovery_carousel_section.dart';
+import 'package:goodanime/pages/home/widgets/feed_scope_fab.dart';
+import 'package:goodanime/pages/home/widgets/season_badge.dart';
 import 'package:goodanime/utils/app_navigation.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart' hide Title;
@@ -290,7 +294,7 @@ void main() {
     );
 
     testWidgets(
-      'filters out adult anime and manga across all Discover sections and emits dynamic season quick-nav icons',
+      'filters out adult anime and manga across Discover carousels and airing sections',
       (tester) async {
         final safeAnime = buildMedia(10, 'Safe Anime');
         final adultAnime = buildMedia(11, 'Adult Anime', isAdult: true);
@@ -301,103 +305,83 @@ void main() {
           isAdult: true,
         );
 
-        final cases = <(DateTime, IconData)>[
-          (DateTime.utc(2026, 2, 10, 12), LucideIcons.sprout),
-          (DateTime.utc(2026, 5, 10, 12), LucideIcons.sun),
-          (DateTime.utc(2026, 8, 10, 12), LucideIcons.leaf),
-          (DateTime.utc(2026, 11, 10, 12), LucideIcons.snowflake),
-        ];
+        final nowEpoch =
+            DateTime.utc(2026, 2, 10, 12).millisecondsSinceEpoch ~/ 1000;
 
-        for (final (date, expectedSeasonIcon) in cases) {
-          final nowEpoch = date.millisecondsSinceEpoch ~/ 1000;
-          List<QuickNavSection> quickNav = <QuickNavSection>[];
+        final discoveryData = HomeDiscoveryData(
+          stories: [
+            UserActivity(
+              id: 1,
+              type: 'ANIME_LIST',
+              createdAt: nowEpoch - 120,
+              status: 'watched episode',
+              progress: '1',
+              user: const UserActivityAuthor(id: 1, name: 'SafeFriend'),
+              media: safeAnime,
+            ),
+            UserActivity(
+              id: 2,
+              type: 'ANIME_LIST',
+              createdAt: nowEpoch - 60,
+              status: 'watched episode',
+              progress: '1',
+              user: const UserActivityAuthor(id: 2, name: 'AdultFriend'),
+              media: adultAnime,
+            ),
+          ],
+          airingSoon: [
+            AiringScheduleItem(
+              id: 10,
+              airingAt: nowEpoch + 3600,
+              timeUntilAiring: 3600,
+              episode: 2,
+              media: adultAnime,
+              onUserList: true,
+              userListStatus: 'CURRENT',
+            ),
+          ],
+          trendingAnime: [safeAnime, adultAnime],
+          nextSeasonAnime: [safeAnime, adultAnime],
+          trendingManga: [adultManga],
+        );
 
-          final discoveryData = HomeDiscoveryData(
-            stories: [
-              UserActivity(
-                id: 1,
-                type: 'ANIME_LIST',
-                createdAt: nowEpoch - 120,
-                status: 'watched episode',
-                progress: '1',
-                user: const UserActivityAuthor(id: 1, name: 'SafeFriend'),
-                media: safeAnime,
-              ),
-              UserActivity(
-                id: 2,
-                type: 'ANIME_LIST',
-                createdAt: nowEpoch - 60,
-                status: 'watched episode',
-                progress: '1',
-                user: const UserActivityAuthor(id: 2, name: 'AdultFriend'),
-                media: adultAnime,
-              ),
-            ],
-            airingSoon: [
-              AiringScheduleItem(
-                id: 10,
-                airingAt: nowEpoch + 3600,
-                timeUntilAiring: 3600,
-                episode: 2,
-                media: adultAnime,
-                onUserList: true,
-                userListStatus: 'CURRENT',
-              ),
-            ],
-            trendingAnime: [safeAnime, adultAnime],
-            nextSeasonAnime: [safeAnime, adultAnime],
-            trendingManga: [adultManga],
-          );
-
-          await tester.pumpWidget(
-            MaterialApp(
-              home: Scaffold(
-                body: DiscoverTab(
-                  key: ValueKey('discover_${date.month}'),
-                  nowEpochOverride: nowEpoch,
-                  fetchDiscovery: () async => discoveryData,
-                  loadSeenStories: () async => <int, int>{},
-                  onQuickNavChanged: (sections) => quickNav = sections,
-                  currentEntriesOverride: [
-                    buildListEntry(
-                      id: 100,
-                      media: safeAnime,
-                      status: MediaListStatus.current,
-                    ),
-                    buildListEntry(
-                      id: 101,
-                      media: adultAnime,
-                      status: MediaListStatus.current,
-                    ),
-                    buildListEntry(
-                      id: 102,
-                      media: adultManga,
-                      status: MediaListStatus.current,
-                    ),
-                  ],
-                ),
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: DiscoverTab(
+                nowEpochOverride: nowEpoch,
+                fetchDiscovery: () async => discoveryData,
+                loadSeenStories: () async => <int, int>{},
+                currentEntriesOverride: [
+                  buildListEntry(
+                    id: 100,
+                    media: safeAnime,
+                    status: MediaListStatus.current,
+                  ),
+                  buildListEntry(
+                    id: 101,
+                    media: adultAnime,
+                    status: MediaListStatus.current,
+                  ),
+                  buildListEntry(
+                    id: 102,
+                    media: adultManga,
+                    status: MediaListStatus.current,
+                  ),
+                ],
               ),
             ),
-          );
-          await tester.pumpAndSettle();
+          ),
+        );
+        await tester.pumpAndSettle();
 
-          expect(find.text('SafeFriend'), findsOneWidget);
-          expect(find.text('AdultFriend'), findsOneWidget);
-          expect(find.text('Adult Anime'), findsOneWidget);
-          expect(find.text('Adult Manga'), findsOneWidget);
-          expect(find.text('Airing Soon on Your List'), findsNothing);
-          expect(find.text('Trending Manga'), findsNothing);
-
-          final friendsNav = quickNav.firstWhere(
-            (s) => s.label == 'Friends Activity',
-          );
-          expect(friendsNav.icon, LucideIcons.users);
-
-          final nextSeasonNav = quickNav.firstWhere(
-            (s) => s.label == 'Next Season',
-          );
-          expect(nextSeasonNav.icon, expectedSeasonIcon);
-        }
+        expect(find.text('SafeFriend'), findsOneWidget);
+        expect(find.text('AdultFriend'), findsOneWidget);
+        expect(find.text('Adult Anime'), findsOneWidget);
+        expect(find.text('Adult Manga'), findsOneWidget);
+        expect(find.text('Airing Soon on Your List'), findsNothing);
+        expect(find.text('Trending Manga'), findsNothing);
+        expect(find.byType(SeasonBadge), findsOneWidget);
       },
     );
 
@@ -614,6 +598,199 @@ void main() {
 
         expect(find.text('Existing Anime'), findsOneWidget);
         expect(find.text('Too many requests to AniList'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'HomeHubTab emits Discover/Feed quick-nav tabs, lazily mounts Feed, and handles back',
+      (tester) async {
+        final hubKey = GlobalKey<HomeHubTabState>();
+        var quickNav = <QuickNavSection>[];
+        var isFeedActive = false;
+        var feedScope = ActivityFeedScope.following;
+        VoidCallback? toggleScope;
+        var feedFetchCount = 0;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: StatefulBuilder(
+              builder: (context, setHostState) {
+                void syncHost(VoidCallback apply) {
+                  apply();
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (context.mounted) setHostState(() {});
+                  });
+                }
+
+                return Scaffold(
+                  body: Stack(
+                    children: [
+                      HomeHubTab(
+                        key: hubKey,
+                        onQuickNavChanged: (sections) =>
+                            syncHost(() => quickNav = sections),
+                        onFeedStateChanged: (active, scope, toggle) =>
+                            syncHost(() {
+                              isFeedActive = active;
+                              feedScope = scope;
+                              toggleScope = toggle;
+                            }),
+                        fetchDiscovery: () async => HomeDiscoveryData(
+                          trendingAnime: [buildMedia(41, 'Hub Anime')],
+                        ),
+                        loadSeenStories: () async => <int, int>{},
+                        currentEntriesOverride:
+                            const <MediaListEntryWithMedia>[],
+                        fetchFeed:
+                            ({
+                              required scope,
+                              required filter,
+                              required hasReplies,
+                              required page,
+                              required forceRefresh,
+                            }) async {
+                              feedFetchCount++;
+                              return UserActivityPage(
+                                pageInfo: const PageInfo(
+                                  currentPage: 1,
+                                  hasNextPage: false,
+                                ),
+                                activities: [
+                                  UserActivity(
+                                    id: 901,
+                                    type: 'TEXT',
+                                    createdAt: 1700000000,
+                                    textHtml: 'Feed entry from ${scope.label}',
+                                    user: const UserActivityAuthor(
+                                      id: 1,
+                                      name: 'FeedTester',
+                                    ),
+                                  ),
+                                ],
+                              );
+                            },
+                      ),
+                      Positioned(
+                        bottom: 24,
+                        right: 20,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            if (isFeedActive && toggleScope != null)
+                              FeedScopeFab(
+                                scope: feedScope,
+                                onToggle: toggleScope!,
+                              ),
+                            FloatingNav(
+                              selectedIndex: 0,
+                              onTap: (_) {},
+                              quickNavSections: quickNav,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          quickNav.map((s) => s.label).toList(),
+          equals(<String>['Discover', 'Feed']),
+        );
+        expect(quickNav[0].isSelected, isTrue);
+        expect(quickNav[1].isSelected, isFalse);
+        expect(isFeedActive, isFalse);
+        expect(feedFetchCount, 0);
+        expect(find.byType(ActivityFeedTab), findsNothing);
+        expect(find.byType(FeedScopeFab), findsNothing);
+
+        await tester.tap(find.byIcon(LucideIcons.menu));
+        await tester.pumpAndSettle();
+
+        expect(find.byIcon(LucideIcons.house), findsOneWidget);
+        expect(find.byTooltip('Home'), findsOneWidget);
+        expect(find.byIcon(LucideIcons.sparkles), findsOneWidget);
+        expect(find.byTooltip('Discover'), findsOneWidget);
+        expect(find.byIcon(LucideIcons.newspaper), findsOneWidget);
+        expect(find.byTooltip('Feed'), findsOneWidget);
+
+        await tester.tap(find.byTooltip('Feed'));
+        await tester.pumpAndSettle();
+
+        expect(isFeedActive, isTrue);
+        expect(feedScope, ActivityFeedScope.following);
+        expect(feedFetchCount, 1);
+        expect(find.byType(ActivityFeedTab), findsOneWidget);
+        expect(find.byType(FeedScopeFab), findsOneWidget);
+        expect(find.byIcon(LucideIcons.users), findsAtLeastNWidgets(1));
+        expect(find.text('Feed entry from Following'), findsOneWidget);
+        expect(quickNav[1].isSelected, isTrue);
+
+        await tester.tap(find.byType(FeedScopeFab));
+        await tester.pumpAndSettle();
+        expect(feedScope, ActivityFeedScope.global);
+        expect(find.text('Feed entry from Global'), findsOneWidget);
+
+        expect(hubKey.currentState!.handleBack(), isTrue);
+        await tester.pumpAndSettle();
+        expect(isFeedActive, isFalse);
+        expect(find.byType(FeedScopeFab), findsNothing);
+        expect(hubKey.currentState!.handleBack(), isFalse);
+      },
+    );
+
+    testWidgets(
+      'tapping See full feed from DiscoverTab StoriesBar opens Feed in Following scope',
+      (tester) async {
+        var isFeedActive = false;
+        var feedScope = ActivityFeedScope.global;
+        ActivityFeedScope? requestedScope;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: HomeHubTab(
+                onFeedStateChanged: (active, scope, _) {
+                  isFeedActive = active;
+                  feedScope = scope;
+                },
+                fetchDiscovery: () async => HomeDiscoveryData(
+                  trendingAnime: [buildMedia(42, 'Discover Show')],
+                ),
+                loadSeenStories: () async => <int, int>{},
+                currentEntriesOverride: const <MediaListEntryWithMedia>[],
+                fetchFeed:
+                    ({
+                      required scope,
+                      required filter,
+                      required hasReplies,
+                      required page,
+                      required forceRefresh,
+                    }) async {
+                      requestedScope = scope;
+                      return const UserActivityPage(
+                        pageInfo: PageInfo(currentPage: 1, hasNextPage: false),
+                        activities: <UserActivity>[],
+                      );
+                    },
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('See full feed'));
+        await tester.pumpAndSettle();
+
+        expect(isFeedActive, isTrue);
+        expect(feedScope, ActivityFeedScope.following);
+        expect(requestedScope, ActivityFeedScope.following);
       },
     );
   });

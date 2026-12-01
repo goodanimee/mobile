@@ -48,6 +48,9 @@ class UserActivityCard extends StatefulWidget {
   /// Whether to display footer actions (Show more, comments, likes).
   final bool showFooterActions;
 
+  /// Whether to use the expanded home-feed card layout with author header and larger cover.
+  final bool isLargeFeedCard;
+
   /// Creates a user activity card.
   const UserActivityCard({
     super.key,
@@ -61,6 +64,7 @@ class UserActivityCard extends StatefulWidget {
     this.isFeedMode = true,
     this.maxContentHeight = 240.0,
     this.showFooterActions = true,
+    this.isLargeFeedCard = false,
   });
 
   @override
@@ -147,6 +151,7 @@ class _UserActivityCardState extends State<UserActivityCard> {
 
   Widget _buildListCard(BuildContext context) {
     final media = widget.activity.media;
+    final author = widget.activity.user;
     final coverUrl = media == null
         ? ''
         : (media.coverImage.large.isNotEmpty
@@ -156,135 +161,192 @@ class _UserActivityCardState extends State<UserActivityCard> {
     final formatLabel = media?.format.replaceAll('_', ' ') ?? '';
     final timeStr = _formatRelativeTime(widget.activity.createdAt);
 
-    return Padding(
-      padding: const EdgeInsets.all(12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          GestureDetector(
-            onTap: media != null ? () => _openMedia(context, media.id) : null,
-            onLongPress: media != null
-                ? () => unawaited(showMediaOptionsForMedia(context, media))
-                : null,
-            child: Container(
-              width: 56,
-              height: 80,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: accentColor.withValues(alpha: 0.45)),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(7),
-                child: AppNetworkImage(
-                  imageUrl: coverUrl,
-                  width: 56,
-                  height: 80,
-                  borderRadius: BorderRadius.circular(7),
-                ),
-              ),
-            ),
+    final isLarge = widget.isLargeFeedCard;
+    final posterWidth = isLarge ? 76.0 : 56.0;
+    final posterHeight = isLarge ? 110.0 : 80.0;
+    final outerRadius = isLarge ? 10.0 : 8.0;
+    final innerRadius = isLarge ? 9.0 : 7.0;
+
+    final poster = GestureDetector(
+      onTap: media != null ? () => _openMedia(context, media.id) : null,
+      onLongPress: media != null
+          ? () => unawaited(showMediaOptionsForMedia(context, media))
+          : null,
+      child: Container(
+        width: posterWidth,
+        height: posterHeight,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(outerRadius),
+          border: Border.all(color: accentColor.withValues(alpha: 0.45)),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(innerRadius),
+          child: AppNetworkImage(
+            imageUrl: coverUrl,
+            width: posterWidth,
+            height: posterHeight,
+            borderRadius: BorderRadius.circular(innerRadius),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 80),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          if (formatLabel.isNotEmpty) ...[
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
+        ),
+      ),
+    );
+
+    final mediaRow = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        poster,
+        const SizedBox(width: 12),
+        Expanded(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: posterHeight),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        if (formatLabel.isNotEmpty) ...[
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: paletteBlue.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              formatLabel,
+                              style: const TextStyle(
+                                color: textSecondary,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
                               ),
-                              decoration: BoxDecoration(
-                                color: paletteBlue.withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(4),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                        ],
+                        if ((!isLarge || author == null) && timeStr.isNotEmpty)
+                          Expanded(
+                            child: Text(
+                              timeStr,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: textMuted,
+                                fontSize: 11.5,
                               ),
-                              child: Text(
-                                formatLabel,
-                                style: const TextStyle(
-                                  color: textSecondary,
-                                  fontSize: 10,
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    GestureDetector(
+                      onTap: widget.isFeedMode
+                          ? () => _openPost(context)
+                          : (media != null
+                                ? () => _openMedia(context, media.id)
+                                : null),
+                      onLongPress: !widget.isFeedMode && media != null
+                          ? () => unawaited(
+                              showMediaOptionsForMedia(context, media),
+                            )
+                          : null,
+                      behavior: HitTestBehavior.opaque,
+                      child: Text.rich(
+                        TextSpan(
+                          style: TextStyle(
+                            fontSize: isLarge ? 14.5 : 13.5,
+                            height: 1.35,
+                            color: textSecondary,
+                          ),
+                          children: [
+                            TextSpan(text: widget.activity.formattedListPrefix),
+                            if (widget
+                                .activity
+                                .mediaDisplayTitle
+                                .isNotEmpty) ...[
+                              const TextSpan(text: ' '),
+                              TextSpan(
+                                text: widget.activity.mediaDisplayTitle,
+                                style: TextStyle(
+                                  color: textPrimary,
+                                  fontSize: isLarge ? 15.5 : 13.5,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                          ],
-                          if (timeStr.isNotEmpty)
-                            Expanded(
-                              child: Text(
-                                timeStr,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: textMuted,
-                                  fontSize: 11.5,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      GestureDetector(
-                        onTap: widget.isFeedMode
-                            ? () => _openPost(context)
-                            : (media != null
-                                  ? () => _openMedia(context, media.id)
-                                  : null),
-                        onLongPress: !widget.isFeedMode && media != null
-                            ? () => unawaited(
-                                showMediaOptionsForMedia(context, media),
-                              )
-                            : null,
-                        behavior: HitTestBehavior.opaque,
-                        child: Text.rich(
-                          TextSpan(
-                            style: const TextStyle(
-                              fontSize: 13.5,
-                              height: 1.35,
-                              color: textSecondary,
-                            ),
-                            children: [
-                              TextSpan(
-                                text: widget.activity.formattedListPrefix,
-                              ),
-                              if (widget
-                                  .activity
-                                  .mediaDisplayTitle
-                                  .isNotEmpty) ...[
-                                const TextSpan(text: ' '),
-                                TextSpan(
-                                  text: widget.activity.mediaDisplayTitle,
-                                  style: const TextStyle(
-                                    color: textPrimary,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
                             ],
-                          ),
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
+                          ],
                         ),
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                    ],
-                  ),
-                  if (widget.showFooterActions) ...[
-                    const SizedBox(height: 8),
-                    _buildFooterRow(context),
+                    ),
                   ],
+                ),
+                if (widget.showFooterActions) ...[
+                  const SizedBox(height: 8),
+                  _buildFooterRow(context),
                 ],
-              ),
+              ],
             ),
           ),
+        ),
+      ],
+    );
+
+    if (!isLarge) {
+      return Padding(padding: const EdgeInsets.all(12), child: mediaRow);
+    }
+
+    return Padding(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (author != null) ...[
+            Row(
+              children: [
+                GestureDetector(
+                  onTap: () => _openUser(context, author),
+                  child: AppNetworkImage(
+                    imageUrl: author.avatarUrl,
+                    width: 30,
+                    height: 30,
+                    borderRadius: BorderRadius.circular(15),
+                    fallbackIcon: LucideIcons.user,
+                    checkDefault: true,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () => _openUser(context, author),
+                    child: Text(
+                      author.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: textPrimary,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                  ),
+                ),
+                if (timeStr.isNotEmpty)
+                  Text(
+                    timeStr,
+                    style: const TextStyle(color: textMuted, fontSize: 11.5),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+          ],
+          mediaRow,
         ],
       ),
     );

@@ -55,7 +55,7 @@ class QuickNavSection {
 }
 
 const _navItems = [
-  (icon: LucideIcons.sparkles, label: 'Discover'),
+  (icon: LucideIcons.house, label: 'Home'),
   (icon: LucideIcons.tv, label: 'Anime'),
   (icon: LucideIcons.library, label: 'Manga'),
   (icon: LucideIcons.search, label: 'Search'),
