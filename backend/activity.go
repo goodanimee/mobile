@@ -25,6 +25,9 @@ var saveActivityReplyMutation string
 //go:embed graphql/toggle_activity_reply_like.graphql
 var toggleActivityReplyLikeMutation string
 
+//go:embed graphql/activity_feed.graphql
+var activityFeedQuery string
+
 // GetActivityById fetches a single activity by ID.
 //
 //export GetActivityById
@@ -190,5 +193,69 @@ func ToggleActivityReplyLike(reqPtr *C.uint8_t, reqLen C.int, token *C.char, out
 		likedUserIds = append(likedUserIds, user.ID)
 	}
 	pbResponse.LikedUserIds = likedUserIds
+	return marshalAndReturn(pbResponse, outLen)
+}
+
+func buildActivityFeedVariables(req *pb.GetActivityFeedRequest) map[string]any {
+	if req == nil {
+		req = &pb.GetActivityFeedRequest{}
+	}
+
+	page := req.Page
+	if page <= 0 {
+		page = 1
+	}
+	perPage := req.PerPage
+	if perPage <= 0 {
+		perPage = 25
+	} else if perPage > 50 {
+		perPage = 50
+	}
+
+	variables := map[string]any{
+		"page":    page,
+		"perPage": perPage,
+	}
+	if req.IsFollowing {
+		variables["isFollowing"] = true
+	}
+	if req.HasReplies {
+		variables["hasReplies"] = true
+	}
+	if len(req.TypeIn) > 0 {
+		variables["types"] = req.TypeIn
+	} else {
+		variables["types"] = []string{"TEXT", "ANIME_LIST", "MANGA_LIST"}
+	}
+	return variables
+}
+
+// GetActivityFeed fetches the global or following activity feed.
+//
+//export GetActivityFeed
+func GetActivityFeed(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
+	tk := C.GoString(token)
+	pbResponse := &pb.GetActivityFeedResponse{}
+
+	var req pb.GetActivityFeedRequest
+	if err := decodeRequest(reqPtr, reqLen, &req); err != nil {
+		pbResponse.Error = err.Error()
+		return marshalAndReturn(pbResponse, outLen)
+	}
+
+	data, err := executeGraphQL[models.UserActivitiesPageDTO](tk, activityFeedQuery, buildActivityFeedVariables(&req))
+	if err != nil {
+		pbResponse.Error = err.Error()
+		return marshalAndReturn(pbResponse, outLen)
+	}
+
+	pbResponse.PageInfo = data.Page.PageInfo.ToProto()
+	activities := make([]*pb.UserActivity, 0, len(data.Page.Activities))
+	for i := range data.Page.Activities {
+		if protoItem := data.Page.Activities[i].ToProto(); protoItem != nil {
+			activities = append(activities, protoItem)
+		}
+	}
+	pbResponse.Activities = activities
 	return marshalAndReturn(pbResponse, outLen)
 }
