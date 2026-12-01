@@ -700,7 +700,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
             if (recentlyFinishedManga.isNotEmpty) ...[
               const SizedBox(height: 24),
               _buildPaginatedCarousel(
-                title: 'Recently Finished Mangas',
+                title: 'Recently Finished Manga',
                 section: DiscoveryCarouselSectionType.recentlyFinishedManga,
                 items: recentlyFinishedManga,
               ),
