@@ -507,6 +507,30 @@ class _DiscoverTabState extends State<DiscoverTab> {
     )..removeAll(eligible);
   }
 
+  Set<int> _collectAllUserMediaIds(
+    List<MediaList> lists, {
+    String? overrideMediaType,
+  }) {
+    final ids = <int>{};
+    if (widget.currentEntriesOverride != null) {
+      for (final entry in widget.currentEntriesOverride!) {
+        if (overrideMediaType != null &&
+            entry.media.type.toUpperCase() != overrideMediaType) {
+          continue;
+        }
+        ids.add(entry.media.id);
+      }
+      return ids;
+    }
+
+    for (final list in lists) {
+      for (final entry in list.entries) {
+        ids.add(entry.media.id);
+      }
+    }
+    return ids;
+  }
+
   void _applyOptimisticSeen(int userId, int activityId) {
     if (!mounted) return;
     final currentMax = _seenStories[userId] ?? 0;
@@ -638,6 +662,20 @@ class _DiscoverTabState extends State<DiscoverTab> {
     final newThisYearManga = _nonAdult(data.newThisYearManga);
     final recentlyFinishedManga = _nonAdult(data.recentlyFinishedManga);
     final trendingManga = _nonAdult(data.trendingManga);
+    final excludedAllAnimeIds = _collectAllUserMediaIds(
+      MediaListController.anime.lists,
+      overrideMediaType: 'ANIME',
+    );
+    final excludedAllMangaIds = _collectAllUserMediaIds(
+      MediaListController.manga.lists,
+      overrideMediaType: 'MANGA',
+    );
+    final recommendedAnime = data.filterRecommendedAnime(
+      excludedMediaIds: excludedAllAnimeIds,
+    );
+    final recommendedManga = data.filterRecommendedManga(
+      excludedMediaIds: excludedAllMangaIds,
+    );
     final newlyAddedAnime = _nonAdult(data.newlyAddedAnime);
     final newlyAddedManga = _nonAdult(data.newlyAddedManga);
 
@@ -719,6 +757,20 @@ class _DiscoverTabState extends State<DiscoverTab> {
                 title: 'Trending Manga',
                 section: DiscoveryCarouselSectionType.trendingManga,
                 items: trendingManga,
+              ),
+            ],
+            if (recommendedAnime.isNotEmpty) ...[
+              const SizedBox(height: 24),
+              DiscoveryCarouselSection(
+                title: 'Recommended Anime',
+                items: recommendedAnime,
+              ),
+            ],
+            if (recommendedManga.isNotEmpty) ...[
+              const SizedBox(height: 24),
+              DiscoveryCarouselSection(
+                title: 'Recommended Manga',
+                items: recommendedManga,
               ),
             ],
             if (newlyAddedAnime.isNotEmpty) ...[
