@@ -27,6 +27,9 @@ class StoryViewerPage extends StatefulWidget {
   /// Map of `userId -> maxSeenActivityId` at the time the viewer is opened.
   final Map<int, int> seenMaxActivityIdByUser;
 
+  /// Story filtering mode separating unread and read viewer sessions.
+  final StoryViewerFilterMode filterMode;
+
   /// Optional callback invoked when a story becomes active and is marked seen.
   final Future<void> Function(int userId, int activityId)? onStorySeen;
 
@@ -54,6 +57,7 @@ class StoryViewerPage extends StatefulWidget {
     required this.groups,
     this.initialGroupIndex = 0,
     this.seenMaxActivityIdByUser = const <int, int>{},
+    this.filterMode = StoryViewerFilterMode.all,
     this.onStorySeen,
     this.onToggleLike,
     this.onActivityUpdated,
@@ -197,11 +201,17 @@ class _StoryViewerPageState extends State<StoryViewerPage>
         latestGroup.stories,
         fetched,
       );
-      if (merged.isEmpty) return;
+      final filtered = UserStoryGroup.filterStoriesForMode(
+        merged,
+        userId: userId,
+        seenMaxActivityIdByUser: widget.seenMaxActivityIdByUser,
+        mode: widget.filterMode,
+      );
+      if (filtered.isEmpty) return;
 
-      var preservedIndex = liveIdx.clamp(0, merged.length - 1);
+      var preservedIndex = liveIdx.clamp(0, filtered.length - 1);
       if (liveStoryId != null) {
-        final foundIdx = merged.indexWhere((s) => s.id == liveStoryId);
+        final foundIdx = filtered.indexWhere((s) => s.id == liveStoryId);
         if (foundIdx != -1) {
           preservedIndex = foundIdx;
         }
@@ -210,7 +220,7 @@ class _StoryViewerPageState extends State<StoryViewerPage>
       setState(() {
         _groups[groupIndex] = UserStoryGroup(
           user: latestGroup.user,
-          stories: merged,
+          stories: filtered,
         );
         _storyIndexByGroup[groupIndex] = preservedIndex;
       });

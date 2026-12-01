@@ -195,6 +195,163 @@ void main() {
       expect(groups.map((g) => g.user.id).toList(), [userBob.id, userAlice.id]);
       expect(groups[1].stories.single.media?.isAdult, isTrue);
     });
+
+    test(
+      'filterStoriesForMode filters unreadOnly, readOnly, and all deterministically',
+      () {
+        final stories = <UserActivity>[
+          UserActivity(
+            id: 10,
+            type: 'ANIME_LIST',
+            createdAt: 1000,
+            status: 'watched episode',
+            progress: '1',
+            user: userAlice,
+            media: frieren,
+          ),
+          UserActivity(
+            id: 20,
+            type: 'ANIME_LIST',
+            createdAt: 1100,
+            status: 'watched episode',
+            progress: '2',
+            user: userAlice,
+            media: frieren,
+          ),
+          UserActivity(
+            id: 30,
+            type: 'ANIME_LIST',
+            createdAt: 1200,
+            status: 'watched episode',
+            progress: '3',
+            user: userAlice,
+            media: dandadan,
+          ),
+        ];
+        final seen = <int, int>{userAlice.id: 20};
+
+        expect(
+          UserStoryGroup.filterStoriesForMode(
+            stories,
+            userId: userAlice.id,
+            seenMaxActivityIdByUser: seen,
+            mode: StoryViewerFilterMode.unreadOnly,
+          ).map((s) => s.id).toList(),
+          [30],
+        );
+        expect(
+          UserStoryGroup.filterStoriesForMode(
+            stories,
+            userId: userAlice.id,
+            seenMaxActivityIdByUser: seen,
+            mode: StoryViewerFilterMode.readOnly,
+          ).map((s) => s.id).toList(),
+          [10, 20],
+        );
+        expect(
+          UserStoryGroup.filterStoriesForMode(
+            stories,
+            userId: userAlice.id,
+            seenMaxActivityIdByUser: seen,
+            mode: StoryViewerFilterMode.all,
+          ).map((s) => s.id).toList(),
+          [10, 20, 30],
+        );
+        expect(
+          UserStoryGroup.filterStoriesForMode(
+            stories,
+            userId: userBob.id,
+            seenMaxActivityIdByUser: seen,
+            mode: StoryViewerFilterMode.readOnly,
+          ).map((s) => s.id).toList(),
+          [10, 20, 30],
+        );
+      },
+    );
+
+    test(
+      'buildViewerSession separates unread and read groups and remaps initialIndex',
+      () {
+        const userDave = UserActivityAuthor(id: 4, name: 'dave');
+        UserActivity story(int id, UserActivityAuthor user, MediaMin media) =>
+            UserActivity(
+              id: id,
+              type: 'ANIME_LIST',
+              createdAt: 1000 + id,
+              status: 'watched episode',
+              progress: '1',
+              user: user,
+              media: media,
+            );
+
+        final unreadAlice = UserStoryGroup(
+          user: userAlice,
+          stories: [
+            story(10, userAlice, frieren),
+            story(11, userAlice, dandadan),
+          ],
+        );
+        final unreadBob = UserStoryGroup(
+          user: userBob,
+          stories: [story(20, userBob, frieren), story(21, userBob, dandadan)],
+        );
+        final readCara = UserStoryGroup(
+          user: userCara,
+          stories: [story(30, userCara, frieren)],
+        );
+        final readDave = UserStoryGroup(
+          user: userDave,
+          stories: [
+            story(40, userDave, frieren),
+            story(41, userDave, dandadan),
+          ],
+        );
+
+        final allGroups = <UserStoryGroup>[
+          unreadAlice,
+          unreadBob,
+          readCara,
+          readDave,
+        ];
+        final seen = <int, int>{
+          userAlice.id: 10,
+          userBob.id: 20,
+          userCara.id: 30,
+          userDave.id: 41,
+        };
+
+        final unreadSession = UserStoryGroup.buildViewerSession(
+          allGroups: allGroups,
+          initialGroupIndex: 1,
+          seenMaxActivityIdByUser: seen,
+        );
+        expect(unreadSession.filterMode, StoryViewerFilterMode.unreadOnly);
+        expect(unreadSession.initialIndex, 1);
+        expect(unreadSession.groups.map((g) => g.user.id).toList(), [
+          userAlice.id,
+          userBob.id,
+        ]);
+        expect(unreadSession.groups[0].stories.map((s) => s.id).toList(), [11]);
+        expect(unreadSession.groups[1].stories.map((s) => s.id).toList(), [21]);
+
+        final readSession = UserStoryGroup.buildViewerSession(
+          allGroups: allGroups,
+          initialGroupIndex: 3,
+          seenMaxActivityIdByUser: seen,
+        );
+        expect(readSession.filterMode, StoryViewerFilterMode.readOnly);
+        expect(readSession.initialIndex, 1);
+        expect(readSession.groups.map((g) => g.user.id).toList(), [
+          userCara.id,
+          userDave.id,
+        ]);
+        expect(readSession.groups[0].stories.map((s) => s.id).toList(), [30]);
+        expect(readSession.groups[1].stories.map((s) => s.id).toList(), [
+          40,
+          41,
+        ]);
+      },
+    );
   });
 
   group('AiringScheduleItem & HomeDiscoveryData', () {

@@ -71,6 +71,18 @@ class DiscoverySectionPageResult {
   }
 }
 
+/// Story filtering modes separating unread and read viewer sessions.
+enum StoryViewerFilterMode {
+  /// Show all discovered and hydrated stories.
+  all,
+
+  /// Show only stories newer than each user's recorded seen high-water mark.
+  unreadOnly,
+
+  /// Show only stories at or below each user's recorded seen high-water mark.
+  readOnly,
+}
+
 /// Grouped list of recent media list story activities for a single followed user.
 class UserStoryGroup {
   /// Author of the stories in this group.
@@ -119,6 +131,78 @@ class UserStoryGroup {
       }
     }
     return 0;
+  }
+
+  /// Filters [stories] for [userId] according to [mode] and [seenMaxActivityIdByUser].
+  static List<UserActivity> filterStoriesForMode(
+    List<UserActivity> stories, {
+    required int userId,
+    required Map<int, int> seenMaxActivityIdByUser,
+    required StoryViewerFilterMode mode,
+  }) {
+    final seenMaxId = seenMaxActivityIdByUser[userId] ?? 0;
+    return switch (mode) {
+      StoryViewerFilterMode.all => List<UserActivity>.from(stories),
+      StoryViewerFilterMode.unreadOnly =>
+        stories.where((s) => s.id > seenMaxId).toList(),
+      StoryViewerFilterMode.readOnly =>
+        seenMaxId > 0
+            ? stories.where((s) => s.id <= seenMaxId).toList()
+            : List<UserActivity>.from(stories),
+    };
+  }
+
+  /// Builds a segregated unread-only or read-only viewer session from [allGroups].
+  static ({
+    List<UserStoryGroup> groups,
+    int initialIndex,
+    StoryViewerFilterMode filterMode,
+  })
+  buildViewerSession({
+    required List<UserStoryGroup> allGroups,
+    required int initialGroupIndex,
+    required Map<int, int> seenMaxActivityIdByUser,
+  }) {
+    if (allGroups.isEmpty) {
+      return (
+        groups: const <UserStoryGroup>[],
+        initialIndex: 0,
+        filterMode: StoryViewerFilterMode.all,
+      );
+    }
+
+    final safeIndex = initialGroupIndex.clamp(0, allGroups.length - 1);
+    final tapped = allGroups[safeIndex];
+    final isTappedUnread = tapped.hasUnseen(seenMaxActivityIdByUser);
+    final mode = isTappedUnread
+        ? StoryViewerFilterMode.unreadOnly
+        : StoryViewerFilterMode.readOnly;
+
+    final filteredGroups = <UserStoryGroup>[];
+    for (final group in allGroups) {
+      if (group.hasUnseen(seenMaxActivityIdByUser) != isTappedUnread) {
+        continue;
+      }
+      final filteredStories = filterStoriesForMode(
+        group.stories,
+        userId: group.user.id,
+        seenMaxActivityIdByUser: seenMaxActivityIdByUser,
+        mode: mode,
+      );
+      if (filteredStories.isEmpty) continue;
+      filteredGroups.add(
+        UserStoryGroup(user: group.user, stories: filteredStories),
+      );
+    }
+
+    final foundIndex = filteredGroups.indexWhere(
+      (g) => g.user.id == tapped.user.id,
+    );
+    return (
+      groups: filteredGroups,
+      initialIndex: foundIndex >= 0 ? foundIndex : 0,
+      filterMode: mode,
+    );
   }
 
   /// Groups, deduplicates, and sorts raw activities into story rings per user.

@@ -559,13 +559,21 @@ class _DiscoverTabState extends State<DiscoverTab> {
     int initialGroupIndex,
   ) async {
     final snapshotSeen = Map<int, int>.from(_seenStories);
+    final session = UserStoryGroup.buildViewerSession(
+      allGroups: groups,
+      initialGroupIndex: initialGroupIndex,
+      seenMaxActivityIdByUser: snapshotSeen,
+    );
+    if (session.groups.isEmpty) return;
+
     await Navigator.of(context).push<void>(
       PageRouteBuilder<void>(
         pageBuilder: (context, animation, secondaryAnimation) =>
             StoryViewerPage(
-              groups: groups,
-              initialGroupIndex: initialGroupIndex,
+              groups: session.groups,
+              initialGroupIndex: session.initialIndex,
               seenMaxActivityIdByUser: snapshotSeen,
+              filterMode: session.filterMode,
               onStorySeen: _handleStorySeen,
               onActivityUpdated: _handleActivityUpdated,
             ),
