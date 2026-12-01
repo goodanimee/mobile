@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/scheduler.dart';
+import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/components/navigation/navigation.dart';
 import 'package:goodanime/models/activity/activity.dart';
 import 'package:goodanime/models/common/common.dart';
 import 'package:goodanime/models/discovery/discovery.dart';
@@ -9,9 +11,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../api/ffi_core.dart';
-import '../../../components/error_view.dart';
-import '../../../components/floating_nav.dart';
-import '../../../components/skeleton.dart';
 import '../../../services/cache/cache.dart';
 import '../../../services/discovery_service.dart';
 import '../../../services/media_list_controller.dart';

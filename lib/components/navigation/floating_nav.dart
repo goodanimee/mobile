@@ -1,10 +1,10 @@
+import 'package:goodanime/components/custom_lists/custom_lists.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../services/custom_list_service.dart';
-import '../services/media_list_controller.dart';
-import '../theme/theme.dart';
-import 'custom_lists/custom_list_panel.dart';
+import '../../services/custom_list_service.dart';
+import '../../services/media_list_controller.dart';
+import '../../theme/theme.dart';
 
 /// Represents a section in the quick navigation menu
 class QuickNavSection {

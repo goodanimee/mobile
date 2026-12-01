@@ -1,12 +1,10 @@
+import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/components/navigation/navigation.dart';
 import 'package:goodanime/models/activity/activity.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/ffi_core.dart';
-import '../../components/app_fab.dart';
-import '../../components/floating_nav.dart';
-import '../../components/loading_indicator.dart';
-import '../../components/lucide_icons_helper.dart';
 import '../../services/activity_service.dart';
 import '../../services/media_service.dart';
 import '../../theme/theme.dart';

@@ -1,7 +1,7 @@
+import 'package:goodanime/components/media_options/media_options.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../components/media_options/sheet.dart';
 import '../services/media_list_controller.dart';
 
 /// The result from the media options sheet

@@ -1,10 +1,10 @@
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:goodanime/components/common/common.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mix/mix.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../components/button.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_navigation.dart';
 

@@ -1,6 +1,6 @@
 import 'dart:ui';
 import 'package:material_ui/material_ui.dart';
-import '../theme/theme.dart';
+import '../../theme/theme.dart';
 import 'lucide_icons_helper.dart';
 
 /// A badge indicating adult/18+ content with glassmorphism effect

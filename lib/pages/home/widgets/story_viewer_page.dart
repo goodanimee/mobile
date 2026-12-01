@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui';
 
+import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/models/activity/activity.dart';
 import 'package:goodanime/models/discovery/discovery.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -8,9 +9,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
 import '../../../api/ffi_core.dart';
-import '../../../components/app_network_image.dart';
-import '../../../components/badges.dart';
-import '../../../components/lucide_icons_helper.dart';
 import '../../../services/discovery_service.dart';
 import '../../../services/media_service.dart';
 import '../../../theme/theme.dart';

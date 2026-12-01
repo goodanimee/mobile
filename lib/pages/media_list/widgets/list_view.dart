@@ -1,8 +1,8 @@
+import 'package:goodanime/components/cards/cards.dart';
+import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../components/error_view.dart';
-import '../../../components/media_list_card.dart';
 import '../../../utils/app_navigation.dart';
 import '../../../utils/app_options.dart';
 

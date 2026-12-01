@@ -2,7 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../theme/theme.dart';
+import '../../theme/theme.dart';
 
 /// A robust network image widget with consistent placeholders and error handling
 class AppNetworkImage extends StatelessWidget {

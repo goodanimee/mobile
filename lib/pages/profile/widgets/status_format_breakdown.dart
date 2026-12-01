@@ -1,7 +1,7 @@
+import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/models/user/user.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../components/section.dart';
 import '../../../theme/theme.dart';
 
 /// Renders visual breakdowns for list statuses and media formats.

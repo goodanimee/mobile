@@ -1,8 +1,8 @@
+import 'package:goodanime/components/common/common.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../theme/theme.dart';
-import 'app_network_image.dart';
+import '../../theme/theme.dart';
 
 /// Card for related media entries
 class RelationCard extends StatelessWidget {

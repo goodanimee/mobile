@@ -1,16 +1,14 @@
+import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/models/common/common.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../services/media_list_service.dart';
-import '../theme/theme.dart';
-import '../utils/app_options.dart';
-import '../utils/media_list_mutations.dart';
-import '../utils/utils.dart';
-import 'app_network_image.dart';
-import 'badges.dart';
-import 'lucide_icons_helper.dart';
+import '../../services/media_list_service.dart';
+import '../../theme/theme.dart';
+import '../../utils/app_options.dart';
+import '../../utils/media_list_mutations.dart';
+import '../../utils/utils.dart';
 
 /// Builds a badge showing repeat count
 Widget _buildRepeatBadge(int repeat) {
@@ -358,7 +356,7 @@ class _MediaListCardState extends State<MediaListCard> {
                                   ),
                                   if (averageScore > 0) ...[
                                     Text(
-                                      ' Â· ',
+                                      ' Ã‚Â· ',
                                       style: TextStyle(
                                         color: labelColor,
                                         fontSize: 11,

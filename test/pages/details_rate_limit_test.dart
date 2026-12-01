@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goodanime/api/ffi_core.dart';
-import 'package:goodanime/components/error_view.dart';
+import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/models/common/common.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:goodanime/pages/characters/page.dart';

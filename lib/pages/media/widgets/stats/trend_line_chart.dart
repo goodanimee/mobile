@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 
+import 'package:goodanime/components/common/common.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../components/section.dart';
 import '../../../../theme/theme.dart';
 import 'stat_tooltip.dart';
 

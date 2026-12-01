@@ -1,12 +1,9 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
-
-import '../../../components/app_network_image.dart';
-import '../../../components/error_view.dart';
-import '../../../components/section_title.dart';
 
 /// A tab displaying trailers and streaming episodes for a media item
 class MediaContentTab extends StatelessWidget {

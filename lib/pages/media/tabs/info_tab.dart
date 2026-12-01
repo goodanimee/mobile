@@ -1,12 +1,10 @@
+import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/components/html/html.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../components/pill.dart';
-import '../../../components/section.dart';
-import '../../../components/stat_item.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
 import '../../../utils/utils.dart';

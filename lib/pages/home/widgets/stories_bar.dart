@@ -1,9 +1,8 @@
+import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/models/discovery/discovery.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../components/app_network_image.dart';
-import '../../../components/section_title.dart';
 import '../../../theme/theme.dart';
 
 /// Horizontal stories bar showing recent media list updates from followed users.

@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:goodanime/components/cards/cards.dart';
+import 'package:goodanime/components/common/common.dart' hide UserProfile;
 import 'package:goodanime/models/media/media.dart';
 import 'package:goodanime/models/user/user.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -11,9 +13,6 @@ import '../../utils/anilist_url_parser.dart';
 import '../../utils/app_navigation.dart';
 import '../../utils/app_options.dart';
 import '../../utils/utils.dart';
-import '../lucide_icons_helper.dart';
-import '../relation_card.dart';
-import '../skeleton.dart';
 
 export '../../services/cache/preview_cache_service.dart'
     show

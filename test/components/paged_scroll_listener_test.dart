@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:goodanime/components/paged_scroll_listener.dart';
+import 'package:goodanime/components/common/common.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Tests for [PagedScrollListener] notification filtering.

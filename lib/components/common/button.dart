@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mix/mix.dart';
-import '../theme/theme.dart';
+import '../../theme/theme.dart';
 
 /// A custom button widget using the mix library
 class Button extends StatelessWidget {

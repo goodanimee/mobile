@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../theme/theme.dart';
+import '../../theme/theme.dart';
 
 class _SkeletonScope extends InheritedWidget {
   final Animation<double> animation;

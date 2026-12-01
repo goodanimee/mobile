@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import '../theme/theme.dart';
+import '../../theme/theme.dart';
 
 /// A versatile pill/chip widget for tags, links, and metadata
 class Pill extends StatelessWidget {

@@ -2,7 +2,7 @@ import 'package:goodanime/models/user/user.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mix/mix.dart';
 
-import '../theme/theme.dart';
+import '../../theme/theme.dart';
 import 'button.dart';
 
 /// A widget displaying user profile information

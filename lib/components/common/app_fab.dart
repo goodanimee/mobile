@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../theme/theme.dart';
-import '../utils/utils.dart';
+import '../../theme/theme.dart';
+import '../../utils/utils.dart';
 
 /// Standard floating action button matching the application design language.
 class AppFab extends StatelessWidget {

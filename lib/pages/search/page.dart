@@ -1,12 +1,12 @@
 import 'dart:async';
 
+import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/components/navigation/navigation.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:goodanime/models/user/user.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/ffi_core.dart';
-import '../../components/paged_scroll_listener.dart';
-import '../../components/sort_menu.dart';
 import '../../proto/api.pb.dart';
 import '../../services/genre_service.dart';
 import '../../services/search_service.dart';

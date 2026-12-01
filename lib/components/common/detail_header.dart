@@ -1,8 +1,8 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../theme/theme.dart';
-import '../utils/utils.dart';
+import '../../theme/theme.dart';
+import '../../utils/utils.dart';
 import 'lucide_icons_helper.dart';
 
 /// Sticky app bar header for detail screens with title and optional favourite action

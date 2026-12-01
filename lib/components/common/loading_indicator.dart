@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import '../theme/theme.dart';
+import '../../theme/theme.dart';
 
 /// A standardized loading indicator for consistent state displays
 class AppLoadingIndicator extends StatelessWidget {

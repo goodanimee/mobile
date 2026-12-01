@@ -1,10 +1,10 @@
 import 'dart:ui';
 
+import 'package:goodanime/components/common/common.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../theme/theme.dart';
-import '../utils/utils.dart';
-import 'app_network_image.dart';
+import '../../theme/theme.dart';
+import '../../utils/utils.dart';
 
 /// A specialized card for media items with dynamic borders and status badges
 class MediaCard extends StatelessWidget {
