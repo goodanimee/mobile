@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goodanime/api/ffi_core.dart';
@@ -6,6 +8,7 @@ import 'package:goodanime/models/discovery/discovery.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:goodanime/pages/home/widgets/stories_bar.dart';
 import 'package:goodanime/pages/home/widgets/story_viewer_page.dart';
+import 'package:goodanime/theme/theme.dart';
 import 'package:goodanime/utils/app_navigation.dart';
 import 'package:material_ui/material_ui.dart' hide Title;
 
@@ -386,6 +389,112 @@ void main() {
 
         expect(tester.takeException(), isNull);
         expect(seenCount, 1);
+      },
+    );
+
+    testWidgets(
+      'keeps tapped story active when pending hydration completes and renders 2-line caption without pill',
+      (tester) async {
+        final completer = Completer<List<UserActivity>>();
+        final olderStory = UserActivity(
+          id: 9,
+          type: 'ANIME_LIST',
+          createdAt: 1699999000,
+          status: 'plans to watch',
+          user: alice,
+          media: buildMedia(100, 'Older Anime'),
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: StoryViewerPage(
+              groups: [aliceGroup],
+              fetchUserStoriesOverride: (_) => completer.future,
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(find.text('Frieren'), findsOneWidget);
+        final statusText = tester.widget<Text>(
+          find.text('Watched episode 1 of'),
+        );
+        final titleText = tester.widget<Text>(find.text('Frieren'));
+        final context = tester.element(find.text('Frieren'));
+        expect(statusText.style?.fontSize, fontMedium(context));
+        expect(statusText.maxLines, 1);
+        expect(titleText.style?.fontSize, getResponsiveFontSize(context, 21.0));
+        expect(titleText.maxLines, 2);
+        expect(
+          find.ancestor(
+            of: find.text('Watched episode 1 of'),
+            matching: find.byWidgetPredicate(
+              (w) =>
+                  w is Container &&
+                  w.decoration is BoxDecoration &&
+                  (w.decoration! as BoxDecoration).color ==
+                      surfaceBackgroundDark,
+            ),
+          ),
+          findsNothing,
+        );
+
+        await tester.tapAt(const Offset(750, 300));
+        await tester.pump();
+        expect(find.text('Dandadan'), findsOneWidget);
+
+        completer.complete(<UserActivity>[
+          olderStory,
+          aliceGroup.stories[0],
+          aliceGroup.stories[1],
+        ]);
+        await tester.pump();
+        await tester.pump();
+
+        expect(find.text('Dandadan'), findsOneWidget);
+        expect(find.text('Frieren'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'rapid right-taps across multiple user groups advance deterministically mid-transition',
+      (tester) async {
+        const carol = UserActivityAuthor(id: 3, name: 'carol');
+        final group1 = UserStoryGroup(
+          user: alice,
+          stories: [aliceGroup.stories.first],
+        );
+        final group2 = bobGroup;
+        final group3 = UserStoryGroup(
+          user: carol,
+          stories: [
+            UserActivity(
+              id: 30,
+              type: 'ANIME_LIST',
+              createdAt: 1700001800,
+              status: 'watched episode',
+              progress: '3',
+              user: carol,
+              media: dandadan,
+            ),
+          ],
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(home: StoryViewerPage(groups: [group1, group2, group3])),
+        );
+        await tester.pump();
+        expect(find.text('alice'), findsOneWidget);
+
+        await tester.tapAt(const Offset(750, 300));
+        await tester.pump(const Duration(milliseconds: 20));
+        await tester.tapAt(const Offset(750, 300));
+        await tester.pump();
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('carol'), findsOneWidget);
+        expect(find.text('Dandadan'), findsOneWidget);
       },
     );
   });
