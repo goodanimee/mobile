@@ -2002,6 +2002,27 @@ const GetHomeDiscoveryRequest$json = {
       '5': 5,
       '10': 'currentSeasonYear'
     },
+    {
+      '1': 'manga_start_date_greater',
+      '3': 11,
+      '4': 1,
+      '5': 5,
+      '10': 'mangaStartDateGreater'
+    },
+    {
+      '1': 'manga_start_date_lesser',
+      '3': 12,
+      '4': 1,
+      '5': 5,
+      '10': 'mangaStartDateLesser'
+    },
+    {
+      '1': 'manga_end_date_greater',
+      '3': 13,
+      '4': 1,
+      '5': 5,
+      '10': 'mangaEndDateGreater'
+    },
   ],
   '9': [
     {'1': 2, '2': 3},
@@ -2017,7 +2038,10 @@ final $typed_data.Uint8List getHomeDiscoveryRequestDescriptor = $convert.base64D
     'QXQSKAoQYWlyaW5nX21lZGlhX2lkcxgHIAMoBVIOYWlyaW5nTWVkaWFJZHMSKAoQYWlyaW5nX2'
     'F0X2xlc3NlchgIIAEoBVIOYWlyaW5nQXRMZXNzZXISJQoOY3VycmVudF9zZWFzb24YCSABKAlS'
     'DWN1cnJlbnRTZWFzb24SLgoTY3VycmVudF9zZWFzb25feWVhchgKIAEoBVIRY3VycmVudFNlYX'
-    'NvblllYXJKBAgCEAM=');
+    'NvblllYXISNwoYbWFuZ2Ffc3RhcnRfZGF0ZV9ncmVhdGVyGAsgASgFUhVtYW5nYVN0YXJ0RGF0'
+    'ZUdyZWF0ZXISNQoXbWFuZ2Ffc3RhcnRfZGF0ZV9sZXNzZXIYDCABKAVSFG1hbmdhU3RhcnREYX'
+    'RlTGVzc2VyEjMKFm1hbmdhX2VuZF9kYXRlX2dyZWF0ZXIYDSABKAVSE21hbmdhRW5kRGF0ZUdy'
+    'ZWF0ZXJKBAgCEAM=');
 
 @$core.Deprecated('Use getHomeDiscoveryResponseDescriptor instead')
 const GetHomeDiscoveryResponse$json = {
@@ -2130,6 +2154,36 @@ const GetHomeDiscoveryResponse$json = {
       '5': 8,
       '10': 'currentSeasonAnimeHasNextPage'
     },
+    {
+      '1': 'new_this_year_manga',
+      '3': 16,
+      '4': 3,
+      '5': 11,
+      '6': '.goodanime.MediaMin',
+      '10': 'newThisYearManga'
+    },
+    {
+      '1': 'new_this_year_manga_has_next_page',
+      '3': 17,
+      '4': 1,
+      '5': 8,
+      '10': 'newThisYearMangaHasNextPage'
+    },
+    {
+      '1': 'recently_finished_manga',
+      '3': 18,
+      '4': 3,
+      '5': 11,
+      '6': '.goodanime.MediaMin',
+      '10': 'recentlyFinishedManga'
+    },
+    {
+      '1': 'recently_finished_manga_has_next_page',
+      '3': 19,
+      '4': 1,
+      '5': 8,
+      '10': 'recentlyFinishedMangaHasNextPage'
+    },
   ],
 };
 
@@ -2152,7 +2206,12 @@ final $typed_data.Uint8List getHomeDiscoveryResponseDescriptor = $convert.base64
     'Z2UYDSABKAhSGm5ld2x5QWRkZWRNYW5nYUhhc05leHRQYWdlEkUKFGN1cnJlbnRfc2Vhc29uX2'
     'FuaW1lGA4gAygLMhMuZ29vZGFuaW1lLk1lZGlhTWluUhJjdXJyZW50U2Vhc29uQW5pbWUSSQoi'
     'Y3VycmVudF9zZWFzb25fYW5pbWVfaGFzX25leHRfcGFnZRgPIAEoCFIdY3VycmVudFNlYXNvbk'
-    'FuaW1lSGFzTmV4dFBhZ2U=');
+    'FuaW1lSGFzTmV4dFBhZ2USQgoTbmV3X3RoaXNfeWVhcl9tYW5nYRgQIAMoCzITLmdvb2Rhbmlt'
+    'ZS5NZWRpYU1pblIQbmV3VGhpc1llYXJNYW5nYRJGCiFuZXdfdGhpc195ZWFyX21hbmdhX2hhc1'
+    '9uZXh0X3BhZ2UYESABKAhSG25ld1RoaXNZZWFyTWFuZ2FIYXNOZXh0UGFnZRJLChdyZWNlbnRs'
+    'eV9maW5pc2hlZF9tYW5nYRgSIAMoCzITLmdvb2RhbmltZS5NZWRpYU1pblIVcmVjZW50bHlGaW'
+    '5pc2hlZE1hbmdhEk8KJXJlY2VudGx5X2ZpbmlzaGVkX21hbmdhX2hhc19uZXh0X3BhZ2UYEyAB'
+    'KAhSIHJlY2VudGx5RmluaXNoZWRNYW5nYUhhc05leHRQYWdl');
 
 @$core.Deprecated('Use getDiscoverySectionPageRequestDescriptor instead')
 const GetDiscoverySectionPageRequest$json = {
@@ -2172,6 +2231,21 @@ const GetDiscoverySectionPageRequest$json = {
       '5': 5,
       '10': 'currentSeasonYear'
     },
+    {
+      '1': 'start_date_greater',
+      '3': 9,
+      '4': 1,
+      '5': 5,
+      '10': 'startDateGreater'
+    },
+    {
+      '1': 'start_date_lesser',
+      '3': 10,
+      '4': 1,
+      '5': 5,
+      '10': 'startDateLesser'
+    },
+    {'1': 'end_date_greater', '3': 11, '4': 1, '5': 5, '10': 'endDateGreater'},
   ],
 };
 
@@ -2182,7 +2256,9 @@ final $typed_data.Uint8List getDiscoverySectionPageRequestDescriptor = $convert.
     'eHRfc2Vhc29uGAQgASgJUgpuZXh0U2Vhc29uEigKEG5leHRfc2Vhc29uX3llYXIYBSABKAVSDm'
     '5leHRTZWFzb25ZZWFyEhkKCGlzX2FkdWx0GAYgASgIUgdpc0FkdWx0EiUKDmN1cnJlbnRfc2Vh'
     'c29uGAcgASgJUg1jdXJyZW50U2Vhc29uEi4KE2N1cnJlbnRfc2Vhc29uX3llYXIYCCABKAVSEW'
-    'N1cnJlbnRTZWFzb25ZZWFy');
+    'N1cnJlbnRTZWFzb25ZZWFyEiwKEnN0YXJ0X2RhdGVfZ3JlYXRlchgJIAEoBVIQc3RhcnREYXRl'
+    'R3JlYXRlchIqChFzdGFydF9kYXRlX2xlc3NlchgKIAEoBVIPc3RhcnREYXRlTGVzc2VyEigKEG'
+    'VuZF9kYXRlX2dyZWF0ZXIYCyABKAVSDmVuZERhdGVHcmVhdGVy');
 
 @$core.Deprecated('Use getDiscoverySectionPageResponseDescriptor instead')
 const GetDiscoverySectionPageResponse$json = {

@@ -5,6 +5,10 @@ query DiscoverySectionPage(
   $sort: [MediaSort]!
   $season: MediaSeason
   $seasonYear: Int
+  $status: MediaStatus
+  $startDateGreater: FuzzyDateInt
+  $startDateLesser: FuzzyDateInt
+  $endDateGreater: FuzzyDateInt
   $isAdult: Boolean = false
 ) {
   Page(page: $page, perPage: $perPage) {
@@ -16,6 +20,10 @@ query DiscoverySectionPage(
       sort: $sort
       season: $season
       seasonYear: $seasonYear
+      status: $status
+      startDate_greater: $startDateGreater
+      startDate_lesser: $startDateLesser
+      endDate_greater: $endDateGreater
       isAdult: $isAdult
     ) {
       ...MediaMinFields

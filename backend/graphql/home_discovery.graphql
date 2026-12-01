@@ -7,6 +7,9 @@ query HomeDiscovery(
   $nextSeasonYear: Int
   $currentSeason: MediaSeason
   $currentSeasonYear: Int
+  $mangaStartDateGreater: FuzzyDateInt
+  $mangaStartDateLesser: FuzzyDateInt
+  $mangaEndDateGreater: FuzzyDateInt
   $isAdult: Boolean = false
   $storiesMinCreatedAt: Int
 ) {
@@ -104,6 +107,34 @@ query HomeDiscovery(
       season: $nextSeason
       seasonYear: $nextSeasonYear
       sort: [POPULARITY_DESC]
+      isAdult: $isAdult
+    ) {
+      ...MediaMinFields
+    }
+  }
+  newThisYearManga: Page(page: 1, perPage: 15) {
+    pageInfo {
+      ...PageInfoFields
+    }
+    media(
+      type: MANGA
+      startDate_greater: $mangaStartDateGreater
+      startDate_lesser: $mangaStartDateLesser
+      sort: [POPULARITY_DESC]
+      isAdult: $isAdult
+    ) {
+      ...MediaMinFields
+    }
+  }
+  recentlyFinishedManga: Page(page: 1, perPage: 15) {
+    pageInfo {
+      ...PageInfoFields
+    }
+    media(
+      type: MANGA
+      status: FINISHED
+      endDate_greater: $mangaEndDateGreater
+      sort: [END_DATE_DESC]
       isAdult: $isAdult
     ) {
       ...MediaMinFields
