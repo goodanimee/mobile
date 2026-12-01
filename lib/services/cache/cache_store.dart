@@ -95,7 +95,9 @@ class CacheStore {
 
     final epoch = _clearEpoch;
     final file = await _fileForKey(ns, key);
-    if (epoch != _clearEpoch || !await file.exists()) return null;
+    if (file == null || epoch != _clearEpoch || !await file.exists()) {
+      return null;
+    }
 
     try {
       final raw = await file.readAsBytes();
@@ -136,7 +138,7 @@ class CacheStore {
     _putL1(ns, key, _L1Entry(bytes, updatedAt));
 
     final dir = await _namespaceDir(ns);
-    if (epoch != _clearEpoch) return;
+    if (dir == null || epoch != _clearEpoch) return;
     if (!await dir.exists()) {
       await dir.create(recursive: true);
     }
@@ -205,7 +207,9 @@ class CacheStore {
   Future<void> delete(CacheNamespace ns, String key) async {
     _l1[ns]?.remove(key);
     final file = await _fileForKey(ns, key);
-    await _safeDeleteFile(file);
+    if (file != null) {
+      await _safeDeleteFile(file);
+    }
   }
 
   /// Coalesces concurrent calls sharing [key] into a single [loader] execution.
@@ -240,7 +244,7 @@ class CacheStore {
     }
 
     final root = await _resolveRootDir();
-    if (await root.exists()) {
+    if (root != null && await root.exists()) {
       try {
         await root.delete(recursive: true);
       } catch (_) {}
@@ -261,28 +265,27 @@ class CacheStore {
     }
   }
 
-  Future<Directory> _resolveRootDir() async {
+  Future<Directory?> _resolveRootDir() async {
     if (_overrideDir != null) {
-      return Directory(
-        '${_overrideDir!.path}${Platform.pathSeparator}$_rootDirName',
-      );
+      return Directory('${_overrideDir!.path}/$_rootDirName');
     }
     if (_resolvedDir != null) return _resolvedDir!;
-    final base = await getApplicationCacheDirectory();
-    _resolvedDir = Directory(
-      '${base.path}${Platform.pathSeparator}$_rootDirName',
-    );
-    return _resolvedDir!;
+    try {
+      final base = await getApplicationCacheDirectory();
+      return _resolvedDir = Directory('${base.path}/$_rootDirName');
+    } catch (_) {
+      return null;
+    }
   }
 
-  Future<Directory> _namespaceDir(CacheNamespace ns) async {
+  Future<Directory?> _namespaceDir(CacheNamespace ns) async {
     final root = await _resolveRootDir();
-    return Directory('${root.path}${Platform.pathSeparator}${ns.name}');
+    return root == null ? null : Directory('${root.path}/${ns.name}');
   }
 
-  Future<File> _fileForKey(CacheNamespace ns, String key) async {
+  Future<File?> _fileForKey(CacheNamespace ns, String key) async {
     final dir = await _namespaceDir(ns);
-    return File('${dir.path}${Platform.pathSeparator}${_hashKey(key)}.bin');
+    return dir == null ? null : File('${dir.path}/${_hashKey(key)}.bin');
   }
 
   Future<void> _pruneNamespaceDir(Directory dir, int cap, int epoch) async {
@@ -295,12 +298,10 @@ class CacheStore {
           .toList();
       if (files.length <= cap || epoch != _clearEpoch) return;
 
-      final dated = <({File file, DateTime modified})>[];
-      for (final file in files) {
-        final stat = await file.stat();
-        dated.add((file: file, modified: stat.modified));
-      }
-      dated.sort((a, b) => a.modified.compareTo(b.modified));
+      final dated = <({File file, DateTime modified})>[
+        for (final file in files)
+          (file: file, modified: (await file.stat()).modified),
+      ]..sort((a, b) => a.modified.compareTo(b.modified));
 
       final removeCount = dated.length - cap;
       for (var i = 0; i < removeCount; i++) {

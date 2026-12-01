@@ -60,8 +60,8 @@ class UserApi {
     return response;
   }
 
-  /// Fetches paginated activities for [userId].
-  static Future<UserActivityPage> getUserActivities({
+  /// Fetches raw paginated activity protobuf response for [userId].
+  static Future<GetUserActivitiesResponse> getUserActivitiesResponse({
     required int userId,
     int page = 1,
     int perPage = 25,
@@ -81,6 +81,24 @@ class UserApi {
     );
     final response = GetUserActivitiesResponse.fromBuffer(bytes);
     FfiCore.throwIfError(response.error);
+    return response;
+  }
+
+  /// Fetches paginated activities for [userId].
+  static Future<UserActivityPage> getUserActivities({
+    required int userId,
+    int page = 1,
+    int perPage = 25,
+    List<String> typeIn = const [],
+    required String token,
+  }) async {
+    final response = await getUserActivitiesResponse(
+      userId: userId,
+      page: page,
+      perPage: perPage,
+      typeIn: typeIn,
+      token: token,
+    );
     return UserActivityPage.fromProto(response);
   }
 

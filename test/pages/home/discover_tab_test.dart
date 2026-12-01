@@ -1,5 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:goodanime/api/ffi_core.dart';
+import 'package:goodanime/components/error_view.dart';
 import 'package:goodanime/components/floating_nav.dart';
+import 'package:goodanime/components/skeleton.dart';
 import 'package:goodanime/models/common.dart';
 import 'package:goodanime/models/home_discovery.dart';
 import 'package:goodanime/models/media_list.dart';
@@ -535,6 +538,83 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(AppNavigation.currentTab.value, 0);
+      },
+    );
+  });
+
+  group('DiscoverTab rate-limit UX', () {
+    testWidgets(
+      'keeps skeleton visible and shows delayed-load toast on cold-miss RateLimitException',
+      (tester) async {
+        AppNavigation.resetToastThrottles();
+        addTearDown(AppNavigation.resetToastThrottles);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            scaffoldMessengerKey: AppNavigation.scaffoldMessengerKey,
+            home: Scaffold(
+              body: DiscoverTab(
+                fetchDiscovery: () async {
+                  throw const RateLimitException(45);
+                },
+                loadSeenStories: () async => <int, int>{},
+                currentEntriesOverride: const <MediaListEntryWithMedia>[],
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.pump();
+
+        expect(find.byType(SkeletonShimmer), findsOneWidget);
+        expect(find.byType(AppErrorView), findsNothing);
+        expect(
+          find.text('This might take longer than expected'),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'keeps existing discovery content and shows rate-limit toast on manual refresh 429',
+      (tester) async {
+        AppNavigation.resetToastThrottles();
+        addTearDown(AppNavigation.resetToastThrottles);
+
+        var callCount = 0;
+        final discoveryData = HomeDiscoveryData(
+          trendingAnime: [buildMedia(30, 'Existing Anime')],
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            scaffoldMessengerKey: AppNavigation.scaffoldMessengerKey,
+            home: Scaffold(
+              body: DiscoverTab(
+                fetchDiscovery: () async {
+                  callCount++;
+                  if (callCount == 1) return discoveryData;
+                  throw const RateLimitException(60);
+                },
+                loadSeenStories: () async => <int, int>{},
+                currentEntriesOverride: const <MediaListEntryWithMedia>[],
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Existing Anime'), findsOneWidget);
+
+        await tester.fling(
+          find.byType(SingleChildScrollView).first,
+          const Offset(0, 400),
+          1000,
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Existing Anime'), findsOneWidget);
+        expect(find.text('Too many requests to AniList'), findsOneWidget);
       },
     );
   });

@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
+import '../../../api/ffi_core.dart';
 import '../../../components/app_network_image.dart';
 import '../../../components/badges.dart';
 import '../../../components/lucide_icons_helper.dart';
@@ -41,6 +42,11 @@ class StoryViewerPage extends StatefulWidget {
   final void Function(BuildContext context, UserActivity activity)?
   onOpenComments;
 
+  /// Optional override for loading full per-user story history.
+  @visibleForTesting
+  final Future<List<UserActivity>> Function(int userId)?
+  fetchUserStoriesOverride;
+
   /// Duration each story segment plays before auto-advancing.
   final Duration storyDuration;
 
@@ -54,6 +60,7 @@ class StoryViewerPage extends StatefulWidget {
     this.onToggleLike,
     this.onActivityUpdated,
     this.onOpenComments,
+    this.fetchUserStoriesOverride,
     this.storyDuration = const Duration(seconds: 5),
   });
 
@@ -70,6 +77,7 @@ class _StoryViewerPageState extends State<StoryViewerPage>
   final Map<int, int> _storyIndexByGroup = <int, int>{};
   final Set<int> _togglingLikeIds = <int>{};
   final Set<int> _revealedAdultStoryIds = <int>{};
+  final Set<int> _hydratedUserIds = <int>{};
 
   @override
   void initState() {
@@ -149,6 +157,60 @@ class _StoryViewerPageState extends State<StoryViewerPage>
       unawaited(_progressController.forward());
     }
     _recordSeen(group.user.id, story.id);
+    if (group.user.id > 0 && !_hydratedUserIds.contains(group.user.id)) {
+      unawaited(_hydrateGroupStories(_currentGroupIndex));
+    }
+  }
+
+  Future<void> _hydrateGroupStories(int groupIndex) async {
+    if (groupIndex < 0 || groupIndex >= _groups.length) return;
+    final group = _groups[groupIndex];
+    final userId = group.user.id;
+    if (userId <= 0 || !_hydratedUserIds.add(userId)) return;
+
+    final currentIdx = (_storyIndexByGroup[groupIndex] ?? 0).clamp(
+      0,
+      group.stories.length - 1,
+    );
+    final currentStoryId = group.stories.isNotEmpty
+        ? group.stories[currentIdx].id
+        : null;
+
+    try {
+      final fetched =
+          await (widget.fetchUserStoriesOverride?.call(userId) ??
+              DiscoveryService.getUserStories(userId));
+      if (!mounted || groupIndex >= _groups.length) return;
+      final latestGroup = _groups[groupIndex];
+      final merged = DiscoveryService.mergeUserStoriesForViewer(
+        latestGroup.stories,
+        fetched,
+      );
+      if (merged.isEmpty) return;
+
+      var preservedIndex = (_storyIndexByGroup[groupIndex] ?? 0).clamp(
+        0,
+        merged.length - 1,
+      );
+      if (currentStoryId != null) {
+        final foundIdx = merged.indexWhere((s) => s.id == currentStoryId);
+        if (foundIdx != -1) {
+          preservedIndex = foundIdx;
+        }
+      }
+
+      setState(() {
+        _groups[groupIndex] = UserStoryGroup(
+          user: latestGroup.user,
+          stories: merged,
+        );
+        _storyIndexByGroup[groupIndex] = preservedIndex;
+      });
+    } on RateLimitException {
+      if (mounted) {
+        AppNavigation.showRateLimitToast();
+      }
+    } catch (_) {}
   }
 
   void _recordSeen(int userId, int activityId) {

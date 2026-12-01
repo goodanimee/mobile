@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../api/ffi_core.dart';
 import '../../../components/error_view.dart';
 import '../../../components/floating_nav.dart';
 import '../../../components/skeleton.dart';
@@ -11,11 +12,13 @@ import '../../../models/home_discovery.dart';
 import '../../../models/media_list.dart';
 import '../../../models/media_min.dart';
 import '../../../models/user_activity.dart';
+import '../../../services/cache/cache.dart';
 import '../../../services/discovery_service.dart';
 import '../../../services/media_list_controller.dart';
 import '../../../services/media_list_service.dart';
 import '../../../services/user_service.dart';
 import '../../../theme/theme.dart';
+import '../../../utils/app_navigation.dart';
 import '../../../utils/season_utils.dart';
 import '../widgets/current_activity_section.dart';
 import '../widgets/discovery_carousel_section.dart';
@@ -105,6 +108,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
   Map<int, int> _seenStories = <int, int>{};
   bool _isLoading = true;
   String? _error;
+  Timer? _retryTimer;
 
   @override
   void initState() {
@@ -118,6 +122,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
 
   @override
   void dispose() {
+    _retryTimer?.cancel();
     if (widget.currentEntriesOverride == null) {
       MediaListController.anime.removeListener(_onMediaListChanged);
       MediaListController.manga.removeListener(_onMediaListChanged);
@@ -141,6 +146,24 @@ class _DiscoverTabState extends State<DiscoverTab> {
 
   DateTime get _nowDateTime {
     return DateTime.fromMillisecondsSinceEpoch(_nowEpoch * 1000, isUtc: true);
+  }
+
+  Future<Set<int>> _resolveEligibleUserAnimeIdsForCacheRead() async {
+    if (widget.currentEntriesOverride != null) {
+      return _collectEligibleUserAnimeIds();
+    }
+    if (MediaListController.anime.lists.isNotEmpty) {
+      return _collectEligibleUserAnimeIds(MediaListController.anime.lists);
+    }
+    try {
+      final userId = await UserService.getCachedUserId();
+      if (userId == null) return <int>{};
+      final cached = await MediaListService.getCachedLists(userId, 'ANIME');
+      if (cached == null) return <int>{};
+      return _collectEligibleUserAnimeIds(cached.value);
+    } catch (_) {
+      return <int>{};
+    }
   }
 
   Future<Set<int>> _resolveEligibleUserAnimeIdsForFetch() async {
@@ -311,6 +334,10 @@ class _DiscoverTabState extends State<DiscoverTab> {
             : nextPage;
         _sectionHasMore[section] = hasMore;
       });
+    } on RateLimitException {
+      if (mounted) {
+        AppNavigation.showRateLimitToast();
+      }
     } catch (_) {
     } finally {
       if (mounted) {
@@ -321,12 +348,49 @@ class _DiscoverTabState extends State<DiscoverTab> {
     }
   }
 
-  Future<void> _loadData() async {
+  Future<Map<int, int>> _loadSeenStories() {
+    return widget.loadSeenStories != null
+        ? widget.loadSeenStories!()
+        : DiscoveryService.getSeenStoryActivityIds();
+  }
+
+  Future<void> _loadData({bool forceRefresh = false}) async {
+    _retryTimer?.cancel();
+    _retryTimer = null;
+
     if (_data == null) {
       setState(() {
         _isLoading = true;
         _error = null;
       });
+    }
+
+    if (!forceRefresh && widget.fetchDiscovery == null) {
+      final cacheResults = await Future.wait<Object?>([
+        _resolveEligibleUserAnimeIdsForCacheRead().then(
+          (ids) => DiscoveryService.getCachedHomeDiscovery(
+            now: _nowDateTime,
+            airingMediaIds: ids.toList(),
+          ),
+        ),
+        _loadSeenStories(),
+      ]);
+      if (!mounted) return;
+      final cached = cacheResults[0] as CachedRead<HomeDiscoveryData>?;
+      final seen = Map<int, int>.from(cacheResults[1]! as Map<int, int>);
+      if (cached != null) {
+        setState(() {
+          _data = cached.value;
+          _seenStories = seen;
+          _resetPaginationState(cached.value);
+          _isLoading = false;
+          _error = null;
+        });
+        _scheduleQuickNavUpdate();
+        if (cached.isFresh || !RateLimitGuard.canRunBackgroundRefresh()) {
+          return;
+        }
+      }
     }
 
     try {
@@ -338,14 +402,13 @@ class _DiscoverTabState extends State<DiscoverTab> {
         discoveryFuture = DiscoveryService.getHomeDiscovery(
           now: _nowDateTime,
           airingMediaIds: eligibleIds.toList(),
+          forceRefresh: forceRefresh || _data != null,
         );
       }
 
       final results = await Future.wait<Object>([
         discoveryFuture,
-        widget.loadSeenStories != null
-            ? widget.loadSeenStories!()
-            : DiscoveryService.getSeenStoryActivityIds(),
+        _loadSeenStories(),
       ]);
 
       if (!mounted) return;
@@ -358,8 +421,32 @@ class _DiscoverTabState extends State<DiscoverTab> {
         _error = null;
       });
       _scheduleQuickNavUpdate();
+    } on RateLimitException catch (e) {
+      if (!mounted) return;
+      if (_data != null) {
+        setState(() {
+          _isLoading = false;
+          _error = null;
+        });
+        AppNavigation.showRateLimitToast();
+        return;
+      }
+      setState(() {
+        _isLoading = true;
+        _error = null;
+      });
+      AppNavigation.showDelayedLoadToast();
+      final retrySeconds = e.retryAfterSeconds > 0 ? e.retryAfterSeconds : 60;
+      _retryTimer = Timer(
+        Duration(seconds: retrySeconds),
+        () => unawaited(_loadData()),
+      );
     } catch (e) {
       if (!mounted) return;
+      if (_data != null) {
+        setState(() => _isLoading = false);
+        return;
+      }
       setState(() {
         _error = e.toString();
         _isLoading = false;
@@ -587,7 +674,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
     if (_error != null && _data == null) {
       return AppErrorView(
         message: 'Failed to load discovery feed: $_error',
-        onRetry: _loadData,
+        onRetry: () => _loadData(forceRefresh: true),
       );
     }
 
@@ -613,7 +700,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
     final newlyAddedManga = _nonAdult(data.newlyAddedManga);
 
     return RefreshIndicator(
-      onRefresh: _loadData,
+      onRefresh: () => _loadData(forceRefresh: true),
       color: paletteBlue,
       backgroundColor: hoverBgColor,
       child: SingleChildScrollView(

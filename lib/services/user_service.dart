@@ -19,6 +19,18 @@ class UserService {
   static const String _keyCachedAt = 'cached_viewer_at';
   static const Duration _cacheTtl = Duration(hours: 1);
 
+  /// Returns the cached viewer ID from local storage without network calls.
+  static Future<int?> getCachedUserId() async {
+    final prefs = await SharedPreferences.getInstance();
+    final cachedStr = prefs.getString(_keyCachedUser);
+    if (cachedStr == null) return null;
+    try {
+      return Viewer.fromProto(pb.Viewer.fromBuffer(base64Decode(cachedStr))).id;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Retrieves the cached or remote user ID.
   static Future<int?> getUserId() async {
     final viewer = await getViewer();
