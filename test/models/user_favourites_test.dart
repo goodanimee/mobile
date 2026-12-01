@@ -1,9 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:goodanime/models/media_character.dart';
-import 'package:goodanime/models/media_min.dart';
-import 'package:goodanime/models/media_staff.dart';
-import 'package:goodanime/models/media_studio.dart';
-import 'package:goodanime/models/user_favourites.dart';
+import 'package:goodanime/models/media/media.dart';
+import 'package:goodanime/models/user/user.dart';
 
 void main() {
   MediaMin buildMedia({

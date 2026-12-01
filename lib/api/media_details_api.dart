@@ -1,11 +1,7 @@
-import '../models/common.dart';
-import '../models/media.dart';
-import '../models/media_activity.dart';
-import '../models/media_character.dart';
-import '../models/media_recommendation.dart';
-import '../models/media_review.dart';
-import '../models/media_staff.dart';
-import '../models/media_studio.dart';
+import 'package:goodanime/models/activity/activity.dart';
+import 'package:goodanime/models/common/common.dart';
+import 'package:goodanime/models/media/media.dart';
+
 import '../proto/api.pb.dart';
 import 'ffi_core.dart';
 

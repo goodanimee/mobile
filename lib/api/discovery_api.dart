@@ -1,4 +1,4 @@
-import '../models/home_discovery.dart';
+import 'package:goodanime/models/discovery/discovery.dart';
 import '../proto/api.pb.dart';
 import 'ffi_core.dart';
 

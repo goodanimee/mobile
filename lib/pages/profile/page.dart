@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:goodanime/models/activity/activity.dart';
+import 'package:goodanime/models/user/user.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,11 +9,6 @@ import '../../api/ffi_core.dart';
 import '../../components/error_view.dart';
 import '../../components/floating_nav.dart';
 import '../../components/skeleton.dart';
-import '../../models/social_user.dart';
-import '../../models/user_activity.dart';
-import '../../models/user_favourites.dart';
-import '../../models/user_profile.dart';
-import '../../models/user_statistics.dart';
 import '../../services/auth_service.dart';
 import '../../services/cache/cache.dart';
 import '../../services/user_service.dart';

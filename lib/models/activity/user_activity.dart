@@ -1,8 +1,8 @@
-import '../proto/api.pb.dart' as pb_api;
-import '../proto/media_min.pb.dart' as pb_media;
-import '../proto/user.pb.dart' as pb;
-import 'common.dart';
-import 'media_min.dart';
+import '../../proto/api.pb.dart' as pb_api;
+import '../../proto/media_min.pb.dart' as pb_media;
+import '../../proto/user.pb.dart' as pb;
+import '../common/common.dart';
+import '../media/media.dart';
 
 /// Filter options for querying a user's activity stream.
 enum UserActivityTypeFilter {

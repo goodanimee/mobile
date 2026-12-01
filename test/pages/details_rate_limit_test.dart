@@ -1,11 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goodanime/api/ffi_core.dart';
 import 'package:goodanime/components/error_view.dart';
-import 'package:goodanime/models/common.dart';
-import 'package:goodanime/models/media.dart';
-import 'package:goodanime/models/media_min.dart';
-import 'package:goodanime/models/media_staff.dart';
-import 'package:goodanime/models/media_studio.dart';
+import 'package:goodanime/models/common/common.dart';
+import 'package:goodanime/models/media/media.dart';
 import 'package:goodanime/pages/characters/page.dart';
 import 'package:goodanime/pages/media/page.dart';
 import 'package:goodanime/pages/staff/page.dart';

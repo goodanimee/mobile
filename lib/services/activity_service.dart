@@ -1,11 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:goodanime/models/activity/activity.dart';
 import 'package:protobuf/protobuf.dart';
 
 import '../api/activity_api.dart';
-import '../models/activity_reply.dart';
-import '../models/user_activity.dart';
 import '../proto/api.pb.dart';
 import '../proto/user.pb.dart' as pb_user;
 import 'auth_service.dart';

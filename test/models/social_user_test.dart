@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:goodanime/models/common.dart';
-import 'package:goodanime/models/social_user.dart';
+import 'package:goodanime/models/common/common.dart';
+import 'package:goodanime/models/user/user.dart';
 
 void main() {
   group('SocialUser & SocialUserPage models (THE-182)', () {

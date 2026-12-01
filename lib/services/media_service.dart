@@ -1,17 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:goodanime/models/activity/activity.dart';
+import 'package:goodanime/models/common/common.dart';
+import 'package:goodanime/models/media/media.dart';
 import 'package:protobuf/protobuf.dart';
 
 import '../api/media_details_api.dart';
-import '../models/common.dart';
-import '../models/media.dart';
-import '../models/media_activity.dart';
-import '../models/media_character.dart';
-import '../models/media_recommendation.dart';
-import '../models/media_review.dart';
-import '../models/media_staff.dart';
-import '../models/media_studio.dart';
 import '../proto/api.pb.dart';
 import '../proto/media.pb.dart' as pb_media;
 import '../proto/media_character.pb.dart' as pb_char;

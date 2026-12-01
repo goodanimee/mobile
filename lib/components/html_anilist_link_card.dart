@@ -1,13 +1,10 @@
 import 'dart:async';
 
+import 'package:goodanime/models/media/media.dart';
+import 'package:goodanime/models/user/user.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../models/media_character.dart';
-import '../models/media_min.dart';
-import '../models/media_staff.dart';
-import '../models/media_studio.dart';
-import '../models/user_profile.dart';
 import '../services/cache/preview_cache_service.dart';
 import '../theme/theme.dart';
 import '../utils/anilist_url_parser.dart';

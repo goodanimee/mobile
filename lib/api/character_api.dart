@@ -1,4 +1,4 @@
-import '../models/media_character.dart';
+import 'package:goodanime/models/media/media.dart';
 import '../proto/api.pb.dart';
 import 'ffi_core.dart';
 

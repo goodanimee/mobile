@@ -1,10 +1,7 @@
-import '../proto/common.pb.dart' as pb_common;
-import '../proto/media_min.pb.dart' as pb_media;
-import '../proto/user.pb.dart' as pb;
-import 'media_character.dart';
-import 'media_min.dart';
-import 'media_staff.dart';
-import 'media_studio.dart';
+import '../../proto/common.pb.dart' as pb_common;
+import '../../proto/media_min.pb.dart' as pb_media;
+import '../../proto/user.pb.dart' as pb;
+import '../media/media.dart';
 
 /// Canonical categories displayed on a user's favourites tab.
 enum FavouriteCategory {

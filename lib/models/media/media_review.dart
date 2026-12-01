@@ -1,6 +1,6 @@
-import '../proto/media_review.pb.dart' as pb;
-import 'common.dart';
-import 'viewer.dart';
+import '../../proto/media_review.pb.dart' as pb;
+import '../common/common.dart';
+import '../user/user.dart';
 
 /// User rating enum for a review
 enum ReviewUserRating {

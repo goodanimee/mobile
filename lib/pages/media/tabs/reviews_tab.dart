@@ -1,3 +1,6 @@
+import 'package:goodanime/models/activity/activity.dart';
+import 'package:goodanime/models/media/media.dart';
+import 'package:goodanime/models/user/user.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:timeago/timeago.dart' as timeago;
@@ -9,9 +12,6 @@ import '../../../components/lucide_icons_helper.dart';
 import '../../../components/paged_scroll_listener.dart';
 import '../../../components/review_card.dart';
 import '../../../components/section.dart';
-import '../../../models/media_activity.dart';
-import '../../../models/media_review.dart';
-import '../../../models/viewer.dart';
 import '../../../services/media_service.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';

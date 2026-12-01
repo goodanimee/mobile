@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:goodanime/models/media_misc.dart';
+import 'package:goodanime/models/media/media.dart';
 import 'package:goodanime/services/cache/cache.dart';
 import 'package:goodanime/services/genre_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';

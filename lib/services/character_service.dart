@@ -1,7 +1,8 @@
 import 'dart:async';
 
+import 'package:goodanime/models/media/media.dart';
+
 import '../api/character_api.dart';
-import '../models/media_character.dart';
 import '../proto/api.pb.dart';
 import '../proto/media_character.pb.dart' as pb_char;
 import 'auth_service.dart';

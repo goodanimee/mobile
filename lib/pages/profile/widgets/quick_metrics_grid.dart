@@ -1,7 +1,7 @@
+import 'package:goodanime/models/user/user.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../models/user_statistics.dart';
 import '../../../theme/theme.dart';
 
 /// Renders high-level overview cards displaying summary statistics.

@@ -2,12 +2,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goodanime/api/ffi_core.dart';
-import 'package:goodanime/models/activity_reply.dart';
-import 'package:goodanime/models/common.dart';
-import 'package:goodanime/models/user_activity.dart';
-import 'package:goodanime/models/user_profile.dart';
-import 'package:goodanime/models/user_statistics.dart';
-import 'package:goodanime/models/viewer.dart';
+import 'package:goodanime/models/activity/activity.dart';
+import 'package:goodanime/models/common/common.dart';
+import 'package:goodanime/models/user/user.dart';
 import 'package:goodanime/proto/api.pb.dart';
 import 'package:goodanime/services/activity_service.dart';
 import 'package:goodanime/services/cache/cache.dart';

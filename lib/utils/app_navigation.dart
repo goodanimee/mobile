@@ -1,9 +1,8 @@
+import 'package:goodanime/models/activity/activity.dart';
+import 'package:goodanime/models/media/media.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../models/media_character.dart';
-import '../models/media_staff.dart';
-import '../models/user_activity.dart';
 import '../pages/activity/page.dart';
 import '../pages/characters/page.dart';
 import '../pages/media/page.dart';

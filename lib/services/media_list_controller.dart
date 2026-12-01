@@ -1,10 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:goodanime/models/common/common.dart';
+import 'package:goodanime/models/media/media.dart';
 
 import '../api/ffi_core.dart';
-import '../models/common.dart';
-import '../models/media_list.dart';
 import '../services/media_list_service.dart';
 import '../services/media_service.dart';
 import '../services/user_service.dart';

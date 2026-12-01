@@ -1,5 +1,5 @@
-import '../proto/media_edge.pb.dart' as pb;
-import '../proto/media_min.pb.dart' as pbm;
+import '../../proto/media_edge.pb.dart' as pb;
+import '../../proto/media_min.pb.dart' as pbm;
 import 'media_min.dart';
 
 /// Represents a link between two media

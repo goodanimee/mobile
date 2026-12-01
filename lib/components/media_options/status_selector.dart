@@ -1,7 +1,7 @@
+import 'package:goodanime/models/common/common.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../models/common.dart';
 import '../../theme/theme.dart';
 
 /// Selector component for watching status.

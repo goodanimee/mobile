@@ -1,7 +1,7 @@
-import '../proto/api.pb.dart' as pb;
-import '../proto/media_min.pb.dart' as pb_media;
-import 'media_min.dart';
-import 'user_activity.dart';
+import '../../proto/api.pb.dart' as pb;
+import '../../proto/media_min.pb.dart' as pb_media;
+import '../activity/activity.dart';
+import '../media/media.dart';
 
 /// Identifiers for paginated discovery media carousels below Airing Soon.
 enum DiscoveryCarouselSectionType {

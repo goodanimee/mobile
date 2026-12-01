@@ -1,4 +1,4 @@
-import '../proto/common.pb.dart' as pb;
+import '../../proto/common.pb.dart' as pb;
 
 /// Represents a date with optional day, month, and year
 class FuzzyDate {

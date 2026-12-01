@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:goodanime/models/media/media.dart';
+import 'package:goodanime/models/user/user.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,11 +14,6 @@ import '../../../components/lucide_icons_helper.dart';
 import '../../../components/paged_scroll_listener.dart';
 import '../../../components/relation_card.dart';
 import '../../../components/section.dart';
-import '../../../models/media_character.dart';
-import '../../../models/media_min.dart';
-import '../../../models/media_staff.dart';
-import '../../../models/media_studio.dart';
-import '../../../models/user_favourites.dart';
 import '../../../services/user_service.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';

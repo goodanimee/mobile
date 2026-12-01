@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:goodanime/models/common.dart';
-import 'package:goodanime/models/media_list.dart';
-import 'package:goodanime/models/media_min.dart';
+import 'package:goodanime/models/common/common.dart';
+import 'package:goodanime/models/media/media.dart';
 import 'package:goodanime/services/custom_list_service.dart';
 import 'package:goodanime/services/media_list_service.dart';
 import 'package:goodanime/utils/app_options.dart';

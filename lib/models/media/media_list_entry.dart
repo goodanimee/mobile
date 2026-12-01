@@ -1,6 +1,6 @@
 import 'package:protobuf/protobuf.dart';
-import '../proto/media_list_entry.pb.dart' as pb;
-import 'common.dart';
+import '../../proto/media_list_entry.pb.dart' as pb;
+import '../common/common.dart';
 
 /// Represents a media list entry
 class MediaListEntry {

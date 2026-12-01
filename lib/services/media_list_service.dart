@@ -1,9 +1,9 @@
 import 'dart:async';
 
+import 'package:goodanime/models/common/common.dart';
+import 'package:goodanime/models/media/media.dart';
+
 import '../api/media_list_api.dart';
-import '../models/common.dart';
-import '../models/media_list.dart';
-import '../models/media_list_entry.dart';
 import '../proto/api.pb.dart';
 import '../proto/media_list.pb.dart' as pb_list;
 import '../utils/app_options.dart';

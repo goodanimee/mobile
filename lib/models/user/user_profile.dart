@@ -1,4 +1,4 @@
-import '../proto/user.pb.dart' as pb;
+import '../../proto/user.pb.dart' as pb;
 
 /// Represents a public AniList user profile.
 class UserProfile {

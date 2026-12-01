@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:goodanime/models/media/media.dart';
 
 import '../api/genre_api.dart';
-import '../models/media_misc.dart';
 import '../proto/api.pb.dart' as pb_api;
 import 'auth_service.dart';
 import 'cache/cache.dart';

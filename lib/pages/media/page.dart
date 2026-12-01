@@ -1,3 +1,4 @@
+import 'package:goodanime/models/media/media.dart';
 import 'package:goodanime/utils/app_navigation.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,8 +7,6 @@ import '../../api/ffi_core.dart';
 import '../../components/error_view.dart';
 import '../../components/floating_nav.dart';
 import '../../components/skeleton.dart';
-import '../../models/media.dart';
-import '../../models/media_list.dart';
 import '../../services/media_list_controller.dart';
 import '../../services/media_service.dart';
 import '../../theme/theme.dart';

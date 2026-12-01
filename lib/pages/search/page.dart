@@ -1,16 +1,12 @@
 import 'dart:async';
 
+import 'package:goodanime/models/media/media.dart';
+import 'package:goodanime/models/user/user.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/ffi_core.dart';
 import '../../components/paged_scroll_listener.dart';
 import '../../components/sort_menu.dart';
-import '../../models/media_character.dart';
-import '../../models/media_min.dart';
-import '../../models/media_misc.dart';
-import '../../models/media_staff.dart';
-import '../../models/media_studio.dart';
-import '../../models/social_user.dart';
 import '../../proto/api.pb.dart';
 import '../../services/genre_service.dart';
 import '../../services/search_service.dart';

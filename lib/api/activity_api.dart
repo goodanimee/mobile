@@ -1,5 +1,4 @@
-import '../models/activity_reply.dart';
-import '../models/user_activity.dart';
+import 'package:goodanime/models/activity/activity.dart';
 import '../proto/api.pb.dart';
 import 'ffi_core.dart';
 

@@ -1,4 +1,4 @@
-import '../proto/viewer.pb.dart' as pb;
+import '../../proto/viewer.pb.dart' as pb;
 
 /// Represents a user on the platform
 class Viewer {

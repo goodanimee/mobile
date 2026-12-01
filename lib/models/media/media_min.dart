@@ -1,5 +1,5 @@
 import 'package:protobuf/protobuf.dart';
-import '../proto/media_min.pb.dart' as pb;
+import '../../proto/media_min.pb.dart' as pb;
 
 /// Represents a media cover image
 class CoverImage {

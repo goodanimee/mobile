@@ -1,8 +1,8 @@
 import 'package:protobuf/protobuf.dart';
-import '../proto/media_list.pb.dart' as pb;
-import '../proto/media_list_entry.pb.dart' as pb_entry;
-import '../proto/media_min.pb.dart' as pb_min;
-import 'common.dart';
+import '../../proto/media_list.pb.dart' as pb;
+import '../../proto/media_list_entry.pb.dart' as pb_entry;
+import '../../proto/media_min.pb.dart' as pb_min;
+import '../common/common.dart';
 import 'media_list_entry.dart';
 import 'media_min.dart';
 

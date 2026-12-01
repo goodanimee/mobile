@@ -2,11 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import '../../models/media_character.dart';
-import '../../models/media_min.dart';
-import '../../models/media_staff.dart';
-import '../../models/media_studio.dart';
-import '../../models/user_profile.dart';
+import 'package:goodanime/models/media/media.dart';
+import 'package:goodanime/models/user/user.dart';
 import '../../proto/api.pb.dart';
 import '../../proto/media_min.pb.dart' as pb_media;
 import '../../utils/anilist_url_parser.dart';

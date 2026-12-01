@@ -1,5 +1,6 @@
+import 'package:goodanime/models/media/media.dart';
 import 'package:material_ui/material_ui.dart';
-import '../../../../../models/media_misc.dart';
+
 import '../../common/active_dropdown.dart';
 import '../../rows/adult_row.dart';
 import '../../rows/count_duration_row.dart';

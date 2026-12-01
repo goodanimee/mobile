@@ -1,17 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:goodanime/models/activity/activity.dart';
+import 'package:goodanime/models/user/user.dart';
 import 'package:protobuf/protobuf.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api/ffi_core.dart';
 import '../api/user_api.dart';
-import '../models/social_user.dart';
-import '../models/user_activity.dart';
-import '../models/user_favourites.dart';
-import '../models/user_profile.dart';
-import '../models/user_statistics.dart';
-import '../models/viewer.dart';
 import '../proto/api.pb.dart';
 import '../proto/user.pb.dart' as pb_user;
 import '../proto/viewer.pb.dart' as pb_viewer;

@@ -1,6 +1,6 @@
-import '../proto/media_character.pb.dart' as pb;
-import '../proto/media_min.pb.dart' as pbm;
-import 'common.dart';
+import '../../proto/media_character.pb.dart' as pb;
+import '../../proto/media_min.pb.dart' as pbm;
+import '../common/common.dart';
 import 'media_min.dart';
 import 'media_staff.dart';
 

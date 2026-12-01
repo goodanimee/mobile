@@ -1,9 +1,9 @@
+import 'package:goodanime/models/media/media.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../components/badges.dart';
 import '../../../components/error_view.dart';
 import '../../../components/media_card.dart';
-import '../../../models/media_list.dart';
 import '../../../utils/app_navigation.dart';
 
 /// A grid view component representing a list of media items

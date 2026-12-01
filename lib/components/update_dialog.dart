@@ -1,8 +1,8 @@
+import 'package:goodanime/models/common/common.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mix/mix.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../models/release_info.dart';
 import '../services/update_service.dart';
 import '../theme/theme.dart';
 import '../utils/semver.dart';

@@ -1,6 +1,6 @@
-import '../proto/media_activity.pb.dart' as pb;
-import 'common.dart';
-import 'viewer.dart';
+import '../../proto/media_activity.pb.dart' as pb;
+import '../common/common.dart';
+import '../user/user.dart';
 
 /// Represents a list activity update.
 class ListActivity {

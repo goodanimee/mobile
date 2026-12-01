@@ -1,9 +1,6 @@
-import '../models/social_user.dart';
-import '../models/user_activity.dart';
-import '../models/user_favourites.dart';
-import '../models/user_profile.dart';
-import '../models/user_statistics.dart';
-import '../models/viewer.dart';
+import 'package:goodanime/models/activity/activity.dart';
+import 'package:goodanime/models/user/user.dart';
+
 import '../proto/api.pb.dart';
 import 'ffi_core.dart';
 

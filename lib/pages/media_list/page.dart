@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:goodanime/models/common/common.dart';
+import 'package:goodanime/models/media/media.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -7,8 +9,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../components/error_view.dart';
 import '../../components/loading_indicator.dart';
 import '../../components/sort_menu.dart';
-import '../../models/common.dart';
-import '../../models/media_list.dart';
 import '../../services/media_list_controller.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_options.dart';

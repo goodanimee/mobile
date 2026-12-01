@@ -1,6 +1,6 @@
-import '../proto/media_min.pb.dart' as pbm;
-import '../proto/media_staff.pb.dart' as pb;
-import 'common.dart';
+import '../../proto/media_min.pb.dart' as pbm;
+import '../../proto/media_staff.pb.dart' as pb;
+import '../common/common.dart';
 import 'media_min.dart';
 
 /// Represents the names of a staff member

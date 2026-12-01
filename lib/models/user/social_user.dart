@@ -1,6 +1,6 @@
-import '../proto/api.pb.dart' as pb_api;
-import '../proto/user.pb.dart' as pb;
-import 'common.dart';
+import '../../proto/api.pb.dart' as pb_api;
+import '../../proto/user.pb.dart' as pb;
+import '../common/common.dart';
 
 /// Segment toggle between a user's following list and follower list.
 enum SocialSegment {

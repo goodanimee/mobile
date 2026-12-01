@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import '../proto/user.pb.dart' as pb;
+import '../../proto/user.pb.dart' as pb;
 
 /// Represents user watching or reading statistics grouped by score.
 class UserScoreStat {

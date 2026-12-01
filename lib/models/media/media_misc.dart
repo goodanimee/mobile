@@ -1,4 +1,4 @@
-import '../proto/media_misc.pb.dart' as pb;
+import '../../proto/media_misc.pb.dart' as pb;
 
 /// Represents a media trailer
 class Trailer {

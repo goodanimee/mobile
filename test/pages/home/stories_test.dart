@@ -1,9 +1,9 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goodanime/api/ffi_core.dart';
-import 'package:goodanime/models/home_discovery.dart';
-import 'package:goodanime/models/media_min.dart';
-import 'package:goodanime/models/user_activity.dart';
+import 'package:goodanime/models/activity/activity.dart';
+import 'package:goodanime/models/discovery/discovery.dart';
+import 'package:goodanime/models/media/media.dart';
 import 'package:goodanime/pages/home/widgets/stories_bar.dart';
 import 'package:goodanime/pages/home/widgets/story_viewer_page.dart';
 import 'package:goodanime/utils/app_navigation.dart';

@@ -1,12 +1,12 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:goodanime/models/activity/activity.dart';
+import 'package:goodanime/models/discovery/discovery.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api/discovery_api.dart';
 import '../api/user_api.dart';
-import '../models/home_discovery.dart';
-import '../models/user_activity.dart';
 import '../proto/api.pb.dart' as pb_api;
 import '../utils/season_utils.dart';
 import 'auth_service.dart';

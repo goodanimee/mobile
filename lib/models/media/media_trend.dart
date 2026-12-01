@@ -1,4 +1,4 @@
-import '../proto/media_trend.pb.dart' as pb;
+import '../../proto/media_trend.pb.dart' as pb;
 
 /// Represents a trend data point
 class MediaTrend {

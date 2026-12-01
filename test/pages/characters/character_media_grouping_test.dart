@@ -1,7 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:goodanime/models/media_character.dart';
-import 'package:goodanime/models/media_min.dart';
-import 'package:goodanime/models/media_staff.dart';
+import 'package:goodanime/models/media/media.dart';
 import 'package:goodanime/pages/characters/tabs/media_tab.dart';
 
 MediaMin _createMedia({required int id, int? startYear}) {
