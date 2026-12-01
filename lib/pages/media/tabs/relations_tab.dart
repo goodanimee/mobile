@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../api/ffi_core.dart';
 import '../../../components/loading_indicator.dart';
 import '../../../components/paged_scroll_listener.dart';
 import '../../../components/relation_card.dart';
@@ -77,6 +78,11 @@ class _MediaRelationsTabState extends State<MediaRelationsTab> {
           _hasNextRecommendationPage = connection.pageInfo.hasNextPage;
           _isFetchingMore = false;
         });
+      }
+    } on RateLimitException {
+      if (mounted) {
+        setState(() => _isFetchingMore = false);
+        AppNavigation.showRateLimitToast();
       }
     } catch (e) {
       if (mounted) setState(() => _isFetchingMore = false);

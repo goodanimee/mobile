@@ -2,6 +2,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
+import '../../../api/ffi_core.dart';
 import '../../../components/app_network_image.dart';
 import '../../../components/loading_indicator.dart';
 import '../../../components/lucide_icons_helper.dart';
@@ -98,7 +99,7 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
   void didUpdateWidget(MediaReviewsTab oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.refreshTrigger != oldWidget.refreshTrigger) {
-      _fetchActivities();
+      _fetchActivities(forceRefresh: true);
     }
   }
 
@@ -150,11 +151,15 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
     }
   }
 
-  Future<void> _fetchActivities() async {
+  Future<void> _fetchActivities({bool forceRefresh = false}) async {
     try {
       final connection = widget.fetchActivities != null
           ? await widget.fetchActivities!(widget.mediaId, 1)
-          : await MediaService.getActivities(widget.mediaId, 1);
+          : await MediaService.getActivities(
+              widget.mediaId,
+              1,
+              forceRefresh: forceRefresh,
+            );
       if (mounted) {
         setState(() {
           _activities.clear();
@@ -164,6 +169,14 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
           _isLoadingActivities = false;
           _activitiesError = null;
         });
+      }
+    } on RateLimitException {
+      if (mounted) {
+        setState(() {
+          _isLoadingActivities = false;
+          _activitiesError = null;
+        });
+        AppNavigation.showRateLimitToast();
       }
     } catch (e) {
       if (mounted) {
@@ -193,6 +206,11 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
           _hasNextPage = connection.pageInfo.hasNextPage;
           _isFetchingMore = false;
         });
+      }
+    } on RateLimitException {
+      if (mounted) {
+        setState(() => _isFetchingMore = false);
+        AppNavigation.showRateLimitToast();
       }
     } catch (_) {
       if (mounted) {
@@ -224,6 +242,11 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
           _activitiesHasNextPage = connection.pageInfo.hasNextPage;
           _isFetchingMoreActivities = false;
         });
+      }
+    } on RateLimitException {
+      if (mounted) {
+        setState(() => _isFetchingMoreActivities = false);
+        AppNavigation.showRateLimitToast();
       }
     } catch (_) {
       if (mounted) {

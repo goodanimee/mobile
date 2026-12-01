@@ -2,6 +2,7 @@ import 'package:goodanime/utils/app_navigation.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../api/ffi_core.dart';
 import '../../components/error_view.dart';
 import '../../components/floating_nav.dart';
 import '../../components/skeleton.dart';
@@ -27,8 +28,13 @@ class MediaPage extends StatefulWidget {
   /// The ID of the media to display
   final int mediaId;
 
+  /// Optional override for loading media details in widget tests.
+  @visibleForTesting
+  final Future<Media?> Function(int mediaId, {bool forceRefresh})?
+  fetchMediaOverride;
+
   /// Creates a media page
-  const MediaPage({super.key, required this.mediaId});
+  const MediaPage({super.key, required this.mediaId, this.fetchMediaOverride});
 
   @override
   State<MediaPage> createState() => _MediaPageState();
@@ -75,25 +81,63 @@ class _MediaPageState extends State<MediaPage> {
   /// Fetches media details from cache or network
   Future<void> _fetchMediaDetails({bool forceRefresh = false}) async {
     try {
-      final data = await MediaService.getMediaDetails(
-        widget.mediaId,
-        forceRefresh: forceRefresh,
-      );
+      final data = widget.fetchMediaOverride != null
+          ? await widget.fetchMediaOverride!(
+              widget.mediaId,
+              forceRefresh: forceRefresh,
+            )
+          : await MediaService.getMediaDetails(
+              widget.mediaId,
+              forceRefresh: forceRefresh,
+              onBackgroundUpdated: (fresh) {
+                if (!mounted) return;
+                setState(() {
+                  _mediaData = fresh;
+                  _isLoading = false;
+                  _error = null;
+                });
+              },
+              onBackgroundError: (error) {
+                if (!mounted) return;
+                if (error is RateLimitException) {
+                  AppNavigation.showRateLimitToast();
+                }
+              },
+            );
 
       if (mounted) {
         setState(() {
           _mediaData = data;
           _isLoading = false;
+          _error = null;
         });
       }
-    } catch (e) {
-      if (mounted) {
+    } on RateLimitException {
+      if (!mounted) return;
+      if (_mediaData != null) {
         setState(() {
-          _error = 'Failed to load details: $e';
           _isLoading = false;
+          _error = null;
         });
-        AppNavigation.showSnackBar('Failed to load media details.');
+        AppNavigation.showRateLimitToast();
+        return;
       }
+      setState(() {
+        _isLoading = true;
+        _error = null;
+      });
+      AppNavigation.handleColdRateLimit(context);
+    } catch (e) {
+      if (!mounted) return;
+      if (_mediaData != null) {
+        setState(() => _isLoading = false);
+        return;
+      }
+      setState(() {
+        _error = 'Failed to load details: $e';
+        _isLoading = false;
+      });
+      AppNavigation.showSnackBar('Failed to load media details.');
     }
   }
 

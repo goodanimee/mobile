@@ -1,0 +1,395 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import '../../models/media_character.dart';
+import '../../models/media_min.dart';
+import '../../models/media_staff.dart';
+import '../../models/media_studio.dart';
+import '../../models/user_profile.dart';
+import '../../proto/api.pb.dart';
+import '../../proto/media_min.pb.dart' as pb_media;
+import '../../utils/anilist_url_parser.dart';
+import '../user_service.dart';
+import 'cache_policy.dart';
+import 'cache_store.dart';
+import 'rate_limit.dart';
+
+/// Resolved entity data for an AniList entity link preview card.
+sealed class AnilistLinkPreview {
+  /// Creates an AniList link preview.
+  const AnilistLinkPreview();
+}
+
+/// Preview data for an anime or manga entry.
+class AnilistMediaPreview extends AnilistLinkPreview {
+  /// Resolved media summary.
+  final MediaMin media;
+
+  /// Creates a media preview.
+  const AnilistMediaPreview(this.media);
+}
+
+/// Preview data for a character entry.
+class AnilistCharacterPreview extends AnilistLinkPreview {
+  /// Resolved character details.
+  final Character character;
+
+  /// Creates a character preview.
+  const AnilistCharacterPreview(this.character);
+}
+
+/// Preview data for a staff entry.
+class AnilistStaffPreview extends AnilistLinkPreview {
+  /// Resolved staff details.
+  final Staff staff;
+
+  /// Creates a staff preview.
+  const AnilistStaffPreview(this.staff);
+}
+
+/// Preview data for a studio entry.
+class AnilistStudioPreview extends AnilistLinkPreview {
+  /// Resolved studio details.
+  final Studio studio;
+
+  /// Creates a studio preview.
+  const AnilistStudioPreview(this.studio);
+}
+
+/// Preview data for a user profile entry.
+class AnilistUserPreview extends AnilistLinkPreview {
+  /// Resolved user profile details.
+  final UserProfile profile;
+
+  /// Creates a user profile preview.
+  const AnilistUserPreview(this.profile);
+}
+
+/// Async resolver signature for fetching an [AnilistLinkPreview].
+typedef AnilistPreviewResolver =
+    Future<AnilistLinkPreview?> Function(AnilistRouteTarget target);
+
+/// Async batch resolver signature for fetching multiple [AnilistLinkPreview]s at once.
+typedef AnilistBatchPreviewResolver =
+    Future<Map<AnilistRouteTarget, AnilistLinkPreview>> Function(
+      List<AnilistRouteTarget> targets,
+    );
+
+/// Two-tier L1 + 24-hour L2 batch cache for resolved AniList entity link previews.
+class PreviewCacheService {
+  static final VoidCallback _clearHook = clearMemoryCache;
+
+  /// Optional single-target resolver override for widget tests.
+  static AnilistPreviewResolver? debugResolverOverride;
+
+  /// Optional batch resolver override for widget tests.
+  static AnilistBatchPreviewResolver? debugBatchResolverOverride;
+
+  static final Map<AnilistRouteTarget, AnilistLinkPreview> _cache = {};
+  static final Set<AnilistRouteTarget> _notFoundCache = {};
+  static final Map<AnilistRouteTarget, ({Future<AnilistLinkPreview?> future})>
+  _inFlight = {};
+  static final Map<AnilistRouteTarget, Completer<AnilistLinkPreview?>>
+  _pendingQueue = {};
+  static Timer? _batchTimer;
+
+  /// Clears in-memory preview caches, negative entries, and pending queues.
+  static void clearMemoryCache() {
+    _batchTimer?.cancel();
+    _batchTimer = null;
+    _cache.clear();
+    _notFoundCache.clear();
+    _inFlight.clear();
+    for (final completer in _pendingQueue.values) {
+      if (!completer.isCompleted) {
+        completer.complete(null);
+      }
+    }
+    _pendingQueue.clear();
+  }
+
+  /// Returns an L1-cached preview synchronously when available.
+  static AnilistLinkPreview? getCachedMemory(AnilistRouteTarget target) {
+    if (debugResolverOverride != null) return null;
+    return _cache[target];
+  }
+
+  /// Returns true if [target] is cached as missing in L1 memory.
+  static bool isKnownNotFound(AnilistRouteTarget target) {
+    if (debugResolverOverride != null) return false;
+    return _notFoundCache.contains(target);
+  }
+
+  /// Returns the deterministic L2 cache key for [target], or null if uncacheable.
+  static String? cacheKeyForTarget(AnilistRouteTarget target) {
+    return switch (target.type) {
+      AnilistEntityType.anime || AnilistEntityType.manga =>
+        target.id != null ? 'media:${target.id}' : null,
+      AnilistEntityType.character =>
+        target.id != null ? 'char:${target.id}' : null,
+      AnilistEntityType.staff =>
+        target.id != null ? 'staff:${target.id}' : null,
+      AnilistEntityType.studio =>
+        target.id != null ? 'studio:${target.id}' : null,
+      AnilistEntityType.user =>
+        target.id != null
+            ? 'user_id:${target.id}'
+            : (target.username != null && target.username!.trim().isNotEmpty
+                  ? 'user_name:${target.username!.trim().toLowerCase()}'
+                  : null),
+      AnilistEntityType.activity => null,
+    };
+  }
+
+  /// Resolves [target] via L1 memory, 24-hour L2 disk cache, or batched network lookup.
+  static Future<AnilistLinkPreview?> resolve(AnilistRouteTarget target) {
+    CacheStore.instance.registerClearHook(_clearHook);
+
+    final override = debugResolverOverride;
+    if (override != null) return override(target);
+
+    final cached = _cache[target];
+    if (cached != null) return Future<AnilistLinkPreview?>.value(cached);
+    if (_notFoundCache.contains(target)) {
+      return Future<AnilistLinkPreview?>.value();
+    }
+
+    final existing = _inFlight[target];
+    if (existing != null) return existing.future;
+
+    final pending = _pendingQueue[target];
+    if (pending != null) return pending.future;
+
+    final future = _resolveWithL2AndBatch(target);
+    _inFlight[target] = (future: future);
+    return future;
+  }
+
+  static Future<AnilistLinkPreview?> _resolveWithL2AndBatch(
+    AnilistRouteTarget target,
+  ) async {
+    final epoch = CacheStore.instance.clearEpoch;
+    try {
+      final key = cacheKeyForTarget(target);
+      if (key != null) {
+        final l2 = await CacheStore.instance.readProto(
+          CacheNamespace.linkPreview,
+          key,
+          ResolveAnilistPreviewsResponse.fromBuffer,
+        );
+        if (epoch != CacheStore.instance.clearEpoch) return null;
+        if (l2 != null) {
+          final decoded = _decodeSingleTarget(target, l2.value);
+          if (decoded != null) {
+            _cache[target] = decoded;
+            if (!l2.isFresh && RateLimitGuard.canRunBackgroundRefresh()) {
+              unawaited(_enqueueBatchLookup(target));
+            }
+            return decoded;
+          }
+        }
+      }
+
+      return await _enqueueBatchLookup(target);
+    } finally {
+      _inFlight.remove(target);
+    }
+  }
+
+  static Future<AnilistLinkPreview?> _enqueueBatchLookup(
+    AnilistRouteTarget target,
+  ) {
+    final pending = _pendingQueue[target];
+    if (pending != null) return pending.future;
+
+    final completer = Completer<AnilistLinkPreview?>();
+    _pendingQueue[target] = completer;
+
+    _batchTimer ??= Timer(
+      const Duration(milliseconds: 10),
+      () => unawaited(_flushBatch()),
+    );
+
+    return completer.future;
+  }
+
+  static Future<void> _flushBatch() async {
+    _batchTimer = null;
+    if (_pendingQueue.isEmpty) return;
+
+    final epoch = CacheStore.instance.clearEpoch;
+    final batchEntries =
+        Map<AnilistRouteTarget, Completer<AnilistLinkPreview?>>.of(
+          _pendingQueue,
+        );
+    _pendingQueue.clear();
+
+    final batchTargets = batchEntries.keys.toList(growable: false);
+    final batchResolver = debugBatchResolverOverride ?? _fetchRemoteBatch;
+
+    try {
+      final resolvedMap = await batchResolver(batchTargets);
+      final stillValid = epoch == CacheStore.instance.clearEpoch;
+      for (final entry in batchEntries.entries) {
+        final target = entry.key;
+        final preview = resolvedMap[target];
+        if (stillValid) {
+          if (preview != null) {
+            _cache[target] = preview;
+            final key = cacheKeyForTarget(target);
+            if (key != null) {
+              unawaited(
+                CacheStore.instance.writeProto(
+                  CacheNamespace.linkPreview,
+                  key,
+                  _toProtoResponse(preview),
+                  expectedEpoch: epoch,
+                ),
+              );
+            }
+          } else {
+            _notFoundCache.add(target);
+          }
+        }
+        if (!entry.value.isCompleted) {
+          entry.value.complete(preview);
+        }
+      }
+    } catch (_) {
+      for (final completer in batchEntries.values) {
+        if (!completer.isCompleted) {
+          completer.complete(null);
+        }
+      }
+    }
+  }
+
+  static ResolveAnilistPreviewsResponse _toProtoResponse(
+    AnilistLinkPreview preview,
+  ) {
+    return switch (preview) {
+      AnilistMediaPreview(:final media) => ResolveAnilistPreviewsResponse(
+        media: <pb_media.MediaMin>[media.toProto() as pb_media.MediaMin],
+      ),
+      AnilistCharacterPreview(:final character) =>
+        ResolveAnilistPreviewsResponse(characters: [character.toProto()]),
+      AnilistStaffPreview(:final staff) => ResolveAnilistPreviewsResponse(
+        staff: [staff.toProto()],
+      ),
+      AnilistStudioPreview(:final studio) => ResolveAnilistPreviewsResponse(
+        studios: [studio.toProto()],
+      ),
+      AnilistUserPreview(:final profile) => ResolveAnilistPreviewsResponse(
+        users: [profile.toProto()],
+      ),
+    };
+  }
+
+  static AnilistLinkPreview? _decodeSingleTarget(
+    AnilistRouteTarget target,
+    ResolveAnilistPreviewsResponse response,
+  ) {
+    return _mapResponseToTargets(<AnilistRouteTarget>[
+      target,
+    ], response)[target];
+  }
+
+  static Future<Map<AnilistRouteTarget, AnilistLinkPreview>> _fetchRemoteBatch(
+    List<AnilistRouteTarget> targets,
+  ) async {
+    final request = ResolveAnilistPreviewsRequest();
+    for (final target in targets) {
+      switch (target.type) {
+        case AnilistEntityType.anime:
+        case AnilistEntityType.manga:
+          if (target.id != null) request.mediaIds.add(target.id!);
+        case AnilistEntityType.character:
+          if (target.id != null) request.characterIds.add(target.id!);
+        case AnilistEntityType.staff:
+          if (target.id != null) request.staffIds.add(target.id!);
+        case AnilistEntityType.studio:
+          if (target.id != null) request.studioIds.add(target.id!);
+        case AnilistEntityType.user:
+          if (target.id != null) {
+            request.userIds.add(target.id!);
+          } else if (target.username != null &&
+              target.username!.trim().isNotEmpty) {
+            request.usernames.add(target.username!.trim());
+          }
+        case AnilistEntityType.activity:
+          break;
+      }
+    }
+
+    final response = await UserService.resolveAnilistPreviews(request);
+    return _mapResponseToTargets(targets, response);
+  }
+
+  static Map<AnilistRouteTarget, AnilistLinkPreview> _mapResponseToTargets(
+    List<AnilistRouteTarget> targets,
+    ResolveAnilistPreviewsResponse response,
+  ) {
+    final mediaById = <int, MediaMin>{
+      for (final pbMedia in response.media)
+        pbMedia.id: MediaMin.fromProto(pbMedia),
+    };
+    final charById = <int, Character>{
+      for (final pbChar in response.characters)
+        if (pbChar.hasId()) pbChar.id: Character.fromProto(pbChar),
+    };
+    final staffById = <int, Staff>{
+      for (final pbStaff in response.staff)
+        pbStaff.id: Staff.fromProto(pbStaff),
+    };
+    final studioById = <int, Studio>{
+      for (final pbStudio in response.studios)
+        pbStudio.id: Studio.fromProto(pbStudio),
+    };
+    final userById = <int, UserProfile>{};
+    final userByLowerName = <String, UserProfile>{};
+    for (final pbUser in response.users) {
+      final profile = UserProfile.fromProto(pbUser);
+      if (profile.id > 0) {
+        userById[profile.id] = profile;
+      }
+      if (profile.name.isNotEmpty) {
+        userByLowerName[profile.name.toLowerCase()] = profile;
+      }
+    }
+
+    final results = <AnilistRouteTarget, AnilistLinkPreview>{};
+    for (final target in targets) {
+      final preview = switch (target.type) {
+        AnilistEntityType.anime ||
+        AnilistEntityType.manga => switch (mediaById[target.id]) {
+          final MediaMin m => AnilistMediaPreview(m),
+          null => null,
+        },
+        AnilistEntityType.character => switch (charById[target.id]) {
+          final Character c => AnilistCharacterPreview(c),
+          null => null,
+        },
+        AnilistEntityType.staff => switch (staffById[target.id]) {
+          final Staff s => AnilistStaffPreview(s),
+          null => null,
+        },
+        AnilistEntityType.studio => switch (studioById[target.id]) {
+          final Studio st => AnilistStudioPreview(st),
+          null => null,
+        },
+        AnilistEntityType.user => switch (target.id != null
+            ? userById[target.id]
+            : userByLowerName[target.username?.trim().toLowerCase() ?? '']) {
+          final UserProfile u => AnilistUserPreview(u),
+          null => null,
+        },
+        AnilistEntityType.activity => null,
+      };
+      if (preview != null) {
+        results[target] = preview;
+      }
+    }
+    return results;
+  }
+}
