@@ -72,7 +72,7 @@ class DiscoveryService {
     final upcomingSeason = SeasonUtils.nextSeason(targetNow);
     final mangaEndDateGreater = _computeMangaEndDateGreater(targetNow);
     final airingHash = _hashMediaIds(sortedIds);
-    return 'v4:${resolvedViewerId ?? 0}:'
+    return 'v5:${resolvedViewerId ?? 0}:'
         '${currentSeason.season.apiValue}:${currentSeason.year}:'
         '${upcomingSeason.season.apiValue}:${upcomingSeason.year}:'
         '${targetNow.year}:$mangaEndDateGreater:$airingHash';
@@ -111,10 +111,14 @@ class DiscoveryService {
     List<int> airingMediaIds = const <int>[],
     bool forceRefresh = false,
   }) async {
+    final resolvedViewerId =
+        viewerId ??
+        await UserService.getCachedUserId() ??
+        await UserService.getUserId();
     final targetNow = (now ?? DateTime.now()).toUtc();
     final sanitizedIds = _sanitizeIds(airingMediaIds);
     final key = await _homeDiscoveryKey(
-      viewerId: viewerId,
+      viewerId: resolvedViewerId ?? 0,
       targetNow: targetNow,
       sortedIds: sanitizedIds,
     );
@@ -149,6 +153,7 @@ class DiscoveryService {
         mangaStartDateGreater: mangaStartDateGreater,
         mangaStartDateLesser: mangaStartDateLesser,
         mangaEndDateGreater: mangaEndDateGreater,
+        viewerId: resolvedViewerId ?? 0,
         storiesMinCreatedAt: nowEpoch - storiesWindowSeconds,
         airingMediaIds: sanitizedIds,
         token: token,

@@ -399,6 +399,12 @@ class HomeDiscoveryData {
   /// Recently created manga entries on AniList.
   final List<MediaMin> newlyAddedManga;
 
+  /// Personalized anime recommendations based on viewer taste.
+  final List<MediaMin> recommendedAnime;
+
+  /// Personalized manga recommendations based on viewer taste.
+  final List<MediaMin> recommendedManga;
+
   /// Whether additional pages exist for [currentSeasonAnime].
   final bool currentSeasonAnimeHasNextPage;
 
@@ -435,6 +441,8 @@ class HomeDiscoveryData {
     this.recentlyFinishedManga = const <MediaMin>[],
     this.newlyAddedAnime = const <MediaMin>[],
     this.newlyAddedManga = const <MediaMin>[],
+    this.recommendedAnime = const <MediaMin>[],
+    this.recommendedManga = const <MediaMin>[],
     this.currentSeasonAnimeHasNextPage = false,
     this.trendingAnimeHasNextPage = false,
     this.trendingMangaHasNextPage = false,
@@ -485,6 +493,14 @@ class HomeDiscoveryData {
           .map(MediaMin.fromProto)
           .where((m) => !m.isAdult)
           .toList(),
+      recommendedAnime: proto.recommendedAnime
+          .map(MediaMin.fromProto)
+          .where((m) => !m.isAdult)
+          .toList(),
+      recommendedManga: proto.recommendedManga
+          .map(MediaMin.fromProto)
+          .where((m) => !m.isAdult)
+          .toList(),
       currentSeasonAnimeHasNextPage: proto.currentSeasonAnimeHasNextPage,
       trendingAnimeHasNextPage: proto.trendingAnimeHasNextPage,
       trendingMangaHasNextPage: proto.trendingMangaHasNextPage,
@@ -521,6 +537,12 @@ class HomeDiscoveryData {
       newlyAddedManga: newlyAddedManga.map(
         (m) => m.toProto() as pb_media.MediaMin,
       ),
+      recommendedAnime: recommendedAnime.map(
+        (m) => m.toProto() as pb_media.MediaMin,
+      ),
+      recommendedManga: recommendedManga.map(
+        (m) => m.toProto() as pb_media.MediaMin,
+      ),
       currentSeasonAnimeHasNextPage: currentSeasonAnimeHasNextPage,
       trendingAnimeHasNextPage: trendingAnimeHasNextPage,
       trendingMangaHasNextPage: trendingMangaHasNextPage,
@@ -544,6 +566,8 @@ class HomeDiscoveryData {
     List<MediaMin>? recentlyFinishedManga,
     List<MediaMin>? newlyAddedAnime,
     List<MediaMin>? newlyAddedManga,
+    List<MediaMin>? recommendedAnime,
+    List<MediaMin>? recommendedManga,
     bool? currentSeasonAnimeHasNextPage,
     bool? trendingAnimeHasNextPage,
     bool? trendingMangaHasNextPage,
@@ -565,6 +589,8 @@ class HomeDiscoveryData {
           recentlyFinishedManga ?? this.recentlyFinishedManga,
       newlyAddedAnime: newlyAddedAnime ?? this.newlyAddedAnime,
       newlyAddedManga: newlyAddedManga ?? this.newlyAddedManga,
+      recommendedAnime: recommendedAnime ?? this.recommendedAnime,
+      recommendedManga: recommendedManga ?? this.recommendedManga,
       currentSeasonAnimeHasNextPage:
           currentSeasonAnimeHasNextPage ?? this.currentSeasonAnimeHasNextPage,
       trendingAnimeHasNextPage:
@@ -607,6 +633,32 @@ class HomeDiscoveryData {
       return deduplicated.take(limit).toList();
     }
     return deduplicated;
+  }
+
+  /// Filters [recommendedAnime] excluding adult, listed, and duplicate entries.
+  List<MediaMin> filterRecommendedAnime({
+    Set<int> excludedMediaIds = const <int>{},
+  }) => _filterRecommendedMedia(recommendedAnime, excludedMediaIds);
+
+  /// Filters [recommendedManga] excluding adult, listed, and duplicate entries.
+  List<MediaMin> filterRecommendedManga({
+    Set<int> excludedMediaIds = const <int>{},
+  }) => _filterRecommendedMedia(recommendedManga, excludedMediaIds);
+
+  static List<MediaMin> _filterRecommendedMedia(
+    List<MediaMin> items,
+    Set<int> excludedMediaIds,
+  ) {
+    final seenIds = <int>{};
+    final filtered = <MediaMin>[];
+    for (final item in items) {
+      if (item.isAdult) continue;
+      if (excludedMediaIds.contains(item.id)) continue;
+      if (seenIds.add(item.id)) {
+        filtered.add(item);
+      }
+    }
+    return filtered;
   }
 
   static List<AiringScheduleItem> _sortAndDeduplicateByMedia(

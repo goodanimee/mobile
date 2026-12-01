@@ -621,6 +621,14 @@ void main() {
           ],
           newlyAddedAnime: [adultMedia.toProto() as pb_media.MediaMin],
           newlyAddedManga: [adultMedia.toProto() as pb_media.MediaMin],
+          recommendedAnime: [
+            animeA.toProto() as pb_media.MediaMin,
+            adultMedia.toProto() as pb_media.MediaMin,
+          ],
+          recommendedManga: [
+            animeB.toProto() as pb_media.MediaMin,
+            adultMedia.toProto() as pb_media.MediaMin,
+          ],
           currentSeasonAnimeHasNextPage: true,
           newThisYearMangaHasNextPage: true,
           recentlyFinishedMangaHasNextPage: true,
@@ -647,6 +655,12 @@ void main() {
         expect(fromProto.recentlyFinishedMangaHasNextPage, isTrue);
         expect(fromProto.newlyAddedAnime, isEmpty);
         expect(fromProto.newlyAddedManga, isEmpty);
+        expect(fromProto.recommendedAnime.map((m) => m.id).toList(), [
+          animeA.id,
+        ]);
+        expect(fromProto.recommendedManga.map((m) => m.id).toList(), [
+          animeB.id,
+        ]);
 
         final roundtrip = HomeDiscoveryData.fromProto(fromProto.toProto());
         expect(roundtrip.currentSeasonAnime.map((m) => m.id).toList(), [
@@ -662,6 +676,12 @@ void main() {
         ]);
         expect(roundtrip.recentlyFinishedMangaHasNextPage, isTrue);
         expect(roundtrip.trendingAnime.map((m) => m.id).toList(), [animeA.id]);
+        expect(roundtrip.recommendedAnime.map((m) => m.id).toList(), [
+          animeA.id,
+        ]);
+        expect(roundtrip.recommendedManga.map((m) => m.id).toList(), [
+          animeB.id,
+        ]);
 
         final directData = HomeDiscoveryData(
           airingSoon: [
@@ -683,6 +703,30 @@ void main() {
           ),
           isEmpty,
         );
+      },
+    );
+
+    test(
+      'filterRecommendedAnime and filterRecommendedManga exclude listed, adult, and duplicate items',
+      () {
+        final mangaA = buildMedia(10, 'Manga A');
+        final mangaB = buildMedia(11, 'Manga B');
+        final adultEntry = buildMedia(99, 'Adult Rec', isAdult: true);
+
+        final data = HomeDiscoveryData(
+          recommendedAnime: [animeA, animeB, animeA, animeC, adultEntry],
+          recommendedManga: [mangaA, mangaB, mangaA, adultEntry],
+        );
+
+        final filteredAnime = data.filterRecommendedAnime(
+          excludedMediaIds: {animeB.id},
+        );
+        expect(filteredAnime.map((m) => m.id).toList(), [animeA.id, animeC.id]);
+
+        final filteredManga = data.filterRecommendedManga(
+          excludedMediaIds: {mangaA.id},
+        );
+        expect(filteredManga.map((m) => m.id).toList(), [mangaB.id]);
       },
     );
   });
