@@ -21,6 +21,7 @@ import '../../../utils/app_navigation.dart';
 import '../../../utils/season_utils.dart';
 import '../widgets/current_activity_section.dart';
 import '../widgets/discovery_carousel_section.dart';
+import '../widgets/season_badge.dart';
 import '../widgets/stories_bar.dart';
 import '../widgets/story_viewer_page.dart';
 
@@ -28,6 +29,9 @@ import '../widgets/story_viewer_page.dart';
 class DiscoverTab extends StatefulWidget {
   /// Optional callback invoked when quick-navigation sections update.
   final void Function(List<QuickNavSection> sections)? onQuickNavChanged;
+
+  /// Optional callback invoked when the user opens the Following activity feed.
+  final VoidCallback? onOpenFollowingFeed;
 
   /// Optional test override for fetching discovery data.
   final Future<HomeDiscoveryData> Function()? fetchDiscovery;
@@ -63,6 +67,7 @@ class DiscoverTab extends StatefulWidget {
   const DiscoverTab({
     super.key,
     this.onQuickNavChanged,
+    this.onOpenFollowingFeed,
     this.fetchDiscovery,
     this.fetchSectionPage,
     this.loadSeenStories,
@@ -669,10 +674,12 @@ class _DiscoverTabState extends State<DiscoverTab> {
     required String title,
     required DiscoveryCarouselSectionType section,
     required List<MediaMin> items,
+    Widget? titleTrailing,
   }) {
     return DiscoveryCarouselSection(
       title: title,
       items: items,
+      titleTrailing: titleTrailing,
       hasMore: _sectionHasMore[section] ?? false,
       isLoadingMore: _loadingSections.contains(section),
       onLoadMore: () => _loadMoreSection(section),
@@ -694,7 +701,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
 
     final data = _data ?? const HomeDiscoveryData();
     final now = _nowEpoch;
-    final nextSeasonLabel = SeasonUtils.nextSeason(_nowDateTime).label;
+    final nextSeason = SeasonUtils.nextSeason(_nowDateTime);
     final eligibleAnimeIds = _collectEligibleUserAnimeIds();
     final excludedAnimeIds = _collectExcludedUserAnimeIds();
 
@@ -723,17 +730,16 @@ class _DiscoverTabState extends State<DiscoverTab> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (storyGroups.isNotEmpty) ...[
-              KeyedSubtree(
-                key: _storiesKey,
-                child: StoriesBar(
-                  groups: storyGroups,
-                  seenMaxActivityIdByUser: _seenStories,
-                  onTapGroup: (index) => _openStoryViewer(storyGroups, index),
-                ),
+            KeyedSubtree(
+              key: _storiesKey,
+              child: StoriesBar(
+                groups: storyGroups,
+                seenMaxActivityIdByUser: _seenStories,
+                onTapGroup: (index) => _openStoryViewer(storyGroups, index),
+                onOpenFollowingFeed: widget.onOpenFollowingFeed,
               ),
-              const SizedBox(height: 20),
-            ],
+            ),
+            const SizedBox(height: 20),
             KeyedSubtree(
               key: _currentKey,
               child: CurrentActivitySection(
@@ -768,9 +774,10 @@ class _DiscoverTabState extends State<DiscoverTab> {
               KeyedSubtree(
                 key: _nextSeasonKey,
                 child: _buildPaginatedCarousel(
-                  title: 'Next Season - $nextSeasonLabel',
+                  title: 'Next Season',
                   section: DiscoveryCarouselSectionType.nextSeasonAnime,
                   items: nextSeasonAnime,
+                  titleTrailing: SeasonBadge(seasonYear: nextSeason),
                 ),
               ),
             ],

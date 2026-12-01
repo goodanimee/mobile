@@ -1,0 +1,88 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../theme/theme.dart';
+import '../../../utils/season_utils.dart';
+
+/// Seasonal gradient pill displaying the upcoming anime broadcast season.
+class SeasonBadge extends StatelessWidget {
+  /// Target season and year displayed inside the badge.
+  final SeasonYear seasonYear;
+
+  /// Creates a [SeasonBadge] for [seasonYear].
+  const SeasonBadge({super.key, required this.seasonYear});
+
+  @override
+  Widget build(BuildContext context) {
+    final style = switch (seasonYear.season) {
+      AnimeSeason.winter => (
+        icon: LucideIcons.snowflake,
+        gradientColors: <Color>[
+          const Color(0xFFE0F2FE).withValues(alpha: 0.24),
+          const Color(0xFF2563EB).withValues(alpha: 0.34),
+        ],
+        borderColor: const Color(0xFF93C5FD).withValues(alpha: 0.45),
+        iconColor: const Color(0xFFBAE6FD),
+      ),
+      AnimeSeason.spring => (
+        icon: LucideIcons.flower2,
+        gradientColors: <Color>[
+          const Color(0xFF2D6A4F).withValues(alpha: 0.36),
+          const Color(0xFFEC4899).withValues(alpha: 0.30),
+        ],
+        borderColor: const Color(0xFFF9A8D4).withValues(alpha: 0.45),
+        iconColor: const Color(0xFFFBCFE8),
+      ),
+      AnimeSeason.summer => (
+        icon: LucideIcons.sun,
+        gradientColors: <Color>[
+          const Color(0xFFF59E0B).withValues(alpha: 0.30),
+          const Color(0xFFEF4444).withValues(alpha: 0.32),
+        ],
+        borderColor: const Color(0xFFFBBF24).withValues(alpha: 0.45),
+        iconColor: const Color(0xFFFDE047),
+      ),
+      AnimeSeason.fall => (
+        icon: LucideIcons.leaf,
+        gradientColors: <Color>[
+          const Color(0xFFEA580C).withValues(alpha: 0.32),
+          const Color(0xFFEAB308).withValues(alpha: 0.28),
+        ],
+        borderColor: const Color(0xFFF59E0B).withValues(alpha: 0.45),
+        iconColor: const Color(0xFFFCD34D),
+      ),
+    };
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: style.gradientColors,
+        ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: style.borderColor),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            style.icon,
+            size: getResponsiveSize(context, 13.5),
+            color: style.iconColor,
+          ),
+          const SizedBox(width: 5),
+          Text(
+            seasonYear.label,
+            style: TextStyle(
+              color: textPrimary,
+              fontSize: fontSmall(context),
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

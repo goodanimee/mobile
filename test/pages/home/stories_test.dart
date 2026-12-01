@@ -6,10 +6,13 @@ import 'package:goodanime/api/ffi_core.dart';
 import 'package:goodanime/models/activity/activity.dart';
 import 'package:goodanime/models/discovery/discovery.dart';
 import 'package:goodanime/models/media/media.dart';
+import 'package:goodanime/pages/home/widgets/season_badge.dart';
 import 'package:goodanime/pages/home/widgets/stories_bar.dart';
 import 'package:goodanime/pages/home/widgets/story_viewer_page.dart';
 import 'package:goodanime/theme/theme.dart';
 import 'package:goodanime/utils/app_navigation.dart';
+import 'package:goodanime/utils/season_utils.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart' hide Title;
 
 void main() {
@@ -118,22 +121,99 @@ void main() {
       },
     );
 
-    testWidgets('hides Friends Activity header when groups is empty', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: StoriesBar(
-              groups: const <UserStoryGroup>[],
-              seenMaxActivityIdByUser: const <int, int>{},
-              onTapGroup: (_) {},
+    testWidgets(
+      'renders empty state with tappable See full feed link and no See All button when groups is empty',
+      (tester) async {
+        var openedFeed = false;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: StoriesBar(
+                groups: const <UserStoryGroup>[],
+                seenMaxActivityIdByUser: const <int, int>{},
+                onTapGroup: (_) {},
+                onOpenFollowingFeed: () => openedFeed = true,
+              ),
             ),
           ),
-        ),
-      );
+        );
 
-      expect(find.text('Friends Activity'), findsNothing);
+        expect(find.text('Friends Activity'), findsOneWidget);
+        expect(find.text('No recent activity. '), findsOneWidget);
+        expect(find.text('See full feed'), findsOneWidget);
+        expect(find.text('See All'), findsNothing);
+
+        await tester.tap(find.text('See full feed'));
+        await tester.pump();
+        expect(openedFeed, isTrue);
+      },
+    );
+
+    testWidgets(
+      'appends trailing See All chevron button when groups is non-empty and onOpenFollowingFeed is provided',
+      (tester) async {
+        var openedFeed = false;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: StoriesBar(
+                groups: [aliceGroup],
+                seenMaxActivityIdByUser: const <int, int>{},
+                onTapGroup: (_) {},
+                onOpenFollowingFeed: () => openedFeed = true,
+              ),
+            ),
+          ),
+        );
+
+        expect(find.text('See All'), findsOneWidget);
+        expect(find.byIcon(LucideIcons.chevronRight), findsOneWidget);
+
+        await tester.tap(find.text('See All'));
+        await tester.pump();
+        expect(openedFeed, isTrue);
+      },
+    );
+  });
+
+  group('SeasonBadge', () {
+    testWidgets('renders seasonal label and icon for all 4 seasons', (
+      tester,
+    ) async {
+      const cases = <(SeasonYear, String, IconData)>[
+        (
+          SeasonYear(season: AnimeSeason.winter, year: 2026),
+          'Winter 2026',
+          LucideIcons.snowflake,
+        ),
+        (
+          SeasonYear(season: AnimeSeason.spring, year: 2026),
+          'Spring 2026',
+          LucideIcons.flower2,
+        ),
+        (
+          SeasonYear(season: AnimeSeason.summer, year: 2026),
+          'Summer 2026',
+          LucideIcons.sun,
+        ),
+        (
+          SeasonYear(season: AnimeSeason.fall, year: 2026),
+          'Fall 2026',
+          LucideIcons.leaf,
+        ),
+      ];
+
+      for (final (seasonYear, label, icon) in cases) {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(body: SeasonBadge(seasonYear: seasonYear)),
+          ),
+        );
+        expect(find.text(label), findsOneWidget);
+        expect(find.byIcon(icon), findsOneWidget);
+      }
     });
   });
 

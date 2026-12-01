@@ -144,7 +144,7 @@ void main() {
         'Current Activity',
         'Airing Soon on Your List',
         'Trending Anime',
-        'Next Season - Spring 2026',
+        'Next Season',
         'Trending Manga',
         'Newly Added Anime',
         'Newly Added Manga',
@@ -163,6 +163,7 @@ void main() {
         previousY = currentY;
       }
 
+      expect(find.text('Spring 2026'), findsOneWidget);
       expect(find.text('Airing Soon'), findsNothing);
     });
 
