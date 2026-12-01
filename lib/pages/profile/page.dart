@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../api/ffi_core.dart';
 import '../../components/error_view.dart';
 import '../../components/floating_nav.dart';
 import '../../components/skeleton.dart';
@@ -10,6 +13,7 @@ import '../../models/user_favourites.dart';
 import '../../models/user_profile.dart';
 import '../../models/user_statistics.dart';
 import '../../services/auth_service.dart';
+import '../../services/cache/cache.dart';
 import '../../services/user_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_navigation.dart';
@@ -39,6 +43,19 @@ class ProfilePage extends StatefulWidget {
   /// Callback notifying parent navigation of profile quick-nav tab sections.
   final ValueChanged<List<QuickNavSection>>? onQuickNavChanged;
 
+  /// Optional test override for resolving the authenticated viewer ID.
+  @visibleForTesting
+  final Future<int?> Function()? fetchViewerIdOverride;
+
+  /// Optional test override for loading a user profile.
+  @visibleForTesting
+  final Future<UserProfile?> Function({
+    int? userId,
+    String? username,
+    bool forceRefresh,
+  })?
+  fetchProfileOverride;
+
   /// Creates a profile page.
   const ProfilePage({
     super.key,
@@ -47,6 +64,8 @@ class ProfilePage extends StatefulWidget {
     this.onSignOut,
     this.showFloatingNav,
     this.onQuickNavChanged,
+    this.fetchViewerIdOverride,
+    this.fetchProfileOverride,
   });
 
   @override
@@ -56,6 +75,7 @@ class ProfilePage extends StatefulWidget {
 class _ProfilePageState extends State<ProfilePage> {
   final _scrollController = ScrollController();
 
+  Timer? _rateLimitRetryTimer;
   UserProfile? _profile;
   UserActivityPage? _cachedActivitiesPage;
   UserFavourites? _cachedFavourites;
@@ -82,6 +102,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   @override
   void dispose() {
+    _rateLimitRetryTimer?.cancel();
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     super.dispose();
@@ -100,37 +121,97 @@ class _ProfilePageState extends State<ProfilePage> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.userId != widget.userId ||
         oldWidget.username != widget.username) {
-      _loadProfile();
-    }
-  }
-
-  Future<void> _loadProfile() async {
-    setState(() {
-      _isLoading = true;
-      _error = null;
+      _rateLimitRetryTimer?.cancel();
+      _profile = null;
       _cachedActivitiesPage = null;
       _cachedFavourites = null;
       _cachedFollowingPage = null;
       _cachedFollowersPage = null;
       _cachedStatistics = null;
       _socialSegment = SocialSegment.following;
-      _refreshTrigger++;
-    });
+      _selectedTabIndex = 0;
+      _previousTabIndex = 0;
+      _loadProfile();
+    }
+  }
+
+  Future<UserProfile?> _fetchProfile({
+    int? userId,
+    String? username,
+    bool forceRefresh = false,
+  }) {
+    if (widget.fetchProfileOverride != null) {
+      return widget.fetchProfileOverride!(
+        userId: userId,
+        username: username,
+        forceRefresh: forceRefresh,
+      );
+    }
+    return UserService.getUserProfile(
+      userId: userId,
+      username: username,
+      forceRefresh: forceRefresh,
+      onBackgroundUpdated: (fresh) {
+        if (!mounted) return;
+        setState(() {
+          _profile = fresh;
+          _isLoading = false;
+          _error = null;
+        });
+        _notifyQuickNav();
+      },
+      onBackgroundError: (error) {
+        if (!mounted) return;
+        if (error is RateLimitException) {
+          AppNavigation.showRateLimitToast();
+        }
+      },
+    );
+  }
+
+  Future<void> _loadProfile({bool forceRefresh = false}) async {
+    _rateLimitRetryTimer?.cancel();
+    _rateLimitRetryTimer = null;
+
+    if (_profile == null) {
+      setState(() {
+        _isLoading = true;
+        _error = null;
+      });
+    } else {
+      setState(() {
+        _error = null;
+      });
+    }
 
     try {
-      final viewerId = await UserService.getUserId();
+      int? viewerId;
       UserProfile? profile;
 
       if (widget.userId == null && widget.username == null) {
+        viewerId = await (widget.fetchViewerIdOverride != null
+            ? widget.fetchViewerIdOverride!()
+            : UserService.getUserId());
         if (viewerId == null) {
           throw AuthExpiredException();
         }
-        profile = await UserService.getUserProfile(userId: viewerId);
+        profile = await _fetchProfile(
+          userId: viewerId,
+          forceRefresh: forceRefresh,
+        );
         _isSelf = true;
       } else {
-        profile = await UserService.getUserProfile(
+        try {
+          viewerId = await (widget.fetchViewerIdOverride != null
+              ? widget.fetchViewerIdOverride!()
+              : UserService.getUserId());
+        } catch (_) {
+          viewerId = await UserService.getCachedUserId();
+        }
+        profile = await _fetchProfile(
           userId: widget.userId,
           username: widget.username,
+          forceRefresh: forceRefresh,
         );
         _isSelf = viewerId != null && profile != null && profile.id == viewerId;
       }
@@ -144,6 +225,15 @@ class _ProfilePageState extends State<ProfilePage> {
           _profile = profile;
           _viewerId = viewerId;
           _isLoading = false;
+          _error = null;
+          if (forceRefresh) {
+            _cachedActivitiesPage = null;
+            _cachedFavourites = null;
+            _cachedFollowingPage = null;
+            _cachedFollowersPage = null;
+            _cachedStatistics = null;
+            _refreshTrigger++;
+          }
         });
         _notifyQuickNav();
       }
@@ -156,13 +246,41 @@ class _ProfilePageState extends State<ProfilePage> {
         );
         await _handleSignOut();
       }
-    } catch (e) {
-      if (mounted) {
+    } on RateLimitException catch (e) {
+      if (!mounted) return;
+      if (_profile != null) {
         setState(() {
-          _error = 'Failed to load profile.';
           _isLoading = false;
+          _error = null;
         });
+        AppNavigation.showRateLimitToast();
+        return;
       }
+      setState(() {
+        _isLoading = true;
+        _error = null;
+      });
+      if (Navigator.of(context).canPop()) {
+        AppNavigation.handleColdRateLimit(context);
+      } else {
+        AppNavigation.showDelayedLoadToast();
+        final retrySeconds = e.retryAfterSeconds > 0 ? e.retryAfterSeconds : 60;
+        _rateLimitRetryTimer?.cancel();
+        _rateLimitRetryTimer = Timer(
+          Duration(seconds: retrySeconds),
+          () => _loadProfile(forceRefresh: forceRefresh),
+        );
+      }
+    } catch (_) {
+      if (!mounted) return;
+      if (_profile != null) {
+        setState(() => _isLoading = false);
+        return;
+      }
+      setState(() {
+        _error = 'Failed to load profile.';
+        _isLoading = false;
+      });
     }
   }
 
@@ -195,6 +313,14 @@ class _ProfilePageState extends State<ProfilePage> {
           _isFollowLoading = false;
         });
       }
+    } on RateLimitException {
+      if (mounted) {
+        setState(() {
+          _profile = previousProfile;
+          _isFollowLoading = false;
+        });
+        AppNavigation.showRateLimitToast();
+      }
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -211,6 +337,7 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<void> _handleSignOut() async {
     await AuthService.clearToken();
     await UserService.clearCache();
+    await CacheStore.instance.clearAll();
     if (widget.onSignOut != null) {
       widget.onSignOut!();
     } else if (mounted && Navigator.of(context).canPop()) {
@@ -387,7 +514,7 @@ class _ProfilePageState extends State<ProfilePage> {
           RefreshIndicator(
             color: borderColor,
             backgroundColor: hoverBgColor,
-            onRefresh: _loadProfile,
+            onRefresh: () => _loadProfile(forceRefresh: true),
             child: CustomScrollView(
               controller: _scrollController,
               physics: const AlwaysScrollableScrollPhysics(),

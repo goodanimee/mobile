@@ -24,6 +24,15 @@ class UserScoreStat {
     );
   }
 
+  /// Converts this score statistic to protobuf.
+  pb.UserScoreStat toProto() => pb.UserScoreStat(
+    score: score,
+    count: count,
+    meanScore: meanScore,
+    minutesWatched: minutesWatched,
+    chaptersRead: chaptersRead,
+  );
+
   /// Score bucket (typically 1 to 10 or 10 to 100).
   final int score;
 
@@ -61,6 +70,15 @@ class UserLengthStat {
       chaptersRead: stat.chaptersRead,
     );
   }
+
+  /// Converts this length statistic to protobuf.
+  pb.UserLengthStat toProto() => pb.UserLengthStat(
+    length: length,
+    count: count,
+    meanScore: meanScore,
+    minutesWatched: minutesWatched,
+    chaptersRead: chaptersRead,
+  );
 
   /// Length range label (e.g., '12', '24', '100+').
   final String length;
@@ -100,6 +118,15 @@ class UserStatusStat {
     );
   }
 
+  /// Converts this status statistic to protobuf.
+  pb.UserStatusStat toProto() => pb.UserStatusStat(
+    status: status,
+    count: count,
+    meanScore: meanScore,
+    minutesWatched: minutesWatched,
+    chaptersRead: chaptersRead,
+  );
+
   /// List status key (e.g., 'COMPLETED', 'CURRENT', 'PLANNING').
   final String status;
 
@@ -138,6 +165,15 @@ class UserFormatStat {
     );
   }
 
+  /// Converts this format statistic to protobuf.
+  pb.UserFormatStat toProto() => pb.UserFormatStat(
+    format: format,
+    count: count,
+    meanScore: meanScore,
+    minutesWatched: minutesWatched,
+    chaptersRead: chaptersRead,
+  );
+
   /// Format name (e.g., 'TV', 'MOVIE', 'MANGA').
   final String format;
 
@@ -175,6 +211,15 @@ class UserReleaseYearStat {
       chaptersRead: stat.chaptersRead,
     );
   }
+
+  /// Converts this release year statistic to protobuf.
+  pb.UserReleaseYearStat toProto() => pb.UserReleaseYearStat(
+    releaseYear: releaseYear,
+    count: count,
+    meanScore: meanScore,
+    minutesWatched: minutesWatched,
+    chaptersRead: chaptersRead,
+  );
 
   /// Release year.
   final int releaseYear;
@@ -233,6 +278,22 @@ class UserMediaStatistics {
     );
   }
 
+  /// Converts this media statistics aggregate to protobuf.
+  pb.UserMediaStatistics toProto() => pb.UserMediaStatistics(
+    count: count,
+    meanScore: meanScore,
+    standardDeviation: standardDeviation,
+    minutesWatched: minutesWatched,
+    episodesWatched: episodesWatched,
+    chaptersRead: chaptersRead,
+    volumesRead: volumesRead,
+    scores: scores.map((s) => s.toProto()),
+    lengths: lengths.map((l) => l.toProto()),
+    statuses: statuses.map((s) => s.toProto()),
+    formats: formats.map((f) => f.toProto()),
+    releaseYears: releaseYears.map((y) => y.toProto()),
+  );
+
   /// Total count of entries.
   final int count;
 
@@ -288,6 +349,10 @@ class UserStatistics {
       manga: UserMediaStatistics.fromProto(stat.hasManga() ? stat.manga : null),
     );
   }
+
+  /// Converts this statistics container to protobuf.
+  pb.UserStatistics toProto() =>
+      pb.UserStatistics(anime: anime.toProto(), manga: manga.toProto());
 
   /// Anime statistics.
   final UserMediaStatistics anime;

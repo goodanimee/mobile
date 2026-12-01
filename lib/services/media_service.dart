@@ -20,12 +20,21 @@ import '../proto/media_review.pb.dart' as pb_review;
 import '../proto/media_staff.pb.dart' as pb_staff;
 import '../proto/media_studio.pb.dart' as pb_studio;
 import '../utils/app_options.dart';
+import 'activity_service.dart';
 import 'auth_service.dart';
 import 'cache/cache.dart';
 import 'media_list_controller.dart';
 
 /// Service for managing media details, paginated tabs, and favorites.
 class MediaService {
+  /// Optional test override for toggling activity like status.
+  @visibleForTesting
+  static Future<ToggleActivityLikeResponse> Function(
+    int activityId,
+    String token,
+  )?
+  toggleActivityLikeOverride;
+
   static String _mediaKey(int mediaId) => 'v1:$mediaId';
   static String _studioKey(int studioId, int page) => 'v1:$studioId:$page';
   static String _staffKey(int staffId, int charPage, int staffPage) =>
@@ -205,13 +214,23 @@ class MediaService {
     );
   }
 
-  /// Toggles the like status of an activity.
+  /// Toggles the like status of an activity and patches cached detail if present.
   static Future<ToggleActivityLikeResponse> toggleActivityLike(
     int activityId,
   ) async {
     final token = await AuthService.getRawToken() ?? '';
-    final req = ToggleActivityLikeRequest()..activityId = activityId;
-    return MediaApi.toggleActivityLike(req, token);
+    final ToggleActivityLikeResponse response;
+    if (toggleActivityLikeOverride != null) {
+      response = await toggleActivityLikeOverride!(activityId, token);
+    } else {
+      final req = ToggleActivityLikeRequest()..activityId = activityId;
+      response = await MediaApi.toggleActivityLike(req, token);
+    }
+    await ActivityService.patchCachedActivityLike(
+      activityId,
+      response.likedUserIds,
+    );
+    return response;
   }
 
   /// Fetches character pagination results for a media.

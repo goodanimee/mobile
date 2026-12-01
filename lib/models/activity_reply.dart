@@ -137,4 +137,13 @@ class ActivityRepliesPage {
           .toList(growable: false),
     );
   }
+
+  /// Converts this replies page to its protobuf representation.
+  pb_api.GetActivityRepliesResponse toProto() {
+    return pb_api.GetActivityRepliesResponse(
+      pageInfo: pageInfo.toProto(),
+      total: total,
+      replies: replies.map((r) => r.toProto()),
+    );
+  }
 }

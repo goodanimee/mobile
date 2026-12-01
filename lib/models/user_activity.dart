@@ -312,4 +312,12 @@ class UserActivityPage {
       activities: pbObj.activities.map(UserActivity.fromProto).toList(),
     );
   }
+
+  /// Converts this page to a `GetUserActivitiesResponse` protobuf.
+  pb_api.GetUserActivitiesResponse toProto() {
+    return pb_api.GetUserActivitiesResponse(
+      pageInfo: pageInfo.toProto(),
+      activities: activities.map((a) => a.toProto()),
+    );
+  }
 }

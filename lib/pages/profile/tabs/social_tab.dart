@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../api/ffi_core.dart';
 import '../../../components/app_network_image.dart';
 import '../../../components/error_view.dart';
 import '../../../components/loading_indicator.dart';
@@ -98,6 +101,7 @@ class _ProfileSocialTabState extends State<ProfileSocialTab> {
   final Map<SocialSegment, int> _totalBySegment = {};
   final Set<int> _togglingUserIds = {};
 
+  Timer? _rateLimitRetryTimer;
   late SocialSegment _selectedSegment;
   String _searchQuery = '';
   bool _isLoading = false;
@@ -147,13 +151,15 @@ class _ProfileSocialTabState extends State<ProfileSocialTab> {
       oldWidget.scrollController?.removeListener(_onScroll);
       widget.scrollController?.addListener(_onScroll);
     }
-    if (oldWidget.userId != widget.userId ||
-        oldWidget.refreshTrigger != widget.refreshTrigger) {
+    if (oldWidget.userId != widget.userId) {
+      _rateLimitRetryTimer?.cancel();
       _usersBySegment.clear();
       _pageBySegment.clear();
       _hasNextPageBySegment.clear();
       _totalBySegment.clear();
       _loadSegment(_selectedSegment);
+    } else if (oldWidget.refreshTrigger != widget.refreshTrigger) {
+      _loadSegment(_selectedSegment, forceRefresh: true);
     } else if (oldWidget.initialSegment != widget.initialSegment &&
         widget.initialSegment != _selectedSegment) {
       _selectSegment(widget.initialSegment);
@@ -162,6 +168,7 @@ class _ProfileSocialTabState extends State<ProfileSocialTab> {
 
   @override
   void dispose() {
+    _rateLimitRetryTimer?.cancel();
     widget.scrollController?.removeListener(_onScroll);
     _searchController.dispose();
     super.dispose();
@@ -178,6 +185,8 @@ class _ProfileSocialTabState extends State<ProfileSocialTab> {
   Future<SocialUserPage> _performFetch({
     required SocialSegment segment,
     required int page,
+    bool forceRefresh = false,
+    int? requestToken,
   }) {
     final fetcher = widget.fetchSocial;
     if (fetcher != null) {
@@ -191,6 +200,31 @@ class _ProfileSocialTabState extends State<ProfileSocialTab> {
       userId: widget.userId,
       isFollowers: segment.isFollowers,
       page: page,
+      forceRefresh: forceRefresh,
+      onBackgroundUpdated: page == 1
+          ? (fresh) {
+              if (!mounted || requestToken != _requestToken) return;
+              setState(() {
+                _usersBySegment[segment] = List.of(fresh.users);
+                _pageBySegment[segment] = fresh.pageInfo.currentPage;
+                _hasNextPageBySegment[segment] = fresh.pageInfo.hasNextPage;
+                _totalBySegment[segment] = fresh.total;
+                _isLoading = false;
+                _error = null;
+              });
+              if (segment == SocialSegment.following) {
+                widget.onFollowingPageChanged?.call(fresh);
+              } else {
+                widget.onFollowersPageChanged?.call(fresh);
+              }
+            }
+          : null,
+      onBackgroundError: (error) {
+        if (!mounted || requestToken != _requestToken) return;
+        if (error is RateLimitException) {
+          AppNavigation.showRateLimitToast();
+        }
+      },
     );
   }
 
@@ -214,15 +248,26 @@ class _ProfileSocialTabState extends State<ProfileSocialTab> {
     }
   }
 
-  Future<void> _loadSegment(SocialSegment segment) async {
+  Future<void> _loadSegment(
+    SocialSegment segment, {
+    bool forceRefresh = false,
+  }) async {
+    _rateLimitRetryTimer?.cancel();
+    _rateLimitRetryTimer = null;
     final token = ++_requestToken;
+    final hasSegmentData = _usersBySegment.containsKey(segment);
     setState(() {
-      _isLoading = true;
+      _isLoading = !hasSegmentData;
       _error = null;
     });
 
     try {
-      final page = await _performFetch(segment: segment, page: 1);
+      final page = await _performFetch(
+        segment: segment,
+        page: 1,
+        forceRefresh: forceRefresh,
+        requestToken: token,
+      );
       if (!mounted || token != _requestToken) return;
 
       setState(() {
@@ -238,8 +283,33 @@ class _ProfileSocialTabState extends State<ProfileSocialTab> {
       } else {
         widget.onFollowersPageChanged?.call(page);
       }
-    } catch (e) {
+    } on RateLimitException catch (e) {
       if (!mounted || token != _requestToken) return;
+      if (_usersBySegment.containsKey(segment)) {
+        setState(() {
+          _isLoading = false;
+          _error = null;
+        });
+        AppNavigation.showRateLimitToast();
+        return;
+      }
+      setState(() {
+        _isLoading = true;
+        _error = null;
+      });
+      AppNavigation.showDelayedLoadToast();
+      final delaySeconds = e.retryAfterSeconds > 0 ? e.retryAfterSeconds : 60;
+      _rateLimitRetryTimer?.cancel();
+      _rateLimitRetryTimer = Timer(
+        Duration(seconds: delaySeconds),
+        () => _loadSegment(segment, forceRefresh: forceRefresh),
+      );
+    } catch (_) {
+      if (!mounted || token != _requestToken) return;
+      if (_usersBySegment.containsKey(segment)) {
+        setState(() => _isLoading = false);
+        return;
+      }
       setState(() {
         _error = 'Failed to load ${segment.label.toLowerCase()}.';
         _isLoading = false;
@@ -284,6 +354,11 @@ class _ProfileSocialTabState extends State<ProfileSocialTab> {
         widget.onFollowingPageChanged?.call(fullPage);
       } else {
         widget.onFollowersPageChanged?.call(fullPage);
+      }
+    } on RateLimitException {
+      if (mounted) {
+        setState(() => _isLoadingMore = false);
+        AppNavigation.showRateLimitToast();
       }
     } catch (_) {
       if (mounted) {
