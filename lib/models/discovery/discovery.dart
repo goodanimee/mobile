@@ -2,3 +2,4 @@
 library;
 
 export 'home_discovery.dart';
+export 'top_charts_filter.dart';
