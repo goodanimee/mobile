@@ -5,6 +5,8 @@ query HomeDiscovery(
   $includeAiring: Boolean!
   $nextSeason: MediaSeason
   $nextSeasonYear: Int
+  $currentSeason: MediaSeason
+  $currentSeasonYear: Int
   $isAdult: Boolean = false
   $storiesMinCreatedAt: Int
 ) {
@@ -61,6 +63,20 @@ query HomeDiscovery(
           status
         }
       }
+    }
+  }
+  currentSeasonAnime: Page(page: 1, perPage: 15) {
+    pageInfo {
+      ...PageInfoFields
+    }
+    media(
+      type: ANIME
+      season: $currentSeason
+      seasonYear: $currentSeasonYear
+      sort: [TRENDING_DESC]
+      isAdult: $isAdult
+    ) {
+      ...MediaMinFields
     }
   }
   trendingAnime: Page(page: 1, perPage: 15) {

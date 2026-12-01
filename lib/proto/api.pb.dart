@@ -6648,6 +6648,8 @@ class GetHomeDiscoveryRequest extends $pb.GeneratedMessage {
     $core.int? storiesMinCreatedAt,
     $core.Iterable<$core.int>? airingMediaIds,
     $core.int? airingAtLesser,
+    $core.String? currentSeason,
+    $core.int? currentSeasonYear,
   }) {
     final result = GetHomeDiscoveryRequest._();
     if (airingAtGreater != null) result.airingAtGreater = airingAtGreater;
@@ -6658,6 +6660,8 @@ class GetHomeDiscoveryRequest extends $pb.GeneratedMessage {
       result.storiesMinCreatedAt = storiesMinCreatedAt;
     if (airingMediaIds != null) result.airingMediaIds.addAll(airingMediaIds);
     if (airingAtLesser != null) result.airingAtLesser = airingAtLesser;
+    if (currentSeason != null) result.currentSeason = currentSeason;
+    if (currentSeasonYear != null) result.currentSeasonYear = currentSeasonYear;
     return result;
   }
 
@@ -6682,6 +6686,8 @@ class GetHomeDiscoveryRequest extends $pb.GeneratedMessage {
     ..p<$core.int>(
         7, _omitFieldNames ? '' : 'airingMediaIds', $pb.PbFieldType.K3)
     ..aI(8, _omitFieldNames ? '' : 'airingAtLesser')
+    ..aOS(9, _omitFieldNames ? '' : 'currentSeason')
+    ..aI(10, _omitFieldNames ? '' : 'currentSeasonYear')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -6764,6 +6770,24 @@ class GetHomeDiscoveryRequest extends $pb.GeneratedMessage {
   $core.bool hasAiringAtLesser() => $_has(6);
   @$pb.TagNumber(8)
   void clearAiringAtLesser() => $_clearField(8);
+
+  @$pb.TagNumber(9)
+  $core.String get currentSeason => $_getSZ(7);
+  @$pb.TagNumber(9)
+  set currentSeason($core.String value) => $_setString(7, value);
+  @$pb.TagNumber(9)
+  $core.bool hasCurrentSeason() => $_has(7);
+  @$pb.TagNumber(9)
+  void clearCurrentSeason() => $_clearField(9);
+
+  @$pb.TagNumber(10)
+  $core.int get currentSeasonYear => $_getIZ(8);
+  @$pb.TagNumber(10)
+  set currentSeasonYear($core.int value) => $_setSignedInt32(8, value);
+  @$pb.TagNumber(10)
+  $core.bool hasCurrentSeasonYear() => $_has(8);
+  @$pb.TagNumber(10)
+  void clearCurrentSeasonYear() => $_clearField(10);
 }
 
 class GetHomeDiscoveryResponse extends $pb.GeneratedMessage {
@@ -6781,6 +6805,8 @@ class GetHomeDiscoveryResponse extends $pb.GeneratedMessage {
     $core.bool? nextSeasonAnimeHasNextPage,
     $core.bool? newlyAddedAnimeHasNextPage,
     $core.bool? newlyAddedMangaHasNextPage,
+    $core.Iterable<$10.MediaMin>? currentSeasonAnime,
+    $core.bool? currentSeasonAnimeHasNextPage,
   }) {
     final result = GetHomeDiscoveryResponse._();
     if (stories != null) result.stories.addAll(stories);
@@ -6801,6 +6827,10 @@ class GetHomeDiscoveryResponse extends $pb.GeneratedMessage {
       result.newlyAddedAnimeHasNextPage = newlyAddedAnimeHasNextPage;
     if (newlyAddedMangaHasNextPage != null)
       result.newlyAddedMangaHasNextPage = newlyAddedMangaHasNextPage;
+    if (currentSeasonAnime != null)
+      result.currentSeasonAnime.addAll(currentSeasonAnime);
+    if (currentSeasonAnimeHasNextPage != null)
+      result.currentSeasonAnimeHasNextPage = currentSeasonAnimeHasNextPage;
     return result;
   }
 
@@ -6837,6 +6867,9 @@ class GetHomeDiscoveryResponse extends $pb.GeneratedMessage {
     ..aOB(11, _omitFieldNames ? '' : 'nextSeasonAnimeHasNextPage')
     ..aOB(12, _omitFieldNames ? '' : 'newlyAddedAnimeHasNextPage')
     ..aOB(13, _omitFieldNames ? '' : 'newlyAddedMangaHasNextPage')
+    ..pPM<$10.MediaMin>(14, _omitFieldNames ? '' : 'currentSeasonAnime',
+        subBuilder: $10.MediaMin.$_createMessage)
+    ..aOB(15, _omitFieldNames ? '' : 'currentSeasonAnimeHasNextPage')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -6938,6 +6971,18 @@ class GetHomeDiscoveryResponse extends $pb.GeneratedMessage {
   $core.bool hasNewlyAddedMangaHasNextPage() => $_has(12);
   @$pb.TagNumber(13)
   void clearNewlyAddedMangaHasNextPage() => $_clearField(13);
+
+  @$pb.TagNumber(14)
+  $pb.PbList<$10.MediaMin> get currentSeasonAnime => $_getList(13);
+
+  @$pb.TagNumber(15)
+  $core.bool get currentSeasonAnimeHasNextPage => $_getBF(14);
+  @$pb.TagNumber(15)
+  set currentSeasonAnimeHasNextPage($core.bool value) => $_setBool(14, value);
+  @$pb.TagNumber(15)
+  $core.bool hasCurrentSeasonAnimeHasNextPage() => $_has(14);
+  @$pb.TagNumber(15)
+  void clearCurrentSeasonAnimeHasNextPage() => $_clearField(15);
 }
 
 class GetDiscoverySectionPageRequest extends $pb.GeneratedMessage {
@@ -6948,6 +6993,8 @@ class GetDiscoverySectionPageRequest extends $pb.GeneratedMessage {
     $core.String? nextSeason,
     $core.int? nextSeasonYear,
     $core.bool? isAdult,
+    $core.String? currentSeason,
+    $core.int? currentSeasonYear,
   }) {
     final result = GetDiscoverySectionPageRequest._();
     if (section != null) result.section = section;
@@ -6956,6 +7003,8 @@ class GetDiscoverySectionPageRequest extends $pb.GeneratedMessage {
     if (nextSeason != null) result.nextSeason = nextSeason;
     if (nextSeasonYear != null) result.nextSeasonYear = nextSeasonYear;
     if (isAdult != null) result.isAdult = isAdult;
+    if (currentSeason != null) result.currentSeason = currentSeason;
+    if (currentSeasonYear != null) result.currentSeasonYear = currentSeasonYear;
     return result;
   }
 
@@ -6978,6 +7027,8 @@ class GetDiscoverySectionPageRequest extends $pb.GeneratedMessage {
     ..aOS(4, _omitFieldNames ? '' : 'nextSeason')
     ..aI(5, _omitFieldNames ? '' : 'nextSeasonYear')
     ..aOB(6, _omitFieldNames ? '' : 'isAdult')
+    ..aOS(7, _omitFieldNames ? '' : 'currentSeason')
+    ..aI(8, _omitFieldNames ? '' : 'currentSeasonYear')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -7061,6 +7112,24 @@ class GetDiscoverySectionPageRequest extends $pb.GeneratedMessage {
   $core.bool hasIsAdult() => $_has(5);
   @$pb.TagNumber(6)
   void clearIsAdult() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $core.String get currentSeason => $_getSZ(6);
+  @$pb.TagNumber(7)
+  set currentSeason($core.String value) => $_setString(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasCurrentSeason() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearCurrentSeason() => $_clearField(7);
+
+  @$pb.TagNumber(8)
+  $core.int get currentSeasonYear => $_getIZ(7);
+  @$pb.TagNumber(8)
+  set currentSeasonYear($core.int value) => $_setSignedInt32(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasCurrentSeasonYear() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearCurrentSeasonYear() => $_clearField(8);
 }
 
 class GetDiscoverySectionPageResponse extends $pb.GeneratedMessage {

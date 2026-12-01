@@ -4810,6 +4810,8 @@ type GetHomeDiscoveryRequest struct {
 	StoriesMinCreatedAt int32                  `protobuf:"varint,6,opt,name=stories_min_created_at,json=storiesMinCreatedAt,proto3" json:"stories_min_created_at,omitempty"`
 	AiringMediaIds      []int32                `protobuf:"varint,7,rep,packed,name=airing_media_ids,json=airingMediaIds,proto3" json:"airing_media_ids,omitempty"`
 	AiringAtLesser      int32                  `protobuf:"varint,8,opt,name=airing_at_lesser,json=airingAtLesser,proto3" json:"airing_at_lesser,omitempty"`
+	CurrentSeason       string                 `protobuf:"bytes,9,opt,name=current_season,json=currentSeason,proto3" json:"current_season,omitempty"`
+	CurrentSeasonYear   int32                  `protobuf:"varint,10,opt,name=current_season_year,json=currentSeasonYear,proto3" json:"current_season_year,omitempty"`
 	unknownFields       protoimpl.UnknownFields
 	sizeCache           protoimpl.SizeCache
 }
@@ -4893,23 +4895,39 @@ func (x *GetHomeDiscoveryRequest) GetAiringAtLesser() int32 {
 	return 0
 }
 
+func (x *GetHomeDiscoveryRequest) GetCurrentSeason() string {
+	if x != nil {
+		return x.CurrentSeason
+	}
+	return ""
+}
+
+func (x *GetHomeDiscoveryRequest) GetCurrentSeasonYear() int32 {
+	if x != nil {
+		return x.CurrentSeasonYear
+	}
+	return 0
+}
+
 type GetHomeDiscoveryResponse struct {
-	state                      protoimpl.MessageState `protogen:"open.v1"`
-	Stories                    []*UserActivity        `protobuf:"bytes,1,rep,name=stories,proto3" json:"stories,omitempty"`
-	AiringSoon                 []*AiringScheduleItem  `protobuf:"bytes,2,rep,name=airing_soon,json=airingSoon,proto3" json:"airing_soon,omitempty"`
-	TrendingAnime              []*MediaMin            `protobuf:"bytes,3,rep,name=trending_anime,json=trendingAnime,proto3" json:"trending_anime,omitempty"`
-	TrendingManga              []*MediaMin            `protobuf:"bytes,4,rep,name=trending_manga,json=trendingManga,proto3" json:"trending_manga,omitempty"`
-	NextSeasonAnime            []*MediaMin            `protobuf:"bytes,5,rep,name=next_season_anime,json=nextSeasonAnime,proto3" json:"next_season_anime,omitempty"`
-	NewlyAddedAnime            []*MediaMin            `protobuf:"bytes,6,rep,name=newly_added_anime,json=newlyAddedAnime,proto3" json:"newly_added_anime,omitempty"`
-	NewlyAddedManga            []*MediaMin            `protobuf:"bytes,7,rep,name=newly_added_manga,json=newlyAddedManga,proto3" json:"newly_added_manga,omitempty"`
-	Error                      string                 `protobuf:"bytes,8,opt,name=error,proto3" json:"error,omitempty"`
-	TrendingAnimeHasNextPage   bool                   `protobuf:"varint,9,opt,name=trending_anime_has_next_page,json=trendingAnimeHasNextPage,proto3" json:"trending_anime_has_next_page,omitempty"`
-	TrendingMangaHasNextPage   bool                   `protobuf:"varint,10,opt,name=trending_manga_has_next_page,json=trendingMangaHasNextPage,proto3" json:"trending_manga_has_next_page,omitempty"`
-	NextSeasonAnimeHasNextPage bool                   `protobuf:"varint,11,opt,name=next_season_anime_has_next_page,json=nextSeasonAnimeHasNextPage,proto3" json:"next_season_anime_has_next_page,omitempty"`
-	NewlyAddedAnimeHasNextPage bool                   `protobuf:"varint,12,opt,name=newly_added_anime_has_next_page,json=newlyAddedAnimeHasNextPage,proto3" json:"newly_added_anime_has_next_page,omitempty"`
-	NewlyAddedMangaHasNextPage bool                   `protobuf:"varint,13,opt,name=newly_added_manga_has_next_page,json=newlyAddedMangaHasNextPage,proto3" json:"newly_added_manga_has_next_page,omitempty"`
-	unknownFields              protoimpl.UnknownFields
-	sizeCache                  protoimpl.SizeCache
+	state                         protoimpl.MessageState `protogen:"open.v1"`
+	Stories                       []*UserActivity        `protobuf:"bytes,1,rep,name=stories,proto3" json:"stories,omitempty"`
+	AiringSoon                    []*AiringScheduleItem  `protobuf:"bytes,2,rep,name=airing_soon,json=airingSoon,proto3" json:"airing_soon,omitempty"`
+	TrendingAnime                 []*MediaMin            `protobuf:"bytes,3,rep,name=trending_anime,json=trendingAnime,proto3" json:"trending_anime,omitempty"`
+	TrendingManga                 []*MediaMin            `protobuf:"bytes,4,rep,name=trending_manga,json=trendingManga,proto3" json:"trending_manga,omitempty"`
+	NextSeasonAnime               []*MediaMin            `protobuf:"bytes,5,rep,name=next_season_anime,json=nextSeasonAnime,proto3" json:"next_season_anime,omitempty"`
+	NewlyAddedAnime               []*MediaMin            `protobuf:"bytes,6,rep,name=newly_added_anime,json=newlyAddedAnime,proto3" json:"newly_added_anime,omitempty"`
+	NewlyAddedManga               []*MediaMin            `protobuf:"bytes,7,rep,name=newly_added_manga,json=newlyAddedManga,proto3" json:"newly_added_manga,omitempty"`
+	Error                         string                 `protobuf:"bytes,8,opt,name=error,proto3" json:"error,omitempty"`
+	TrendingAnimeHasNextPage      bool                   `protobuf:"varint,9,opt,name=trending_anime_has_next_page,json=trendingAnimeHasNextPage,proto3" json:"trending_anime_has_next_page,omitempty"`
+	TrendingMangaHasNextPage      bool                   `protobuf:"varint,10,opt,name=trending_manga_has_next_page,json=trendingMangaHasNextPage,proto3" json:"trending_manga_has_next_page,omitempty"`
+	NextSeasonAnimeHasNextPage    bool                   `protobuf:"varint,11,opt,name=next_season_anime_has_next_page,json=nextSeasonAnimeHasNextPage,proto3" json:"next_season_anime_has_next_page,omitempty"`
+	NewlyAddedAnimeHasNextPage    bool                   `protobuf:"varint,12,opt,name=newly_added_anime_has_next_page,json=newlyAddedAnimeHasNextPage,proto3" json:"newly_added_anime_has_next_page,omitempty"`
+	NewlyAddedMangaHasNextPage    bool                   `protobuf:"varint,13,opt,name=newly_added_manga_has_next_page,json=newlyAddedMangaHasNextPage,proto3" json:"newly_added_manga_has_next_page,omitempty"`
+	CurrentSeasonAnime            []*MediaMin            `protobuf:"bytes,14,rep,name=current_season_anime,json=currentSeasonAnime,proto3" json:"current_season_anime,omitempty"`
+	CurrentSeasonAnimeHasNextPage bool                   `protobuf:"varint,15,opt,name=current_season_anime_has_next_page,json=currentSeasonAnimeHasNextPage,proto3" json:"current_season_anime_has_next_page,omitempty"`
+	unknownFields                 protoimpl.UnknownFields
+	sizeCache                     protoimpl.SizeCache
 }
 
 func (x *GetHomeDiscoveryResponse) Reset() {
@@ -5033,16 +5051,32 @@ func (x *GetHomeDiscoveryResponse) GetNewlyAddedMangaHasNextPage() bool {
 	return false
 }
 
+func (x *GetHomeDiscoveryResponse) GetCurrentSeasonAnime() []*MediaMin {
+	if x != nil {
+		return x.CurrentSeasonAnime
+	}
+	return nil
+}
+
+func (x *GetHomeDiscoveryResponse) GetCurrentSeasonAnimeHasNextPage() bool {
+	if x != nil {
+		return x.CurrentSeasonAnimeHasNextPage
+	}
+	return false
+}
+
 type GetDiscoverySectionPageRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	Section        string                 `protobuf:"bytes,1,opt,name=section,proto3" json:"section,omitempty"`
-	Page           int32                  `protobuf:"varint,2,opt,name=page,proto3" json:"page,omitempty"`
-	PerPage        int32                  `protobuf:"varint,3,opt,name=per_page,json=perPage,proto3" json:"per_page,omitempty"`
-	NextSeason     string                 `protobuf:"bytes,4,opt,name=next_season,json=nextSeason,proto3" json:"next_season,omitempty"`
-	NextSeasonYear int32                  `protobuf:"varint,5,opt,name=next_season_year,json=nextSeasonYear,proto3" json:"next_season_year,omitempty"`
-	IsAdult        bool                   `protobuf:"varint,6,opt,name=is_adult,json=isAdult,proto3" json:"is_adult,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	Section           string                 `protobuf:"bytes,1,opt,name=section,proto3" json:"section,omitempty"`
+	Page              int32                  `protobuf:"varint,2,opt,name=page,proto3" json:"page,omitempty"`
+	PerPage           int32                  `protobuf:"varint,3,opt,name=per_page,json=perPage,proto3" json:"per_page,omitempty"`
+	NextSeason        string                 `protobuf:"bytes,4,opt,name=next_season,json=nextSeason,proto3" json:"next_season,omitempty"`
+	NextSeasonYear    int32                  `protobuf:"varint,5,opt,name=next_season_year,json=nextSeasonYear,proto3" json:"next_season_year,omitempty"`
+	IsAdult           bool                   `protobuf:"varint,6,opt,name=is_adult,json=isAdult,proto3" json:"is_adult,omitempty"`
+	CurrentSeason     string                 `protobuf:"bytes,7,opt,name=current_season,json=currentSeason,proto3" json:"current_season,omitempty"`
+	CurrentSeasonYear int32                  `protobuf:"varint,8,opt,name=current_season_year,json=currentSeasonYear,proto3" json:"current_season_year,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *GetDiscoverySectionPageRequest) Reset() {
@@ -5115,6 +5149,20 @@ func (x *GetDiscoverySectionPageRequest) GetIsAdult() bool {
 		return x.IsAdult
 	}
 	return false
+}
+
+func (x *GetDiscoverySectionPageRequest) GetCurrentSeason() string {
+	if x != nil {
+		return x.CurrentSeason
+	}
+	return ""
+}
+
+func (x *GetDiscoverySectionPageRequest) GetCurrentSeasonYear() int32 {
+	if x != nil {
+		return x.CurrentSeasonYear
+	}
+	return 0
 }
 
 type GetDiscoverySectionPageResponse struct {
@@ -5725,7 +5773,7 @@ const file_api_proto_rawDesc = "" +
 	"\x05media\x18\x05 \x01(\v2\x13.goodanime.MediaMinR\x05media\x12 \n" +
 	"\fon_user_list\x18\x06 \x01(\bR\n" +
 	"onUserList\x12(\n" +
-	"\x10user_list_status\x18\a \x01(\tR\x0euserListStatus\"\xba\x02\n" +
+	"\x10user_list_status\x18\a \x01(\tR\x0euserListStatus\"\x91\x03\n" +
 	"\x17GetHomeDiscoveryRequest\x12*\n" +
 	"\x11airing_at_greater\x18\x01 \x01(\x05R\x0fairingAtGreater\x12\x1f\n" +
 	"\vnext_season\x18\x03 \x01(\tR\n" +
@@ -5734,7 +5782,10 @@ const file_api_proto_rawDesc = "" +
 	"\bis_adult\x18\x05 \x01(\bR\aisAdult\x123\n" +
 	"\x16stories_min_created_at\x18\x06 \x01(\x05R\x13storiesMinCreatedAt\x12(\n" +
 	"\x10airing_media_ids\x18\a \x03(\x05R\x0eairingMediaIds\x12(\n" +
-	"\x10airing_at_lesser\x18\b \x01(\x05R\x0eairingAtLesserJ\x04\b\x02\x10\x03\"\xad\x06\n" +
+	"\x10airing_at_lesser\x18\b \x01(\x05R\x0eairingAtLesser\x12%\n" +
+	"\x0ecurrent_season\x18\t \x01(\tR\rcurrentSeason\x12.\n" +
+	"\x13current_season_year\x18\n" +
+	" \x01(\x05R\x11currentSeasonYearJ\x04\b\x02\x10\x03\"\xbf\a\n" +
 	"\x18GetHomeDiscoveryResponse\x121\n" +
 	"\astories\x18\x01 \x03(\v2\x17.goodanime.UserActivityR\astories\x12>\n" +
 	"\vairing_soon\x18\x02 \x03(\v2\x1d.goodanime.AiringScheduleItemR\n" +
@@ -5750,7 +5801,9 @@ const file_api_proto_rawDesc = "" +
 	" \x01(\bR\x18trendingMangaHasNextPage\x12C\n" +
 	"\x1fnext_season_anime_has_next_page\x18\v \x01(\bR\x1anextSeasonAnimeHasNextPage\x12C\n" +
 	"\x1fnewly_added_anime_has_next_page\x18\f \x01(\bR\x1anewlyAddedAnimeHasNextPage\x12C\n" +
-	"\x1fnewly_added_manga_has_next_page\x18\r \x01(\bR\x1anewlyAddedMangaHasNextPage\"\xcf\x01\n" +
+	"\x1fnewly_added_manga_has_next_page\x18\r \x01(\bR\x1anewlyAddedMangaHasNextPage\x12E\n" +
+	"\x14current_season_anime\x18\x0e \x03(\v2\x13.goodanime.MediaMinR\x12currentSeasonAnime\x12I\n" +
+	"\"current_season_anime_has_next_page\x18\x0f \x01(\bR\x1dcurrentSeasonAnimeHasNextPage\"\xa6\x02\n" +
 	"\x1eGetDiscoverySectionPageRequest\x12\x18\n" +
 	"\asection\x18\x01 \x01(\tR\asection\x12\x12\n" +
 	"\x04page\x18\x02 \x01(\x05R\x04page\x12\x19\n" +
@@ -5758,7 +5811,9 @@ const file_api_proto_rawDesc = "" +
 	"\vnext_season\x18\x04 \x01(\tR\n" +
 	"nextSeason\x12(\n" +
 	"\x10next_season_year\x18\x05 \x01(\x05R\x0enextSeasonYear\x12\x19\n" +
-	"\bis_adult\x18\x06 \x01(\bR\aisAdult\"\x94\x01\n" +
+	"\bis_adult\x18\x06 \x01(\bR\aisAdult\x12%\n" +
+	"\x0ecurrent_season\x18\a \x01(\tR\rcurrentSeason\x12.\n" +
+	"\x13current_season_year\x18\b \x01(\x05R\x11currentSeasonYear\"\x94\x01\n" +
 	"\x1fGetDiscoverySectionPageResponse\x12)\n" +
 	"\x05media\x18\x01 \x03(\v2\x13.goodanime.MediaMinR\x05media\x120\n" +
 	"\tpage_info\x18\x02 \x01(\v2\x13.goodanime.PageInfoR\bpageInfo\x12\x14\n" +
@@ -5951,15 +6006,16 @@ var file_api_proto_depIdxs = []int32{
 	96,  // 51: goodanime.GetHomeDiscoveryResponse.next_season_anime:type_name -> goodanime.MediaMin
 	96,  // 52: goodanime.GetHomeDiscoveryResponse.newly_added_anime:type_name -> goodanime.MediaMin
 	96,  // 53: goodanime.GetHomeDiscoveryResponse.newly_added_manga:type_name -> goodanime.MediaMin
-	96,  // 54: goodanime.GetDiscoverySectionPageResponse.media:type_name -> goodanime.MediaMin
-	91,  // 55: goodanime.GetDiscoverySectionPageResponse.page_info:type_name -> goodanime.PageInfo
-	91,  // 56: goodanime.GetActivityFeedResponse.page_info:type_name -> goodanime.PageInfo
-	100, // 57: goodanime.GetActivityFeedResponse.activities:type_name -> goodanime.UserActivity
-	58,  // [58:58] is the sub-list for method output_type
-	58,  // [58:58] is the sub-list for method input_type
-	58,  // [58:58] is the sub-list for extension type_name
-	58,  // [58:58] is the sub-list for extension extendee
-	0,   // [0:58] is the sub-list for field type_name
+	96,  // 54: goodanime.GetHomeDiscoveryResponse.current_season_anime:type_name -> goodanime.MediaMin
+	96,  // 55: goodanime.GetDiscoverySectionPageResponse.media:type_name -> goodanime.MediaMin
+	91,  // 56: goodanime.GetDiscoverySectionPageResponse.page_info:type_name -> goodanime.PageInfo
+	91,  // 57: goodanime.GetActivityFeedResponse.page_info:type_name -> goodanime.PageInfo
+	100, // 58: goodanime.GetActivityFeedResponse.activities:type_name -> goodanime.UserActivity
+	59,  // [59:59] is the sub-list for method output_type
+	59,  // [59:59] is the sub-list for method input_type
+	59,  // [59:59] is the sub-list for extension type_name
+	59,  // [59:59] is the sub-list for extension extendee
+	0,   // [0:59] is the sub-list for field type_name
 }
 
 func init() { file_api_proto_init() }

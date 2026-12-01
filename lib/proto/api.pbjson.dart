@@ -1994,6 +1994,14 @@ const GetHomeDiscoveryRequest$json = {
     },
     {'1': 'airing_media_ids', '3': 7, '4': 3, '5': 5, '10': 'airingMediaIds'},
     {'1': 'airing_at_lesser', '3': 8, '4': 1, '5': 5, '10': 'airingAtLesser'},
+    {'1': 'current_season', '3': 9, '4': 1, '5': 9, '10': 'currentSeason'},
+    {
+      '1': 'current_season_year',
+      '3': 10,
+      '4': 1,
+      '5': 5,
+      '10': 'currentSeasonYear'
+    },
   ],
   '9': [
     {'1': 2, '2': 3},
@@ -2007,7 +2015,9 @@ final $typed_data.Uint8List getHomeDiscoveryRequestDescriptor = $convert.base64D
     'c2Vhc29uX3llYXIYBCABKAVSDm5leHRTZWFzb25ZZWFyEhkKCGlzX2FkdWx0GAUgASgIUgdpc0'
     'FkdWx0EjMKFnN0b3JpZXNfbWluX2NyZWF0ZWRfYXQYBiABKAVSE3N0b3JpZXNNaW5DcmVhdGVk'
     'QXQSKAoQYWlyaW5nX21lZGlhX2lkcxgHIAMoBVIOYWlyaW5nTWVkaWFJZHMSKAoQYWlyaW5nX2'
-    'F0X2xlc3NlchgIIAEoBVIOYWlyaW5nQXRMZXNzZXJKBAgCEAM=');
+    'F0X2xlc3NlchgIIAEoBVIOYWlyaW5nQXRMZXNzZXISJQoOY3VycmVudF9zZWFzb24YCSABKAlS'
+    'DWN1cnJlbnRTZWFzb24SLgoTY3VycmVudF9zZWFzb25feWVhchgKIAEoBVIRY3VycmVudFNlYX'
+    'NvblllYXJKBAgCEAM=');
 
 @$core.Deprecated('Use getHomeDiscoveryResponseDescriptor instead')
 const GetHomeDiscoveryResponse$json = {
@@ -2105,6 +2115,21 @@ const GetHomeDiscoveryResponse$json = {
       '5': 8,
       '10': 'newlyAddedMangaHasNextPage'
     },
+    {
+      '1': 'current_season_anime',
+      '3': 14,
+      '4': 3,
+      '5': 11,
+      '6': '.goodanime.MediaMin',
+      '10': 'currentSeasonAnime'
+    },
+    {
+      '1': 'current_season_anime_has_next_page',
+      '3': 15,
+      '4': 1,
+      '5': 8,
+      '10': 'currentSeasonAnimeHasNextPage'
+    },
   ],
 };
 
@@ -2124,7 +2149,10 @@ final $typed_data.Uint8List getHomeDiscoveryResponseDescriptor = $convert.base64
     '5leHRfc2Vhc29uX2FuaW1lX2hhc19uZXh0X3BhZ2UYCyABKAhSGm5leHRTZWFzb25BbmltZUhh'
     'c05leHRQYWdlEkMKH25ld2x5X2FkZGVkX2FuaW1lX2hhc19uZXh0X3BhZ2UYDCABKAhSGm5ld2'
     'x5QWRkZWRBbmltZUhhc05leHRQYWdlEkMKH25ld2x5X2FkZGVkX21hbmdhX2hhc19uZXh0X3Bh'
-    'Z2UYDSABKAhSGm5ld2x5QWRkZWRNYW5nYUhhc05leHRQYWdl');
+    'Z2UYDSABKAhSGm5ld2x5QWRkZWRNYW5nYUhhc05leHRQYWdlEkUKFGN1cnJlbnRfc2Vhc29uX2'
+    'FuaW1lGA4gAygLMhMuZ29vZGFuaW1lLk1lZGlhTWluUhJjdXJyZW50U2Vhc29uQW5pbWUSSQoi'
+    'Y3VycmVudF9zZWFzb25fYW5pbWVfaGFzX25leHRfcGFnZRgPIAEoCFIdY3VycmVudFNlYXNvbk'
+    'FuaW1lSGFzTmV4dFBhZ2U=');
 
 @$core.Deprecated('Use getDiscoverySectionPageRequestDescriptor instead')
 const GetDiscoverySectionPageRequest$json = {
@@ -2136,16 +2164,25 @@ const GetDiscoverySectionPageRequest$json = {
     {'1': 'next_season', '3': 4, '4': 1, '5': 9, '10': 'nextSeason'},
     {'1': 'next_season_year', '3': 5, '4': 1, '5': 5, '10': 'nextSeasonYear'},
     {'1': 'is_adult', '3': 6, '4': 1, '5': 8, '10': 'isAdult'},
+    {'1': 'current_season', '3': 7, '4': 1, '5': 9, '10': 'currentSeason'},
+    {
+      '1': 'current_season_year',
+      '3': 8,
+      '4': 1,
+      '5': 5,
+      '10': 'currentSeasonYear'
+    },
   ],
 };
 
 /// Descriptor for `GetDiscoverySectionPageRequest`. Decode as a `google.protobuf.DescriptorProto`.
-final $typed_data.Uint8List getDiscoverySectionPageRequestDescriptor =
-    $convert.base64Decode(
-        'Ch5HZXREaXNjb3ZlcnlTZWN0aW9uUGFnZVJlcXVlc3QSGAoHc2VjdGlvbhgBIAEoCVIHc2VjdG'
-        'lvbhISCgRwYWdlGAIgASgFUgRwYWdlEhkKCHBlcl9wYWdlGAMgASgFUgdwZXJQYWdlEh8KC25l'
-        'eHRfc2Vhc29uGAQgASgJUgpuZXh0U2Vhc29uEigKEG5leHRfc2Vhc29uX3llYXIYBSABKAVSDm'
-        '5leHRTZWFzb25ZZWFyEhkKCGlzX2FkdWx0GAYgASgIUgdpc0FkdWx0');
+final $typed_data.Uint8List getDiscoverySectionPageRequestDescriptor = $convert.base64Decode(
+    'Ch5HZXREaXNjb3ZlcnlTZWN0aW9uUGFnZVJlcXVlc3QSGAoHc2VjdGlvbhgBIAEoCVIHc2VjdG'
+    'lvbhISCgRwYWdlGAIgASgFUgRwYWdlEhkKCHBlcl9wYWdlGAMgASgFUgdwZXJQYWdlEh8KC25l'
+    'eHRfc2Vhc29uGAQgASgJUgpuZXh0U2Vhc29uEigKEG5leHRfc2Vhc29uX3llYXIYBSABKAVSDm'
+    '5leHRTZWFzb25ZZWFyEhkKCGlzX2FkdWx0GAYgASgIUgdpc0FkdWx0EiUKDmN1cnJlbnRfc2Vh'
+    'c29uGAcgASgJUg1jdXJyZW50U2Vhc29uEi4KE2N1cnJlbnRfc2Vhc29uX3llYXIYCCABKAVSEW'
+    'N1cnJlbnRTZWFzb25ZZWFy');
 
 @$core.Deprecated('Use getDiscoverySectionPageResponseDescriptor instead')
 const GetDiscoverySectionPageResponse$json = {
