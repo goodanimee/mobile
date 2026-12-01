@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.10.2)
+cmake_minimum_required(VERSION 3.12)
 project(go_backend)
 
 if(${ANDROID_ABI} STREQUAL "armeabi-v7a")
@@ -17,10 +17,18 @@ else()
   set(GOARCH "arm64")
 endif()
 
-file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/dummy.cpp "")
-file(GLOB_RECURSE BACKEND_SOURCE_FILES "${CMAKE_SOURCE_DIR}/../../backend/*.go" "${CMAKE_SOURCE_DIR}/../../backend/*.graphql")
-add_library(backend SHARED ${CMAKE_CURRENT_BINARY_DIR}/dummy.cpp ${BACKEND_SOURCE_FILES})
-set_source_files_properties(${BACKEND_SOURCE_FILES} PROPERTIES HEADER_FILE_ONLY TRUE)
+file(GLOB_RECURSE BACKEND_SOURCE_FILES CONFIGURE_DEPENDS
+  "${CMAKE_SOURCE_DIR}/../../backend/*.go"
+  "${CMAKE_SOURCE_DIR}/../../backend/*.graphql"
+  "${CMAKE_SOURCE_DIR}/../../backend/go.mod"
+  "${CMAKE_SOURCE_DIR}/../../backend/go.sum"
+)
+add_custom_command(
+  OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/dummy.cpp"
+  COMMAND ${CMAKE_COMMAND} -E touch "${CMAKE_CURRENT_BINARY_DIR}/dummy.cpp"
+  DEPENDS ${BACKEND_SOURCE_FILES}
+)
+add_library(backend SHARED "${CMAKE_CURRENT_BINARY_DIR}/dummy.cpp")
 set(CGO_FLAGS "--target=${CMAKE_C_COMPILER_TARGET} --sysroot=${CMAKE_SYSROOT} ${CMAKE_C_FLAGS}")
 set(CGO_LDFLAGS "--target=${CMAKE_C_COMPILER_TARGET} --sysroot=${CMAKE_SYSROOT} ${CMAKE_SHARED_LINKER_FLAGS}")
 

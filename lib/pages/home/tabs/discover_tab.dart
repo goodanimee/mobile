@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/scheduler.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -594,12 +595,27 @@ class _DiscoverTabState extends State<DiscoverTab> {
     );
   }
 
-  Future<void> _handleStorySeen(int userId, int activityId) async {
+  void _applyOptimisticSeen(int userId, int activityId) {
+    if (!mounted) return;
     final currentMax = _seenStories[userId] ?? 0;
-    if (activityId > currentMax && mounted) {
+    if (activityId > currentMax) {
       setState(() {
         _seenStories = <int, int>{..._seenStories, userId: activityId};
       });
+    }
+  }
+
+  Future<void> _handleStorySeen(int userId, int activityId) async {
+    final currentMax = _seenStories[userId] ?? 0;
+    if (activityId > currentMax && mounted) {
+      if (SchedulerBinding.instance.schedulerPhase ==
+          SchedulerPhase.persistentCallbacks) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _applyOptimisticSeen(userId, activityId);
+        });
+      } else {
+        _applyOptimisticSeen(userId, activityId);
+      }
     }
 
     final updated = widget.markStorySeen != null

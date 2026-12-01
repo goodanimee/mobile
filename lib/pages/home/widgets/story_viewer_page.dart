@@ -107,7 +107,11 @@ class _StoryViewerPageState extends State<StoryViewerPage>
     )..addStatusListener(_onProgressStatusChanged);
 
     if (_groups.isNotEmpty) {
-      _activateCurrentStory();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _groups.isNotEmpty) {
+          _activateCurrentStory();
+        }
+      });
     }
   }
 

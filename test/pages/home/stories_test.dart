@@ -342,5 +342,51 @@ void main() {
         expect(find.text('Too many requests to AniList'), findsOneWidget);
       },
     );
+
+    testWidgets(
+      'defers initial story seen callback out of build so parent setState does not throw',
+      (tester) async {
+        var seenCount = 0;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: StatefulBuilder(
+              builder: (context, setParentState) => Scaffold(
+                body: Column(
+                  children: [
+                    Text('Seen:$seenCount'),
+                    ElevatedButton(
+                      onPressed: () {
+                        Navigator.of(context).push<void>(
+                          MaterialPageRoute<void>(
+                            builder: (_) => StoryViewerPage(
+                              groups: [aliceGroup],
+                              onStorySeen: (userId, activityId) async {
+                                setParentState(() {
+                                  seenCount++;
+                                });
+                              },
+                            ),
+                          ),
+                        );
+                      },
+                      child: const Text('Open Stories'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('Open Stories'));
+        await tester.pump();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+
+        expect(tester.takeException(), isNull);
+        expect(seenCount, 1);
+      },
+    );
   });
 }
