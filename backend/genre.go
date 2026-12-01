@@ -19,6 +19,9 @@ var genresQuery string
 //go:embed graphql/tags.graphql
 var tagsQuery string
 
+//go:embed graphql/taxonomy.graphql
+var taxonomyQuery string
+
 // FetchGenres returns all possible media genres from AniList
 //
 //export FetchGenres
@@ -52,5 +55,22 @@ func FetchTags(token *C.char, outLen *C.int) *C.uint8_t {
 	for _, tag := range data.MediaTagCollection {
 		pbResponse.Tags = append(pbResponse.Tags, tag.ToProto())
 	}
+	return marshalAndReturn(pbResponse, outLen)
+}
+
+// FetchTaxonomy returns all media genres and tags from AniList.
+//
+//export FetchTaxonomy
+func FetchTaxonomy(token *C.char, outLen *C.int) *C.uint8_t {
+	tk := C.GoString(token)
+	pbResponse := &pb.FetchTaxonomyResponse{}
+
+	data, err := executeGraphQL[models.TaxonomyDTO](tk, taxonomyQuery, nil)
+	if err != nil {
+		pbResponse.Error = err.Error()
+		return marshalAndReturn(pbResponse, outLen)
+	}
+
+	pbResponse = data.ToProto()
 	return marshalAndReturn(pbResponse, outLen)
 }
