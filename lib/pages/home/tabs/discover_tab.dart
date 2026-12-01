@@ -194,6 +194,10 @@ class _DiscoverTabState extends State<DiscoverTab> {
         data.trendingAnimeHasNextPage,
       DiscoveryCarouselSectionType.nextSeasonAnime =>
         data.nextSeasonAnimeHasNextPage,
+      DiscoveryCarouselSectionType.newThisYearManga =>
+        data.newThisYearMangaHasNextPage,
+      DiscoveryCarouselSectionType.recentlyFinishedManga =>
+        data.recentlyFinishedMangaHasNextPage,
       DiscoveryCarouselSectionType.trendingManga =>
         data.trendingMangaHasNextPage,
       DiscoveryCarouselSectionType.newlyAddedAnime =>
@@ -220,6 +224,12 @@ class _DiscoverTabState extends State<DiscoverTab> {
       ),
       DiscoveryCarouselSectionType.nextSeasonAnime => _nonAdult(
         data.nextSeasonAnime,
+      ),
+      DiscoveryCarouselSectionType.newThisYearManga => _nonAdult(
+        data.newThisYearManga,
+      ),
+      DiscoveryCarouselSectionType.recentlyFinishedManga => _nonAdult(
+        data.recentlyFinishedManga,
       ),
       DiscoveryCarouselSectionType.trendingManga => _nonAdult(
         data.trendingManga,
@@ -251,6 +261,14 @@ class _DiscoverTabState extends State<DiscoverTab> {
       DiscoveryCarouselSectionType.nextSeasonAnime => data.copyWith(
         nextSeasonAnime: items,
         nextSeasonAnimeHasNextPage: hasNextPage,
+      ),
+      DiscoveryCarouselSectionType.newThisYearManga => data.copyWith(
+        newThisYearManga: items,
+        newThisYearMangaHasNextPage: hasNextPage,
+      ),
+      DiscoveryCarouselSectionType.recentlyFinishedManga => data.copyWith(
+        recentlyFinishedManga: items,
+        recentlyFinishedMangaHasNextPage: hasNextPage,
       ),
       DiscoveryCarouselSectionType.trendingManga => data.copyWith(
         trendingManga: items,
@@ -609,6 +627,8 @@ class _DiscoverTabState extends State<DiscoverTab> {
     final currentSeasonAnime = _nonAdult(data.currentSeasonAnime);
     final trendingAnime = _nonAdult(data.trendingAnime);
     final nextSeasonAnime = _nonAdult(data.nextSeasonAnime);
+    final newThisYearManga = _nonAdult(data.newThisYearManga);
+    final recentlyFinishedManga = _nonAdult(data.recentlyFinishedManga);
     final trendingManga = _nonAdult(data.trendingManga);
     final newlyAddedAnime = _nonAdult(data.newlyAddedAnime);
     final newlyAddedManga = _nonAdult(data.newlyAddedManga);
@@ -658,6 +678,23 @@ class _DiscoverTabState extends State<DiscoverTab> {
                 section: DiscoveryCarouselSectionType.nextSeasonAnime,
                 items: nextSeasonAnime,
                 titleTrailing: SeasonBadge(seasonYear: nextSeason),
+              ),
+            ],
+            if (newThisYearManga.isNotEmpty) ...[
+              const SizedBox(height: 24),
+              _buildPaginatedCarousel(
+                title: 'Hot Manga',
+                section: DiscoveryCarouselSectionType.newThisYearManga,
+                items: newThisYearManga,
+                titleTrailing: YearBadge(year: _nowDateTime.year),
+              ),
+            ],
+            if (recentlyFinishedManga.isNotEmpty) ...[
+              const SizedBox(height: 24),
+              _buildPaginatedCarousel(
+                title: 'Recently Finished Mangas',
+                section: DiscoveryCarouselSectionType.recentlyFinishedManga,
+                items: recentlyFinishedManga,
               ),
             ],
             if (trendingAnime.isNotEmpty) ...[

@@ -86,3 +86,52 @@ class SeasonBadge extends StatelessWidget {
     );
   }
 }
+
+/// Year gradient pill displaying a calendar year beside manga discovery sections.
+class YearBadge extends StatelessWidget {
+  /// Target calendar year displayed inside the badge.
+  final int year;
+
+  /// Creates a [YearBadge] for [year].
+  const YearBadge({super.key, required this.year});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[
+            paletteBlue.withValues(alpha: 0.34),
+            palettePurple.withValues(alpha: 0.28),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: const Color(0xFF93C5FD).withValues(alpha: 0.42),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            LucideIcons.calendar,
+            size: getResponsiveSize(context, 13.5),
+            color: const Color(0xFFBAE6FD),
+          ),
+          const SizedBox(width: 5),
+          Text(
+            '$year',
+            style: TextStyle(
+              color: textPrimary,
+              fontSize: fontSmall(context),
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
