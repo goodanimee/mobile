@@ -1,0 +1,546 @@
+import 'package:goodanime/components/custom_lists/custom_lists.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../services/custom_list_service.dart';
+import '../../services/media_list_controller.dart';
+import '../../theme/theme.dart';
+
+/// Represents a section in the quick navigation menu
+class QuickNavSection {
+  /// Icon for the section
+  final IconData icon;
+
+  /// Label for the section
+  final String label;
+
+  /// Callback when the section is tapped
+  final VoidCallback onTap;
+
+  /// Whether the section is currently active
+  final bool isSelected;
+
+  /// Creates a quick nav section
+  const QuickNavSection({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.isSelected = false,
+  });
+
+  /// Builds quick navigation sections from tab definitions
+  static List<QuickNavSection> fromTabs({
+    required List<({IconData icon, String label})> tabs,
+    required int selectedIndex,
+    required void Function(int index) onSelect,
+    ScrollController? scrollController,
+  }) {
+    return List.generate(tabs.length, (index) {
+      final tab = tabs[index];
+      return QuickNavSection(
+        icon: tab.icon,
+        label: tab.label,
+        isSelected: selectedIndex == index,
+        onTap: () {
+          onSelect(index);
+          scrollController?.animateTo(
+            0,
+            duration: kAnimStandard,
+            curve: kCurveEnter,
+          );
+        },
+      );
+    });
+  }
+}
+
+const _navItems = [
+  (icon: LucideIcons.sparkles, label: 'Discover'),
+  (icon: LucideIcons.tv, label: 'Anime'),
+  (icon: LucideIcons.library, label: 'Manga'),
+  (icon: LucideIcons.search, label: 'Search'),
+  (icon: LucideIcons.circleUser, label: 'Profile'),
+];
+
+const _fabSize = 52.0;
+const _navBarWidth = 360.0;
+const _gap = 8.0;
+const _duration = kAnimStandard;
+
+final _boxDecoration = BoxDecoration(
+  color: bgColor,
+  borderRadius: BorderRadius.circular(16),
+  border: Border.all(color: cardBorderColor),
+);
+
+/// A floating navigation bar with menu and view toggles
+class FloatingNav extends StatefulWidget {
+  /// Index of the currently selected navigation item
+  final int selectedIndex;
+
+  /// Callback when a navigation item is tapped
+  final void Function(int index) onTap;
+
+  /// Optional quick navigation sections
+  final List<QuickNavSection>? quickNavSections;
+
+  /// Current grid mode state
+  final bool? isGridMode;
+
+  /// Callback to toggle grid mode
+  final VoidCallback? onToggleGridMode;
+
+  /// Callback when expansion state changes
+  final void Function(bool expanded)? onExpandChanged;
+
+  /// Media type ('ANIME' or 'MANGA') if custom list management is enabled on this tab
+  final String? mediaType;
+
+  /// Custom lists to display in the custom lists panel (for other users)
+  final List<String>? customLists;
+
+  /// Currently selected custom list name (for other users)
+  final String? activeCustomList;
+
+  /// Callback when a custom list is selected
+  final void Function(String name)? onSelectCustomList;
+
+  /// Whether custom list create and delete management controls are enabled
+  final bool showCustomListManagement;
+
+  /// Creates a floating navigation bar
+  const FloatingNav({
+    super.key,
+    required this.selectedIndex,
+    required this.onTap,
+    this.quickNavSections,
+    this.isGridMode,
+    this.onToggleGridMode,
+    this.onExpandChanged,
+    this.mediaType,
+    this.customLists,
+    this.activeCustomList,
+    this.onSelectCustomList,
+    this.showCustomListManagement = true,
+  });
+
+  @override
+  State<FloatingNav> createState() => _FloatingNavState();
+}
+
+/// State for FloatingNav
+class _FloatingNavState extends State<FloatingNav>
+    with SingleTickerProviderStateMixin {
+  bool _expanded = false;
+  bool _localPanelOpen = false;
+  late final AnimationController _controller;
+  late final Animation<double> _widthFactor;
+  late final Animation<double> _iconsFade;
+
+  bool get _isPanelOpen => widget.customLists != null
+      ? _localPanelOpen
+      : CustomListService.instance.isPanelOpen;
+
+  void _setPanelOpen(bool open) {
+    if (widget.customLists != null) {
+      if (_localPanelOpen != open) {
+        setState(() => _localPanelOpen = open);
+      }
+    } else {
+      CustomListService.instance.setPanelOpen(open);
+    }
+  }
+
+  void _togglePanel() {
+    _setPanelOpen(!_isPanelOpen);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(vsync: this, duration: _duration);
+    _controller.addStatusListener((status) {
+      if (status == AnimationStatus.dismissed) {
+        if (_isPanelOpen) {
+          _setPanelOpen(false);
+        }
+      }
+    });
+    _widthFactor = CurvedAnimation(parent: _controller, curve: kCurveSymmetric);
+    _iconsFade = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(0.5, 1.0, curve: Curves.easeIn),
+    );
+    CustomListService.instance.addListener(_onCustomListServiceChanged);
+  }
+
+  void _onCustomListServiceChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    CustomListService.instance.removeListener(_onCustomListServiceChanged);
+    _controller.dispose();
+    super.dispose();
+  }
+
+  /// Toggles the expansion state
+  void _toggle() {
+    setState(() => _expanded = !_expanded);
+    if (_expanded) {
+      if (widget.mediaType != null) {
+        final isCustomListActive = widget.customLists != null
+            ? widget.activeCustomList != null
+            : MediaListController.forType(widget.mediaType!).activeCustomList !=
+                  null;
+        if (isCustomListActive) {
+          _setPanelOpen(true);
+        }
+      }
+      _controller.forward();
+    } else {
+      _controller.reverse();
+    }
+    widget.onExpandChanged?.call(_expanded);
+  }
+
+  double _getNavBarTargetWidth() {
+    final screenWidth = MediaQuery.of(context).size.width;
+    return (screenWidth < 486.0)
+        ? (_navBarWidth * (screenWidth / 486.0)).clamp(200.0, _navBarWidth)
+        : _navBarWidth;
+  }
+
+  double _getQuickNavTotalHeight() {
+    final sections = widget.quickNavSections ?? [];
+    final double fabSize = getResponsiveSize(context, _fabSize);
+    final bool showCustomListButton = widget.mediaType != null;
+    final double dividerHeight = showCustomListButton ? 9.0 : 0.0;
+    final double extraButtonHeight = showCustomListButton ? fabSize : 0.0;
+    return sections.length.toDouble() * fabSize +
+        dividerHeight +
+        extraButtonHeight;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final double gap = getResponsiveSize(context, _gap);
+    final navBarWidth = _getNavBarTargetWidth();
+    final quickNavHeight = _getQuickNavTotalHeight();
+
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        final hasQuickNav =
+            widget.quickNavSections != null &&
+            widget.quickNavSections!.isNotEmpty;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            if (_widthFactor.value == 0.0 &&
+                widget.onToggleGridMode != null) ...[
+              _buildViewToggleFab(),
+              SizedBox(height: gap),
+            ],
+            if (_widthFactor.value > 0.0 && hasQuickNav) ...[
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  AnimatedSwitcher(
+                    duration: kAnimStandard,
+                    switchInCurve: kCurveEnter,
+                    switchOutCurve: kCurveExit,
+                    transitionBuilder: (child, animation) => FadeTransition(
+                      opacity: animation,
+                      child: SizeTransition(
+                        sizeFactor: animation,
+                        axis: Axis.horizontal,
+                        child: child,
+                      ),
+                    ),
+                    child: (widget.mediaType != null && _isPanelOpen)
+                        ? Padding(
+                            padding: EdgeInsets.only(right: gap),
+                            child: SizedBox(
+                              width: navBarWidth * _widthFactor.value,
+                              height: quickNavHeight * _widthFactor.value,
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(16),
+                                child: Opacity(
+                                  opacity: _iconsFade.value,
+                                  child: OverflowBox(
+                                    minWidth: navBarWidth,
+                                    maxWidth: navBarWidth,
+                                    minHeight: quickNavHeight,
+                                    maxHeight: quickNavHeight,
+                                    alignment: Alignment.bottomRight,
+                                    child: CustomListPanel(
+                                      mediaType: widget.mediaType!,
+                                      width: navBarWidth,
+                                      height: quickNavHeight,
+                                      showManagementControls:
+                                          widget.showCustomListManagement,
+                                      customLists: widget.customLists,
+                                      activeCustomList: widget.activeCustomList,
+                                      onSelectList: (name) {
+                                        if (widget.onSelectCustomList != null) {
+                                          widget.onSelectCustomList!(name);
+                                        } else {
+                                          MediaListController.forType(
+                                            widget.mediaType!,
+                                          ).setActiveCustomList(name);
+                                        }
+                                        _toggle();
+                                      },
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                  _buildQuickNavBar(),
+                ],
+              ),
+              SizedBox(height: gap),
+            ],
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              textDirection: TextDirection.rtl,
+              children: [
+                _buildFab(),
+                if (_widthFactor.value > 0.0) ...[
+                  SizedBox(width: gap),
+                  _buildNavBar(),
+                ],
+              ],
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  /// Builds the main floating action button
+  Widget _buildFab() {
+    final double fabSize = getResponsiveSize(context, _fabSize);
+    final double iconSize = getResponsiveSize(context, 22.0);
+    return Container(
+      width: fabSize,
+      height: fabSize,
+      decoration: _boxDecoration,
+      child: GestureDetector(
+        onTap: _toggle,
+        behavior: HitTestBehavior.opaque,
+        child: Center(
+          child: AnimatedSwitcher(
+            duration: kAnimFast,
+            transitionBuilder: (child, anim) =>
+                ScaleTransition(scale: anim, child: child),
+            child: Icon(
+              _expanded ? LucideIcons.x : LucideIcons.menu,
+              key: ValueKey(_expanded),
+              color: Colors.white,
+              size: iconSize,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Builds the view toggle floating action button
+  Widget _buildViewToggleFab() {
+    final isGrid = widget.isGridMode ?? false;
+    final double fabSize = getResponsiveSize(context, _fabSize);
+    final double iconSize = getResponsiveSize(context, 22.0);
+    return Container(
+      width: fabSize,
+      height: fabSize,
+      decoration: _boxDecoration,
+      child: GestureDetector(
+        onTap: widget.onToggleGridMode,
+        behavior: HitTestBehavior.opaque,
+        child: Center(
+          child: AnimatedSwitcher(
+            duration: kAnimFast,
+            transitionBuilder: (child, anim) =>
+                ScaleTransition(scale: anim, child: child),
+            child: Icon(
+              isGrid ? LucideIcons.list : LucideIcons.grid2X2,
+              key: ValueKey(isGrid),
+              color: Colors.white,
+              size: iconSize,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Builds the expanded horizontal navigation bar
+  Widget _buildNavBar() {
+    final targetWidth = _getNavBarTargetWidth();
+    final double fabSize = getResponsiveSize(context, _fabSize);
+    final double iconSize = getResponsiveSize(context, 22.0);
+
+    return Container(
+      width: targetWidth * _widthFactor.value,
+      height: fabSize,
+      decoration: _boxDecoration,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Opacity(
+          opacity: _iconsFade.value,
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: OverflowBox(
+              minWidth: targetWidth,
+              maxWidth: targetWidth,
+              alignment: Alignment.centerLeft,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: List.generate(_navItems.length, (i) {
+                  final item = _navItems[i];
+                  final selected = widget.selectedIndex == i;
+                  return Tooltip(
+                    message: item.label,
+                    child: GestureDetector(
+                      onTap: () {
+                        widget.onTap(i);
+                        _toggle();
+                      },
+                      behavior: HitTestBehavior.opaque,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 8,
+                        ),
+                        child: Icon(
+                          item.icon,
+                          size: iconSize,
+                          color: selected
+                              ? borderColor
+                              : Colors.white.withValues(alpha: 0.55),
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Builds the vertical quick navigation bar
+  Widget _buildQuickNavBar() {
+    final sections = widget.quickNavSections!;
+    final double fabSize = getResponsiveSize(context, _fabSize);
+    final bool showCustomListButton = widget.mediaType != null;
+    final double totalHeight = _getQuickNavTotalHeight();
+    final double iconSize = getResponsiveSize(context, 20.0);
+
+    return Container(
+      width: fabSize,
+      height: totalHeight * _widthFactor.value,
+      decoration: _boxDecoration,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Opacity(
+          opacity: _iconsFade.value,
+          child: OverflowBox(
+            minHeight: totalHeight,
+            maxHeight: totalHeight,
+            alignment: Alignment.topCenter,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                ...sections.map((section) {
+                  return Tooltip(
+                    message: section.label,
+                    child: GestureDetector(
+                      onTap: () {
+                        section.onTap();
+                        _toggle();
+                      },
+                      behavior: HitTestBehavior.opaque,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 8,
+                        ),
+                        child: Icon(
+                          section.icon,
+                          size: iconSize,
+                          color: section.isSelected
+                              ? borderColor
+                              : Colors.white.withValues(alpha: 0.8),
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+                if (showCustomListButton) ...[
+                  Container(
+                    height: 1,
+                    margin: const EdgeInsets.symmetric(horizontal: 10),
+                    color: cardBorderColor,
+                  ),
+                  Tooltip(
+                    message: 'Custom Lists',
+                    child: GestureDetector(
+                      onTap: _togglePanel,
+                      behavior: HitTestBehavior.opaque,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 8,
+                        ),
+                        child: widget.customLists != null
+                            ? Icon(
+                                LucideIcons.folderCog,
+                                size: iconSize,
+                                color:
+                                    (_isPanelOpen ||
+                                        widget.activeCustomList != null)
+                                    ? borderColor
+                                    : Colors.white.withValues(alpha: 0.8),
+                              )
+                            : ListenableBuilder(
+                                listenable: MediaListController.forType(
+                                  widget.mediaType!,
+                                ),
+                                builder: (context, _) {
+                                  final isCustomListActive =
+                                      MediaListController.forType(
+                                        widget.mediaType!,
+                                      ).activeCustomList !=
+                                      null;
+                                  return Icon(
+                                    LucideIcons.folderCog,
+                                    size: iconSize,
+                                    color: (_isPanelOpen || isCustomListActive)
+                                        ? borderColor
+                                        : Colors.white.withValues(alpha: 0.8),
+                                  );
+                                },
+                              ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -1,4 +1,4 @@
-import '../models/media_misc.dart';
+import 'package:goodanime/models/media/media.dart';
 import '../proto/api.pb.dart';
 import 'ffi_core.dart';
 
@@ -8,9 +8,10 @@ class GenreApi {
   static Future<List<String>> fetchGenres(String token) async {
     final bytes = await FfiCore.executeTokenCall('FetchGenres', token);
     final response = FetchGenresResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) {
-      throw Exception('Error fetching genres: ${response.error}');
-    }
+    FfiCore.throwIfError(
+      response.error,
+      contextPrefix: 'Error fetching genres',
+    );
     return response.genres;
   }
 
@@ -18,9 +19,23 @@ class GenreApi {
   static Future<List<MediaTag>> fetchTags(String token) async {
     final bytes = await FfiCore.executeTokenCall('FetchTags', token);
     final response = FetchTagsResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) {
-      throw Exception('Error fetching tags: ${response.error}');
-    }
+    FfiCore.throwIfError(response.error, contextPrefix: 'Error fetching tags');
     return response.tags.map(MediaTag.fromProto).toList();
+  }
+
+  /// Fetches all genres and media tags in a single taxonomy request.
+  static Future<({List<String> genres, List<MediaTag> tags})> fetchTaxonomy(
+    String token,
+  ) async {
+    final bytes = await FfiCore.executeTokenCall('FetchTaxonomy', token);
+    final response = FetchTaxonomyResponse.fromBuffer(bytes);
+    FfiCore.throwIfError(
+      response.error,
+      contextPrefix: 'Error fetching taxonomy',
+    );
+    return (
+      genres: response.genres,
+      tags: response.tags.map(MediaTag.fromProto).toList(),
+    );
   }
 }

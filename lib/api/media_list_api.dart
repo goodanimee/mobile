@@ -1,5 +1,4 @@
-import '../models/media_list.dart';
-import '../models/media_list_entry.dart';
+import 'package:goodanime/models/media/media.dart';
 import '../proto/api.pb.dart';
 import 'ffi_core.dart';
 
@@ -13,9 +12,10 @@ class MediaListApi {
   ) async {
     final bytes = await FfiCore.executeMediaListCall(userId, token, mediaType);
     final response = FetchMediaListResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) {
-      throw Exception('Error fetching media list: ${response.error}');
-    }
+    FfiCore.throwIfError(
+      response.error,
+      contextPrefix: 'Error fetching media list',
+    );
     return MediaListCollection.fromProto(response.collection);
   }
 
@@ -30,7 +30,7 @@ class MediaListApi {
       token,
     );
     final response = SaveMediaListEntryResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
     return MediaListEntry.fromProto(response.entry);
   }
 
@@ -45,7 +45,7 @@ class MediaListApi {
       token,
     );
     final response = DeleteMediaListEntryResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
     return response;
   }
 
@@ -60,7 +60,7 @@ class MediaListApi {
       token,
     );
     final response = UpdateCustomListsResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
     return response;
   }
 }

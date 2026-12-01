@@ -1,9 +1,6 @@
-import '../models/social_user.dart';
-import '../models/user_activity.dart';
-import '../models/user_favourites.dart';
-import '../models/user_profile.dart';
-import '../models/user_statistics.dart';
-import '../models/viewer.dart';
+import 'package:goodanime/models/activity/activity.dart';
+import 'package:goodanime/models/user/user.dart';
+
 import '../proto/api.pb.dart';
 import 'ffi_core.dart';
 
@@ -13,9 +10,10 @@ class UserApi {
   static Future<Viewer> fetchViewer(String token) async {
     final bytes = await FfiCore.executeTokenCall('FetchViewer', token);
     final response = FetchViewerResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) {
-      throw Exception('Error fetching viewer: ${response.error}');
-    }
+    FfiCore.throwIfError(
+      response.error,
+      contextPrefix: 'Error fetching viewer',
+    );
     return Viewer.fromProto(response.viewer);
   }
 
@@ -39,7 +37,7 @@ class UserApi {
       token,
     );
     final response = GetUserProfileResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
     return UserProfile.fromProto(response.profile);
   }
 
@@ -55,12 +53,12 @@ class UserApi {
       token,
     );
     final response = ToggleFollowResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
     return response;
   }
 
-  /// Fetches paginated activities for [userId].
-  static Future<UserActivityPage> getUserActivities({
+  /// Fetches raw paginated activity protobuf response for [userId].
+  static Future<GetUserActivitiesResponse> getUserActivitiesResponse({
     required int userId,
     int page = 1,
     int perPage = 25,
@@ -79,7 +77,25 @@ class UserApi {
       token,
     );
     final response = GetUserActivitiesResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
+    return response;
+  }
+
+  /// Fetches paginated activities for [userId].
+  static Future<UserActivityPage> getUserActivities({
+    required int userId,
+    int page = 1,
+    int perPage = 25,
+    List<String> typeIn = const [],
+    required String token,
+  }) async {
+    final response = await getUserActivitiesResponse(
+      userId: userId,
+      page: page,
+      perPage: perPage,
+      typeIn: typeIn,
+      token: token,
+    );
     return UserActivityPage.fromProto(response);
   }
 
@@ -94,7 +110,7 @@ class UserApi {
       token,
     );
     final response = ResolveAnilistPreviewsResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
     return response;
   }
 
@@ -118,7 +134,7 @@ class UserApi {
       token,
     );
     final response = GetUserFavouritesResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
     return response.hasFavourites()
         ? UserFavourites.fromProto(response.favourites)
         : const UserFavourites();
@@ -144,7 +160,7 @@ class UserApi {
       token,
     );
     final response = GetUserSocialResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
     return SocialUserPage.fromProto(response);
   }
 
@@ -160,7 +176,7 @@ class UserApi {
       token,
     );
     final response = GetUserStatisticsResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
     return response.hasStatistics()
         ? UserStatistics.fromProto(response.statistics)
         : const UserStatistics();

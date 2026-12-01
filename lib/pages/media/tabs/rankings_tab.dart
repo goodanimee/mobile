@@ -1,8 +1,7 @@
+import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/models/media/media.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../components/section.dart';
-import '../../../models/media.dart';
-import '../../../models/media_misc.dart';
 import '../../../theme/theme.dart';
 import '../widgets/info/ranking_pill.dart';
 import '../widgets/stats/score_histogram.dart';

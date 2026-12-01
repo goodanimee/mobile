@@ -1,14 +1,16 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:goodanime/models/common/common.dart';
+import 'package:goodanime/models/media/media.dart';
 
-import '../models/common.dart';
-import '../models/media_list.dart';
+import '../api/ffi_core.dart';
 import '../services/media_list_service.dart';
+import '../services/media_service.dart';
 import '../services/user_service.dart';
+import '../utils/app_navigation.dart';
 import '../utils/app_options.dart';
-import '../utils/utils.dart';
+import 'cache/cache.dart';
 
 /// Controller managing state, caching, and invalidation for media lists.
 class MediaListController extends ChangeNotifier {
@@ -44,7 +46,7 @@ class MediaListController extends ChangeNotifier {
   MediaListStatus? _activeStatus;
   String? _activeCustomList;
   bool _needsRefresh = false;
-  bool _hasFetchedThisSession = false;
+  Timer? _retryTimer;
 
   /// Whether list data is currently loading.
   bool get isLoading => _isLoading;
@@ -148,6 +150,8 @@ class MediaListController extends ChangeNotifier {
 
   /// Fetches media lists for the authenticated user.
   Future<void> fetchLists({bool forceRefresh = false}) async {
+    _retryTimer?.cancel();
+    _retryTimer = null;
     try {
       final userId = await UserService.getUserId();
       if (userId == null) {
@@ -160,18 +164,13 @@ class MediaListController extends ChangeNotifier {
       }
 
       if (!forceRefresh) {
-        final cachedLists = await MediaListService.getLists(userId, mediaType);
-        _updateLists(cachedLists);
-
-        final prefs = await SharedPreferences.getInstance();
-        final hasCache = prefs.containsKey(
-          'cached_${mediaType.toLowerCase()}_lists',
-        );
-        if (hasCache) {
-          if (_hasFetchedThisSession) return;
-        } else {
-          _hasFetchedThisSession = true;
-          return;
+        final cached = await MediaListService.getCachedLists(userId, mediaType);
+        if (cached != null) {
+          _updateLists(cached.value);
+          if (cached.isFresh && !_needsRefresh) return;
+          if (!_needsRefresh && !RateLimitGuard.canRunBackgroundRefresh()) {
+            return;
+          }
         }
       }
 
@@ -180,9 +179,25 @@ class MediaListController extends ChangeNotifier {
         mediaType,
         forceRefresh: true,
       );
-      _hasFetchedThisSession = true;
       _needsRefresh = false;
       _updateLists(freshLists);
+    } on RateLimitException catch (e) {
+      if (_lists.isNotEmpty) {
+        _isLoading = false;
+        _error = null;
+        notifyListeners();
+        AppNavigation.showRateLimitToast();
+        return;
+      }
+      _isLoading = true;
+      _error = null;
+      notifyListeners();
+      AppNavigation.showDelayedLoadToast();
+      final retrySeconds = e.retryAfterSeconds > 0 ? e.retryAfterSeconds : 60;
+      _retryTimer = Timer(
+        Duration(seconds: retrySeconds),
+        () => unawaited(fetchLists(forceRefresh: true)),
+      );
     } catch (e) {
       if (_lists.isEmpty) {
         _error = e.toString();
@@ -222,9 +237,39 @@ class MediaListController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Patches the favourite flag for [mediaId] across cached lists in-place.
+  void patchMediaFavourite(int mediaId, bool isFavourite) {
+    var changed = false;
+    _lists = _lists.map((section) {
+      var sectionChanged = false;
+      final updatedEntries = section.entries.map((entry) {
+        if (entry.media.id == mediaId &&
+            entry.media.isFavourite != isFavourite) {
+          sectionChanged = true;
+          changed = true;
+          return entry.copyWith(
+            media: entry.media.copyWith(isFavourite: isFavourite),
+          );
+        }
+        return entry;
+      }).toList();
+      if (!sectionChanged) return section;
+      return MediaList(
+        name: section.name,
+        isCustomList: section.isCustomList,
+        status: section.status,
+        entries: updatedEntries,
+      );
+    }).toList();
+    if (changed) {
+      unawaited(MediaListService.saveListsToCache(_lists, mediaType));
+      notifyListeners();
+    }
+  }
+
   /// Updates an entry across lists and persists modifications.
   Future<void> updateEntry(int mediaId, MediaOptionsResult result) async {
-    await CacheUtils.invalidateMedia(mediaId);
+    await MediaService.patchCachedMediaEntry(mediaId, result);
     final updatedLists = await MediaListService.updateEntryInLists(
       _lists,
       mediaId,
@@ -236,13 +281,14 @@ class MediaListController extends ChangeNotifier {
 
   /// Resets controller state.
   void reset() {
+    _retryTimer?.cancel();
+    _retryTimer = null;
     _isLoading = true;
     _lists = [];
     _error = null;
     _activeStatus = null;
     _activeCustomList = null;
     _needsRefresh = false;
-    _hasFetchedThisSession = false;
     notifyListeners();
   }
 }

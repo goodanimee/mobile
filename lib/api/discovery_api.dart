@@ -1,11 +1,11 @@
-import '../models/home_discovery.dart';
+import 'package:goodanime/models/discovery/discovery.dart';
 import '../proto/api.pb.dart';
 import 'ffi_core.dart';
 
 /// API client for the Home Discovery & Stories aggregate feed.
 class DiscoveryApi {
-  /// Fetches the Home Discovery payload from the Go backend.
-  static Future<HomeDiscoveryData> getHomeDiscovery({
+  /// Fetches the raw Home Discovery protobuf response from the Go backend.
+  static Future<GetHomeDiscoveryResponse> getHomeDiscoveryResponse({
     required int airingAtGreater,
     required int airingAtLesser,
     required String nextSeason,
@@ -30,12 +30,37 @@ class DiscoveryApi {
       token,
     );
     final response = GetHomeDiscoveryResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
+    return response;
+  }
+
+  /// Fetches the Home Discovery payload from the Go backend.
+  static Future<HomeDiscoveryData> getHomeDiscovery({
+    required int airingAtGreater,
+    required int airingAtLesser,
+    required String nextSeason,
+    required int nextSeasonYear,
+    bool isAdult = false,
+    required int storiesMinCreatedAt,
+    List<int> airingMediaIds = const <int>[],
+    required String token,
+  }) async {
+    final response = await getHomeDiscoveryResponse(
+      airingAtGreater: airingAtGreater,
+      airingAtLesser: airingAtLesser,
+      nextSeason: nextSeason,
+      nextSeasonYear: nextSeasonYear,
+      isAdult: isAdult,
+      storiesMinCreatedAt: storiesMinCreatedAt,
+      airingMediaIds: airingMediaIds,
+      token: token,
+    );
     return HomeDiscoveryData.fromProto(response);
   }
 
-  /// Fetches a subsequent page for a single discovery carousel section.
-  static Future<DiscoverySectionPageResult> getDiscoverySectionPage({
+  /// Fetches the raw protobuf response for a discovery carousel section page.
+  static Future<GetDiscoverySectionPageResponse>
+  getDiscoverySectionPageResponse({
     required String section,
     required int page,
     int perPage = 15,
@@ -58,7 +83,29 @@ class DiscoveryApi {
       token,
     );
     final response = GetDiscoverySectionPageResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
+    return response;
+  }
+
+  /// Fetches a subsequent page for a single discovery carousel section.
+  static Future<DiscoverySectionPageResult> getDiscoverySectionPage({
+    required String section,
+    required int page,
+    int perPage = 15,
+    String nextSeason = '',
+    int nextSeasonYear = 0,
+    bool isAdult = false,
+    required String token,
+  }) async {
+    final response = await getDiscoverySectionPageResponse(
+      section: section,
+      page: page,
+      perPage: perPage,
+      nextSeason: nextSeason,
+      nextSeasonYear: nextSeasonYear,
+      isAdult: isAdult,
+      token: token,
+    );
     return DiscoverySectionPageResult.fromProto(response);
   }
 }

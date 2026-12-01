@@ -1,12 +1,10 @@
+import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/components/navigation/navigation.dart';
+import 'package:goodanime/models/media/media.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../components/detail_header.dart';
-import '../../components/error_view.dart';
-import '../../components/floating_nav.dart';
-import '../../components/paged_scroll_listener.dart';
-import '../../components/skeleton.dart';
-import '../../models/media_character.dart';
+import '../../api/ffi_core.dart';
 import '../../services/character_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_navigation.dart';
@@ -23,8 +21,18 @@ class CharacterPage extends StatefulWidget {
   /// Initial minimal character data
   final CharacterMin? character;
 
+  /// Optional override for loading character details in widget tests.
+  @visibleForTesting
+  final Future<Character> Function(int characterId, int page)?
+  fetchCharacterOverride;
+
   /// Creates a character page
-  const CharacterPage({super.key, this.characterId, this.character});
+  const CharacterPage({
+    super.key,
+    this.characterId,
+    this.character,
+    this.fetchCharacterOverride,
+  });
 
   @override
   State<CharacterPage> createState() => _CharacterPageState();
@@ -113,23 +121,62 @@ class _CharacterPageState extends State<CharacterPage> {
     }
 
     try {
-      final data = await CharacterService.getCharacterDetails(id, 1);
+      final data = widget.fetchCharacterOverride != null
+          ? await widget.fetchCharacterOverride!(id, 1)
+          : await CharacterService.getCharacterDetails(
+              id,
+              1,
+              onBackgroundUpdated: (fresh) {
+                if (!mounted) return;
+                setState(() {
+                  _character = fresh;
+                  _hasNextMediaPage =
+                      fresh.media?.pageInfo.hasNextPage ?? false;
+                  _isLoading = false;
+                  _error = null;
+                });
+              },
+              onBackgroundError: (error) {
+                if (mounted && error is RateLimitException) {
+                  AppNavigation.showRateLimitToast();
+                }
+              },
+            );
       if (mounted) {
         setState(() {
           _character = data;
           _hasNextMediaPage = data.media?.pageInfo.hasNextPage ?? false;
           _mediaPage = 1;
           _isLoading = false;
+          _error = null;
         });
       }
-    } catch (e) {
-      if (mounted) {
+    } on RateLimitException {
+      if (!mounted) return;
+      if (_character != null) {
         setState(() {
-          _error = 'Failed to load character details: $e';
           _isLoading = false;
+          _error = null;
         });
-        AppNavigation.showSnackBar('Failed to load character details.');
+        AppNavigation.showRateLimitToast();
+        return;
       }
+      setState(() {
+        _isLoading = true;
+        _error = null;
+      });
+      AppNavigation.handleColdRateLimit(context);
+    } catch (e) {
+      if (!mounted) return;
+      if (_character != null) {
+        setState(() => _isLoading = false);
+        return;
+      }
+      setState(() {
+        _error = 'Failed to load character details: $e';
+        _isLoading = false;
+      });
+      AppNavigation.showSnackBar('Failed to load character details.');
     }
   }
 
@@ -147,10 +194,9 @@ class _CharacterPageState extends State<CharacterPage> {
     });
 
     try {
-      final data = await CharacterService.getCharacterDetails(
-        id,
-        _mediaPage + 1,
-      );
+      final data = widget.fetchCharacterOverride != null
+          ? await widget.fetchCharacterOverride!(id, _mediaPage + 1)
+          : await CharacterService.getCharacterDetails(id, _mediaPage + 1);
 
       if (mounted) {
         setState(() {
@@ -168,6 +214,11 @@ class _CharacterPageState extends State<CharacterPage> {
           _hasNextMediaPage = data.media?.pageInfo.hasNextPage ?? false;
           _isFetchingMoreMedia = false;
         });
+      }
+    } on RateLimitException {
+      if (mounted) {
+        setState(() => _isFetchingMoreMedia = false);
+        AppNavigation.showRateLimitToast();
       }
     } catch (_) {
       if (mounted) {

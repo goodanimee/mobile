@@ -228,6 +228,12 @@ message FetchTagsResponse {
   string error = 2;
 }
 
+message FetchTaxonomyResponse {
+  repeated string genres = 1;
+  repeated MediaTag tags = 2;
+  string error = 3;
+}
+
 message FetchMediaSearchRequest {
   int32 page = 1;
   optional string query = 2;

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:goodanime/models/media_misc.dart';
+import 'package:goodanime/models/media/media.dart';
 import 'package:goodanime/pages/search/utils/search_request_builder.dart';
 import 'package:goodanime/proto/api.pb.dart';
 

@@ -1,0 +1,14 @@
+query Taxonomy {
+  GenreCollection
+  MediaTagCollection {
+    ...MediaTagFields
+  }
+}
+
+fragment MediaTagFields on MediaTag {
+  id
+  isGeneralSpoiler
+  isMediaSpoiler
+  name
+  rank
+}

@@ -1,21 +1,14 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:goodanime/components/cards/cards.dart';
+import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/models/media/media.dart';
+import 'package:goodanime/models/user/user.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../components/entity_card.dart';
-import '../../../components/error_view.dart';
-import '../../../components/loading_indicator.dart';
-import '../../../components/lucide_icons_helper.dart';
-import '../../../components/paged_scroll_listener.dart';
-import '../../../components/relation_card.dart';
-import '../../../components/section.dart';
-import '../../../models/media_character.dart';
-import '../../../models/media_min.dart';
-import '../../../models/media_staff.dart';
-import '../../../models/media_studio.dart';
-import '../../../models/user_favourites.dart';
+import '../../../api/ffi_core.dart';
 import '../../../services/user_service.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
@@ -80,19 +73,58 @@ class ProfileFavouritesTab extends StatefulWidget {
 class _ProfileFavouritesTabState extends State<ProfileFavouritesTab> {
   final Set<FavouriteCategory> _loadingCategories = {};
 
+  Timer? _rateLimitRetryTimer;
   UserFavourites _favourites = const UserFavourites();
+  bool _hasLoadedData = false;
   bool _isLoading = true;
   int _requestToken = 0;
   String? _error;
 
-  FetchUserFavouritesCallback get _fetcher =>
-      widget.fetchFavourites ?? UserService.getUserFavourites;
+  Future<UserFavourites> _performFetch({
+    FavouriteCategory? category,
+    int page = 1,
+    bool forceRefresh = false,
+    int? requestToken,
+  }) {
+    if (widget.fetchFavourites != null) {
+      return widget.fetchFavourites!(
+        userId: widget.userId,
+        category: category,
+        page: page,
+      );
+    }
+    return UserService.getUserFavourites(
+      userId: widget.userId,
+      category: category,
+      page: page,
+      forceRefresh: forceRefresh,
+      onBackgroundUpdated: category == null && page == 1
+          ? (fresh) {
+              if (!mounted || requestToken != _requestToken) return;
+              setState(() {
+                _favourites = fresh;
+                _hasLoadedData = true;
+                _isLoading = false;
+                _error = null;
+              });
+              widget.onFavouritesChanged?.call(fresh);
+            }
+          : null,
+      onBackgroundError: (error) {
+        if (!mounted || requestToken != _requestToken) return;
+        if (error is RateLimitException) {
+          AppNavigation.showRateLimitToast();
+        }
+      },
+    );
+  }
 
   @override
   void initState() {
     super.initState();
     if (widget.initialFavourites != null) {
       _favourites = widget.initialFavourites!;
+      _hasLoadedData = true;
       _isLoading = false;
     } else {
       _loadInitial();
@@ -102,30 +134,71 @@ class _ProfileFavouritesTabState extends State<ProfileFavouritesTab> {
   @override
   void didUpdateWidget(ProfileFavouritesTab oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.userId != widget.userId ||
-        oldWidget.refreshTrigger != widget.refreshTrigger) {
+    if (oldWidget.userId != widget.userId) {
+      _rateLimitRetryTimer?.cancel();
+      _favourites = const UserFavourites();
+      _hasLoadedData = false;
       _loadInitial();
+    } else if (oldWidget.refreshTrigger != widget.refreshTrigger) {
+      _loadInitial(forceRefresh: true);
     }
   }
 
-  Future<void> _loadInitial() async {
+  @override
+  void dispose() {
+    _rateLimitRetryTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _loadInitial({bool forceRefresh = false}) async {
+    _rateLimitRetryTimer?.cancel();
+    _rateLimitRetryTimer = null;
     final token = ++_requestToken;
     setState(() {
-      _isLoading = true;
+      _isLoading = !_hasLoadedData;
       _error = null;
       _loadingCategories.clear();
     });
 
     try {
-      final loaded = await _fetcher(userId: widget.userId);
+      final loaded = await _performFetch(
+        forceRefresh: forceRefresh,
+        requestToken: token,
+      );
       if (!mounted || token != _requestToken) return;
       setState(() {
         _favourites = loaded;
+        _hasLoadedData = true;
         _isLoading = false;
       });
       widget.onFavouritesChanged?.call(loaded);
+    } on RateLimitException catch (e) {
+      if (!mounted || token != _requestToken) return;
+      if (_hasLoadedData) {
+        setState(() {
+          _isLoading = false;
+          _error = null;
+        });
+        AppNavigation.showRateLimitToast();
+        return;
+      }
+      setState(() {
+        _isLoading = true;
+        _error = null;
+      });
+      AppNavigation.showDelayedLoadToast();
+      final delaySeconds = e.retryAfterSeconds > 0 ? e.retryAfterSeconds : 60;
+      _rateLimitRetryTimer?.cancel();
+      _rateLimitRetryTimer = Timer(
+        Duration(seconds: delaySeconds),
+        () => _loadInitial(forceRefresh: forceRefresh),
+      );
     } catch (_) {
       if (!mounted || token != _requestToken) return;
+      if (_hasLoadedData) {
+        setState(() => _isLoading = false);
+        return;
+      }
       setState(() {
         _error = 'Failed to load favourites.';
         _isLoading = false;
@@ -145,10 +218,10 @@ class _ProfileFavouritesTabState extends State<ProfileFavouritesTab> {
     setState(() => _loadingCategories.add(category));
 
     try {
-      final incoming = await _fetcher(
-        userId: widget.userId,
+      final incoming = await _performFetch(
         category: category,
         page: nextPage,
+        requestToken: token,
       );
       if (!mounted || token != _requestToken) return;
       final updated = _favourites.mergeCategoryPage(category, incoming);
@@ -157,6 +230,10 @@ class _ProfileFavouritesTabState extends State<ProfileFavouritesTab> {
         _loadingCategories.remove(category);
       });
       widget.onFavouritesChanged?.call(updated);
+    } on RateLimitException {
+      if (!mounted || token != _requestToken) return;
+      setState(() => _loadingCategories.remove(category));
+      AppNavigation.showRateLimitToast();
     } catch (_) {
       if (!mounted || token != _requestToken) return;
       setState(() => _loadingCategories.remove(category));

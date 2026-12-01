@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:goodanime/models/user_profile.dart';
+import 'package:goodanime/models/user/user.dart';
 import 'package:goodanime/proto/user.pb.dart' as pb;
 
 void main() {

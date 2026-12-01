@@ -1,12 +1,13 @@
+import 'dart:async';
+
+import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/components/navigation/navigation.dart';
+import 'package:goodanime/models/common/common.dart';
+import 'package:goodanime/models/media/media.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../components/error_view.dart';
-import '../../components/loading_indicator.dart';
-import '../../components/sort_menu.dart';
-import '../../models/common.dart';
-import '../../models/media_list.dart';
 import '../../services/media_list_controller.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_options.dart';
@@ -92,7 +93,11 @@ class _MediaListTabState extends State<MediaListTab>
     _loadSortSettings().then((_) {
       if (mounted) {
         if (_controller.needsRefresh || _controller.lists.isEmpty) {
-          _controller.fetchLists(forceRefresh: _controller.needsRefresh);
+          unawaited(
+            _controller
+                .fetchLists(forceRefresh: _controller.needsRefresh)
+                .catchError((_) {}),
+          );
         } else {
           _notifySections();
         }
@@ -109,7 +114,11 @@ class _MediaListTabState extends State<MediaListTab>
       _controller.addListener(_onControllerUpdated);
       _loadSortSettings();
       if (_controller.lists.isEmpty || _controller.needsRefresh) {
-        _controller.fetchLists(forceRefresh: _controller.needsRefresh);
+        unawaited(
+          _controller
+              .fetchLists(forceRefresh: _controller.needsRefresh)
+              .catchError((_) {}),
+        );
       } else {
         _notifySections();
       }
@@ -129,7 +138,7 @@ class _MediaListTabState extends State<MediaListTab>
     _notifySections();
     setState(() {});
     if (_controller.needsRefresh) {
-      _controller.fetchLists(forceRefresh: true);
+      unawaited(_controller.fetchLists(forceRefresh: true).catchError((_) {}));
     }
   }
 

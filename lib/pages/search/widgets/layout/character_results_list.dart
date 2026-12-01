@@ -1,11 +1,9 @@
+import 'package:goodanime/components/cards/cards.dart';
+import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/models/media/media.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../components/error_view.dart';
-import '../../../../components/loading_indicator.dart';
-import '../../../../components/relation_card.dart';
-import '../../../../components/skeleton.dart';
-import '../../../../models/media_character.dart';
 import '../../../../theme/theme.dart';
 import '../../../../utils/app_navigation.dart';
 import '../../../../utils/utils.dart';

@@ -1,9 +1,8 @@
+import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/models/discovery/discovery.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../components/app_network_image.dart';
-import '../../../components/section_title.dart';
-import '../../../models/home_discovery.dart';
 import '../../../theme/theme.dart';
 
 /// Horizontal stories bar showing recent media list updates from followed users.
@@ -53,7 +52,6 @@ class StoriesBar extends StatelessWidget {
             itemBuilder: (context, index) {
               final group = groups[index];
               final isUnseen = group.hasUnseen(seenMaxActivityIdByUser);
-              final storyCount = group.stories.length;
 
               return SizedBox(
                 width: itemWidth,
@@ -65,73 +63,38 @@ class StoriesBar extends StatelessWidget {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            Container(
-                              width: avatarOuterSize,
-                              height: avatarOuterSize,
-                              padding: EdgeInsets.all(isUnseen ? 2.5 : 1.5),
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: isUnseen
-                                    ? const LinearGradient(
-                                        begin: Alignment.topLeft,
-                                        end: Alignment.bottomRight,
-                                        colors: [paletteBlue, palettePurple],
-                                      )
-                                    : null,
-                                color: isUnseen ? null : cardBorderColor,
-                              ),
-                              child: Container(
-                                padding: const EdgeInsets.all(2.5),
-                                decoration: const BoxDecoration(
-                                  color: bgColor,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: AppNetworkImage(
-                                  imageUrl: group.user.avatarUrl,
-                                  width: avatarInnerSize,
-                                  height: avatarInnerSize,
-                                  borderRadius: BorderRadius.circular(
-                                    avatarInnerSize / 2,
-                                  ),
-                                  fallbackIcon: LucideIcons.user,
-                                  checkDefault: true,
-                                ),
-                              ),
+                        Container(
+                          width: avatarOuterSize,
+                          height: avatarOuterSize,
+                          padding: EdgeInsets.all(isUnseen ? 2.5 : 1.5),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: isUnseen
+                                ? const LinearGradient(
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                    colors: [paletteBlue, palettePurple],
+                                  )
+                                : null,
+                            color: isUnseen ? null : cardBorderColor,
+                          ),
+                          child: Container(
+                            padding: const EdgeInsets.all(2.5),
+                            decoration: const BoxDecoration(
+                              color: bgColor,
+                              shape: BoxShape.circle,
                             ),
-                            if (storyCount > 1)
-                              Positioned(
-                                right: -2,
-                                bottom: 0,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 5,
-                                    vertical: 1.5,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: bgColor,
-                                    borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(
-                                      color: isUnseen
-                                          ? paletteBlue
-                                          : cardBorderColor,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    '$storyCount',
-                                    style: TextStyle(
-                                      color: isUnseen
-                                          ? textPrimary
-                                          : textSecondary,
-                                      fontSize: fontMini(context),
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
+                            child: AppNetworkImage(
+                              imageUrl: group.user.avatarUrl,
+                              width: avatarInnerSize,
+                              height: avatarInnerSize,
+                              borderRadius: BorderRadius.circular(
+                                avatarInnerSize / 2,
                               ),
-                          ],
+                              fallbackIcon: LucideIcons.user,
+                              checkDefault: true,
+                            ),
+                          ),
                         ),
                         const SizedBox(height: 6),
                         Text(

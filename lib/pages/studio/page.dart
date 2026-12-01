@@ -1,15 +1,11 @@
 import 'dart:async';
 
+import 'package:goodanime/components/cards/cards.dart';
+import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/models/media/media.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../components/detail_header.dart';
-import '../../components/error_view.dart';
-import '../../components/loading_indicator.dart';
-import '../../components/paged_scroll_listener.dart';
-import '../../components/relation_card.dart';
-import '../../components/skeleton.dart';
-import '../../models/media_min.dart';
-import '../../models/media_studio.dart';
+import '../../api/ffi_core.dart';
 import '../../services/media_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_navigation.dart';
@@ -21,8 +17,16 @@ class StudioPage extends StatefulWidget {
   /// The ID of the studio to display
   final int studioId;
 
+  /// Optional override for loading studio details in widget tests.
+  @visibleForTesting
+  final Future<Studio> Function(int studioId, int page)? fetchStudioOverride;
+
   /// Creates a studio page
-  const StudioPage({super.key, required this.studioId});
+  const StudioPage({
+    super.key,
+    required this.studioId,
+    this.fetchStudioOverride,
+  });
 
   @override
   State<StudioPage> createState() => _StudioPageState();
@@ -46,7 +50,29 @@ class _StudioPageState extends State<StudioPage> {
 
   Future<void> _fetchStudioDetails() async {
     try {
-      final data = await MediaService.getStudio(widget.studioId, 1);
+      final data = widget.fetchStudioOverride != null
+          ? await widget.fetchStudioOverride!(widget.studioId, 1)
+          : await MediaService.getStudio(
+              widget.studioId,
+              1,
+              onBackgroundUpdated: (fresh) {
+                if (!mounted) return;
+                setState(() {
+                  _studio = fresh;
+                  _mediaNodes
+                    ..clear()
+                    ..addAll(fresh.media?.nodes ?? []);
+                  _hasNextPage = fresh.media?.pageInfo.hasNextPage ?? false;
+                  _isLoading = false;
+                  _error = null;
+                });
+              },
+              onBackgroundError: (error) {
+                if (mounted && error is RateLimitException) {
+                  AppNavigation.showRateLimitToast();
+                }
+              },
+            );
       if (mounted) {
         setState(() {
           _studio = data;
@@ -55,16 +81,35 @@ class _StudioPageState extends State<StudioPage> {
           _hasNextPage = data.media?.pageInfo.hasNextPage ?? false;
           _currentPage = 1;
           _isLoading = false;
+          _error = null;
         });
       }
-    } catch (e) {
-      if (mounted) {
+    } on RateLimitException {
+      if (!mounted) return;
+      if (_studio != null) {
         setState(() {
-          _error = 'Failed to load studio: $e';
           _isLoading = false;
+          _error = null;
         });
-        AppNavigation.showSnackBar('Failed to load studio details.');
+        AppNavigation.showRateLimitToast();
+        return;
       }
+      setState(() {
+        _isLoading = true;
+        _error = null;
+      });
+      AppNavigation.handleColdRateLimit(context);
+    } catch (e) {
+      if (!mounted) return;
+      if (_studio != null) {
+        setState(() => _isLoading = false);
+        return;
+      }
+      setState(() {
+        _error = 'Failed to load studio: $e';
+        _isLoading = false;
+      });
+      AppNavigation.showSnackBar('Failed to load studio details.');
     }
   }
 
@@ -110,10 +155,9 @@ class _StudioPageState extends State<StudioPage> {
     });
 
     try {
-      final data = await MediaService.getStudio(
-        widget.studioId,
-        _currentPage + 1,
-      );
+      final data = widget.fetchStudioOverride != null
+          ? await widget.fetchStudioOverride!(widget.studioId, _currentPage + 1)
+          : await MediaService.getStudio(widget.studioId, _currentPage + 1);
       if (mounted) {
         setState(() {
           final newNodes = data.media?.nodes ?? [];
@@ -122,6 +166,11 @@ class _StudioPageState extends State<StudioPage> {
           _hasNextPage = data.media?.pageInfo.hasNextPage ?? false;
           _isFetchingMore = false;
         });
+      }
+    } on RateLimitException {
+      if (mounted) {
+        setState(() => _isFetchingMore = false);
+        AppNavigation.showRateLimitToast();
       }
     } catch (_) {
       if (mounted) {

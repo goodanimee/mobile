@@ -1,12 +1,10 @@
+import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/components/navigation/navigation.dart';
+import 'package:goodanime/models/media/media.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../components/detail_header.dart';
-import '../../components/error_view.dart';
-import '../../components/floating_nav.dart';
-import '../../components/paged_scroll_listener.dart';
-import '../../components/skeleton.dart';
-import '../../models/media_staff.dart';
+import '../../api/ffi_core.dart';
 import '../../services/media_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_navigation.dart';
@@ -19,8 +17,13 @@ class StaffPage extends StatefulWidget {
   /// The staff data.
   final StaffMin staff;
 
+  /// Optional override for loading staff details in widget tests.
+  @visibleForTesting
+  final Future<Staff> Function(int staffId, int charPage, int staffPage)?
+  fetchStaffOverride;
+
   /// Creates a staff page.
-  const StaffPage({super.key, required this.staff});
+  const StaffPage({super.key, required this.staff, this.fetchStaffOverride});
 
   @override
   State<StaffPage> createState() => _StaffPageState();
@@ -65,7 +68,30 @@ class _StaffPageState extends State<StaffPage> {
 
   Future<void> _fetchStaffDetails() async {
     try {
-      final data = await MediaService.getStaffDetails(widget.staff.id, 1, 1);
+      final data = widget.fetchStaffOverride != null
+          ? await widget.fetchStaffOverride!(widget.staff.id, 1, 1)
+          : await MediaService.getStaffDetails(
+              widget.staff.id,
+              1,
+              1,
+              onBackgroundUpdated: (fresh) {
+                if (!mounted) return;
+                setState(() {
+                  _staff = fresh;
+                  _hasNextStaffMediaPage =
+                      fresh.staffMedia?.pageInfo.hasNextPage ?? false;
+                  _hasNextCharacterMediaPage =
+                      fresh.characterMedia?.pageInfo.hasNextPage ?? false;
+                  _isLoading = false;
+                  _error = null;
+                });
+              },
+              onBackgroundError: (error) {
+                if (mounted && error is RateLimitException) {
+                  AppNavigation.showRateLimitToast();
+                }
+              },
+            );
       if (mounted) {
         setState(() {
           _staff = data;
@@ -76,16 +102,35 @@ class _StaffPageState extends State<StaffPage> {
           _staffMediaPage = 1;
           _characterMediaPage = 1;
           _isLoading = false;
+          _error = null;
         });
       }
-    } catch (e) {
-      if (mounted) {
+    } on RateLimitException {
+      if (!mounted) return;
+      if (_staff != null) {
         setState(() {
-          _error = 'Failed to load staff details: $e';
           _isLoading = false;
+          _error = null;
         });
-        AppNavigation.showSnackBar('Failed to load staff details.');
+        AppNavigation.showRateLimitToast();
+        return;
       }
+      setState(() {
+        _isLoading = true;
+        _error = null;
+      });
+      AppNavigation.handleColdRateLimit(context);
+    } catch (e) {
+      if (!mounted) return;
+      if (_staff != null) {
+        setState(() => _isLoading = false);
+        return;
+      }
+      setState(() {
+        _error = 'Failed to load staff details: $e';
+        _isLoading = false;
+      });
+      AppNavigation.showSnackBar('Failed to load staff details.');
     }
   }
 
@@ -101,11 +146,17 @@ class _StaffPageState extends State<StaffPage> {
     });
 
     try {
-      final data = await MediaService.getStaffDetails(
-        widget.staff.id,
-        1,
-        _staffMediaPage + 1,
-      );
+      final data = widget.fetchStaffOverride != null
+          ? await widget.fetchStaffOverride!(
+              widget.staff.id,
+              1,
+              _staffMediaPage + 1,
+            )
+          : await MediaService.getStaffDetails(
+              widget.staff.id,
+              1,
+              _staffMediaPage + 1,
+            );
 
       if (mounted) {
         setState(() {
@@ -128,6 +179,11 @@ class _StaffPageState extends State<StaffPage> {
           _isFetchingMoreStaffMedia = false;
         });
       }
+    } on RateLimitException {
+      if (mounted) {
+        setState(() => _isFetchingMoreStaffMedia = false);
+        AppNavigation.showRateLimitToast();
+      }
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -149,11 +205,17 @@ class _StaffPageState extends State<StaffPage> {
     });
 
     try {
-      final data = await MediaService.getStaffDetails(
-        widget.staff.id,
-        _characterMediaPage + 1,
-        1,
-      );
+      final data = widget.fetchStaffOverride != null
+          ? await widget.fetchStaffOverride!(
+              widget.staff.id,
+              _characterMediaPage + 1,
+              1,
+            )
+          : await MediaService.getStaffDetails(
+              widget.staff.id,
+              _characterMediaPage + 1,
+              1,
+            );
 
       if (mounted) {
         setState(() {
@@ -175,6 +237,11 @@ class _StaffPageState extends State<StaffPage> {
               data.characterMedia?.pageInfo.hasNextPage ?? false;
           _isFetchingMoreCharacterMedia = false;
         });
+      }
+    } on RateLimitException {
+      if (mounted) {
+        setState(() => _isFetchingMoreCharacterMedia = false);
+        AppNavigation.showRateLimitToast();
       }
     } catch (_) {
       if (mounted) {

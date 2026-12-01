@@ -1,13 +1,11 @@
 import 'dart:async';
 
+import 'package:goodanime/components/cards/cards.dart';
+import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/models/common/common.dart';
+import 'package:goodanime/models/media/media.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../components/badges.dart';
-import '../../../components/media_card.dart';
-import '../../../components/section_title.dart';
-import '../../../components/skeleton.dart';
-import '../../../models/common.dart';
-import '../../../models/media_list.dart';
 import '../../../services/media_list_controller.dart';
 import '../../../services/media_list_service.dart';
 import '../../../theme/theme.dart';

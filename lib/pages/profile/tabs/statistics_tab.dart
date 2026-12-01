@@ -1,11 +1,14 @@
+import 'dart:async';
+
+import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/models/user/user.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../components/error_view.dart';
-import '../../../components/skeleton.dart';
-import '../../../models/user_statistics.dart';
+import '../../../api/ffi_core.dart';
 import '../../../services/user_service.dart';
 import '../../../theme/theme.dart';
+import '../../../utils/app_navigation.dart';
 import '../widgets/episode_distribution_chart.dart';
 import '../widgets/quick_metrics_grid.dart';
 import '../widgets/release_year_chart.dart';
@@ -44,20 +47,49 @@ class ProfileStatisticsTab extends StatefulWidget {
 }
 
 class _ProfileStatisticsTabState extends State<ProfileStatisticsTab> {
+  Timer? _rateLimitRetryTimer;
   UserStatistics _stats = const UserStatistics();
+  bool _hasLoadedStats = false;
   bool _isLoading = true;
   String? _error;
   bool _isAnime = true;
   int _requestToken = 0;
 
-  Future<UserStatistics> Function({required int userId}) get _fetcher =>
-      widget.fetcher ?? UserService.getUserStatistics;
+  Future<UserStatistics> _performFetch({
+    bool forceRefresh = false,
+    int? requestToken,
+  }) {
+    if (widget.fetcher != null) {
+      return widget.fetcher!(userId: widget.userId);
+    }
+    return UserService.getUserStatistics(
+      userId: widget.userId,
+      forceRefresh: forceRefresh,
+      onBackgroundUpdated: (fresh) {
+        if (!mounted || requestToken != _requestToken) return;
+        setState(() {
+          _stats = fresh;
+          _hasLoadedStats = true;
+          _isLoading = false;
+          _error = null;
+        });
+        widget.onStatsChanged?.call(fresh);
+      },
+      onBackgroundError: (error) {
+        if (!mounted || requestToken != _requestToken) return;
+        if (error is RateLimitException) {
+          AppNavigation.showRateLimitToast();
+        }
+      },
+    );
+  }
 
   @override
   void initState() {
     super.initState();
     if (widget.initialStats != null) {
       _stats = widget.initialStats!;
+      _hasLoadedStats = true;
       _isLoading = false;
     } else {
       _loadStatistics();
@@ -67,29 +99,70 @@ class _ProfileStatisticsTabState extends State<ProfileStatisticsTab> {
   @override
   void didUpdateWidget(ProfileStatisticsTab oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.userId != widget.userId ||
-        oldWidget.refreshTrigger != widget.refreshTrigger) {
+    if (oldWidget.userId != widget.userId) {
+      _rateLimitRetryTimer?.cancel();
+      _stats = const UserStatistics();
+      _hasLoadedStats = false;
       _loadStatistics();
+    } else if (oldWidget.refreshTrigger != widget.refreshTrigger) {
+      _loadStatistics(forceRefresh: true);
     }
   }
 
-  Future<void> _loadStatistics() async {
+  @override
+  void dispose() {
+    _rateLimitRetryTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _loadStatistics({bool forceRefresh = false}) async {
+    _rateLimitRetryTimer?.cancel();
+    _rateLimitRetryTimer = null;
     final token = ++_requestToken;
     setState(() {
-      _isLoading = true;
+      _isLoading = !_hasLoadedStats;
       _error = null;
     });
 
     try {
-      final loaded = await _fetcher(userId: widget.userId);
+      final loaded = await _performFetch(
+        forceRefresh: forceRefresh,
+        requestToken: token,
+      );
       if (!mounted || token != _requestToken) return;
       setState(() {
         _stats = loaded;
+        _hasLoadedStats = true;
         _isLoading = false;
       });
       widget.onStatsChanged?.call(loaded);
+    } on RateLimitException catch (e) {
+      if (!mounted || token != _requestToken) return;
+      if (_hasLoadedStats) {
+        setState(() {
+          _isLoading = false;
+          _error = null;
+        });
+        AppNavigation.showRateLimitToast();
+        return;
+      }
+      setState(() {
+        _isLoading = true;
+        _error = null;
+      });
+      AppNavigation.showDelayedLoadToast();
+      final delaySeconds = e.retryAfterSeconds > 0 ? e.retryAfterSeconds : 60;
+      _rateLimitRetryTimer?.cancel();
+      _rateLimitRetryTimer = Timer(
+        Duration(seconds: delaySeconds),
+        () => _loadStatistics(forceRefresh: forceRefresh),
+      );
     } catch (_) {
       if (!mounted || token != _requestToken) return;
+      if (_hasLoadedStats) {
+        setState(() => _isLoading = false);
+        return;
+      }
       setState(() {
         _error = 'Failed to load statistics.';
         _isLoading = false;

@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:goodanime/components/lucide_icons_helper.dart';
-import 'package:goodanime/models/common.dart';
-import 'package:goodanime/models/media_activity.dart';
-import 'package:goodanime/models/viewer.dart';
+import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/models/activity/activity.dart';
+import 'package:goodanime/models/common/common.dart';
+import 'package:goodanime/models/user/user.dart';
 import 'package:goodanime/pages/activity/page.dart';
 import 'package:goodanime/pages/media/tabs/reviews_tab.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';

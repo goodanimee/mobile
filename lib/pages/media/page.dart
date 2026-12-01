@@ -1,18 +1,15 @@
+import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/components/navigation/navigation.dart';
+import 'package:goodanime/models/media/media.dart';
 import 'package:goodanime/utils/app_navigation.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../components/error_view.dart';
-import '../../components/floating_nav.dart';
-import '../../components/skeleton.dart';
-import '../../models/media.dart';
-import '../../models/media_list.dart';
-import '../../models/media_list_entry.dart';
+import '../../api/ffi_core.dart';
 import '../../services/media_list_controller.dart';
 import '../../services/media_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_options.dart';
-import '../../utils/utils.dart';
 import 'tabs/content_tab.dart';
 import 'tabs/info_tab.dart';
 import 'tabs/people_tab.dart';
@@ -29,8 +26,13 @@ class MediaPage extends StatefulWidget {
   /// The ID of the media to display
   final int mediaId;
 
+  /// Optional override for loading media details in widget tests.
+  @visibleForTesting
+  final Future<Media?> Function(int mediaId, {bool forceRefresh})?
+  fetchMediaOverride;
+
   /// Creates a media page
-  const MediaPage({super.key, required this.mediaId});
+  const MediaPage({super.key, required this.mediaId, this.fetchMediaOverride});
 
   @override
   State<MediaPage> createState() => _MediaPageState();
@@ -77,25 +79,63 @@ class _MediaPageState extends State<MediaPage> {
   /// Fetches media details from cache or network
   Future<void> _fetchMediaDetails({bool forceRefresh = false}) async {
     try {
-      final data = await MediaService.getMediaDetails(
-        widget.mediaId,
-        forceRefresh: forceRefresh,
-      );
+      final data = widget.fetchMediaOverride != null
+          ? await widget.fetchMediaOverride!(
+              widget.mediaId,
+              forceRefresh: forceRefresh,
+            )
+          : await MediaService.getMediaDetails(
+              widget.mediaId,
+              forceRefresh: forceRefresh,
+              onBackgroundUpdated: (fresh) {
+                if (!mounted) return;
+                setState(() {
+                  _mediaData = fresh;
+                  _isLoading = false;
+                  _error = null;
+                });
+              },
+              onBackgroundError: (error) {
+                if (!mounted) return;
+                if (error is RateLimitException) {
+                  AppNavigation.showRateLimitToast();
+                }
+              },
+            );
 
       if (mounted) {
         setState(() {
           _mediaData = data;
           _isLoading = false;
+          _error = null;
         });
       }
-    } catch (e) {
-      if (mounted) {
+    } on RateLimitException {
+      if (!mounted) return;
+      if (_mediaData != null) {
         setState(() {
-          _error = 'Failed to load details: $e';
           _isLoading = false;
+          _error = null;
         });
-        AppNavigation.showSnackBar('Failed to load media details.');
+        AppNavigation.showRateLimitToast();
+        return;
       }
+      setState(() {
+        _isLoading = true;
+        _error = null;
+      });
+      AppNavigation.handleColdRateLimit(context);
+    } catch (e) {
+      if (!mounted) return;
+      if (_mediaData != null) {
+        setState(() => _isLoading = false);
+        return;
+      }
+      setState(() {
+        _error = 'Failed to load details: $e';
+        _isLoading = false;
+      });
+      AppNavigation.showSnackBar('Failed to load media details.');
     }
   }
 
@@ -156,34 +196,18 @@ class _MediaPageState extends State<MediaPage> {
       _didUpdate = true;
       setState(() {
         if (result.deleted) {
-          _mediaData = media.copyWith();
+          _mediaData = media.copyWith(clearMediaListEntry: true);
         } else if (result.entry != null) {
-          final typedEntry = result.entry!;
-          final updatedEntry = MediaListEntry(
-            id: typedEntry.id,
-            status: typedEntry.status,
-            progress: typedEntry.progress,
-            score: typedEntry.score,
-            repeat: typedEntry.repeat,
-            progressVolumes: typedEntry.progressVolumes,
-            startedAt: typedEntry.startedAt,
-            completedAt: typedEntry.completedAt,
-            private: typedEntry.private,
-            hiddenFromStatusLists: typedEntry.hiddenFromStatusLists,
-            customLists: typedEntry.customLists,
-            notes: typedEntry.notes,
+          _mediaData = media.copyWith(
+            mediaListEntry: result.entry!.toMediaListEntry(),
           );
-          _mediaData = media.copyWith(mediaListEntry: updatedEntry);
         }
       });
 
-      await CacheUtils.invalidateMedia(widget.mediaId);
-      if (_mediaData!.type == 'ANIME') {
-        MediaListController.anime.markNeedsRefresh();
-      } else if (_mediaData!.type == 'MANGA') {
-        MediaListController.manga.markNeedsRefresh();
-      }
-      await _fetchMediaDetails(forceRefresh: true);
+      await MediaService.saveCachedMediaDetails(_mediaData!);
+      await MediaListController.forType(
+        media.type,
+      ).updateEntry(widget.mediaId, result);
     }
   }
 

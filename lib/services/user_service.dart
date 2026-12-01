@@ -1,23 +1,183 @@
-import 'dart:convert';
+import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+import 'package:goodanime/models/activity/activity.dart';
+import 'package:goodanime/models/user/user.dart';
+import 'package:protobuf/protobuf.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../api/ffi_core.dart';
 import '../api/user_api.dart';
-import '../models/social_user.dart';
-import '../models/user_activity.dart';
-import '../models/user_favourites.dart';
-import '../models/user_profile.dart';
-import '../models/user_statistics.dart';
-import '../models/viewer.dart';
 import '../proto/api.pb.dart';
-import '../proto/viewer.pb.dart' as pb;
+import '../proto/user.pb.dart' as pb_user;
+import '../proto/viewer.pb.dart' as pb_viewer;
 import 'auth_service.dart';
+import 'cache/cache.dart';
 
-/// Service for managing user/viewer accounts and profiles.
+/// Service for managing user/viewer accounts, profiles, social lists, and stats.
 class UserService {
-  static const String _keyCachedUser = 'cached_viewer';
-  static const String _keyCachedAt = 'cached_viewer_at';
-  static const Duration _cacheTtl = Duration(hours: 1);
+  static const String _viewerCacheKey = 'v1:viewer';
+  static const String _legacyCachedUserKey = 'cached_viewer';
+  static const String _legacyCachedAtKey = 'cached_viewer_at';
+
+  /// Optional test override for fetching the authenticated viewer.
+  @visibleForTesting
+  static Future<Viewer> Function(String token)? fetchViewerOverride;
+
+  /// Optional test override for fetching a user profile.
+  @visibleForTesting
+  static Future<UserProfile> Function({
+    int? userId,
+    String? username,
+    required String token,
+  })?
+  fetchUserProfileOverride;
+
+  /// Optional test override for toggling follow status.
+  @visibleForTesting
+  static Future<ToggleFollowResponse> Function(int userId, String token)?
+  toggleFollowOverride;
+
+  /// Optional test override for fetching user activities.
+  @visibleForTesting
+  static Future<UserActivityPage> Function({
+    required int userId,
+    required int page,
+    required int perPage,
+    required List<String> typeIn,
+    required String token,
+  })?
+  fetchUserActivitiesOverride;
+
+  /// Optional test override for fetching user favourites.
+  @visibleForTesting
+  static Future<UserFavourites> Function({
+    required int userId,
+    required String category,
+    required int page,
+    required int perPage,
+    required String token,
+  })?
+  fetchUserFavouritesOverride;
+
+  /// Optional test override for fetching user followers or following lists.
+  @visibleForTesting
+  static Future<SocialUserPage> Function({
+    required int userId,
+    required bool isFollowers,
+    required int page,
+    required int perPage,
+    required String token,
+  })?
+  fetchUserSocialOverride;
+
+  /// Optional test override for fetching user statistics.
+  @visibleForTesting
+  static Future<UserStatistics> Function({
+    required int userId,
+    required String token,
+  })?
+  fetchUserStatisticsOverride;
+
+  /// Restores test overrides to defaults.
+  @visibleForTesting
+  static void resetForTesting() {
+    fetchViewerOverride = null;
+    fetchUserProfileOverride = null;
+    toggleFollowOverride = null;
+    fetchUserActivitiesOverride = null;
+    fetchUserFavouritesOverride = null;
+    fetchUserSocialOverride = null;
+    fetchUserStatisticsOverride = null;
+  }
+
+  static String _profileKey({int? userId, String? username}) {
+    if (userId != null && userId > 0) {
+      return 'v1:id:$userId';
+    }
+    return 'v1:name:${username!.trim().toLowerCase()}';
+  }
+
+  static Future<TResult>
+  _getOrFetchCached<TProto extends GeneratedMessage, TResult>({
+    required CacheNamespace namespace,
+    required String key,
+    required String singleflightKey,
+    required TProto Function(Uint8List bytes) decoder,
+    required TResult Function(TProto proto) fromProto,
+    required TProto Function(TResult value) toProto,
+    required Future<TResult> Function(String token) fetcher,
+    bool forceRefresh = false,
+    void Function(TResult fresh)? onBackgroundUpdated,
+    void Function(Object error)? onBackgroundError,
+  }) async {
+    if (!forceRefresh) {
+      final cached = await CacheStore.instance.readProto(
+        namespace,
+        key,
+        decoder,
+      );
+      if (cached != null) {
+        final value = fromProto(cached.value);
+        if (!cached.isFresh && RateLimitGuard.canRunBackgroundRefresh()) {
+          unawaited(
+            _fetchAndCache(
+              namespace: namespace,
+              key: key,
+              singleflightKey: singleflightKey,
+              toProto: toProto,
+              fetcher: fetcher,
+            ).then(
+              (fresh) => onBackgroundUpdated?.call(fresh),
+              onError: (Object error) => onBackgroundError?.call(error),
+            ),
+          );
+        }
+        return value;
+      }
+    }
+
+    return _fetchAndCache(
+      namespace: namespace,
+      key: key,
+      singleflightKey: singleflightKey,
+      toProto: toProto,
+      fetcher: fetcher,
+    );
+  }
+
+  static Future<TResult>
+  _fetchAndCache<TProto extends GeneratedMessage, TResult>({
+    required CacheNamespace namespace,
+    required String key,
+    required String singleflightKey,
+    required TProto Function(TResult value) toProto,
+    required Future<TResult> Function(String token) fetcher,
+  }) {
+    return CacheStore.instance.singleflight(singleflightKey, () async {
+      final epoch = CacheStore.instance.clearEpoch;
+      final token = await AuthService.getRawToken() ?? '';
+      final result = await fetcher(token);
+      await CacheStore.instance.writeProto(
+        namespace,
+        key,
+        toProto(result),
+        expectedEpoch: epoch,
+      );
+      return result;
+    });
+  }
+
+  /// Returns the cached viewer ID from local storage without network calls.
+  static Future<int?> getCachedUserId() async {
+    final cached = await CacheStore.instance.readProto(
+      CacheNamespace.viewer,
+      _viewerCacheKey,
+      pb_viewer.Viewer.fromBuffer,
+    );
+    if (cached == null || cached.value.id <= 0) return null;
+    return cached.value.id;
+  }
 
   /// Retrieves the cached or remote user ID.
   static Future<int?> getUserId() async {
@@ -25,81 +185,203 @@ class UserService {
     return viewer?.id;
   }
 
-  /// Retrieves the viewer profile from cache or network.
+  /// Retrieves the viewer profile from [CacheStore] or network with SWR.
   static Future<Viewer?> getViewer({bool forceRefresh = false}) async {
-    final prefs = await SharedPreferences.getInstance();
-
     if (!forceRefresh) {
-      final cachedStr = prefs.getString(_keyCachedUser);
-      final cachedAt = prefs.getInt(_keyCachedAt);
-
-      final isFresh =
-          cachedAt != null &&
-          DateTime.now().millisecondsSinceEpoch - cachedAt <
-              _cacheTtl.inMilliseconds;
-
-      if (cachedStr != null && isFresh) {
-        try {
-          return Viewer.fromProto(
-            pb.Viewer.fromBuffer(base64Decode(cachedStr)),
-          );
-        } catch (_) {}
+      final cached = await CacheStore.instance.readProto(
+        CacheNamespace.viewer,
+        _viewerCacheKey,
+        pb_viewer.Viewer.fromBuffer,
+      );
+      if (cached != null) {
+        final viewer = Viewer.fromProto(cached.value);
+        if (!cached.isFresh && RateLimitGuard.canRunBackgroundRefresh()) {
+          unawaited(_fetchAndCacheViewer().then((_) {}, onError: (_) {}));
+        }
+        return viewer;
       }
     }
 
     try {
-      final token = await AuthService.getValidToken();
-      final viewer = await UserApi.fetchViewer(token);
-
-      await prefs.setString(
-        _keyCachedUser,
-        base64Encode(viewer.toProto().writeToBuffer()),
+      return await _fetchAndCacheViewer();
+    } on RateLimitException {
+      final stale = await CacheStore.instance.readProto(
+        CacheNamespace.viewer,
+        _viewerCacheKey,
+        pb_viewer.Viewer.fromBuffer,
       );
-      await prefs.setInt(_keyCachedAt, DateTime.now().millisecondsSinceEpoch);
-      return viewer;
-    } catch (e) {
+      if (stale != null) {
+        return Viewer.fromProto(stale.value);
+      }
+      rethrow;
+    } catch (_) {
+      final stale = await CacheStore.instance.readProto(
+        CacheNamespace.viewer,
+        _viewerCacheKey,
+        pb_viewer.Viewer.fromBuffer,
+      );
+      if (stale != null) {
+        return Viewer.fromProto(stale.value);
+      }
       return null;
     }
   }
 
-  /// Fetches a user profile by [userId] or [username].
+  static Future<Viewer> _fetchAndCacheViewer() {
+    return CacheStore.instance.singleflight('viewer:v1', () async {
+      final epoch = CacheStore.instance.clearEpoch;
+      final String token;
+      final Viewer viewer;
+      if (fetchViewerOverride != null) {
+        token = await AuthService.getRawToken() ?? '';
+        viewer = await fetchViewerOverride!(token);
+      } else {
+        token = await AuthService.getValidToken();
+        viewer = await UserApi.fetchViewer(token);
+      }
+      await CacheStore.instance.writeProto(
+        CacheNamespace.viewer,
+        _viewerCacheKey,
+        viewer.toProto(),
+        expectedEpoch: epoch,
+      );
+      return viewer;
+    });
+  }
+
+  /// Fetches a user profile by [userId] or [username] with 30m caching and SWR.
   static Future<UserProfile?> getUserProfile({
     int? userId,
     String? username,
+    bool forceRefresh = false,
+    void Function(UserProfile fresh)? onBackgroundUpdated,
+    void Function(Object error)? onBackgroundError,
   }) async {
+    final hasId = userId != null && userId > 0;
+    final trimmedName = username?.trim() ?? '';
+    if (!hasId && trimmedName.isEmpty) {
+      return null;
+    }
+
+    final key = _profileKey(userId: userId, username: trimmedName);
     try {
-      final token = await AuthService.getRawToken() ?? '';
-      return await UserApi.getUserProfile(
-        userId: userId,
-        username: username,
-        token: token,
+      return await _getOrFetchCached<pb_user.UserProfile, UserProfile>(
+        namespace: CacheNamespace.userProfile,
+        key: key,
+        singleflightKey: 'userProfile:$key',
+        decoder: pb_user.UserProfile.fromBuffer,
+        fromProto: UserProfile.fromProto,
+        toProto: (profile) => profile.toProto(),
+        fetcher: (token) {
+          if (fetchUserProfileOverride != null) {
+            return fetchUserProfileOverride!(
+              userId: userId,
+              username: username,
+              token: token,
+            );
+          }
+          return UserApi.getUserProfile(
+            userId: userId,
+            username: username,
+            token: token,
+          );
+        },
+        forceRefresh: forceRefresh,
+        onBackgroundUpdated: onBackgroundUpdated,
+        onBackgroundError: onBackgroundError,
       );
+    } on RateLimitException {
+      rethrow;
     } catch (_) {
       return null;
     }
   }
 
-  /// Toggles follow status for [userId].
+  /// Toggles follow status for [userId] and patches cached profile if present.
   static Future<bool> toggleFollow(int userId) async {
-    final token = await AuthService.getValidToken();
-    final res = await UserApi.toggleFollow(userId, token);
+    final ToggleFollowResponse res;
+    if (toggleFollowOverride != null) {
+      final token = await AuthService.getRawToken() ?? '';
+      res = await toggleFollowOverride!(userId, token);
+    } else {
+      final token = await AuthService.getValidToken();
+      res = await UserApi.toggleFollow(userId, token);
+    }
+
+    final idKey = _profileKey(userId: userId);
+    final cached = await CacheStore.instance.readProto(
+      CacheNamespace.userProfile,
+      idKey,
+      pb_user.UserProfile.fromBuffer,
+    );
+    if (cached != null) {
+      final updated = UserProfile.fromProto(
+        cached.value,
+      ).copyWith(isFollowing: res.isFollowing);
+      await CacheStore.instance.writeProto(
+        CacheNamespace.userProfile,
+        idKey,
+        updated.toProto(),
+      );
+      if (updated.name.trim().isNotEmpty) {
+        final nameKey = _profileKey(username: updated.name);
+        final cachedByName = await CacheStore.instance.readProto(
+          CacheNamespace.userProfile,
+          nameKey,
+          pb_user.UserProfile.fromBuffer,
+        );
+        if (cachedByName != null) {
+          await CacheStore.instance.writeProto(
+            CacheNamespace.userProfile,
+            nameKey,
+            updated.toProto(),
+          );
+        }
+      }
+    }
+
     return res.isFollowing;
   }
 
-  /// Fetches paginated activities for [userId].
+  /// Fetches paginated activities for [userId] with 5m caching and SWR.
   static Future<UserActivityPage> getUserActivities({
     required int userId,
     int page = 1,
     int perPage = 25,
     List<String> typeIn = const [],
-  }) async {
-    final token = await AuthService.getRawToken() ?? '';
-    return UserApi.getUserActivities(
-      userId: userId,
-      page: page,
-      perPage: perPage,
-      typeIn: typeIn,
-      token: token,
+    bool forceRefresh = false,
+    void Function(UserActivityPage fresh)? onBackgroundUpdated,
+    void Function(Object error)? onBackgroundError,
+  }) {
+    final key = 'v1:$userId:$page:$perPage:${typeIn.join(",")}';
+    return _getOrFetchCached<GetUserActivitiesResponse, UserActivityPage>(
+      namespace: CacheNamespace.activities,
+      key: key,
+      singleflightKey: 'userActivities:$key',
+      decoder: GetUserActivitiesResponse.fromBuffer,
+      fromProto: UserActivityPage.fromProto,
+      toProto: (activityPage) => activityPage.toProto(),
+      fetcher: (token) {
+        if (fetchUserActivitiesOverride != null) {
+          return fetchUserActivitiesOverride!(
+            userId: userId,
+            page: page,
+            perPage: perPage,
+            typeIn: typeIn,
+            token: token,
+          );
+        }
+        return UserApi.getUserActivities(
+          userId: userId,
+          page: page,
+          perPage: perPage,
+          typeIn: typeIn,
+          token: token,
+        );
+      },
+      forceRefresh: forceRefresh,
+      onBackgroundUpdated: onBackgroundUpdated,
+      onBackgroundError: onBackgroundError,
     );
   }
 
@@ -111,50 +393,126 @@ class UserService {
     return UserApi.resolveAnilistPreviews(request: request, token: token);
   }
 
-  /// Fetches initial or single-category paginated favourites for [userId].
+  /// Fetches initial or paginated favourites for [userId] with 30m caching and SWR.
   static Future<UserFavourites> getUserFavourites({
     required int userId,
     FavouriteCategory? category,
     int page = 1,
     int perPage = 25,
-  }) async {
-    final token = await AuthService.getRawToken() ?? '';
-    return UserApi.getUserFavourites(
-      userId: userId,
-      category: category?.apiKey ?? '',
-      page: page,
-      perPage: perPage,
-      token: token,
+    bool forceRefresh = false,
+    void Function(UserFavourites fresh)? onBackgroundUpdated,
+    void Function(Object error)? onBackgroundError,
+  }) {
+    final categoryKey = category?.apiKey ?? 'all';
+    final key = 'v1:$userId:$categoryKey:$page:$perPage';
+    return _getOrFetchCached<pb_user.UserFavourites, UserFavourites>(
+      namespace: CacheNamespace.userFavourites,
+      key: key,
+      singleflightKey: 'userFavourites:$key',
+      decoder: pb_user.UserFavourites.fromBuffer,
+      fromProto: UserFavourites.fromProto,
+      toProto: (favs) => favs.toProto(),
+      fetcher: (token) {
+        if (fetchUserFavouritesOverride != null) {
+          return fetchUserFavouritesOverride!(
+            userId: userId,
+            category: category?.apiKey ?? '',
+            page: page,
+            perPage: perPage,
+            token: token,
+          );
+        }
+        return UserApi.getUserFavourites(
+          userId: userId,
+          category: category?.apiKey ?? '',
+          page: page,
+          perPage: perPage,
+          token: token,
+        );
+      },
+      forceRefresh: forceRefresh,
+      onBackgroundUpdated: onBackgroundUpdated,
+      onBackgroundError: onBackgroundError,
     );
   }
 
-  /// Fetches paginated following or followers for [userId].
+  /// Fetches paginated following or followers for [userId] with 30m caching and SWR.
   static Future<SocialUserPage> getUserSocial({
     required int userId,
     required bool isFollowers,
     int page = 1,
     int perPage = 30,
-  }) async {
-    final token = await AuthService.getRawToken() ?? '';
-    return UserApi.getUserSocial(
-      userId: userId,
-      isFollowers: isFollowers,
-      page: page,
-      perPage: perPage,
-      token: token,
+    bool forceRefresh = false,
+    void Function(SocialUserPage fresh)? onBackgroundUpdated,
+    void Function(Object error)? onBackgroundError,
+  }) {
+    final segmentKey = isFollowers ? 'followers' : 'following';
+    final key = 'v1:$userId:$segmentKey:$page:$perPage';
+    return _getOrFetchCached<GetUserSocialResponse, SocialUserPage>(
+      namespace: CacheNamespace.userSocial,
+      key: key,
+      singleflightKey: 'userSocial:$key',
+      decoder: GetUserSocialResponse.fromBuffer,
+      fromProto: SocialUserPage.fromProto,
+      toProto: (socialPage) => socialPage.toProto(),
+      fetcher: (token) {
+        if (fetchUserSocialOverride != null) {
+          return fetchUserSocialOverride!(
+            userId: userId,
+            isFollowers: isFollowers,
+            page: page,
+            perPage: perPage,
+            token: token,
+          );
+        }
+        return UserApi.getUserSocial(
+          userId: userId,
+          isFollowers: isFollowers,
+          page: page,
+          perPage: perPage,
+          token: token,
+        );
+      },
+      forceRefresh: forceRefresh,
+      onBackgroundUpdated: onBackgroundUpdated,
+      onBackgroundError: onBackgroundError,
     );
   }
 
-  /// Fetches statistics breakdown for [userId].
-  static Future<UserStatistics> getUserStatistics({required int userId}) async {
-    final token = await AuthService.getRawToken() ?? '';
-    return UserApi.getUserStatistics(userId: userId, token: token);
+  /// Fetches statistics breakdown for [userId] with 30m caching and SWR.
+  static Future<UserStatistics> getUserStatistics({
+    required int userId,
+    bool forceRefresh = false,
+    void Function(UserStatistics fresh)? onBackgroundUpdated,
+    void Function(Object error)? onBackgroundError,
+  }) {
+    final key = 'v1:$userId';
+    return _getOrFetchCached<pb_user.UserStatistics, UserStatistics>(
+      namespace: CacheNamespace.userStatistics,
+      key: key,
+      singleflightKey: 'userStatistics:$key',
+      decoder: pb_user.UserStatistics.fromBuffer,
+      fromProto: UserStatistics.fromProto,
+      toProto: (stats) => stats.toProto(),
+      fetcher: (token) {
+        if (fetchUserStatisticsOverride != null) {
+          return fetchUserStatisticsOverride!(userId: userId, token: token);
+        }
+        return UserApi.getUserStatistics(userId: userId, token: token);
+      },
+      forceRefresh: forceRefresh,
+      onBackgroundUpdated: onBackgroundUpdated,
+      onBackgroundError: onBackgroundError,
+    );
   }
 
-  /// Clears user cache.
+  /// Clears cached viewer identity from [CacheStore] and legacy preferences.
   static Future<void> clearCache() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_keyCachedUser);
-    await prefs.remove(_keyCachedAt);
+    await CacheStore.instance.delete(CacheNamespace.viewer, _viewerCacheKey);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_legacyCachedUserKey);
+      await prefs.remove(_legacyCachedAtKey);
+    } catch (_) {}
   }
 }

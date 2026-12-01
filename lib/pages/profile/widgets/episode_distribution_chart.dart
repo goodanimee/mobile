@@ -1,9 +1,9 @@
 import 'dart:math' as math;
 
+import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/models/user/user.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../components/section.dart';
-import '../../../models/user_statistics.dart';
 import '../../../theme/theme.dart';
 
 /// Active metric for episode or chapter length distribution.

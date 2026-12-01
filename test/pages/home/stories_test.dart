@@ -1,10 +1,12 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:goodanime/models/home_discovery.dart';
-import 'package:goodanime/models/media_min.dart';
-import 'package:goodanime/models/user_activity.dart';
+import 'package:goodanime/api/ffi_core.dart';
+import 'package:goodanime/models/activity/activity.dart';
+import 'package:goodanime/models/discovery/discovery.dart';
+import 'package:goodanime/models/media/media.dart';
 import 'package:goodanime/pages/home/widgets/stories_bar.dart';
 import 'package:goodanime/pages/home/widgets/story_viewer_page.dart';
+import 'package:goodanime/utils/app_navigation.dart';
 import 'package:material_ui/material_ui.dart' hide Title;
 
 void main() {
@@ -85,7 +87,7 @@ void main() {
 
   group('StoriesBar', () {
     testWidgets(
-      'renders usernames, multi-story count badge, and triggers onTapGroup',
+      'renders usernames without count badge overlay and triggers onTapGroup',
       (tester) async {
         int? tappedIndex;
 
@@ -104,7 +106,7 @@ void main() {
         expect(find.text('Friends Activity'), findsOneWidget);
         expect(find.text('alice'), findsOneWidget);
         expect(find.text('bob'), findsOneWidget);
-        expect(find.text('2'), findsOneWidget);
+        expect(find.text('2'), findsNothing);
         expect(find.text('1'), findsNothing);
 
         await tester.tap(find.text('alice'));
@@ -261,6 +263,129 @@ void main() {
         await tester.pump();
         expect(find.text('Sensitive Content'), findsNothing);
         expect(find.text('Dandadan'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'hydrates per-user story history lazily while preserving the active story',
+      (tester) async {
+        final olderStory = UserActivity(
+          id: 9,
+          type: 'ANIME_LIST',
+          createdAt: 1699999000,
+          status: 'plans to watch',
+          user: alice,
+          media: buildMedia(100, 'Older Anime'),
+        );
+        final newerStory = UserActivity(
+          id: 12,
+          type: 'ANIME_LIST',
+          createdAt: 1700001000,
+          status: 'completed',
+          user: alice,
+          media: buildMedia(103, 'Newer Anime'),
+        );
+        final hydratedCalls = <int>[];
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: StoryViewerPage(
+              groups: [aliceGroup],
+              seenMaxActivityIdByUser: const <int, int>{1: 10},
+              fetchUserStoriesOverride: (userId) async {
+                hydratedCalls.add(userId);
+                return <UserActivity>[
+                  olderStory,
+                  aliceGroup.stories[0],
+                  aliceGroup.stories[1],
+                  newerStory,
+                ];
+              },
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(hydratedCalls, <int>[1]);
+        expect(find.text('Dandadan'), findsOneWidget);
+
+        await tester.pump();
+        expect(find.text('Dandadan'), findsOneWidget);
+
+        await tester.tapAt(const Offset(750, 300));
+        await tester.pump();
+        expect(find.text('Newer Anime'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'keeps discovered stories playing and shows rate-limit toast when hydration hits 429',
+      (tester) async {
+        AppNavigation.resetToastThrottles();
+        addTearDown(AppNavigation.resetToastThrottles);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            scaffoldMessengerKey: AppNavigation.scaffoldMessengerKey,
+            home: StoryViewerPage(
+              groups: [aliceGroup],
+              fetchUserStoriesOverride: (_) async {
+                throw const RateLimitException(60);
+              },
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.pump();
+
+        expect(find.text('Frieren'), findsOneWidget);
+        expect(find.text('Too many requests to AniList'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'defers initial story seen callback out of build so parent setState does not throw',
+      (tester) async {
+        var seenCount = 0;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: StatefulBuilder(
+              builder: (context, setParentState) => Scaffold(
+                body: Column(
+                  children: [
+                    Text('Seen:$seenCount'),
+                    ElevatedButton(
+                      onPressed: () {
+                        Navigator.of(context).push<void>(
+                          MaterialPageRoute<void>(
+                            builder: (_) => StoryViewerPage(
+                              groups: [aliceGroup],
+                              onStorySeen: (userId, activityId) async {
+                                setParentState(() {
+                                  seenCount++;
+                                });
+                              },
+                            ),
+                          ),
+                        );
+                      },
+                      child: const Text('Open Stories'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('Open Stories'));
+        await tester.pump();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+
+        expect(tester.takeException(), isNull);
+        expect(seenCount, 1);
       },
     );
   });

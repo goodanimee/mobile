@@ -1,22 +1,39 @@
 import 'dart:async';
-import 'dart:convert';
 
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:goodanime/models/common/common.dart';
+import 'package:goodanime/models/media/media.dart';
 
 import '../api/media_list_api.dart';
-import '../models/common.dart';
-import '../models/media_list.dart';
-import '../models/media_list_entry.dart';
 import '../proto/api.pb.dart';
 import '../proto/media_list.pb.dart' as pb_list;
 import '../utils/app_options.dart';
 import 'auth_service.dart';
+import 'cache/cache.dart';
 import 'custom_list_service.dart';
 
 /// Service for managing user media lists and caches.
 class MediaListService {
-  static const String _cacheKeyAnimeLists = 'cached_anime_lists';
-  static const String _cacheKeyMangaLists = 'cached_manga_lists';
+  static String _ownCacheKey(String mediaType) =>
+      'own:${mediaType.toUpperCase()}';
+
+  static String _publicCacheKey(int userId, String mediaType) =>
+      'public:$userId:${mediaType.toUpperCase()}';
+
+  /// Reads cached own media lists for [mediaType] from [CacheStore].
+  static Future<CachedRead<List<MediaList>>?> getCachedLists(
+    int userId,
+    String mediaType,
+  ) {
+    return _readCachedByKey(_ownCacheKey(mediaType));
+  }
+
+  /// Reads cached public media lists for [userId] and [mediaType] from [CacheStore].
+  static Future<CachedRead<List<MediaList>>?> getCachedPublicUserLists(
+    int userId,
+    String mediaType,
+  ) {
+    return _readCachedByKey(_publicCacheKey(userId, mediaType));
+  }
 
   /// Retrieves the user media lists from cache or network.
   static Future<List<MediaList>> getLists(
@@ -24,45 +41,46 @@ class MediaListService {
     String mediaType, {
     bool forceRefresh = false,
   }) async {
+    final typeKey = mediaType.toUpperCase();
     if (!forceRefresh) {
-      final cached = await _getListsFromDiskCache(mediaType);
-      if (cached != null) return cached;
+      final cached = await getCachedLists(userId, typeKey);
+      if (cached != null) return cached.value;
     }
-    return _fetchNetworkLists(userId, mediaType);
-  }
-
-  /// Retrieves the user media lists from local disk cache.
-  static Future<List<MediaList>?> _getListsFromDiskCache(
-    String mediaType,
-  ) async {
-    final prefs = await SharedPreferences.getInstance();
-    final cachedStr = prefs.getString(
-      mediaType == 'MANGA' ? _cacheKeyMangaLists : _cacheKeyAnimeLists,
+    return CacheStore.instance.singleflight(
+      'mediaList:$userId:$typeKey',
+      () => _fetchNetworkLists(userId, typeKey),
     );
-    if (cachedStr != null) {
-      try {
-        final collection = pb_list.MediaListCollection.fromBuffer(
-          base64Decode(cachedStr),
-        );
-        return collection.lists.map(MediaList.fromProto).toList();
-      } catch (_) {}
-    }
-
-    return null;
   }
 
-  /// Saves the user media lists to local disk cache.
-  static Future<void> _saveListToDiskCache(
-    List<MediaList> lists,
-    String mediaType,
+  static Future<CachedRead<List<MediaList>>?> _readCachedByKey(
+    String key,
   ) async {
-    final prefs = await SharedPreferences.getInstance();
+    final cached = await CacheStore.instance.readProto(
+      CacheNamespace.mediaList,
+      key,
+      pb_list.MediaListCollection.fromBuffer,
+    );
+    if (cached == null) return null;
+    return CachedRead<List<MediaList>>(
+      value: cached.value.lists.map(MediaList.fromProto).toList(),
+      updatedAt: cached.updatedAt,
+      isFresh: cached.isFresh,
+    );
+  }
+
+  static Future<void> _writeCachedByKey(
+    String key,
+    List<MediaList> lists, {
+    int? expectedEpoch,
+  }) {
     final collection = pb_list.MediaListCollection(
       lists: lists.map((l) => l.toProto()),
     );
-    await prefs.setString(
-      mediaType == 'MANGA' ? _cacheKeyMangaLists : _cacheKeyAnimeLists,
-      base64Encode(collection.writeToBuffer()),
+    return CacheStore.instance.writeProto(
+      CacheNamespace.mediaList,
+      key,
+      collection,
+      expectedEpoch: expectedEpoch,
     );
   }
 
@@ -70,15 +88,30 @@ class MediaListService {
   static Future<void> saveListsToCache(
     List<MediaList> lists,
     String mediaType,
-  ) => _saveListToDiskCache(lists, mediaType);
+  ) => _writeCachedByKey(_ownCacheKey(mediaType), lists);
 
-  /// Fetches and groups a public user's media lists without mutating local caches.
+  /// Fetches and groups a public user's media lists using [CacheStore] and singleflight.
   static Future<List<MediaList>> getPublicUserLists(
     int userId,
-    String mediaType,
-  ) async {
-    final response = await _fetchRawCollection(userId, mediaType);
-    return groupCollectionLists(response, mediaType);
+    String mediaType, {
+    bool forceRefresh = false,
+  }) async {
+    final typeKey = mediaType.toUpperCase();
+    final key = _publicCacheKey(userId, typeKey);
+    if (!forceRefresh) {
+      final cached = await _readCachedByKey(key);
+      if (cached != null && cached.isFresh) return cached.value;
+    }
+    return CacheStore.instance.singleflight(
+      'publicMediaList:$userId:$typeKey',
+      () async {
+        final epoch = CacheStore.instance.clearEpoch;
+        final response = await _fetchRawCollection(userId, typeKey);
+        final grouped = groupCollectionLists(response, typeKey);
+        await _writeCachedByKey(key, grouped, expectedEpoch: epoch);
+        return grouped;
+      },
+    );
   }
 
   static Future<MediaListCollection> _fetchRawCollection(
@@ -216,6 +249,7 @@ class MediaListService {
     int userId,
     String mediaType,
   ) async {
+    final epoch = CacheStore.instance.clearEpoch;
     final response = await _fetchRawCollection(userId, mediaType);
     final customListNames = response.lists
         .where((l) => l.isCustomList || l.status == null)
@@ -237,7 +271,11 @@ class MediaListService {
       ),
     );
 
-    await _saveListToDiskCache(processedLists, mediaType);
+    await _writeCachedByKey(
+      _ownCacheKey(mediaType),
+      processedLists,
+      expectedEpoch: epoch,
+    );
     return processedLists;
   }
 
@@ -260,7 +298,7 @@ class MediaListService {
         );
       }).toList();
 
-      await _saveListToDiskCache(updatedLists, mediaType);
+      await saveListsToCache(updatedLists, mediaType);
       return updatedLists;
     }
 
@@ -406,7 +444,7 @@ class MediaListService {
       }
     }
 
-    await _saveListToDiskCache(updatedLists, mediaType);
+    await saveListsToCache(updatedLists, mediaType);
 
     return updatedLists;
   }

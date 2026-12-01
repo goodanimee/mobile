@@ -1,4 +1,4 @@
-import '../models/media_character.dart';
+import 'package:goodanime/models/media/media.dart';
 import '../proto/api.pb.dart';
 import 'ffi_core.dart';
 
@@ -15,7 +15,7 @@ class CharacterApi {
       token,
     );
     final response = FetchCharacterDetailsResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
     return Character.fromProto(response.character);
   }
 
@@ -30,7 +30,7 @@ class CharacterApi {
       token,
     );
     final response = ToggleFavouriteCharacterResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
     return response;
   }
 }

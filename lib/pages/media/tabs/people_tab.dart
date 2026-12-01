@@ -1,12 +1,10 @@
+import 'package:goodanime/components/cards/cards.dart';
+import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/models/media/media.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../components/entity_card.dart';
-import '../../../components/loading_indicator.dart';
-import '../../../components/paged_scroll_listener.dart';
-import '../../../components/section.dart';
-import '../../../models/media_character.dart';
-import '../../../models/media_staff.dart';
+import '../../../api/ffi_core.dart';
 import '../../../services/media_service.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
@@ -80,6 +78,11 @@ class _MediaPeopleTabState extends State<MediaPeopleTab> {
           _isFetchingMoreCharacters = false;
         });
       }
+    } on RateLimitException {
+      if (mounted) {
+        setState(() => _isFetchingMoreCharacters = false);
+        AppNavigation.showRateLimitToast();
+      }
     } catch (_) {
       if (mounted) setState(() => _isFetchingMoreCharacters = false);
     }
@@ -101,6 +104,11 @@ class _MediaPeopleTabState extends State<MediaPeopleTab> {
           _isFetchingMoreCharacters = false;
         });
       }
+    } on RateLimitException {
+      if (mounted) {
+        setState(() => _isFetchingMoreCharacters = false);
+        AppNavigation.showRateLimitToast();
+      }
     } catch (_) {
       if (mounted) setState(() => _isFetchingMoreCharacters = false);
     }
@@ -117,6 +125,11 @@ class _MediaPeopleTabState extends State<MediaPeopleTab> {
           _hasNextStaffPage = connection.pageInfo.hasNextPage;
           _isFetchingMoreStaff = false;
         });
+      }
+    } on RateLimitException {
+      if (mounted) {
+        setState(() => _isFetchingMoreStaff = false);
+        AppNavigation.showRateLimitToast();
       }
     } catch (_) {
       if (mounted) setState(() => _isFetchingMoreStaff = false);
@@ -138,6 +151,11 @@ class _MediaPeopleTabState extends State<MediaPeopleTab> {
           _hasNextStaffPage = connection.pageInfo.hasNextPage;
           _isFetchingMoreStaff = false;
         });
+      }
+    } on RateLimitException {
+      if (mounted) {
+        setState(() => _isFetchingMoreStaff = false);
+        AppNavigation.showRateLimitToast();
       }
     } catch (_) {
       if (mounted) setState(() => _isFetchingMoreStaff = false);

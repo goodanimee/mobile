@@ -1,5 +1,5 @@
-import '../models/common.dart';
-import '../models/media_list.dart';
+import 'package:goodanime/models/common/common.dart';
+import 'package:goodanime/models/media/media.dart';
 
 /// Extension for media list entry mutation business logic
 extension MediaListEntryMutation on MediaListEntryWithMedia {

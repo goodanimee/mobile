@@ -1,9 +1,9 @@
+import 'package:goodanime/components/common/common.dart' hide UserProfile;
+import 'package:goodanime/components/html/html.dart';
+import 'package:goodanime/models/user/user.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../components/html_description.dart';
-import '../../../components/section.dart';
-import '../../../models/user_profile.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/utils.dart';
 

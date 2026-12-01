@@ -1,0 +1,447 @@
+import '../../proto/api.pb.dart' as pb;
+import '../../proto/media_min.pb.dart' as pb_media;
+import '../activity/activity.dart';
+import '../media/media.dart';
+
+/// Identifiers for paginated discovery media carousels below Airing Soon.
+enum DiscoveryCarouselSectionType {
+  /// Trending anime carousel.
+  trendingAnime('trending_anime'),
+
+  /// Next season anime carousel.
+  nextSeasonAnime('next_season_anime'),
+
+  /// Trending manga carousel.
+  trendingManga('trending_manga'),
+
+  /// Newly added anime carousel.
+  newlyAddedAnime('newly_added_anime'),
+
+  /// Newly added manga carousel.
+  newlyAddedManga('newly_added_manga');
+
+  /// Backend API section key sent in `GetDiscoverySectionPageRequest`.
+  final String apiValue;
+
+  const DiscoveryCarouselSectionType(this.apiValue);
+}
+
+/// Paginated response payload for a single discovery carousel section.
+class DiscoverySectionPageResult {
+  /// Media items returned for the requested page.
+  final List<MediaMin> items;
+
+  /// Whether another page of results is available.
+  final bool hasNextPage;
+
+  /// Current 1-based page number.
+  final int currentPage;
+
+  /// Creates a discovery section page result.
+  const DiscoverySectionPageResult({
+    required this.items,
+    required this.hasNextPage,
+    required this.currentPage,
+  });
+
+  /// Creates a [DiscoverySectionPageResult] from its protobuf response.
+  factory DiscoverySectionPageResult.fromProto(
+    pb.GetDiscoverySectionPageResponse proto,
+  ) {
+    final pageInfo = proto.hasPageInfo() ? proto.pageInfo : null;
+    return DiscoverySectionPageResult(
+      items: proto.media
+          .map(MediaMin.fromProto)
+          .where((m) => !m.isAdult)
+          .toList(),
+      hasNextPage: pageInfo?.hasNextPage ?? false,
+      currentPage: (pageInfo != null && pageInfo.currentPage > 0)
+          ? pageInfo.currentPage
+          : 1,
+    );
+  }
+}
+
+/// Grouped list of recent media list story activities for a single followed user.
+class UserStoryGroup {
+  /// Author of the stories in this group.
+  final UserActivityAuthor user;
+
+  /// Chronological stories ordered oldest-to-newest for sequential playback.
+  final List<UserActivity> stories;
+
+  /// Creates a user story group.
+  const UserStoryGroup({required this.user, required this.stories});
+
+  /// Maximum `createdAt` timestamp across all [stories] in epoch seconds.
+  int get latestCreatedAt {
+    var maxVal = 0;
+    for (final story in stories) {
+      if (story.createdAt > maxVal) {
+        maxVal = story.createdAt;
+      }
+    }
+    return maxVal;
+  }
+
+  /// Maximum activity `id` across all [stories].
+  int get latestActivityId {
+    var maxId = 0;
+    for (final story in stories) {
+      if (story.id > maxId) {
+        maxId = story.id;
+      }
+    }
+    return maxId;
+  }
+
+  /// Whether this user has at least one story newer than their recorded seen ID.
+  bool hasUnseen(Map<int, int> seenMaxActivityIdByUser) {
+    final seenMaxId = seenMaxActivityIdByUser[user.id] ?? 0;
+    return latestActivityId > seenMaxId;
+  }
+
+  /// Index of the first unseen story for [user], or `0` when all are seen.
+  int firstUnseenIndex(Map<int, int> seenMaxActivityIdByUser) {
+    final seenMaxId = seenMaxActivityIdByUser[user.id] ?? 0;
+    for (var i = 0; i < stories.length; i++) {
+      if (stories[i].id > seenMaxId) {
+        return i;
+      }
+    }
+    return 0;
+  }
+
+  /// Groups, deduplicates, and sorts raw activities into story rings per user.
+  static List<UserStoryGroup> groupActivities(
+    List<UserActivity> rawActivities, {
+    Map<int, int> seenMaxActivityIdByUser = const <int, int>{},
+  }) {
+    final seenActivityIds = <int>{};
+    final activitiesByUser = <int, List<UserActivity>>{};
+
+    for (final activity in rawActivities) {
+      if (activity.kind != UserActivityKind.list) continue;
+      final author = activity.user;
+      final media = activity.media;
+      if (author == null || author.id <= 0) continue;
+      if (media == null || media.id <= 0) continue;
+      if (!seenActivityIds.add(activity.id)) continue;
+
+      activitiesByUser
+          .putIfAbsent(author.id, () => <UserActivity>[])
+          .add(activity);
+    }
+
+    final groups = <UserStoryGroup>[];
+    for (final entry in activitiesByUser.entries) {
+      final userStories = entry.value
+        ..sort((a, b) {
+          final cmp = a.createdAt.compareTo(b.createdAt);
+          if (cmp != 0) return cmp;
+          return a.id.compareTo(b.id);
+        });
+
+      final collapsed = <UserActivity>[];
+      for (final current in userStories) {
+        if (collapsed.isNotEmpty) {
+          final prev = collapsed.last;
+          final sameMedia = prev.media!.id == current.media!.id;
+          final sameStatus =
+              prev.status.toLowerCase() == current.status.toLowerCase();
+          final sameProgress = prev.progress == current.progress;
+          if (sameMedia && sameStatus && sameProgress) {
+            collapsed[collapsed.length - 1] = current;
+            continue;
+          }
+        }
+        collapsed.add(current);
+      }
+
+      if (collapsed.isNotEmpty) {
+        groups.add(
+          UserStoryGroup(user: collapsed.last.user!, stories: collapsed),
+        );
+      }
+    }
+
+    groups.sort((a, b) {
+      final aUnseen = a.hasUnseen(seenMaxActivityIdByUser);
+      final bUnseen = b.hasUnseen(seenMaxActivityIdByUser);
+      if (aUnseen != bUnseen) {
+        return aUnseen ? -1 : 1;
+      }
+      final createdCmp = b.latestCreatedAt.compareTo(a.latestCreatedAt);
+      if (createdCmp != 0) return createdCmp;
+      return b.latestActivityId.compareTo(a.latestActivityId);
+    });
+
+    return groups;
+  }
+}
+
+/// Upcoming anime broadcast schedule entry.
+class AiringScheduleItem {
+  static const Set<String> _eligibleAiringStatuses = <String>{
+    'CURRENT',
+    'REPEATING',
+    'PLANNING',
+    'PAUSED',
+  };
+
+  /// Airing schedule node ID.
+  final int id;
+
+  /// Broadcast timestamp in epoch seconds.
+  final int airingAt;
+
+  /// Seconds remaining until broadcast at fetch time.
+  final int timeUntilAiring;
+
+  /// Upcoming episode number.
+  final int episode;
+
+  /// Associated anime media summary.
+  final MediaMin media;
+
+  /// Whether the anime is on the authenticated viewer's list.
+  final bool onUserList;
+
+  /// Viewer's list status for this anime, if present.
+  final String userListStatus;
+
+  /// Creates an airing schedule item.
+  const AiringScheduleItem({
+    required this.id,
+    required this.airingAt,
+    required this.timeUntilAiring,
+    required this.episode,
+    required this.media,
+    this.onUserList = false,
+    this.userListStatus = '',
+  });
+
+  /// Creates an [AiringScheduleItem] from its protobuf representation.
+  factory AiringScheduleItem.fromProto(pb.AiringScheduleItem proto) {
+    return AiringScheduleItem(
+      id: proto.id,
+      airingAt: proto.airingAt,
+      timeUntilAiring: proto.timeUntilAiring,
+      episode: proto.episode,
+      media: MediaMin.fromProto(proto.media),
+      onUserList: proto.onUserList,
+      userListStatus: proto.userListStatus,
+    );
+  }
+
+  /// Converts this schedule item to its protobuf representation.
+  pb.AiringScheduleItem toProto() {
+    return pb.AiringScheduleItem(
+      id: id,
+      airingAt: airingAt,
+      timeUntilAiring: timeUntilAiring,
+      episode: episode,
+      media: media.toProto() as pb_media.MediaMin,
+      onUserList: onUserList,
+      userListStatus: userListStatus,
+    );
+  }
+
+  /// Whether this episode airs within `[nowEpochSeconds, nowEpochSeconds + maxWindowSeconds]`.
+  bool isUpcoming(
+    int nowEpochSeconds, {
+    int maxWindowSeconds = HomeDiscoveryData.airingWindowSeconds,
+  }) {
+    return airingAt >= nowEpochSeconds &&
+        airingAt <= nowEpochSeconds + maxWindowSeconds;
+  }
+
+  /// Whether [userListStatus] is empty or in `{CURRENT, REPEATING, PLANNING, PAUSED}`.
+  bool get isEligibleStatus {
+    return userListStatus.isEmpty ||
+        _eligibleAiringStatuses.contains(userListStatus.toUpperCase());
+  }
+
+  /// Whether this anime belongs to the user's list via backend flag or local IDs.
+  bool isOnUserList(Set<int> localUserAnimeIds) {
+    return onUserList || localUserAnimeIds.contains(media.id);
+  }
+}
+
+/// Aggregated payload for the Home Discovery & Stories feed.
+class HomeDiscoveryData {
+  /// Maximum number of deduplicated upcoming user-list anime entries to display.
+  static const int maxAiringSoonItems = 25;
+
+  /// Lookahead window in seconds for upcoming user-list broadcasts (7 days).
+  static const int airingWindowSeconds = 7 * 86400;
+
+  /// Recent list activities from followed users for the stories bar.
+  final List<UserActivity> stories;
+
+  /// Upcoming episode broadcasts within the requested window.
+  final List<AiringScheduleItem> airingSoon;
+
+  /// Currently trending anime.
+  final List<MediaMin> trendingAnime;
+
+  /// Currently trending manga.
+  final List<MediaMin> trendingManga;
+
+  /// Top popular anime scheduled for the upcoming season.
+  final List<MediaMin> nextSeasonAnime;
+
+  /// Recently created anime entries on AniList.
+  final List<MediaMin> newlyAddedAnime;
+
+  /// Recently created manga entries on AniList.
+  final List<MediaMin> newlyAddedManga;
+
+  /// Whether additional pages exist for [trendingAnime].
+  final bool trendingAnimeHasNextPage;
+
+  /// Whether additional pages exist for [trendingManga].
+  final bool trendingMangaHasNextPage;
+
+  /// Whether additional pages exist for [nextSeasonAnime].
+  final bool nextSeasonAnimeHasNextPage;
+
+  /// Whether additional pages exist for [newlyAddedAnime].
+  final bool newlyAddedAnimeHasNextPage;
+
+  /// Whether additional pages exist for [newlyAddedManga].
+  final bool newlyAddedMangaHasNextPage;
+
+  /// Creates a home discovery data bundle.
+  const HomeDiscoveryData({
+    this.stories = const <UserActivity>[],
+    this.airingSoon = const <AiringScheduleItem>[],
+    this.trendingAnime = const <MediaMin>[],
+    this.trendingManga = const <MediaMin>[],
+    this.nextSeasonAnime = const <MediaMin>[],
+    this.newlyAddedAnime = const <MediaMin>[],
+    this.newlyAddedManga = const <MediaMin>[],
+    this.trendingAnimeHasNextPage = false,
+    this.trendingMangaHasNextPage = false,
+    this.nextSeasonAnimeHasNextPage = false,
+    this.newlyAddedAnimeHasNextPage = false,
+    this.newlyAddedMangaHasNextPage = false,
+  });
+
+  /// Creates [HomeDiscoveryData] from a `GetHomeDiscoveryResponse` protobuf.
+  factory HomeDiscoveryData.fromProto(pb.GetHomeDiscoveryResponse proto) {
+    return HomeDiscoveryData(
+      stories: proto.stories.map(UserActivity.fromProto).toList(),
+      airingSoon: proto.airingSoon
+          .map(AiringScheduleItem.fromProto)
+          .where((a) => !a.media.isAdult)
+          .toList(),
+      trendingAnime: proto.trendingAnime
+          .map(MediaMin.fromProto)
+          .where((m) => !m.isAdult)
+          .toList(),
+      trendingManga: proto.trendingManga
+          .map(MediaMin.fromProto)
+          .where((m) => !m.isAdult)
+          .toList(),
+      nextSeasonAnime: proto.nextSeasonAnime
+          .map(MediaMin.fromProto)
+          .where((m) => !m.isAdult)
+          .toList(),
+      newlyAddedAnime: proto.newlyAddedAnime
+          .map(MediaMin.fromProto)
+          .where((m) => !m.isAdult)
+          .toList(),
+      newlyAddedManga: proto.newlyAddedManga
+          .map(MediaMin.fromProto)
+          .where((m) => !m.isAdult)
+          .toList(),
+      trendingAnimeHasNextPage: proto.trendingAnimeHasNextPage,
+      trendingMangaHasNextPage: proto.trendingMangaHasNextPage,
+      nextSeasonAnimeHasNextPage: proto.nextSeasonAnimeHasNextPage,
+      newlyAddedAnimeHasNextPage: proto.newlyAddedAnimeHasNextPage,
+      newlyAddedMangaHasNextPage: proto.newlyAddedMangaHasNextPage,
+    );
+  }
+
+  /// Creates a copy of this discovery data bundle with updated fields.
+  HomeDiscoveryData copyWith({
+    List<UserActivity>? stories,
+    List<AiringScheduleItem>? airingSoon,
+    List<MediaMin>? trendingAnime,
+    List<MediaMin>? trendingManga,
+    List<MediaMin>? nextSeasonAnime,
+    List<MediaMin>? newlyAddedAnime,
+    List<MediaMin>? newlyAddedManga,
+    bool? trendingAnimeHasNextPage,
+    bool? trendingMangaHasNextPage,
+    bool? nextSeasonAnimeHasNextPage,
+    bool? newlyAddedAnimeHasNextPage,
+    bool? newlyAddedMangaHasNextPage,
+  }) {
+    return HomeDiscoveryData(
+      stories: stories ?? this.stories,
+      airingSoon: airingSoon ?? this.airingSoon,
+      trendingAnime: trendingAnime ?? this.trendingAnime,
+      trendingManga: trendingManga ?? this.trendingManga,
+      nextSeasonAnime: nextSeasonAnime ?? this.nextSeasonAnime,
+      newlyAddedAnime: newlyAddedAnime ?? this.newlyAddedAnime,
+      newlyAddedManga: newlyAddedManga ?? this.newlyAddedManga,
+      trendingAnimeHasNextPage:
+          trendingAnimeHasNextPage ?? this.trendingAnimeHasNextPage,
+      trendingMangaHasNextPage:
+          trendingMangaHasNextPage ?? this.trendingMangaHasNextPage,
+      nextSeasonAnimeHasNextPage:
+          nextSeasonAnimeHasNextPage ?? this.nextSeasonAnimeHasNextPage,
+      newlyAddedAnimeHasNextPage:
+          newlyAddedAnimeHasNextPage ?? this.newlyAddedAnimeHasNextPage,
+      newlyAddedMangaHasNextPage:
+          newlyAddedMangaHasNextPage ?? this.newlyAddedMangaHasNextPage,
+    );
+  }
+
+  /// Filters [airingSoon] to eligible user-list anime airing within the 7-day window.
+  List<AiringScheduleItem> filterUserListAiringSoon({
+    required int nowEpochSeconds,
+    Set<int> localUserAnimeIds = const <int>{},
+    Set<int> excludedAnimeIds = const <int>{},
+    int limit = maxAiringSoonItems,
+  }) {
+    final matching = airingSoon
+        .where(
+          (item) =>
+              !item.media.isAdult &&
+              item.isUpcoming(nowEpochSeconds) &&
+              !excludedAnimeIds.contains(item.media.id) &&
+              item.isEligibleStatus &&
+              item.isOnUserList(localUserAnimeIds),
+        )
+        .toList();
+    final deduplicated = _sortAndDeduplicateByMedia(matching);
+    if (limit >= 0 && deduplicated.length > limit) {
+      return deduplicated.take(limit).toList();
+    }
+    return deduplicated;
+  }
+
+  static List<AiringScheduleItem> _sortAndDeduplicateByMedia(
+    List<AiringScheduleItem> items,
+  ) {
+    items.sort((a, b) {
+      final airingCmp = a.airingAt.compareTo(b.airingAt);
+      if (airingCmp != 0) return airingCmp;
+      final epCmp = a.episode.compareTo(b.episode);
+      if (epCmp != 0) return epCmp;
+      return a.id.compareTo(b.id);
+    });
+
+    final seenMediaIds = <int>{};
+    final deduplicated = <AiringScheduleItem>[];
+    for (final item in items) {
+      if (seenMediaIds.add(item.media.id)) {
+        deduplicated.add(item);
+      }
+    }
+    return deduplicated;
+  }
+}

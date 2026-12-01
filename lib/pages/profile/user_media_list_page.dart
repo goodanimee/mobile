@@ -1,15 +1,15 @@
 import 'dart:async';
 
+import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/components/navigation/navigation.dart';
+import 'package:goodanime/models/common/common.dart';
+import 'package:goodanime/models/media/media.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../components/error_view.dart';
-import '../../components/floating_nav.dart';
-import '../../components/loading_indicator.dart';
-import '../../components/sort_menu.dart';
-import '../../models/common.dart';
-import '../../models/media_list.dart';
+import '../../api/ffi_core.dart';
+import '../../services/cache/cache.dart';
 import '../../services/media_list_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_navigation.dart';
@@ -110,11 +110,26 @@ class _UserMediaListPageState extends State<UserMediaListPage>
     await _loadLists();
   }
 
-  Future<void> _loadLists() async {
-    setState(() {
-      _isLoading = true;
-      _error = null;
-    });
+  Future<void> _loadLists({bool forceRefresh = false}) async {
+    if (_lists.isEmpty) {
+      setState(() {
+        _isLoading = true;
+        _error = null;
+      });
+    }
+
+    if (!forceRefresh && widget.fetchLists == null) {
+      final cached = await MediaListService.getCachedPublicUserLists(
+        widget.userId,
+        widget.mediaType,
+      );
+      if (cached != null && mounted) {
+        _applyLoadedLists(cached.value);
+        if (cached.isFresh || !RateLimitGuard.canRunBackgroundRefresh()) {
+          return;
+        }
+      }
+    }
 
     try {
       final lists = widget.fetchLists != null
@@ -122,45 +137,68 @@ class _UserMediaListPageState extends State<UserMediaListPage>
           : await MediaListService.getPublicUserLists(
               widget.userId,
               widget.mediaType,
+              forceRefresh: true,
             );
       if (!mounted) return;
+      _applyLoadedLists(lists);
+    } on RateLimitException {
+      if (!mounted) return;
+      if (_lists.isNotEmpty) {
+        setState(() {
+          _isLoading = false;
+          _error = null;
+        });
+        AppNavigation.showRateLimitToast();
+        return;
+      }
+      setState(() {
+        _isLoading = true;
+        _error = null;
+      });
+      AppNavigation.handleColdRateLimit(context);
+    } catch (_) {
+      if (!mounted) return;
+      if (_lists.isNotEmpty) {
+        setState(() => _isLoading = false);
+        return;
+      }
+      setState(() {
+        _error = 'Failed to load user lists.';
+        _isLoading = false;
+      });
+    }
+  }
 
-      MediaListStatus? nextStatus = _activeStatus;
-      String? nextCustom = _activeCustomList;
+  void _applyLoadedLists(List<MediaList> lists) {
+    MediaListStatus? nextStatus = _activeStatus;
+    String? nextCustom = _activeCustomList;
 
-      if (nextCustom == null) {
-        final currentList = lists
-            .where((l) => l.status == nextStatus)
+    if (nextCustom == null) {
+      final currentList = lists
+          .where((l) => l.status == nextStatus)
+          .firstOrNull;
+      if (currentList == null || currentList.entries.isEmpty) {
+        final firstNonEmpty = lists
+            .where((l) => l.entries.isNotEmpty)
             .firstOrNull;
-        if (currentList == null || currentList.entries.isEmpty) {
-          final firstNonEmpty = lists
-              .where((l) => l.entries.isNotEmpty)
-              .firstOrNull;
-          if (firstNonEmpty != null) {
-            if (firstNonEmpty.isCustomList) {
-              nextCustom = firstNonEmpty.name;
-              nextStatus = null;
-            } else {
-              nextStatus = firstNonEmpty.status;
-            }
+        if (firstNonEmpty != null) {
+          if (firstNonEmpty.isCustomList) {
+            nextCustom = firstNonEmpty.name;
+            nextStatus = null;
+          } else {
+            nextStatus = firstNonEmpty.status;
           }
         }
       }
-
-      setState(() {
-        _lists = lists;
-        _activeStatus = nextStatus;
-        _activeCustomList = nextCustom;
-        _isLoading = false;
-      });
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _error = 'Failed to load user lists.';
-          _isLoading = false;
-        });
-      }
     }
+
+    setState(() {
+      _lists = lists;
+      _activeStatus = nextStatus;
+      _activeCustomList = nextCustom;
+      _isLoading = false;
+      _error = null;
+    });
   }
 
   void _toggleGridMode() {
@@ -303,7 +341,10 @@ class _UserMediaListPageState extends State<UserMediaListPage>
         children: [
           _buildHeader(),
           Expanded(
-            child: AppErrorView(message: _error!, onRetry: _loadLists),
+            child: AppErrorView(
+              message: _error!,
+              onRetry: () => _loadLists(forceRefresh: true),
+            ),
           ),
         ],
       );
@@ -348,13 +389,14 @@ class _UserMediaListPageState extends State<UserMediaListPage>
               child: RefreshIndicator(
                 color: borderColor,
                 backgroundColor: hoverBgColor,
-                onRefresh: _loadLists,
+                onRefresh: () => _loadLists(forceRefresh: true),
                 child: _isGridMode
                     ? MediaListGridView(
                         activeName: activeName,
                         entries: sortedEntries,
                         scrollController: _scrollController,
-                        onRefresh: () => unawaited(_loadLists()),
+                        onRefresh: () =>
+                            unawaited(_loadLists(forceRefresh: true)),
                         onLongPress: (ctx, entry) => unawaited(
                           showMediaOptionsForMedia(ctx, entry.media),
                         ),
@@ -364,7 +406,8 @@ class _UserMediaListPageState extends State<UserMediaListPage>
                         activeName: activeName,
                         entries: sortedEntries,
                         scrollController: _scrollController,
-                        onRefresh: () => unawaited(_loadLists()),
+                        onRefresh: () =>
+                            unawaited(_loadLists(forceRefresh: true)),
                         onLongPress: (ctx, entry) => unawaited(
                           showMediaOptionsForMedia(ctx, entry.media),
                         ),

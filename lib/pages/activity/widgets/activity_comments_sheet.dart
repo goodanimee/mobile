@@ -1,15 +1,13 @@
 import 'dart:ui';
 
+import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/components/html/html.dart';
+import 'package:goodanime/models/activity/activity.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
-import '../../../components/app_network_image.dart';
-import '../../../components/html_description.dart';
-import '../../../components/loading_indicator.dart';
-import '../../../components/lucide_icons_helper.dart';
-import '../../../models/activity_reply.dart';
-import '../../../models/user_activity.dart';
+import '../../../api/ffi_core.dart';
 import '../../../proto/api.pb.dart';
 import '../../../services/activity_service.dart';
 import '../../../services/auth_service.dart';
@@ -135,27 +133,69 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
 
   Future<void> _loadReplies() async {
     setState(() {
-      _isLoading = true;
+      _isLoading = _replies.isEmpty;
       _error = null;
     });
 
     try {
       final page = widget.fetchReplies != null
           ? await widget.fetchReplies!(widget.activityId, 1)
-          : await ActivityService.getActivityReplies(widget.activityId);
+          : await ActivityService.getActivityReplies(
+              widget.activityId,
+              onBackgroundUpdated: (fresh) {
+                if (!mounted) return;
+                setState(() {
+                  _replies
+                    ..clear()
+                    ..addAll(fresh.replies);
+                  _hasNextPage = fresh.pageInfo.hasNextPage;
+                  _currentPage = 1;
+                  _totalCount = fresh.total;
+                  _isLoading = false;
+                  _error = null;
+                });
+                widget.onReplyCountChanged?.call(fresh.total);
+              },
+              onBackgroundError: (error) {
+                if (!mounted) return;
+                if (error is RateLimitException) {
+                  AppNavigation.showRateLimitToast();
+                }
+              },
+            );
 
       if (!mounted) return;
       setState(() {
-        _replies.clear();
-        _replies.addAll(page.replies);
+        _replies
+          ..clear()
+          ..addAll(page.replies);
         _hasNextPage = page.pageInfo.hasNextPage;
         _currentPage = 1;
         _totalCount = page.total;
         _isLoading = false;
       });
       widget.onReplyCountChanged?.call(page.total);
+    } on RateLimitException {
+      if (!mounted) return;
+      if (_replies.isNotEmpty) {
+        setState(() {
+          _isLoading = false;
+          _error = null;
+        });
+        AppNavigation.showRateLimitToast();
+        return;
+      }
+      setState(() {
+        _isLoading = true;
+        _error = null;
+      });
+      AppNavigation.handleColdRateLimit(context);
     } catch (e) {
       if (!mounted) return;
+      if (_replies.isNotEmpty) {
+        setState(() => _isLoading = false);
+        return;
+      }
       setState(() {
         _error = e.toString();
         _isLoading = false;
@@ -186,6 +226,12 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
         _totalCount = page.total;
         _isFetchingMore = false;
       });
+    } on RateLimitException {
+      if (!mounted) return;
+      setState(() {
+        _isFetchingMore = false;
+      });
+      AppNavigation.showRateLimitToast();
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -246,6 +292,15 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
           );
         }
       });
+    } on RateLimitException {
+      if (!mounted) return;
+      setState(() {
+        final curIndex = _replies.indexWhere((r) => r.id == reply.id);
+        if (curIndex != -1) {
+          _replies[curIndex] = original;
+        }
+      });
+      AppNavigation.showRateLimitToast();
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -309,6 +364,12 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
           );
         }
       });
+    } on RateLimitException {
+      if (!mounted) return;
+      setState(() {
+        _isSubmitting = false;
+      });
+      AppNavigation.showRateLimitToast();
     } catch (e) {
       if (!mounted) return;
       setState(() {

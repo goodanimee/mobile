@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:goodanime/components/app_fab.dart';
-import 'package:goodanime/models/user_activity.dart';
+import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/models/activity/activity.dart';
 import 'package:goodanime/pages/activity/page.dart';
 import 'package:goodanime/pages/profile/widgets/user_activity_card.dart';
 import 'package:material_ui/material_ui.dart';

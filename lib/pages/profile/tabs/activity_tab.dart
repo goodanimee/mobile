@@ -1,9 +1,11 @@
+import 'dart:async';
+
+import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/models/activity/activity.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../components/error_view.dart';
-import '../../../components/loading_indicator.dart';
-import '../../../models/user_activity.dart';
+import '../../../api/ffi_core.dart';
 import '../../../services/media_service.dart';
 import '../../../services/user_service.dart';
 import '../../../theme/theme.dart';
@@ -72,6 +74,7 @@ class _ProfileActivityTabState extends State<ProfileActivityTab> {
   final List<UserActivity> _activities = [];
   final Set<int> _togglingIds = {};
 
+  Timer? _rateLimitRetryTimer;
   UserActivityTypeFilter _selectedFilter = UserActivityTypeFilter.all;
   int _currentPage = 1;
   bool _hasNextPage = false;
@@ -102,12 +105,13 @@ class _ProfileActivityTabState extends State<ProfileActivityTab> {
       widget.scrollController?.addListener(_onScroll);
     }
     if (oldWidget.refreshTrigger != widget.refreshTrigger) {
-      _loadFirstPage();
+      _loadFirstPage(forceRefresh: true);
     }
   }
 
   @override
   void dispose() {
+    _rateLimitRetryTimer?.cancel();
     widget.scrollController?.removeListener(_onScroll);
     super.dispose();
   }
@@ -127,15 +131,48 @@ class _ProfileActivityTabState extends State<ProfileActivityTab> {
   Future<UserActivityPage> _performFetch({
     required int page,
     required List<String> typeIn,
+    bool forceRefresh = false,
+    int? requestToken,
   }) async {
     final fetcher = widget.fetchActivities;
     if (fetcher != null) {
       return fetcher(userId: widget.userId, page: page, typeIn: typeIn);
     }
+    final activeFilter = _selectedFilter;
     return UserService.getUserActivities(
       userId: widget.userId,
       page: page,
       typeIn: typeIn,
+      forceRefresh: forceRefresh,
+      onBackgroundUpdated: page == 1
+          ? (fresh) {
+              if (!mounted ||
+                  requestToken != _requestToken ||
+                  _selectedFilter != activeFilter) {
+                return;
+              }
+              setState(() {
+                _activities
+                  ..clear()
+                  ..addAll(fresh.activities);
+                _currentPage = fresh.pageInfo.currentPage > 0
+                    ? fresh.pageInfo.currentPage
+                    : 1;
+                _hasNextPage = fresh.pageInfo.hasNextPage;
+                _isLoading = false;
+                _error = null;
+              });
+              if (activeFilter == UserActivityTypeFilter.all) {
+                widget.onInitialPageLoaded?.call(fresh);
+              }
+            }
+          : null,
+      onBackgroundError: (error) {
+        if (!mounted || requestToken != _requestToken) return;
+        if (error is RateLimitException) {
+          AppNavigation.showRateLimitToast();
+        }
+      },
     );
   }
 
@@ -148,10 +185,12 @@ class _ProfileActivityTabState extends State<ProfileActivityTab> {
     await MediaService.toggleActivityLike(activityId);
   }
 
-  Future<void> _loadFirstPage() async {
+  Future<void> _loadFirstPage({bool forceRefresh = false}) async {
+    _rateLimitRetryTimer?.cancel();
+    _rateLimitRetryTimer = null;
     final token = ++_requestToken;
     setState(() {
-      _isLoading = true;
+      _isLoading = _activities.isEmpty;
       _isLoadingMore = false;
       _error = null;
     });
@@ -160,6 +199,8 @@ class _ProfileActivityTabState extends State<ProfileActivityTab> {
       final page = await _performFetch(
         page: 1,
         typeIn: _selectedFilter.apiTypes,
+        forceRefresh: forceRefresh,
+        requestToken: token,
       );
       if (!mounted || token != _requestToken) return;
       setState(() {
@@ -175,8 +216,33 @@ class _ProfileActivityTabState extends State<ProfileActivityTab> {
       if (_selectedFilter == UserActivityTypeFilter.all) {
         widget.onInitialPageLoaded?.call(page);
       }
+    } on RateLimitException catch (e) {
+      if (!mounted || token != _requestToken) return;
+      if (_activities.isNotEmpty) {
+        setState(() {
+          _isLoading = false;
+          _error = null;
+        });
+        AppNavigation.showRateLimitToast();
+        return;
+      }
+      setState(() {
+        _isLoading = true;
+        _error = null;
+      });
+      AppNavigation.showDelayedLoadToast();
+      final delaySeconds = e.retryAfterSeconds > 0 ? e.retryAfterSeconds : 60;
+      _rateLimitRetryTimer?.cancel();
+      _rateLimitRetryTimer = Timer(
+        Duration(seconds: delaySeconds),
+        () => _loadFirstPage(forceRefresh: forceRefresh),
+      );
     } catch (_) {
       if (!mounted || token != _requestToken) return;
+      if (_activities.isNotEmpty) {
+        setState(() => _isLoading = false);
+        return;
+      }
       setState(() {
         _error = 'Failed to load activity.';
         _isLoading = false;
@@ -205,6 +271,10 @@ class _ProfileActivityTabState extends State<ProfileActivityTab> {
         _isLoadingMore = false;
       });
       _syncCachedAllPage();
+    } on RateLimitException {
+      if (!mounted || token != _requestToken) return;
+      setState(() => _isLoadingMore = false);
+      AppNavigation.showRateLimitToast();
     } catch (_) {
       if (!mounted || token != _requestToken) return;
       setState(() => _isLoadingMore = false);
@@ -213,7 +283,10 @@ class _ProfileActivityTabState extends State<ProfileActivityTab> {
 
   void _selectFilter(UserActivityTypeFilter filter) {
     if (_selectedFilter == filter) return;
-    setState(() => _selectedFilter = filter);
+    setState(() {
+      _selectedFilter = filter;
+      _activities.clear();
+    });
     _loadFirstPage();
   }
 

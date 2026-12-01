@@ -1,5 +1,4 @@
-import '../models/activity_reply.dart';
-import '../models/user_activity.dart';
+import 'package:goodanime/models/activity/activity.dart';
 import '../proto/api.pb.dart';
 import 'ffi_core.dart';
 
@@ -17,7 +16,7 @@ class ActivityApi {
       token,
     );
     final response = GetActivityByIdResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
     return UserActivity.fromProto(response.activity);
   }
 
@@ -39,7 +38,7 @@ class ActivityApi {
       token,
     );
     final response = GetActivityRepliesResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
     return ActivityRepliesPage.fromProto(response);
   }
 
@@ -61,7 +60,7 @@ class ActivityApi {
       token,
     );
     final response = SaveActivityReplyResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
     return ActivityReply.fromProto(response.reply);
   }
 
@@ -77,7 +76,7 @@ class ActivityApi {
       token,
     );
     final response = ToggleActivityReplyLikeResponse.fromBuffer(bytes);
-    if (response.error.isNotEmpty) throw Exception(response.error);
+    FfiCore.throwIfError(response.error);
     return response;
   }
 }

@@ -1,4 +1,4 @@
-import '../../../models/media_misc.dart';
+import 'package:goodanime/models/media/media.dart';
 import '../../../proto/api.pb.dart';
 
 /// Builds a FetchMediaSearchRequest from search and filter states.

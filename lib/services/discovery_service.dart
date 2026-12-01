@@ -1,13 +1,19 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+import 'package:goodanime/models/activity/activity.dart';
+import 'package:goodanime/models/discovery/discovery.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api/discovery_api.dart';
-import '../models/home_discovery.dart';
+import '../api/user_api.dart';
+import '../proto/api.pb.dart' as pb_api;
 import '../utils/season_utils.dart';
 import 'auth_service.dart';
+import 'cache/cache.dart';
+import 'user_service.dart';
 
-/// Service coordinating Home Discovery data fetching and story seen-state persistence.
+/// Service coordinating Home Discovery data fetching, caching, and story state.
 class DiscoveryService {
   /// SharedPreferences key storing the user-to-activity high-water mark JSON map.
   static const String keySeenStoryActivityIds = 'seen_story_activity_ids_v1';
@@ -18,29 +24,121 @@ class DiscoveryService {
   /// Lookback window in seconds for followed users' story activities (7 days).
   static const int storiesWindowSeconds = 7 * 86400;
 
-  /// Fetches the Home Discovery feed computed relative to [now] (or current UTC time).
-  static Future<HomeDiscoveryData> getHomeDiscovery({
+  /// Maximum number of stories retained per user in the story viewer.
+  static const int maxStoriesPerUser = 50;
+
+  /// Optional test override for fetching user story activities.
+  @visibleForTesting
+  static Future<pb_api.GetUserActivitiesResponse> Function(
+    int userId,
+    String token,
+  )?
+  fetchUserActivitiesOverride;
+
+  static List<int> _sanitizeIds(List<int> airingMediaIds) {
+    final ids = <int>{
+      for (final id in airingMediaIds)
+        if (id > 0) id,
+    }.toList()..sort();
+    return ids;
+  }
+
+  static String _hashMediaIds(List<int> sortedIds) {
+    if (sortedIds.isEmpty) return 'empty';
+    var h = 0x811c9dc5;
+    for (final id in sortedIds) {
+      h ^= id;
+      h = (h * 0x01000193) & 0xffffffff;
+    }
+    return '${h.toRadixString(16).padLeft(8, '0')}_${sortedIds.length}';
+  }
+
+  static Future<String> _homeDiscoveryKey({
+    int? viewerId,
+    required DateTime targetNow,
+    required List<int> sortedIds,
+  }) async {
+    final resolvedViewerId = viewerId ?? await UserService.getCachedUserId();
+    final upcomingSeason = SeasonUtils.nextSeason(targetNow);
+    final airingHash = _hashMediaIds(sortedIds);
+    return 'v1:${resolvedViewerId ?? 0}:'
+        '${upcomingSeason.season.apiValue}:${upcomingSeason.year}:$airingHash';
+  }
+
+  /// Reads cached Home Discovery payload from [CacheStore] if present.
+  static Future<CachedRead<HomeDiscoveryData>?> getCachedHomeDiscovery({
+    int? viewerId,
     DateTime? now,
     List<int> airingMediaIds = const <int>[],
   }) async {
     final targetNow = (now ?? DateTime.now()).toUtc();
-    final nowEpoch = targetNow.millisecondsSinceEpoch ~/ 1000;
-    final upcomingSeason = SeasonUtils.nextSeason(targetNow);
-    final token = await AuthService.getRawToken() ?? '';
-    final sanitizedIds = <int>{
-      for (final id in airingMediaIds)
-        if (id > 0) id,
-    }.toList();
-
-    return DiscoveryApi.getHomeDiscovery(
-      airingAtGreater: nowEpoch,
-      airingAtLesser: nowEpoch + airingWindowSeconds,
-      nextSeason: upcomingSeason.season.apiValue,
-      nextSeasonYear: upcomingSeason.year,
-      storiesMinCreatedAt: nowEpoch - storiesWindowSeconds,
-      airingMediaIds: sanitizedIds,
-      token: token,
+    final sortedIds = _sanitizeIds(airingMediaIds);
+    final key = await _homeDiscoveryKey(
+      viewerId: viewerId,
+      targetNow: targetNow,
+      sortedIds: sortedIds,
     );
+    final cached = await CacheStore.instance.readProto(
+      CacheNamespace.discovery,
+      key,
+      pb_api.GetHomeDiscoveryResponse.fromBuffer,
+    );
+    if (cached == null) return null;
+    return CachedRead<HomeDiscoveryData>(
+      value: HomeDiscoveryData.fromProto(cached.value),
+      updatedAt: cached.updatedAt,
+      isFresh: cached.isFresh,
+    );
+  }
+
+  /// Fetches the Home Discovery feed computed relative to [now] (or current UTC time).
+  static Future<HomeDiscoveryData> getHomeDiscovery({
+    int? viewerId,
+    DateTime? now,
+    List<int> airingMediaIds = const <int>[],
+    bool forceRefresh = false,
+  }) async {
+    final targetNow = (now ?? DateTime.now()).toUtc();
+    final sanitizedIds = _sanitizeIds(airingMediaIds);
+    final key = await _homeDiscoveryKey(
+      viewerId: viewerId,
+      targetNow: targetNow,
+      sortedIds: sanitizedIds,
+    );
+
+    if (!forceRefresh) {
+      final cached = await CacheStore.instance.readProto(
+        CacheNamespace.discovery,
+        key,
+        pb_api.GetHomeDiscoveryResponse.fromBuffer,
+      );
+      if (cached != null && cached.isFresh) {
+        return HomeDiscoveryData.fromProto(cached.value);
+      }
+    }
+
+    return CacheStore.instance.singleflight('discovery:$key', () async {
+      final epoch = CacheStore.instance.clearEpoch;
+      final nowEpoch = targetNow.millisecondsSinceEpoch ~/ 1000;
+      final upcomingSeason = SeasonUtils.nextSeason(targetNow);
+      final token = await AuthService.getRawToken() ?? '';
+      final response = await DiscoveryApi.getHomeDiscoveryResponse(
+        airingAtGreater: nowEpoch,
+        airingAtLesser: nowEpoch + airingWindowSeconds,
+        nextSeason: upcomingSeason.season.apiValue,
+        nextSeasonYear: upcomingSeason.year,
+        storiesMinCreatedAt: nowEpoch - storiesWindowSeconds,
+        airingMediaIds: sanitizedIds,
+        token: token,
+      );
+      await CacheStore.instance.writeProto(
+        CacheNamespace.discovery,
+        key,
+        response,
+        expectedEpoch: epoch,
+      );
+      return HomeDiscoveryData.fromProto(response);
+    });
   }
 
   /// Fetches page [page] for a single paginated discovery carousel [section].
@@ -49,21 +147,134 @@ class DiscoveryService {
     required int page,
     int perPage = 15,
     DateTime? now,
+    bool forceRefresh = false,
   }) async {
     final targetNow = (now ?? DateTime.now()).toUtc();
     final upcomingSeason = SeasonUtils.nextSeason(targetNow);
-    final token = await AuthService.getRawToken() ?? '';
     final isNextSeason =
         section == DiscoveryCarouselSectionType.nextSeasonAnime;
+    final key =
+        '${section.apiValue}:$page:$perPage:'
+        '${upcomingSeason.season.apiValue}:${upcomingSeason.year}';
 
-    return DiscoveryApi.getDiscoverySectionPage(
-      section: section.apiValue,
-      page: page,
-      perPage: perPage,
-      nextSeason: isNextSeason ? upcomingSeason.season.apiValue : '',
-      nextSeasonYear: isNextSeason ? upcomingSeason.year : 0,
-      token: token,
-    );
+    if (!forceRefresh) {
+      final cached = await CacheStore.instance.readProto(
+        CacheNamespace.discoverySection,
+        key,
+        pb_api.GetDiscoverySectionPageResponse.fromBuffer,
+      );
+      if (cached != null && cached.isFresh) {
+        return DiscoverySectionPageResult.fromProto(cached.value);
+      }
+    }
+
+    return CacheStore.instance.singleflight('discoverySection:$key', () async {
+      final epoch = CacheStore.instance.clearEpoch;
+      final token = await AuthService.getRawToken() ?? '';
+      final response = await DiscoveryApi.getDiscoverySectionPageResponse(
+        section: section.apiValue,
+        page: page,
+        perPage: perPage,
+        nextSeason: isNextSeason ? upcomingSeason.season.apiValue : '',
+        nextSeasonYear: isNextSeason ? upcomingSeason.year : 0,
+        token: token,
+      );
+      await CacheStore.instance.writeProto(
+        CacheNamespace.discoverySection,
+        key,
+        response,
+        expectedEpoch: epoch,
+      );
+      return DiscoverySectionPageResult.fromProto(response);
+    });
+  }
+
+  /// Fetches and caches up to 50 chronological 7-day media list stories for [userId].
+  static Future<List<UserActivity>> getUserStories(
+    int userId, {
+    int? nowEpoch,
+    bool forceRefresh = false,
+  }) async {
+    final targetNow =
+        nowEpoch ?? (DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000);
+    final minCreatedAt = targetNow - storiesWindowSeconds;
+    final key = 'stories:$userId';
+
+    if (!forceRefresh) {
+      final cached = await CacheStore.instance.readProto(
+        CacheNamespace.userStories,
+        key,
+        pb_api.GetUserActivitiesResponse.fromBuffer,
+      );
+      if (cached != null && cached.isFresh) {
+        return mergeUserStoriesForViewer(
+          const <UserActivity>[],
+          cached.value.activities.map(UserActivity.fromProto).toList(),
+          minCreatedAt: minCreatedAt,
+        );
+      }
+    }
+
+    return CacheStore.instance.singleflight('userStories:$userId', () async {
+      final epoch = CacheStore.instance.clearEpoch;
+      final token = await AuthService.getRawToken() ?? '';
+      final response = fetchUserActivitiesOverride != null
+          ? await fetchUserActivitiesOverride!(userId, token)
+          : await UserApi.getUserActivitiesResponse(
+              userId: userId,
+              perPage: maxStoriesPerUser,
+              typeIn: const <String>['MEDIA_LIST'],
+              token: token,
+            );
+      await CacheStore.instance.writeProto(
+        CacheNamespace.userStories,
+        key,
+        response,
+        expectedEpoch: epoch,
+      );
+      return mergeUserStoriesForViewer(
+        const <UserActivity>[],
+        response.activities.map(UserActivity.fromProto).toList(),
+        minCreatedAt: minCreatedAt,
+      );
+    });
+  }
+
+  /// Merges, filters, deduplicates, and chronologically caps up to 50 user stories.
+  static List<UserActivity> mergeUserStoriesForViewer(
+    List<UserActivity> discovered,
+    List<UserActivity> fetched, {
+    int? minCreatedAt,
+  }) {
+    final byId = <int, UserActivity>{};
+
+    void addList(List<UserActivity> source) {
+      for (final activity in source) {
+        if (activity.id <= 0) continue;
+        if (activity.kind != UserActivityKind.list) continue;
+        final media = activity.media;
+        if (media == null || media.id <= 0) continue;
+        if (minCreatedAt != null && activity.createdAt < minCreatedAt) {
+          continue;
+        }
+        byId[activity.id] = activity;
+      }
+    }
+
+    addList(discovered);
+    addList(fetched);
+
+    final merged = byId.values.toList()
+      ..sort((a, b) {
+        final cmp = a.createdAt.compareTo(b.createdAt);
+        if (cmp != 0) return cmp;
+        return a.id.compareTo(b.id);
+      });
+
+    if (merged.length > maxStoriesPerUser) {
+      return merged.sublist(merged.length - maxStoriesPerUser);
+    }
+    return merged;
   }
 
   /// Loads the persisted map of `userId -> maxSeenActivityId` from local storage.

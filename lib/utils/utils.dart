@@ -1,9 +1,8 @@
+import 'package:goodanime/models/common/common.dart';
+import 'package:goodanime/models/media/media.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-import '../models/common.dart';
-import '../models/media_list.dart';
 
 /// Utilities for working with colors
 class ColorUtils {

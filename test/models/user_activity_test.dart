@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:goodanime/models/media_min.dart';
-import 'package:goodanime/models/user_activity.dart';
+import 'package:goodanime/models/activity/activity.dart';
+import 'package:goodanime/models/media/media.dart';
 import 'package:goodanime/proto/api.pb.dart' as pb_api;
 import 'package:goodanime/proto/common.pb.dart' as pb_common;
 

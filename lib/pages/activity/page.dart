@@ -1,11 +1,10 @@
+import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/components/navigation/navigation.dart';
+import 'package:goodanime/models/activity/activity.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../components/app_fab.dart';
-import '../../components/floating_nav.dart';
-import '../../components/loading_indicator.dart';
-import '../../components/lucide_icons_helper.dart';
-import '../../models/user_activity.dart';
+import '../../api/ffi_core.dart';
 import '../../services/activity_service.dart';
 import '../../services/media_service.dart';
 import '../../theme/theme.dart';
@@ -62,21 +61,56 @@ class _ActivityPageState extends State<ActivityPage> {
     final id = widget.activityId;
     if (id == null) return;
     setState(() {
-      _isLoading = true;
+      _isLoading = _activity == null;
       _error = null;
     });
 
     try {
       final act = widget.fetchActivity != null
           ? await widget.fetchActivity!(id)
-          : await ActivityService.getActivityById(id);
+          : await ActivityService.getActivityById(
+              id,
+              onBackgroundUpdated: (fresh) {
+                if (!mounted) return;
+                setState(() {
+                  _activity = fresh;
+                  _isLoading = false;
+                  _error = null;
+                });
+              },
+              onBackgroundError: (error) {
+                if (!mounted) return;
+                if (error is RateLimitException) {
+                  AppNavigation.showRateLimitToast();
+                }
+              },
+            );
       if (!mounted) return;
       setState(() {
         _activity = act;
         _isLoading = false;
       });
+    } on RateLimitException {
+      if (!mounted) return;
+      if (_activity != null) {
+        setState(() {
+          _isLoading = false;
+          _error = null;
+        });
+        AppNavigation.showRateLimitToast();
+        return;
+      }
+      setState(() {
+        _isLoading = true;
+        _error = null;
+      });
+      AppNavigation.handleColdRateLimit(context);
     } catch (e) {
       if (!mounted) return;
+      if (_activity != null) {
+        setState(() => _isLoading = false);
+        return;
+      }
       setState(() {
         _error = 'Failed to load post: $e';
         _isLoading = false;
@@ -103,6 +137,13 @@ class _ActivityPageState extends State<ActivityPage> {
       if (mounted) {
         setState(() => _isTogglingLike = false);
       }
+    } on RateLimitException {
+      if (!mounted) return;
+      setState(() {
+        _activity = act;
+        _isTogglingLike = false;
+      });
+      AppNavigation.showRateLimitToast();
     } catch (_) {
       if (!mounted) return;
       setState(() {
