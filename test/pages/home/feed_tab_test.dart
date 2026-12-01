@@ -7,6 +7,7 @@ import 'package:goodanime/models/common/common.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:goodanime/pages/home/tabs/feed_tab.dart';
 import 'package:goodanime/pages/profile/widgets/user_activity_card.dart';
+import 'package:goodanime/theme/theme.dart';
 import 'package:goodanime/utils/app_navigation.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart' hide Title;
@@ -140,9 +141,58 @@ void main() {
         await tester.pumpAndSettle();
         expect(calls.last.filter, ActivityFeedTypeFilter.posts);
 
+        expect(
+          tester.getTopLeft(find.text('Has Replies')).dx,
+          greaterThan(tester.getTopRight(find.text('Posts')).dx),
+        );
+
+        final inactiveMaterial = tester.widget<Material>(
+          find
+              .ancestor(
+                of: find.text('Has Replies'),
+                matching: find.byType(Material),
+              )
+              .first,
+        );
+        expect(inactiveMaterial.color, Colors.transparent);
+        final inactiveBox = tester.widget<Container>(
+          find
+              .ancestor(
+                of: find.text('Has Replies'),
+                matching: find.byType(Container),
+              )
+              .first,
+        );
+        expect(
+          (inactiveBox.decoration! as BoxDecoration).border,
+          Border.all(color: cardBorderColor),
+        );
+
         await tester.tap(find.text('Has Replies'));
         await tester.pumpAndSettle();
         expect(calls.last.hasReplies, isTrue);
+
+        final activeMaterial = tester.widget<Material>(
+          find
+              .ancestor(
+                of: find.text('Has Replies'),
+                matching: find.byType(Material),
+              )
+              .first,
+        );
+        expect(activeMaterial.color, paletteGreen.withValues(alpha: 0.22));
+        final activeBox = tester.widget<Container>(
+          find
+              .ancestor(
+                of: find.text('Has Replies'),
+                matching: find.byType(Container),
+              )
+              .first,
+        );
+        expect(
+          (activeBox.decoration! as BoxDecoration).border,
+          Border.all(color: paletteGreen),
+        );
 
         await tester.tap(find.byIcon(LucideIcons.refreshCw));
         await tester.pumpAndSettle();

@@ -83,7 +83,7 @@ class DetailHeader extends StatelessWidget {
           ),
           if (showFavourite)
             Positioned(
-              right: 16,
+              right: 20,
               top: 0,
               bottom: 0,
               child: Center(

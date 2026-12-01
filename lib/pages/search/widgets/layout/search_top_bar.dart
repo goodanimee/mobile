@@ -46,7 +46,6 @@ class SearchTopBar extends StatelessWidget {
             child: Container(
               height: getResponsiveSize(context, 44.0),
               decoration: const BoxDecoration(color: Colors.transparent),
-              padding: const EdgeInsets.symmetric(horizontal: 4.0),
               child: Row(
                 children: [
                   Icon(

@@ -30,7 +30,7 @@ class FeedScopeFab extends StatelessWidget {
         transitionBuilder: (child, animation) =>
             ScaleTransition(scale: animation, child: child),
         child: Icon(
-          isFollowing ? LucideIcons.users : LucideIcons.globe,
+          isFollowing ? LucideIcons.globe : LucideIcons.users,
           key: ValueKey<ActivityFeedScope>(scope),
           color: textPrimary,
           size: iconSize,

@@ -338,7 +338,7 @@ class _ActivityFeedTabState extends State<ActivityFeedTab> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildHeader(),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         _buildFilterBar(),
         const SizedBox(height: 12),
         Expanded(child: _buildBody()),
@@ -352,17 +352,22 @@ class _ActivityFeedTabState extends State<ActivityFeedTab> {
         ? 'Switch to Global Feed'
         : 'Switch to Following Feed';
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+    return Container(
+      height: 56,
+      decoration: const BoxDecoration(
+        color: bgColor,
+        border: Border(bottom: BorderSide(color: cardBorderColor)),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         children: [
           const Text(
             'Feed',
             style: TextStyle(
               color: textPrimary,
-              fontSize: 22,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.3,
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              height: 1.0,
             ),
           ),
           const SizedBox(width: 10),
@@ -443,15 +448,27 @@ class _ActivityFeedTabState extends State<ActivityFeedTab> {
   }
 
   Widget _buildFilterBar() {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
+    return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         children: [
-          for (var i = 0; i < ActivityFeedTypeFilter.values.length; i++) ...[
-            if (i > 0) const SizedBox(width: 8),
-            _buildTypePill(ActivityFeedTypeFilter.values[i]),
-          ],
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (
+                    var i = 0;
+                    i < ActivityFeedTypeFilter.values.length;
+                    i++
+                  ) ...[
+                    if (i > 0) const SizedBox(width: 8),
+                    _buildTypePill(ActivityFeedTypeFilter.values[i]),
+                  ],
+                ],
+              ),
+            ),
+          ),
           const SizedBox(width: 8),
           _buildHasRepliesPill(),
         ],
@@ -491,8 +508,11 @@ class _ActivityFeedTabState extends State<ActivityFeedTab> {
   }
 
   Widget _buildHasRepliesPill() {
+    final activeIconColor = Color.lerp(paletteGreen, Colors.white, 0.25)!;
     return Material(
-      color: _hasReplies ? paletteBlue.withValues(alpha: 0.2) : hoverBgColor,
+      color: _hasReplies
+          ? paletteGreen.withValues(alpha: 0.22)
+          : Colors.transparent,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         onTap: _toggleHasReplies,
@@ -504,7 +524,7 @@ class _ActivityFeedTabState extends State<ActivityFeedTab> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: _hasReplies ? borderColor : cardBorderColor,
+              color: _hasReplies ? paletteGreen : cardBorderColor,
             ),
           ),
           child: Row(
@@ -513,7 +533,7 @@ class _ActivityFeedTabState extends State<ActivityFeedTab> {
               Icon(
                 LucideIcons.messageSquare,
                 size: 13,
-                color: _hasReplies ? paletteBlue : textSecondary,
+                color: _hasReplies ? activeIconColor : textSecondary,
               ),
               const SizedBox(width: 6),
               Text(
@@ -566,7 +586,7 @@ class _ActivityFeedTabState extends State<ActivityFeedTab> {
         backgroundColor: hoverBgColor,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(24, 72, 24, 120),
+          padding: const EdgeInsets.fromLTRB(16, 72, 16, 120),
           children: [
             Center(
               child: Column(
@@ -603,7 +623,7 @@ class _ActivityFeedTabState extends State<ActivityFeedTab> {
         onLoadMore: _loadNextPage,
         child: ListView.separated(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
           itemCount: _activities.length + (_isLoadingMore ? 1 : 0),
           separatorBuilder: (_, _) => const SizedBox(height: 12),
           itemBuilder: (context, index) {
@@ -634,7 +654,7 @@ class _ActivityFeedTabState extends State<ActivityFeedTab> {
     return SkeletonShimmer(
       child: ListView.separated(
         physics: const NeverScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
         itemCount: 4,
         separatorBuilder: (_, _) => const SizedBox(height: 12),
         itemBuilder: (_, _) {
