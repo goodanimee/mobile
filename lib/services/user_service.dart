@@ -19,6 +19,14 @@ class UserService {
   static const String _viewerCacheKey = 'v1:viewer';
   static const String _legacyCachedUserKey = 'cached_viewer';
   static const String _legacyCachedAtKey = 'cached_viewer_at';
+  static final VoidCallback _clearHook = _clearMemoryCache;
+  static final Map<String, ({int userId, int page, List<String> typeIn})>
+  _activityCacheKeys =
+      <String, ({int userId, int page, List<String> typeIn})>{};
+
+  static void _clearMemoryCache() {
+    _activityCacheKeys.clear();
+  }
 
   /// Optional test override for fetching the authenticated viewer.
   @visibleForTesting
@@ -82,6 +90,7 @@ class UserService {
   /// Restores test overrides to defaults.
   @visibleForTesting
   static void resetForTesting() {
+    _clearMemoryCache();
     fetchViewerOverride = null;
     fetchUserProfileOverride = null;
     toggleFollowOverride = null;
@@ -353,7 +362,13 @@ class UserService {
     void Function(UserActivityPage fresh)? onBackgroundUpdated,
     void Function(Object error)? onBackgroundError,
   }) {
-    final key = 'v1:$userId:$page:$perPage:${typeIn.join(",")}';
+    CacheStore.instance.registerClearHook(_clearHook);
+    final key = 'v2:$userId:$page:$perPage:${typeIn.join(",")}';
+    _activityCacheKeys[key] = (
+      userId: userId,
+      page: page,
+      typeIn: List<String>.unmodifiable(typeIn),
+    );
     return _getOrFetchCached<GetUserActivitiesResponse, UserActivityPage>(
       namespace: CacheNamespace.activities,
       key: key,
@@ -383,6 +398,78 @@ class UserService {
       onBackgroundUpdated: onBackgroundUpdated,
       onBackgroundError: onBackgroundError,
     );
+  }
+
+  static Future<void> _patchTrackedActivityPages(
+    UserActivityPage Function(
+      ({int userId, int page, List<String> typeIn}) meta,
+      UserActivityPage currentPage,
+    )
+    transform,
+  ) async {
+    for (final entry in _activityCacheKeys.entries.toList()) {
+      final cached = await CacheStore.instance.readProto(
+        CacheNamespace.activities,
+        entry.key,
+        GetUserActivitiesResponse.fromBuffer,
+      );
+      if (cached == null) continue;
+      final currentPage = UserActivityPage.fromProto(cached.value);
+      final updatedPage = transform(entry.value, currentPage);
+      if (identical(updatedPage, currentPage)) continue;
+      await CacheStore.instance.writeProto(
+        CacheNamespace.activities,
+        entry.key,
+        updatedPage.toProto(),
+        now: cached.updatedAt,
+      );
+    }
+  }
+
+  /// Inserts or updates [activity] in tracked cached user activity pages.
+  static Future<void> upsertCachedUserActivity(UserActivity activity) async {
+    final targetUserId = activity.kind == UserActivityKind.message
+        ? (activity.recipient?.id ?? activity.user?.id)
+        : activity.user?.id;
+    if (targetUserId == null || targetUserId <= 0) return;
+
+    final activityType = activity.type.toUpperCase();
+    await _patchTrackedActivityPages((meta, currentPage) {
+      if (meta.userId != targetUserId) return currentPage;
+      if (meta.page == 1) {
+        final typeMatches =
+            meta.typeIn.isEmpty ||
+            meta.typeIn.any((t) => t.toUpperCase() == activityType);
+        if (!typeMatches) return currentPage;
+        return currentPage.upsertTop(activity);
+      }
+      return currentPage.upsertTop(activity, prependIfMissing: false);
+    });
+  }
+
+  /// Removes any cached activity matching [activityId] from tracked user activity pages.
+  static Future<void> removeCachedUserActivity(int activityId) async {
+    await _patchTrackedActivityPages((_, currentPage) {
+      return currentPage.removeById(activityId);
+    });
+  }
+
+  /// Adjusts `replyCount` by [delta] for [activityId] across tracked user activity pages.
+  static Future<void> patchCachedUserActivityReplyCount(
+    int activityId,
+    int delta,
+  ) async {
+    if (delta == 0) return;
+    await _patchTrackedActivityPages((_, currentPage) {
+      final idx = currentPage.activities.indexWhere((a) => a.id == activityId);
+      if (idx == -1) return currentPage;
+      final target = currentPage.activities[idx];
+      final nextCount = (target.replyCount + delta).clamp(0, 1 << 30);
+      return currentPage.upsertTop(
+        target.copyWith(replyCount: nextCount),
+        prependIfMissing: false,
+      );
+    });
   }
 
   /// Resolves multiple AniList entity previews in bulk.

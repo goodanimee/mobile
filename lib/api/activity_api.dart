@@ -105,4 +105,77 @@ class ActivityApi {
     FfiCore.throwIfError(response.error);
     return response;
   }
+
+  /// Creates or updates a text status activity.
+  static Future<UserActivity> saveTextActivity({
+    int? id,
+    required String text,
+    required String token,
+  }) async {
+    final request = SaveTextActivityRequest(
+      id: (id != null && id > 0) ? id : null,
+      text: text,
+    );
+    final bytes = await FfiCore.executeProtoCall(
+      'SaveTextActivity',
+      request.writeToBuffer(),
+      token,
+    );
+    final response = SaveTextActivityResponse.fromBuffer(bytes);
+    FfiCore.throwIfError(response.error);
+    return UserActivity.fromProto(response.activity);
+  }
+
+  /// Creates or updates a profile wall message activity.
+  static Future<UserActivity> saveMessageActivity({
+    int? id,
+    required int recipientId,
+    required String message,
+    bool isPrivate = false,
+    required String token,
+  }) async {
+    final request = SaveMessageActivityRequest(
+      id: (id != null && id > 0) ? id : null,
+      recipientId: recipientId,
+      message: message,
+      isPrivate: isPrivate,
+    );
+    final bytes = await FfiCore.executeProtoCall(
+      'SaveMessageActivity',
+      request.writeToBuffer(),
+      token,
+    );
+    final response = SaveMessageActivityResponse.fromBuffer(bytes);
+    FfiCore.throwIfError(response.error);
+    return UserActivity.fromProto(response.activity);
+  }
+
+  /// Deletes an activity by [id].
+  static Future<bool> deleteActivity(int id, {required String token}) async {
+    final request = DeleteActivityRequest(id: id);
+    final bytes = await FfiCore.executeProtoCall(
+      'DeleteActivity',
+      request.writeToBuffer(),
+      token,
+    );
+    final response = DeleteActivityResponse.fromBuffer(bytes);
+    FfiCore.throwIfError(response.error);
+    return response.deleted;
+  }
+
+  /// Deletes an activity reply by [id].
+  static Future<bool> deleteActivityReply(
+    int id, {
+    required String token,
+  }) async {
+    final request = DeleteActivityReplyRequest(id: id);
+    final bytes = await FfiCore.executeProtoCall(
+      'DeleteActivityReply',
+      request.writeToBuffer(),
+      token,
+    );
+    final response = DeleteActivityReplyResponse.fromBuffer(bytes);
+    FfiCore.throwIfError(response.error);
+    return response.deleted;
+  }
 }

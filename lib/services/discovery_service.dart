@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api/discovery_api.dart';
 import '../proto/api.pb.dart' as pb_api;
+import '../proto/user.pb.dart' as pb_user;
 import '../utils/season_utils.dart';
 import 'auth_service.dart';
 import 'cache/cache.dart';
@@ -140,9 +141,8 @@ class DiscoveryService {
     });
   }
 
-  /// Patches a single story entry in the cached Home Discovery payload.
-  static Future<void> patchCachedStoryActivity(
-    UserActivity updatedActivity, {
+  static Future<void> _patchCachedStories(
+    bool Function(List<pb_user.UserActivity> stories) transform, {
     DateTime? now,
     int? viewerId,
   }) async {
@@ -159,20 +159,79 @@ class DiscoveryService {
     if (cached == null) return;
 
     final response = cached.value;
-    var updated = false;
-    for (var i = 0; i < response.stories.length; i++) {
-      if (response.stories[i].id == updatedActivity.id) {
-        response.stories[i] = updatedActivity.toProto();
-        updated = true;
-      }
-    }
-    if (!updated) return;
+    if (!transform(response.stories)) return;
 
     await CacheStore.instance.writeProto(
       CacheNamespace.discovery,
       key,
       response,
       now: cached.updatedAt,
+    );
+  }
+
+  /// Patches a single story entry in the cached Home Discovery payload.
+  static Future<void> patchCachedStoryActivity(
+    UserActivity updatedActivity, {
+    DateTime? now,
+    int? viewerId,
+  }) {
+    return _patchCachedStories(
+      (stories) {
+        var updated = false;
+        for (var i = 0; i < stories.length; i++) {
+          if (stories[i].id == updatedActivity.id) {
+            stories[i] = updatedActivity.toProto();
+            updated = true;
+          }
+        }
+        return updated;
+      },
+      now: now,
+      viewerId: viewerId,
+    );
+  }
+
+  /// Adjusts `replyCount` by [delta] for any story matching [activityId].
+  static Future<void> patchCachedStoryReplyCount(
+    int activityId,
+    int delta, {
+    DateTime? now,
+    int? viewerId,
+  }) {
+    if (delta == 0) return Future<void>.value();
+    return _patchCachedStories(
+      (stories) {
+        var updated = false;
+        for (var i = 0; i < stories.length; i++) {
+          if (stories[i].id == activityId) {
+            final current = UserActivity.fromProto(stories[i]);
+            final nextCount = (current.replyCount + delta).clamp(0, 1 << 30);
+            stories[i] = current.copyWith(replyCount: nextCount).toProto();
+            updated = true;
+          }
+        }
+        return updated;
+      },
+      now: now,
+      viewerId: viewerId,
+    );
+  }
+
+  /// Removes any story matching [activityId] from the cached Home Discovery payload.
+  static Future<void> patchCachedStoryDelete(
+    int activityId, {
+    DateTime? now,
+    int? viewerId,
+  }) {
+    return _patchCachedStories(
+      (stories) {
+        final hasMatch = stories.any((s) => s.id == activityId);
+        if (!hasMatch) return false;
+        stories.removeWhere((s) => s.id == activityId);
+        return true;
+      },
+      now: now,
+      viewerId: viewerId,
     );
   }
 
