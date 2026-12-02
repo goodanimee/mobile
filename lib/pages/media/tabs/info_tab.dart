@@ -21,16 +21,12 @@ class MediaInfoTab extends StatelessWidget {
   /// Callback when the spoiler visibility is toggled
   final VoidCallback onToggleSpoilers;
 
-  /// Whether this tab is nested within another scroll view
-  final bool isNested;
-
   /// Creates an info tab
   const MediaInfoTab({
     super.key,
     required this.media,
     required this.showSpoilers,
     required this.onToggleSpoilers,
-    this.isNested = false,
   });
 
   @override
@@ -220,14 +216,7 @@ class MediaInfoTab extends StatelessWidget {
       ],
     );
 
-    if (isNested) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: content,
-      );
-    }
-
-    return SingleChildScrollView(
+    return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: content,
     );

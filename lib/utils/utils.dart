@@ -2,7 +2,6 @@ import 'package:goodanime/models/common/common.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 /// Utilities for working with colors
 class ColorUtils {
@@ -189,25 +188,5 @@ class MediaListSortUtils {
     if (dA == null) return 1;
     if (dB == null) return -1;
     return ascending ? dA.compareTo(dB) : dB.compareTo(dA);
-  }
-}
-
-/// Utilities for cache management
-class CacheUtils {
-  static const String _cachePrefix = 'media_cache_';
-  static const String _cacheKeysPref = 'media_cache_keys';
-
-  /// Remove media entry from disk cache
-  static Future<void> invalidateMedia(int mediaId) async {
-    final prefs = await SharedPreferences.getInstance();
-    final idStr = mediaId.toString();
-
-    await prefs.remove('$_cachePrefix$idStr');
-
-    final List<String> keys = prefs.getStringList(_cacheKeysPref) ?? [];
-    if (keys.contains(idStr)) {
-      keys.remove(idStr);
-      await prefs.setStringList(_cacheKeysPref, keys);
-    }
   }
 }

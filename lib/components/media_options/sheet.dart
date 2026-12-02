@@ -243,7 +243,7 @@ class _MediaOptionsSheetState extends State<MediaOptionsSheet> {
       child: Container(
         width: double.infinity,
         decoration: BoxDecoration(
-          color: const Color(0xFF161616),
+          color: surfaceElevated,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           border: Border.all(color: cardBorderColor),
         ),

@@ -124,7 +124,7 @@ class _ScoreSliderState extends State<ScoreSlider> {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: const Color(0xFF161616),
+          color: surfaceElevated,
           border: Border.all(color: cardBorderColor),
           borderRadius: BorderRadius.circular(16),
         ),

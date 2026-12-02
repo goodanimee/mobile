@@ -144,20 +144,12 @@ class DiscoveryCarouselSection extends StatelessWidget {
           ),
         SizedBox(
           height: cardHeight,
-          child: NotificationListener<ScrollNotification>(
-            onNotification: (notification) {
-              if (notification is ScrollUpdateNotification ||
-                  notification is OverscrollNotification) {
-                if (hasMore &&
-                    !isLoadingMore &&
-                    onLoadMore != null &&
-                    notification.metrics.pixels >=
-                        notification.metrics.maxScrollExtent - 320) {
-                  onLoadMore!();
-                }
-              }
-              return false;
-            },
+          child: PagedScrollListener(
+            axis: Axis.horizontal,
+            threshold: 320,
+            hasMore: hasMore,
+            isLoading: isLoadingMore,
+            onLoadMore: onLoadMore ?? () {},
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),

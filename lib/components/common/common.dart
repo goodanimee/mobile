@@ -17,4 +17,3 @@ export 'section_title.dart';
 export 'skeleton.dart';
 export 'stat_item.dart';
 export 'update_dialog.dart';
-export 'user_profile.dart';

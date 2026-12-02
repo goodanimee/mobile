@@ -14,9 +14,6 @@ class MediaPeopleTab extends StatefulWidget {
   /// The ID of the media
   final int mediaId;
 
-  /// Whether this tab is nested
-  final bool isNested;
-
   /// Initial characters data
   final CharacterConnection? initialCharacters;
 
@@ -27,7 +24,6 @@ class MediaPeopleTab extends StatefulWidget {
   const MediaPeopleTab({
     super.key,
     required this.mediaId,
-    this.isNested = false,
     this.initialCharacters,
     this.initialStaff,
   });
@@ -171,7 +167,7 @@ class _MediaPeopleTabState extends State<MediaPeopleTab> {
         !hasStaff &&
         !_isFetchingMoreCharacters &&
         !_isFetchingMoreStaff) {
-      final emptyContent = Center(
+      return Center(
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 64),
           child: Column(
@@ -190,12 +186,6 @@ class _MediaPeopleTabState extends State<MediaPeopleTab> {
             ],
           ),
         ),
-      );
-
-      if (widget.isNested) return emptyContent;
-      return SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        child: emptyContent,
       );
     }
 
@@ -216,6 +206,7 @@ class _MediaPeopleTabState extends State<MediaPeopleTab> {
               SizedBox(
                 height: carouselHeight,
                 child: PagedScrollListener(
+                  axis: Axis.horizontal,
                   onLoadMore: _loadMoreCharacters,
                   hasMore: _hasNextCharacterPage,
                   isLoading: _isFetchingMoreCharacters,
@@ -276,6 +267,7 @@ class _MediaPeopleTabState extends State<MediaPeopleTab> {
               SizedBox(
                 height: carouselHeight,
                 child: PagedScrollListener(
+                  axis: Axis.horizontal,
                   onLoadMore: _loadMoreStaff,
                   hasMore: _hasNextStaffPage,
                   isLoading: _isFetchingMoreStaff,
@@ -327,15 +319,7 @@ class _MediaPeopleTabState extends State<MediaPeopleTab> {
       ],
     );
 
-    if (widget.isNested) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: content,
-      );
-    }
-
-    return SingleChildScrollView(
-      physics: const AlwaysScrollableScrollPhysics(),
+    return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: content,
     );

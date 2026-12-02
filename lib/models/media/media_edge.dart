@@ -25,7 +25,7 @@ class MediaEdge {
   pb.MediaEdge toProto() {
     return pb.MediaEdge(
       relationType: relationType,
-      node: node?.toProto() as pbm.MediaMin,
+      node: node != null ? node!.toProto() as pbm.MediaMin : null,
     );
   }
 }

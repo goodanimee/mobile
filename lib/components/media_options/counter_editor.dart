@@ -87,7 +87,6 @@ class _CounterEditorState extends State<CounterEditor> {
   }
 
   @override
-  @override
   Widget build(BuildContext context) {
     final bool canDecrement = widget.value > 0;
 
@@ -113,15 +112,15 @@ class _CounterEditorState extends State<CounterEditor> {
           isCompact ? 16.0 : 20.0,
         );
 
-        final double valueFontSize = getResponsiveFontSize(
+        final double valueFontSize = getResponsiveSize(
           context,
           isCompact ? 14.0 : 16.0,
         );
-        final double maxFontSize = getResponsiveFontSize(
+        final double maxFontSize = getResponsiveSize(
           context,
           isCompact ? 12.0 : 14.0,
         );
-        final double labelFontSize = getResponsiveFontSize(
+        final double labelFontSize = getResponsiveSize(
           context,
           isCompact ? 10.0 : 11.0,
         );
@@ -133,7 +132,7 @@ class _CounterEditorState extends State<CounterEditor> {
             vertical: verticalPadding,
           ),
           decoration: BoxDecoration(
-            color: const Color(0xFF161616),
+            color: surfaceElevated,
             border: Border.all(color: cardBorderColor),
             borderRadius: BorderRadius.circular(16),
           ),

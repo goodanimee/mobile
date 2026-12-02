@@ -261,7 +261,6 @@ class _HomePageState extends State<HomePage> {
         key: const ValueKey('anime_tab'),
         mediaType: 'ANIME',
         isGridMode: _isGridMode,
-        onSignOut: _handleSignOut,
         onSectionsChanged: (statuses, activeStatus, scrollTo) =>
             _handleSectionsChanged('ANIME', statuses, activeStatus, scrollTo),
       ),
@@ -269,7 +268,6 @@ class _HomePageState extends State<HomePage> {
         key: const ValueKey('manga_tab'),
         mediaType: 'MANGA',
         isGridMode: _isGridMode,
-        onSignOut: _handleSignOut,
         onSectionsChanged: (statuses, activeStatus, scrollTo) =>
             _handleSectionsChanged('MANGA', statuses, activeStatus, scrollTo),
       ),
@@ -280,7 +278,7 @@ class _HomePageState extends State<HomePage> {
         onComposeFabChanged: _handleProfileComposeFabChanged,
       ),
       _ => Center(
-        child: Text('Tab $index', style: const TextStyle(color: textColor)),
+        child: Text('Tab $index', style: const TextStyle(color: textPrimary)),
       ),
     };
   }
@@ -307,7 +305,7 @@ class _HomePageState extends State<HomePage> {
     }
 
     if (_token == null) {
-      return LoginPage(onAuthenticated: _handleAuthenticated);
+      return const LoginPage();
     }
 
     final canHandleFeedBack = _navIndex == 0 && _isFeedSubTabActive;

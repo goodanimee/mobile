@@ -29,9 +29,6 @@ class MediaReviewsTab extends StatefulWidget {
   /// The media type - ANIME or MANGA.
   final String mediaType;
 
-  /// Whether this tab is nested
-  final bool isNested;
-
   /// Trigger for refreshing tab content
   final int refreshTrigger;
 
@@ -55,7 +52,6 @@ class MediaReviewsTab extends StatefulWidget {
     this.initialData,
     required this.mediaName,
     required this.mediaType,
-    this.isNested = false,
     this.refreshTrigger = 0,
     this.onUserTap,
     this.fetchActivities,
@@ -270,6 +266,7 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
               SizedBox(
                 height: carouselHeight,
                 child: PagedScrollListener(
+                  axis: Axis.horizontal,
                   onLoadMore: _loadMore,
                   hasMore: _hasNextPage,
                   isLoading: _isFetchingMore,
@@ -335,15 +332,7 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
       ],
     );
 
-    if (widget.isNested) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: content,
-      );
-    }
-
-    return SingleChildScrollView(
-      physics: const AlwaysScrollableScrollPhysics(),
+    return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: content,
     );
@@ -401,6 +390,7 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
     return SizedBox(
       height: carouselHeight,
       child: PagedScrollListener(
+        axis: Axis.horizontal,
         onLoadMore: _loadMoreActivities,
         hasMore: _activitiesHasNextPage,
         isLoading: _isFetchingMoreActivities,
@@ -550,7 +540,7 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
               StringUtils.formatCompactNumber(count),
               style: TextStyle(
                 color: countColor ?? textMuted,
-                fontSize: getResponsiveFontSize(context, 12.0),
+                fontSize: getResponsiveSize(context, 12.0),
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -639,10 +629,7 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
                                 style: TextStyle(
                                   color: textSecondary,
                                   fontWeight: FontWeight.bold,
-                                  fontSize: getResponsiveFontSize(
-                                    context,
-                                    14.0,
-                                  ),
+                                  fontSize: getResponsiveSize(context, 14.0),
                                 ),
                               ),
                             ),
@@ -656,7 +643,7 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: textHint,
-                              fontSize: getResponsiveFontSize(context, 11.5),
+                              fontSize: getResponsiveSize(context, 11.5),
                             ),
                           ),
                         ),
@@ -669,7 +656,7 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: textMuted,
-                        fontSize: getResponsiveFontSize(context, 13.5),
+                        fontSize: getResponsiveSize(context, 13.5),
                         height: 1.3,
                       ),
                     ),

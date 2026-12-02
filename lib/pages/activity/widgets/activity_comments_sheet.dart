@@ -725,15 +725,11 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
       );
     }
 
-    return NotificationListener<ScrollNotification>(
-      onNotification: (notification) {
-        if (!_hasNextPage || _isFetchingMore || _isLoading) return false;
-        if (notification.metrics.pixels >=
-            notification.metrics.maxScrollExtent - 200) {
-          _loadMoreReplies();
-        }
-        return false;
-      },
+    return PagedScrollListener(
+      threshold: 200,
+      hasMore: _hasNextPage && !_isLoading,
+      isLoading: _isFetchingMore,
+      onLoadMore: _loadMoreReplies,
       child: ListView.separated(
         controller: sheetScrollController,
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),

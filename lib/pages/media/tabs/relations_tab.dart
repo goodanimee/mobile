@@ -24,16 +24,12 @@ class MediaRelationsTab extends StatefulWidget {
   /// Initial data for recommendations
   final RecommendationConnection? initialRecommendations;
 
-  /// Whether this tab is nested within another scroll view
-  final bool isNested;
-
   /// Creates a relations tab
   const MediaRelationsTab({
     super.key,
     required this.mediaId,
     this.relationsData,
     this.initialRecommendations,
-    this.isNested = false,
   });
 
   @override
@@ -93,7 +89,7 @@ class _MediaRelationsTabState extends State<MediaRelationsTab> {
     final hasRecommendations = _recommendations.isNotEmpty;
 
     if (!hasRelations && !hasRecommendations) {
-      final emptyContent = Center(
+      return Center(
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 64),
           child: Column(
@@ -112,12 +108,6 @@ class _MediaRelationsTabState extends State<MediaRelationsTab> {
             ],
           ),
         ),
-      );
-
-      if (widget.isNested) return emptyContent;
-      return SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        child: emptyContent,
       );
     }
 
@@ -206,6 +196,7 @@ class _MediaRelationsTabState extends State<MediaRelationsTab> {
               SizedBox(
                 height: carouselHeight,
                 child: PagedScrollListener(
+                  axis: Axis.horizontal,
                   onLoadMore: _loadMoreRecommendations,
                   hasMore: _hasNextRecommendationPage,
                   isLoading: _isFetchingMore,
@@ -267,15 +258,7 @@ class _MediaRelationsTabState extends State<MediaRelationsTab> {
       ],
     );
 
-    if (widget.isNested) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: content,
-      );
-    }
-
-    return SingleChildScrollView(
-      physics: const AlwaysScrollableScrollPhysics(),
+    return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: content,
     );

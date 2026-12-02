@@ -43,10 +43,8 @@ class StaffInfoTab extends StatelessWidget {
     );
   }
 
-  String? _formatBirthInfo(FuzzyDate? dob, int? age) {
-    if (dob == null) {
-      return age?.toString();
-    }
+  String? _formatBirthInfo(FuzzyDate? dob) {
+    if (dob == null) return null;
     final day = dob.day;
     final month = dob.month;
     final year = dob.year;
@@ -79,9 +77,7 @@ class StaffInfoTab extends StatelessWidget {
       dateStr = year.toString();
     }
 
-    if (dateStr.isEmpty) {
-      return age?.toString();
-    }
+    if (dateStr.isEmpty) return null;
     return dateStr;
   }
 
@@ -93,8 +89,8 @@ class StaffInfoTab extends StatelessWidget {
     final imageUrl = staff.image?.large ?? staff.image?.medium ?? '';
 
     final alternativeNames = staff.name?.alternative ?? [];
-    final birthday = _formatBirthInfo(staff.dateOfBirth, staff.age);
-    final deathday = _formatBirthInfo(staff.dateOfDeath, null);
+    final birthday = _formatBirthInfo(staff.dateOfBirth);
+    final deathday = _formatBirthInfo(staff.dateOfDeath);
     final yearsActive = staff.yearsActive.isNotEmpty
         ? staff.yearsActive.join(' - ')
         : null;

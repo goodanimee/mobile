@@ -440,12 +440,12 @@ TextStyle htmlHeadingStyle(BuildContext context, String tag, TextStyle base) {
       color: textPrimary,
     ),
     'h3' => base.copyWith(
-      fontSize: fontBody(context),
+      fontSize: fontMedium(context),
       fontWeight: FontWeight.bold,
       color: textPrimary,
     ),
     'h4' => base.copyWith(
-      fontSize: fontMedium(context),
+      fontSize: fontBody(context),
       fontWeight: FontWeight.bold,
       color: textPrimary,
     ),

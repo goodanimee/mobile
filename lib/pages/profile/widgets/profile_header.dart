@@ -1,4 +1,4 @@
-import 'package:goodanime/components/common/common.dart' hide UserProfile;
+import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/models/user/user.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';

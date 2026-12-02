@@ -46,7 +46,7 @@ class CustomRangeSliderThumbShape extends RangeSliderThumbShape {
     );
 
     final Paint fillPaint = Paint()
-      ..color = const Color(0xFF161616)
+      ..color = surfaceElevated
       ..style = PaintingStyle.fill;
     canvas.drawRRect(rect, fillPaint);
 

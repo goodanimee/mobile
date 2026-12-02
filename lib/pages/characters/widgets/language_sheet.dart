@@ -32,7 +32,7 @@ class CharacterLanguageSheet extends StatelessWidget {
         maxHeight: MediaQuery.of(context).size.height * 0.5,
       ),
       decoration: BoxDecoration(
-        color: const Color(0xFF161616),
+        color: surfaceElevated,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24.0)),
         border: Border.all(color: cardBorderColor),
       ),

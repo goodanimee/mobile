@@ -10,11 +10,8 @@ import '../../utils/app_navigation.dart';
 
 /// A page for user authentication via AniList
 class LoginPage extends StatelessWidget {
-  /// Callback when authentication is successful
-  final void Function(String token) onAuthenticated;
-
   /// Creates a login page
-  const LoginPage({super.key, required this.onAuthenticated});
+  const LoginPage({super.key});
 
   /// Launches the AniList OAuth authorization page
   Future<void> _launchAnilistAuth() async {
@@ -42,7 +39,7 @@ class LoginPage extends StatelessWidget {
                   'assets/anilist-svgrepo-com.svg',
                   height: 20,
                   colorFilter: const ColorFilter.mode(
-                    textColor,
+                    textPrimary,
                     BlendMode.srcIn,
                   ),
                 ),

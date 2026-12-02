@@ -14,15 +14,8 @@ class MediaRankingsTab extends StatefulWidget {
   /// The media data
   final Media media;
 
-  /// Whether this tab is nested within another scroll view
-  final bool isNested;
-
   /// Creates a media rankings tab
-  const MediaRankingsTab({
-    super.key,
-    required this.media,
-    this.isNested = false,
-  });
+  const MediaRankingsTab({super.key, required this.media});
 
   @override
   State<MediaRankingsTab> createState() => _MediaRankingsTabState();
@@ -73,14 +66,7 @@ class _MediaRankingsTabState extends State<MediaRankingsTab> {
       ],
     );
 
-    if (widget.isNested) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: content,
-      );
-    }
-
-    return SingleChildScrollView(
+    return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: content,
     );

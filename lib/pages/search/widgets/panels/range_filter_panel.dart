@@ -157,7 +157,7 @@ class _RangeFilterPanelState extends State<RangeFilterPanel> {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: const Color(0xFF161616),
+        color: surfaceElevated,
         borderRadius: BorderRadius.circular(8.0),
         border: Border.all(color: cardBorderColor),
       ),

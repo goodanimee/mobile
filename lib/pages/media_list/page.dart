@@ -23,9 +23,6 @@ class MediaListTab extends StatefulWidget {
   /// Whether to display items in a grid.
   final bool isGridMode;
 
-  /// Callback for signing out.
-  final VoidCallback onSignOut;
-
   /// Callback when the list of categories changes.
   final void Function(
     List<MediaListStatus> statuses,
@@ -39,7 +36,6 @@ class MediaListTab extends StatefulWidget {
     super.key,
     required this.mediaType,
     this.isGridMode = false,
-    required this.onSignOut,
     this.onSectionsChanged,
   });
 
@@ -66,6 +62,11 @@ class _MediaListTabState extends State<MediaListTab>
   late final AnimationController _sortMenuController;
   late final Animation<double> _sortMenuAnimation;
   late final Animation<double> _iconsFade;
+
+  List<MediaListEntryWithMedia>? _lastSourceEntries;
+  String? _lastSortType;
+  bool? _lastSortAscending;
+  List<MediaListEntryWithMedia> _cachedSortedEntries = const [];
 
   String get _sortTypePrefKey => '${widget.mediaType.toLowerCase()}_sort_type';
   String _sortDirPrefKey(String key) =>
@@ -201,19 +202,22 @@ class _MediaListTabState extends State<MediaListTab>
   Future<void> _loadSortSettings() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (!mounted) return;
       final type = prefs.getString(_sortTypePrefKey);
-      if (type != null) {
-        setState(() {
-          _sortType = type;
-        });
-      }
+      final updatedDirections = <String, bool>{};
       for (final key in _sortDirections.keys) {
         final val = prefs.getBool(_sortDirPrefKey(key));
         if (val != null) {
-          setState(() {
-            _sortDirections[key] = val;
-          });
+          updatedDirections[key] = val;
         }
+      }
+      if (type != null || updatedDirections.isNotEmpty) {
+        setState(() {
+          if (type != null) {
+            _sortType = type;
+          }
+          _sortDirections.addAll(updatedDirections);
+        });
       }
     } catch (_) {}
   }
@@ -228,13 +232,26 @@ class _MediaListTabState extends State<MediaListTab>
     } catch (_) {}
   }
 
-  void _sortEntries(List<MediaListEntryWithMedia> entries) {
+  List<MediaListEntryWithMedia> _getSortedEntries(
+    List<MediaListEntryWithMedia> activeEntries,
+  ) {
     final isAscending = _sortDirections[_sortType] ?? false;
+    if (identical(_lastSourceEntries, activeEntries) &&
+        _lastSortType == _sortType &&
+        _lastSortAscending == isAscending) {
+      return _cachedSortedEntries;
+    }
+    final sorted = List<MediaListEntryWithMedia>.from(activeEntries);
     MediaListSortUtils.sortEntries(
-      entries,
+      sorted,
       sortType: _sortType,
       isAscending: isAscending,
     );
+    _lastSourceEntries = activeEntries;
+    _lastSortType = _sortType;
+    _lastSortAscending = isAscending;
+    _cachedSortedEntries = sorted;
+    return sorted;
   }
 
   @override
@@ -268,9 +285,7 @@ class _MediaListTabState extends State<MediaListTab>
             orElse: () => _controller.lists.first,
           );
     final activeName = activeList.name;
-    final activeEntries = activeList.entries;
-    final sortedEntries = List<MediaListEntryWithMedia>.from(activeEntries);
-    _sortEntries(sortedEntries);
+    final sortedEntries = _getSortedEntries(activeList.entries);
 
     return Stack(
       children: [

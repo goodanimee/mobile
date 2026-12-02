@@ -648,7 +648,7 @@ class _StoryViewerPageState extends State<StoryViewerPage>
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: textPrimary,
-                    fontSize: getResponsiveFontSize(context, 21.0),
+                    fontSize: getResponsiveSize(context, 21.0),
                     fontWeight: FontWeight.w800,
                     height: 1.25,
                   ),

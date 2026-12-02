@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:goodanime/components/cards/cards.dart';
-import 'package:goodanime/components/common/common.dart' hide UserProfile;
+import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:goodanime/models/user/user.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';

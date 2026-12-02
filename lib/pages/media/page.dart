@@ -13,7 +13,6 @@ import '../../utils/app_options.dart';
 import 'tabs/content_tab.dart';
 import 'tabs/info_tab.dart';
 import 'tabs/people_tab.dart';
-import 'tabs/placeholder_tab.dart';
 import 'tabs/rankings_tab.dart';
 import 'tabs/relations_tab.dart';
 import 'tabs/reviews_tab.dart';
@@ -230,14 +229,12 @@ class _MediaPageState extends State<MediaPage> {
           showSpoilers: _showSpoilers,
           onToggleSpoilers: () =>
               setState(() => _showSpoilers = !_showSpoilers),
-          isNested: true,
         );
       case 1:
-        return MediaContentTab(media: media, isNested: true);
+        return MediaContentTab(media: media);
       case 2:
         return MediaPeopleTab(
           mediaId: widget.mediaId,
-          isNested: true,
           initialCharacters: media.characters,
           initialStaff: media.staff,
         );
@@ -246,10 +243,9 @@ class _MediaPageState extends State<MediaPage> {
           mediaId: widget.mediaId,
           relationsData: media.relations,
           initialRecommendations: media.recommendations,
-          isNested: true,
         );
       case 4:
-        return MediaRankingsTab(media: media, isNested: true);
+        return MediaRankingsTab(media: media);
       case 5:
         final name = media.title.english.isNotEmpty
             ? media.title.english
@@ -261,11 +257,10 @@ class _MediaPageState extends State<MediaPage> {
           mediaName: name,
           mediaType: media.type,
           initialData: media.reviews,
-          isNested: true,
           refreshTrigger: _refreshCount,
         );
       default:
-        return const PlaceholderTab(title: 'Overview Section');
+        return const SizedBox.shrink();
     }
   }
 

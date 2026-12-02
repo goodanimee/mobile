@@ -261,9 +261,11 @@ class _MediaListCardState extends State<MediaListCard> {
     final title = widget.entry.media.title.userPreferred;
     final coverImage = widget.entry.media.coverImage.large;
     final imageColorHex = widget.entry.media.coverImage.color;
-    final color = imageColorHex.isNotEmpty
-        ? Color(int.parse(imageColorHex.replaceAll('#', '0xFF')))
-        : borderColor;
+    final parsedColor = ColorUtils.fromHex(
+      imageColorHex,
+      fallback: Colors.transparent,
+    );
+    final color = parsedColor != Colors.transparent ? parsedColor : borderColor;
     final labelColor = Color.lerp(neutralLight, color, 0.35)!;
 
     final format = widget.entry.media.format.replaceAll('_', ' ');
@@ -356,7 +358,7 @@ class _MediaListCardState extends State<MediaListCard> {
                                   ),
                                   if (averageScore > 0) ...[
                                     Text(
-                                      ' Ã‚Â· ',
+                                      ' \u00B7 ',
                                       style: TextStyle(
                                         color: labelColor,
                                         fontSize: 11,

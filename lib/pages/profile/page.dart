@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:goodanime/components/common/common.dart' hide UserProfile;
+import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/components/navigation/navigation.dart';
 import 'package:goodanime/models/activity/activity.dart';
 import 'package:goodanime/models/user/user.dart';
@@ -338,12 +338,14 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _handleSignOut() async {
+    if (widget.onSignOut != null) {
+      widget.onSignOut!();
+      return;
+    }
     await AuthService.clearToken();
     await UserService.clearCache();
     await CacheStore.instance.clearAll();
-    if (widget.onSignOut != null) {
-      widget.onSignOut!();
-    } else if (mounted && Navigator.of(context).canPop()) {
+    if (mounted && Navigator.of(context).canPop()) {
       Navigator.of(context).popUntil((route) => route.isFirst);
     }
   }

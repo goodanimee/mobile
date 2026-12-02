@@ -416,6 +416,7 @@ class _ProfileFavouritesTabState extends State<ProfileFavouritesTab> {
         return SizedBox(
           height: carouselHeight,
           child: PagedScrollListener(
+            axis: Axis.horizontal,
             threshold: 200,
             hasMore: slice.hasNextPage,
             isLoading: isLoadingMore,
@@ -537,6 +538,7 @@ class _ProfileFavouritesTabState extends State<ProfileFavouritesTab> {
         return SizedBox(
           height: carouselHeight,
           child: PagedScrollListener(
+            axis: Axis.horizontal,
             threshold: 200,
             hasMore: slice.hasNextPage,
             isLoading: isLoadingMore,
@@ -621,6 +623,7 @@ class _ProfileFavouritesTabState extends State<ProfileFavouritesTab> {
         return SizedBox(
           height: carouselHeight,
           child: PagedScrollListener(
+            axis: Axis.horizontal,
             threshold: 200,
             hasMore: slice.hasNextPage,
             isLoading: isLoadingMore,
@@ -704,6 +707,7 @@ class _ProfileFavouritesTabState extends State<ProfileFavouritesTab> {
         return SizedBox(
           height: carouselHeight,
           child: PagedScrollListener(
+            axis: Axis.horizontal,
             threshold: 200,
             hasMore: slice.hasNextPage,
             isLoading: isLoadingMore,

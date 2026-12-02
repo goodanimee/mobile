@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goodanime/components/html/html.dart';
+import 'package:goodanime/components/html/html_inline_tokens.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -174,6 +175,33 @@ https://anilist.co/anime/154587/Frieren-Beyond-Journeys-End/
 
         expect(find.byType(HtmlInlineSpoiler), findsOneWidget);
         expect(find.byType(HtmlBlockSpoiler), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'orders HTML heading sizes monotonically (h1 >= h2 >= h3 > h4 >= h5 >= h6)',
+      (tester) async {
+        late List<double> sizes;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Builder(
+              builder: (context) {
+                const base = TextStyle(fontSize: 14);
+                sizes = [
+                  for (final tag in ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'])
+                    htmlHeadingStyle(context, tag, base).fontSize!,
+                ];
+                return const SizedBox.shrink();
+              },
+            ),
+          ),
+        );
+
+        expect(sizes[0], greaterThanOrEqualTo(sizes[1]));
+        expect(sizes[1], greaterThanOrEqualTo(sizes[2]));
+        expect(sizes[2], greaterThan(sizes[3]));
+        expect(sizes[3], greaterThanOrEqualTo(sizes[4]));
+        expect(sizes[4], greaterThanOrEqualTo(sizes[5]));
       },
     );
   });

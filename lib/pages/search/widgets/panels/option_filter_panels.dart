@@ -55,7 +55,7 @@ class FormatFilterPanel extends StatelessWidget {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: const Color(0xFF161616),
+        color: surfaceElevated,
         borderRadius: BorderRadius.circular(8.0),
         border: Border.all(color: cardBorderColor),
       ),
@@ -218,7 +218,7 @@ class StatusFilterPanel extends StatelessWidget {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: const Color(0xFF161616),
+        color: surfaceElevated,
         borderRadius: BorderRadius.circular(8.0),
         border: Border.all(color: cardBorderColor),
       ),
@@ -339,7 +339,7 @@ class SeasonFilterPanel extends StatelessWidget {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: const Color(0xFF161616),
+        color: surfaceElevated,
         borderRadius: BorderRadius.circular(8.0),
         border: Border.all(color: cardBorderColor),
       ),

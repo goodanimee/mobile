@@ -61,7 +61,7 @@ class StatusSelector extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: const Color(0xFF161616),
+          color: surfaceElevated,
           border: Border.all(color: cardBorderColor),
           borderRadius: BorderRadius.circular(16),
         ),
@@ -72,7 +72,7 @@ class StatusSelector extends StatelessWidget {
               'STATUS',
               style: TextStyle(
                 color: textMuted,
-                fontSize: getResponsiveFontSize(context, 11.0),
+                fontSize: getResponsiveSize(context, 11.0),
                 fontWeight: FontWeight.bold,
                 letterSpacing: 0.8,
               ),
