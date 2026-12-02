@@ -42,12 +42,16 @@ class SearchPage extends StatefulWidget {
   final Future<SearchResult> Function(FetchMediaSearchRequest)?
   searchMediaOverride;
 
+  /// Optional picker callback invoked with a selected entity's AniList URL.
+  final ValueChanged<String>? onSelectEntityUrl;
+
   /// Creates a search page.
   const SearchPage({
     super.key,
     this.fetchGenresOverride,
     this.fetchTagsOverride,
     this.searchMediaOverride,
+    this.onSelectEntityUrl,
   });
 
   @override
@@ -270,7 +274,11 @@ class _SearchPageState extends State<SearchPage> with TickerProviderStateMixin {
       _lastQueryText = '';
       _searchController.clear();
       _searchFocusNode.unfocus();
-      AppNavigation.openAnilistTarget(target, context: context);
+      if (widget.onSelectEntityUrl != null) {
+        widget.onSelectEntityUrl!(text.trim());
+      } else {
+        AppNavigation.openAnilistTarget(target, context: context);
+      }
       return;
     }
 
@@ -621,6 +629,7 @@ class _SearchPageState extends State<SearchPage> with TickerProviderStateMixin {
       child: Scaffold(
         backgroundColor: bgColor,
         body: SafeArea(
+          top: widget.onSelectEntityUrl == null,
           child: Stack(
             children: [
               Column(
@@ -801,6 +810,7 @@ class _SearchPageState extends State<SearchPage> with TickerProviderStateMixin {
                                 isSearchingMore: _isSearchingMore,
                                 searchError: _searchError,
                                 onRetry: _performSearch,
+                                onSelectEntityUrl: widget.onSelectEntityUrl,
                               )
                             else if (_searchType == 'CHARACTER')
                               CharacterResultsList(
@@ -809,6 +819,7 @@ class _SearchPageState extends State<SearchPage> with TickerProviderStateMixin {
                                 isSearchingMore: _isSearchingMore,
                                 searchError: _searchError,
                                 onRetry: _performSearch,
+                                onSelectEntityUrl: widget.onSelectEntityUrl,
                               )
                             else if (_searchType == 'STAFF')
                               StaffResultsList(
@@ -817,6 +828,7 @@ class _SearchPageState extends State<SearchPage> with TickerProviderStateMixin {
                                 isSearchingMore: _isSearchingMore,
                                 searchError: _searchError,
                                 onRetry: _performSearch,
+                                onSelectEntityUrl: widget.onSelectEntityUrl,
                               )
                             else if (_searchType == 'USER')
                               UserResultsList(
@@ -826,6 +838,16 @@ class _SearchPageState extends State<SearchPage> with TickerProviderStateMixin {
                                 searchError: _searchError,
                                 onRetry: _performSearch,
                                 viewerId: _viewerId,
+                                onUserTap: widget.onSelectEntityUrl != null
+                                    ? (user) {
+                                        final slug = user.name.isNotEmpty
+                                            ? Uri.encodeComponent(user.name)
+                                            : '${user.id}';
+                                        widget.onSelectEntityUrl!(
+                                          'https://anilist.co/user/$slug',
+                                        );
+                                      }
+                                    : null,
                               )
                             else
                               SearchResultsList(
@@ -834,6 +856,7 @@ class _SearchPageState extends State<SearchPage> with TickerProviderStateMixin {
                                 isSearchingMore: _isSearchingMore,
                                 searchError: _searchError,
                                 onRetry: _performSearch,
+                                onSelectEntityUrl: widget.onSelectEntityUrl,
                               ),
                           ],
                         ),

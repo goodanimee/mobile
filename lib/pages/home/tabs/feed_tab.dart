@@ -10,6 +10,9 @@ import '../../../services/activity_service.dart';
 import '../../../services/media_service.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
+import '../../activity/activity_composer_page.dart';
+import '../../activity/widgets/activity_action_dialogs.dart';
+import '../../activity/widgets/activity_composer_prompt_card.dart';
 import '../../profile/widgets/user_activity_card.dart';
 
 /// Signature for fetching a page of global or following feed activities.
@@ -61,14 +64,18 @@ class ActivityFeedTab extends StatefulWidget {
   });
 
   @override
-  State<ActivityFeedTab> createState() => _ActivityFeedTabState();
+  State<ActivityFeedTab> createState() => ActivityFeedTabState();
 }
 
-class _ActivityFeedTabState extends State<ActivityFeedTab> {
+/// Public state for [ActivityFeedTab] exposing composer trigger support.
+class ActivityFeedTabState extends State<ActivityFeedTab> {
   final List<UserActivity> _activities = <UserActivity>[];
   final Set<int> _togglingIds = <int>{};
 
   Timer? _rateLimitRetryTimer;
+  StreamSubscription<int>? _deletedSub;
+  StreamSubscription<UserActivity>? _updatedSub;
+  int? _viewerId;
   ActivityFeedTypeFilter _selectedFilter = ActivityFeedTypeFilter.all;
   bool _hasReplies = false;
   int _currentPage = 1;
@@ -81,7 +88,19 @@ class _ActivityFeedTabState extends State<ActivityFeedTab> {
   @override
   void initState() {
     super.initState();
+    unawaited(_loadViewerId());
+    _deletedSub = ActivityService.deletedActivityStream.listen(
+      _removeLocalById,
+    );
+    _updatedSub = ActivityService.updatedActivityStream.listen(_upsertLocal);
     unawaited(_loadFirstPage());
+  }
+
+  Future<void> _loadViewerId() async {
+    final id = await resolveViewerIdSafely();
+    if (mounted && id != null) {
+      setState(() => _viewerId = id);
+    }
   }
 
   @override
@@ -102,7 +121,44 @@ class _ActivityFeedTabState extends State<ActivityFeedTab> {
   @override
   void dispose() {
     _rateLimitRetryTimer?.cancel();
+    _deletedSub?.cancel();
+    _updatedSub?.cancel();
     super.dispose();
+  }
+
+  void _removeLocalById(int activityId) {
+    if (!mounted) return;
+    final hasMatch = _activities.any((a) => a.id == activityId);
+    if (!hasMatch) return;
+    setState(() {
+      _activities.removeWhere((a) => a.id == activityId);
+    });
+  }
+
+  void _upsertLocal(UserActivity activity, {bool prependIfMissing = false}) {
+    if (!mounted) return;
+    final idx = _activities.indexWhere((a) => a.id == activity.id);
+    if (idx != -1) {
+      setState(() => _activities[idx] = activity);
+      return;
+    }
+    if (!prependIfMissing) return;
+    if (_hasReplies ||
+        !_selectedFilter.apiTypes.contains(activity.type.toUpperCase())) {
+      return;
+    }
+    setState(() => _activities.insert(0, activity));
+  }
+
+  /// Opens the status post composer and prepends the published post locally.
+  Future<void> openStatusComposer() async {
+    final created = await AppNavigation.toActivityComposer(
+      context,
+      mode: ActivityComposerMode.status,
+    );
+    if (created != null && mounted) {
+      _upsertLocal(created, prependIfMissing: true);
+    }
   }
 
   Future<UserActivityPage> _performFetch({
@@ -335,12 +391,13 @@ class _ActivityFeedTabState extends State<ActivityFeedTab> {
     final openOverride = widget.onOpenPost;
     final updated = openOverride != null
         ? await openOverride(activity)
-        : await AppNavigation.toActivity(context, initialActivity: activity);
+        : await AppNavigation.toActivity(
+            context,
+            initialActivity: activity,
+            onDeleted: () => _removeLocalById(activity.id),
+          );
     if (updated != null && mounted) {
-      final index = _activities.indexWhere((a) => a.id == updated.id);
-      if (index != -1 && _activities[index] != updated) {
-        setState(() => _activities[index] = updated);
-      }
+      _upsertLocal(updated);
     }
   }
 
@@ -571,8 +628,16 @@ class _ActivityFeedTabState extends State<ActivityFeedTab> {
         backgroundColor: hoverBgColor,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 72, 16, 120),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
           children: [
+            if (_viewerId != null) ...[
+              ActivityComposerPromptCard(
+                promptText: "Write what's on your mind...",
+                onTap: () => unawaited(openStatusComposer()),
+              ),
+              const SizedBox(height: 56),
+            ] else
+              const SizedBox(height: 72),
             Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -598,6 +663,10 @@ class _ActivityFeedTabState extends State<ActivityFeedTab> {
       );
     }
 
+    final showPrompt = _viewerId != null;
+    final totalCount =
+        (showPrompt ? 1 : 0) + _activities.length + (_isLoadingMore ? 1 : 0);
+
     return RefreshIndicator(
       onRefresh: () => _loadFirstPage(forceRefresh: true),
       color: paletteBlue,
@@ -609,16 +678,25 @@ class _ActivityFeedTabState extends State<ActivityFeedTab> {
         child: ListView.separated(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
-          itemCount: _activities.length + (_isLoadingMore ? 1 : 0),
+          itemCount: totalCount,
           separatorBuilder: (_, _) => const SizedBox(height: 12),
           itemBuilder: (context, index) {
-            if (index >= _activities.length) {
+            if (showPrompt && index == 0) {
+              return ActivityComposerPromptCard(
+                promptText: "Write what's on your mind...",
+                onTap: () => unawaited(openStatusComposer()),
+              );
+            }
+            final activityIndex = showPrompt ? index - 1 : index;
+            if (activityIndex >= _activities.length) {
               return const Padding(
                 padding: EdgeInsets.symmetric(vertical: 20),
                 child: AppLoadingIndicator(topPadding: 0),
               );
             }
-            final activity = _activities[index];
+            final activity = _activities[activityIndex];
+            final canManage =
+                activity.canEdit(_viewerId) || activity.canDelete(_viewerId);
             return UserActivityCard(
               activity: activity,
               isLargeFeedCard: true,
@@ -628,6 +706,17 @@ class _ActivityFeedTabState extends State<ActivityFeedTab> {
               onOpenMedia: widget.onOpenMedia,
               onOpenUser: widget.onOpenUser,
               onOpenPost: () => unawaited(_handleOpenPost(activity)),
+              onLongPress: canManage
+                  ? () => unawaited(
+                      handleActivityLongPress(
+                        context,
+                        activity: activity,
+                        viewerId: _viewerId,
+                        onUpdated: _upsertLocal,
+                        onDeleted: _removeLocalById,
+                      ),
+                    )
+                  : null,
             );
           },
         ),

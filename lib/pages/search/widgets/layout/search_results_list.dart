@@ -28,6 +28,9 @@ class SearchResultsList extends StatelessWidget {
   /// Callback to retry the search after an error.
   final VoidCallback onRetry;
 
+  /// Optional picker callback invoked with the entity's AniList URL instead of navigating.
+  final ValueChanged<String>? onSelectEntityUrl;
+
   /// Creates a search results list.
   const SearchResultsList({
     super.key,
@@ -36,6 +39,7 @@ class SearchResultsList extends StatelessWidget {
     required this.isSearchingMore,
     required this.searchError,
     required this.onRetry,
+    this.onSelectEntityUrl,
   });
 
   @override
@@ -124,9 +128,14 @@ class SearchResultsList extends StatelessWidget {
                       ],
                     )
                   : null,
-              onTap: () => AppNavigation.toMedia(context, media.id),
-              onLongPress: () =>
-                  unawaited(showMediaOptionsForMedia(context, media)),
+              onTap: onSelectEntityUrl != null
+                  ? () => onSelectEntityUrl!(
+                      'https://anilist.co/${media.type.toLowerCase()}/${media.id}',
+                    )
+                  : () => AppNavigation.toMedia(context, media.id),
+              onLongPress: onSelectEntityUrl != null
+                  ? null
+                  : () => unawaited(showMediaOptionsForMedia(context, media)),
             ),
           ),
         ),

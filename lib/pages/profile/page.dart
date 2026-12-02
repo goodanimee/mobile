@@ -39,6 +39,9 @@ class ProfilePage extends StatefulWidget {
   /// Callback notifying parent navigation of profile quick-nav tab sections.
   final ValueChanged<List<QuickNavSection>>? onQuickNavChanged;
 
+  /// Callback notifying parent shell of the contextual compose FAB widget.
+  final ValueChanged<Widget?>? onComposeFabChanged;
+
   /// Optional test override for resolving the authenticated viewer ID.
   @visibleForTesting
   final Future<int?> Function()? fetchViewerIdOverride;
@@ -60,6 +63,7 @@ class ProfilePage extends StatefulWidget {
     this.onSignOut,
     this.showFloatingNav,
     this.onQuickNavChanged,
+    this.onComposeFabChanged,
     this.fetchViewerIdOverride,
     this.fetchProfileOverride,
   });
@@ -70,6 +74,8 @@ class ProfilePage extends StatefulWidget {
 
 class _ProfilePageState extends State<ProfilePage> {
   final _scrollController = ScrollController();
+  final GlobalKey<ProfileActivityTabState> _activityTabKey =
+      GlobalKey<ProfileActivityTabState>();
 
   Timer? _rateLimitRetryTimer;
   UserProfile? _profile;
@@ -127,6 +133,7 @@ class _ProfilePageState extends State<ProfilePage> {
       _socialSegment = SocialSegment.following;
       _selectedTabIndex = 0;
       _previousTabIndex = 0;
+      _notifyComposeFab();
       _loadProfile();
     }
   }
@@ -365,10 +372,34 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   void _notifyQuickNav() {
+    _notifyComposeFab();
     if (widget.onQuickNavChanged == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       widget.onQuickNavChanged?.call(_buildQuickNavSections());
+    });
+  }
+
+  Widget? _buildComposeFab(BuildContext context) {
+    if (_selectedTabIndex != 1 || _profile == null || _viewerId == null) {
+      return null;
+    }
+    return AppFab(
+      onTap: () => unawaited(_activityTabKey.currentState?.openComposer()),
+      tooltip: _isSelf ? 'Create Status Post' : 'Send Message',
+      child: Icon(
+        _isSelf ? LucideIcons.squarePen : LucideIcons.messageSquarePlus,
+        color: textPrimary,
+        size: getResponsiveSize(context, 20.0),
+      ),
+    );
+  }
+
+  void _notifyComposeFab() {
+    if (widget.onComposeFabChanged == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      widget.onComposeFabChanged?.call(_buildComposeFab(context));
     });
   }
 
@@ -428,11 +459,21 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget _buildActiveTab(UserProfile profile) {
     return switch (_selectedTabIndex) {
       1 => ProfileActivityTab(
+        key: _activityTabKey,
         userId: profile.id,
         scrollController: _scrollController,
         refreshTrigger: _refreshTrigger,
         initialPage: _cachedActivitiesPage,
         onInitialPageLoaded: (page) => _cachedActivitiesPage = page,
+        isSelf: _isSelf,
+        viewerId: _viewerId,
+        profileUsername: profile.name,
+        onActivityUpserted: (act) {
+          _cachedActivitiesPage = _cachedActivitiesPage?.upsertTop(act);
+        },
+        onActivityDeleted: (id) {
+          _cachedActivitiesPage = _cachedActivitiesPage?.removeById(id);
+        },
       ),
       2 => ProfileFavouritesTab(
         userId: profile.id,
@@ -502,6 +543,7 @@ class _ProfilePageState extends State<ProfilePage> {
     final profile = _profile!;
     final canPop = widget.showFloatingNav ?? Navigator.of(context).canPop();
     final showFab = (!_isSelf) || (_isSelf && widget.onSignOut != null);
+    final composeFab = canPop ? _buildComposeFab(context) : null;
 
     return Scaffold(
       backgroundColor: bgColor,
@@ -548,6 +590,10 @@ class _ProfilePageState extends State<ProfilePage> {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  if (composeFab != null) ...[
+                    composeFab,
+                    const SizedBox(height: 8),
+                  ],
                   if (showFab) ...[
                     ProfileFab(
                       isSelf: _isSelf,

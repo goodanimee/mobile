@@ -23,6 +23,9 @@ class StudioResultsList extends StatelessWidget {
   /// Callback to retry the search after an error.
   final VoidCallback onRetry;
 
+  /// Optional picker callback invoked with the studio's AniList URL.
+  final ValueChanged<String>? onSelectEntityUrl;
+
   /// Creates a studio results list.
   const StudioResultsList({
     super.key,
@@ -31,6 +34,7 @@ class StudioResultsList extends StatelessWidget {
     required this.isSearchingMore,
     required this.searchError,
     required this.onRetry,
+    this.onSelectEntityUrl,
   });
 
   @override
@@ -71,7 +75,11 @@ class StudioResultsList extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: InkWell(
-            onTap: () => AppNavigation.toStudio(context, studio.id),
+            onTap: onSelectEntityUrl != null
+                ? () => onSelectEntityUrl!(
+                    'https://anilist.co/studio/${studio.id}',
+                  )
+                : () => AppNavigation.toStudio(context, studio.id),
             borderRadius: BorderRadius.circular(12),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),

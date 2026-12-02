@@ -9,6 +9,7 @@ import 'package:goodanime/models/media/media.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../api/ffi_core.dart';
+import '../../../services/activity_service.dart';
 import '../../../services/cache/cache.dart';
 import '../../../services/discovery_service.dart';
 import '../../../services/media_list_controller.dart';
@@ -100,6 +101,8 @@ class _DiscoverTabState extends State<DiscoverTab> {
   bool _isLoading = true;
   String? _error;
   Timer? _retryTimer;
+  StreamSubscription<int>? _deletedSub;
+  StreamSubscription<UserActivity>? _updatedSub;
 
   @override
   void initState() {
@@ -108,12 +111,38 @@ class _DiscoverTabState extends State<DiscoverTab> {
       MediaListController.anime.addListener(_onMediaListChanged);
       MediaListController.manga.addListener(_onMediaListChanged);
     }
+    _deletedSub = ActivityService.deletedActivityStream.listen((activityId) {
+      final currentData = _data;
+      if (!mounted || currentData == null) return;
+      if (!currentData.stories.any((s) => s.id == activityId)) return;
+      setState(() {
+        _data = currentData.copyWith(
+          stories: currentData.stories
+              .where((s) => s.id != activityId)
+              .toList(growable: false),
+        );
+      });
+    });
+    _updatedSub = ActivityService.updatedActivityStream.listen((updated) {
+      final currentData = _data;
+      if (!mounted || currentData == null) return;
+      if (!currentData.stories.any((s) => s.id == updated.id)) return;
+      setState(() {
+        _data = currentData.copyWith(
+          stories: currentData.stories
+              .map((s) => s.id == updated.id ? updated : s)
+              .toList(growable: false),
+        );
+      });
+    });
     unawaited(_loadData());
   }
 
   @override
   void dispose() {
     _retryTimer?.cancel();
+    _deletedSub?.cancel();
+    _updatedSub?.cancel();
     if (widget.currentEntriesOverride == null) {
       MediaListController.anime.removeListener(_onMediaListChanged);
       MediaListController.manga.removeListener(_onMediaListChanged);

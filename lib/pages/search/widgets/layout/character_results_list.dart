@@ -25,6 +25,9 @@ class CharacterResultsList extends StatelessWidget {
   /// Callback to retry the search after an error.
   final VoidCallback onRetry;
 
+  /// Optional picker callback invoked with the character's AniList URL.
+  final ValueChanged<String>? onSelectEntityUrl;
+
   /// Creates a character search results list.
   const CharacterResultsList({
     super.key,
@@ -33,6 +36,7 @@ class CharacterResultsList extends StatelessWidget {
     required this.isSearchingMore,
     required this.searchError,
     required this.onRetry,
+    this.onSelectEntityUrl,
   });
 
   @override
@@ -114,11 +118,15 @@ class CharacterResultsList extends StatelessWidget {
                       ],
                     )
                   : null,
-              onTap: () => AppNavigation.toCharacter(
-                context,
-                character: character.toMin(),
-                characterId: character.id,
-              ),
+              onTap: onSelectEntityUrl != null
+                  ? () => onSelectEntityUrl!(
+                      'https://anilist.co/character/${character.id}',
+                    )
+                  : () => AppNavigation.toCharacter(
+                      context,
+                      character: character.toMin(),
+                      characterId: character.id,
+                    ),
             ),
           ),
         ),

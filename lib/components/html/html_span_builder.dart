@@ -284,6 +284,10 @@ class HtmlSpanBuilder {
         currentStyle = currentStyle.copyWith(
           decoration: TextDecoration.lineThrough,
         );
+      } else if (node.localName == 'u') {
+        currentStyle = currentStyle.copyWith(
+          decoration: TextDecoration.underline,
+        );
       } else if (node.localName == 'code') {
         currentStyle = currentStyle.copyWith(
           fontFamily: 'monospace',

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/components/navigation/navigation.dart';
 import 'package:goodanime/models/activity/activity.dart';
@@ -10,6 +12,7 @@ import '../../services/media_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_navigation.dart';
 import '../profile/widgets/user_activity_card.dart';
+import 'widgets/activity_action_dialogs.dart';
 import 'widgets/activity_comments_sheet.dart';
 
 /// Full screen view for displaying a single activity post and its interactions.
@@ -26,6 +29,9 @@ class ActivityPage extends StatefulWidget {
   /// Optional test override for toggling activity like.
   final Future<void> Function(int activityId)? toggleLike;
 
+  /// Optional callback invoked when the activity is deleted from this page.
+  final VoidCallback? onDeleted;
+
   /// Creates an activity details page.
   const ActivityPage({
     super.key,
@@ -33,6 +39,7 @@ class ActivityPage extends StatefulWidget {
     this.initialActivity,
     this.fetchActivity,
     this.toggleLike,
+    this.onDeleted,
   }) : assert(
          activityId != null || initialActivity != null,
          'Must provide either activityId or initialActivity',
@@ -44,6 +51,7 @@ class ActivityPage extends StatefulWidget {
 
 class _ActivityPageState extends State<ActivityPage> {
   UserActivity? _activity;
+  int? _viewerId;
   bool _isLoading = false;
   String? _error;
   bool _isTogglingLike = false;
@@ -52,8 +60,16 @@ class _ActivityPageState extends State<ActivityPage> {
   void initState() {
     super.initState();
     _activity = widget.initialActivity;
+    unawaited(_loadViewerId());
     if (_activity == null && widget.activityId != null) {
       _loadActivity();
+    }
+  }
+
+  Future<void> _loadViewerId() async {
+    final id = await resolveViewerIdSafely();
+    if (mounted && id != null) {
+      setState(() => _viewerId = id);
     }
   }
 
@@ -243,6 +259,8 @@ class _ActivityPageState extends State<ActivityPage> {
       );
     }
 
+    final canManage = act.canEdit(_viewerId) || act.canDelete(_viewerId);
+
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
       child: UserActivityCard(
@@ -251,6 +269,26 @@ class _ActivityPageState extends State<ActivityPage> {
         isTogglingLike: _isTogglingLike,
         onToggleLike: _handleToggleLike,
         showFooterActions: false,
+        onLongPress: canManage
+            ? () => unawaited(
+                handleActivityLongPress(
+                  context,
+                  activity: act,
+                  viewerId: _viewerId,
+                  onUpdated: (edited) {
+                    if (mounted) {
+                      setState(() => _activity = edited);
+                    }
+                  },
+                  onDeleted: (_) {
+                    widget.onDeleted?.call();
+                    if (mounted && Navigator.of(context).canPop()) {
+                      Navigator.of(context).pop();
+                    }
+                  },
+                ),
+              )
+            : null,
       ),
     );
   }

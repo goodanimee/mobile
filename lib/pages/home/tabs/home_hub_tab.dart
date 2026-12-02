@@ -86,6 +86,8 @@ class HomeHubTab extends StatefulWidget {
 
 /// Public state for [HomeHubTab] exposing sub-tab back navigation handling.
 class HomeHubTabState extends State<HomeHubTab> {
+  final GlobalKey<ActivityFeedTabState> _feedTabKey =
+      GlobalKey<ActivityFeedTabState>();
   int _selectedSubTab = 0;
   bool _feedInitialized = false;
   bool _topChartsInitialized = false;
@@ -106,6 +108,12 @@ class HomeHubTabState extends State<HomeHubTab> {
     if (_selectedSubTab == 0) return false;
     _selectSubTab(0);
     return true;
+  }
+
+  /// Opens the Feed tab's status post composer when mounted.
+  Future<void> openStatusComposer() {
+    return _feedTabKey.currentState?.openStatusComposer() ??
+        Future<void>.value();
   }
 
   void _selectSubTab(int index) {
@@ -185,6 +193,7 @@ class HomeHubTabState extends State<HomeHubTab> {
         ),
         if (_feedInitialized)
           ActivityFeedTab(
+            key: _feedTabKey,
             scope: _feedScope,
             onToggleScope: _toggleFeedScope,
             fetchFeed: widget.fetchFeed,

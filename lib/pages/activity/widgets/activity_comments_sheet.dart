@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:goodanime/components/common/common.dart';
@@ -14,6 +15,7 @@ import '../../../services/auth_service.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
 import '../../../utils/utils.dart';
+import 'activity_action_dialogs.dart';
 
 /// Modal bottom sheet displaying paginated comments and reply composer for an activity.
 class ActivityCommentsSheet extends StatefulWidget {
@@ -90,7 +92,9 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
   String? _error;
   bool _isSubmitting = false;
 
+  int? _viewerId;
   String? _replyingToAuthor;
+  ActivityReply? _editingReply;
 
   @override
   void initState() {
@@ -100,7 +104,15 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
     _totalCount = widget.initialReplyCount;
     _textController.addListener(_onTextChanged);
     _focusNode.addListener(_onFocusChanged);
+    unawaited(_loadViewerId());
     _loadReplies();
+  }
+
+  Future<void> _loadViewerId() async {
+    final id = await resolveViewerIdSafely();
+    if (mounted && id != null) {
+      setState(() => _viewerId = id);
+    }
   }
 
   void _onFocusChanged() {
@@ -243,6 +255,7 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
   void _startReplying(ActivityReply reply) {
     final authorName = reply.user?.name ?? '';
     setState(() {
+      _editingReply = null;
       _replyingToAuthor = authorName.isNotEmpty ? authorName : null;
     });
     if (authorName.isNotEmpty) {
@@ -261,6 +274,83 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
     setState(() {
       _replyingToAuthor = null;
     });
+  }
+
+  void _startEditing(ActivityReply reply) {
+    final initialText = reply.editableText;
+    setState(() {
+      _editingReply = reply;
+      _replyingToAuthor = null;
+      _textController.value = TextEditingValue(
+        text: initialText,
+        selection: TextSelection.collapsed(offset: initialText.length),
+      );
+    });
+    _focusNode.requestFocus();
+  }
+
+  void _cancelEditing() {
+    setState(() {
+      _editingReply = null;
+      _textController.clear();
+    });
+  }
+
+  Future<void> _handleReplyLongPress(ActivityReply reply) async {
+    final canEdit = reply.canEdit(_viewerId);
+    final canDelete = reply.canDelete(_viewerId);
+    if (!canEdit && !canDelete) return;
+
+    final choice = await showActivityActionSheet(
+      context,
+      canEdit: canEdit,
+      canDelete: canDelete,
+    );
+    if (!mounted || choice == null) return;
+
+    if (choice == ActivityActionChoice.edit) {
+      _startEditing(reply);
+      return;
+    }
+
+    final confirmed = await showDeleteConfirmationDialog(
+      context,
+      title: 'Delete Reply',
+      message: 'Are you sure you want to delete this reply?',
+    );
+    if (!mounted || !confirmed) return;
+
+    try {
+      final deleted = await ActivityService.deleteActivityReply(
+        activityId: widget.activityId,
+        replyId: reply.id,
+      );
+      if (!mounted || !deleted) return;
+      final nextTotal = ((_totalCount ?? _replies.length) - 1).clamp(
+        0,
+        1 << 30,
+      );
+      setState(() {
+        _replies.removeWhere((r) => r.id == reply.id);
+        _totalCount = nextTotal;
+        if (_editingReply?.id == reply.id) {
+          _editingReply = null;
+          _textController.clear();
+        }
+      });
+      widget.onReplyCountChanged?.call(nextTotal);
+    } on RateLimitException {
+      AppNavigation.showRateLimitToast();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to delete reply: $e'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
   }
 
   Future<void> _toggleReplyLike(ActivityReply reply) async {
@@ -331,22 +421,39 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
       }
     }
 
+    final editingTarget = _editingReply;
     setState(() {
       _isSubmitting = true;
     });
 
     try {
-      final newReply = widget.saveReply != null
+      final savedReply = widget.saveReply != null
           ? await widget.saveReply!(widget.activityId, text)
           : await ActivityService.saveActivityReply(
               activityId: widget.activityId,
               text: text,
+              replyId: editingTarget?.id,
             );
 
       if (!mounted) return;
 
+      if (editingTarget != null) {
+        setState(() {
+          final idx = _replies.indexWhere(
+            (r) => r.id == editingTarget.id || r.id == savedReply.id,
+          );
+          if (idx != -1) {
+            _replies[idx] = savedReply;
+          }
+          _editingReply = null;
+          _textController.clear();
+          _isSubmitting = false;
+        });
+        return;
+      }
+
       setState(() {
-        _replies.add(newReply);
+        _replies.add(savedReply);
         _totalCount = (_totalCount ?? 0) + 1;
         _textController.clear();
         _replyingToAuthor = null;
@@ -496,7 +603,16 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
                       ),
                     ),
                     Expanded(child: _buildContent(sheetScrollController)),
-                    if (_replyingToAuthor != null) _buildReplyingBanner(),
+                    if (_editingReply != null)
+                      _buildStatusBanner(
+                        label: 'Editing reply',
+                        onCancel: _cancelEditing,
+                      )
+                    else if (_replyingToAuthor != null)
+                      _buildStatusBanner(
+                        label: 'Replying to @$_replyingToAuthor',
+                        onCancel: _cancelReplying,
+                      ),
                     _buildComposer(),
                   ],
                 ),
@@ -646,125 +762,136 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
           )
         : '';
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        MouseRegion(
-          cursor: author != null
-              ? SystemMouseCursors.click
-              : SystemMouseCursors.basic,
-          child: GestureDetector(
-            onTap: () => _openAuthor(author),
-            behavior: HitTestBehavior.opaque,
-            child: AppNetworkImage(
-              imageUrl: avatarUrl,
-              width: 34,
-              height: 34,
-              borderRadius: BorderRadius.circular(17),
-              fallbackIcon: LucideIcons.user,
-              checkDefault: true,
+    final canManage = reply.canEdit(_viewerId) || reply.canDelete(_viewerId);
+
+    return GestureDetector(
+      onLongPress: canManage
+          ? () => unawaited(_handleReplyLongPress(reply))
+          : null,
+      behavior: HitTestBehavior.opaque,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          MouseRegion(
+            cursor: author != null
+                ? SystemMouseCursors.click
+                : SystemMouseCursors.basic,
+            child: GestureDetector(
+              onTap: () => _openAuthor(author),
+              behavior: HitTestBehavior.opaque,
+              child: AppNetworkImage(
+                imageUrl: avatarUrl,
+                width: 34,
+                height: 34,
+                borderRadius: BorderRadius.circular(17),
+                fallbackIcon: LucideIcons.user,
+                checkDefault: true,
+              ),
             ),
           ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Flexible(
-                    child: MouseRegion(
-                      cursor: author != null
-                          ? SystemMouseCursors.click
-                          : SystemMouseCursors.basic,
-                      child: GestureDetector(
-                        onTap: () => _openAuthor(author),
-                        behavior: HitTestBehavior.opaque,
-                        child: Text(
-                          username,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: textPrimary,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13.5,
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: MouseRegion(
+                        cursor: author != null
+                            ? SystemMouseCursors.click
+                            : SystemMouseCursors.basic,
+                        child: GestureDetector(
+                          onTap: () => _openAuthor(author),
+                          behavior: HitTestBehavior.opaque,
+                          child: Text(
+                            username,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: textPrimary,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13.5,
+                            ),
                           ),
                         ),
                       ),
                     ),
+                    if (timeStr.isNotEmpty) ...[
+                      const SizedBox(width: 6),
+                      Text(
+                        timeStr,
+                        style: const TextStyle(color: textHint, fontSize: 11.5),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 4),
+                HtmlDescription(
+                  html: reply.text,
+                  style: const TextStyle(
+                    color: textSecondary,
+                    fontSize: 13.5,
+                    height: 1.35,
                   ),
-                  if (timeStr.isNotEmpty) ...[
-                    const SizedBox(width: 6),
+                ),
+                const SizedBox(height: 6),
+                GestureDetector(
+                  onTap: () => _startReplying(reply),
+                  behavior: HitTestBehavior.opaque,
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 2),
+                    child: Text(
+                      'Reply',
+                      style: TextStyle(
+                        color: textMuted,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          GestureDetector(
+            onTap: () => _toggleReplyLike(reply),
+            behavior: HitTestBehavior.opaque,
+            child: SizedBox(
+              width: 36,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  LucideHeartIcon(
+                    isFilled: reply.isLiked,
+                    color: reply.isLiked ? paletteRed : textMuted,
+                    size: 16,
+                  ),
+                  if (reply.likeCount > 0) ...[
+                    const SizedBox(height: 2),
                     Text(
-                      timeStr,
-                      style: const TextStyle(color: textHint, fontSize: 11.5),
+                      StringUtils.formatCompactNumber(reply.likeCount),
+                      style: TextStyle(
+                        color: reply.isLiked ? paletteRed : textMuted,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ],
                 ],
               ),
-              const SizedBox(height: 4),
-              HtmlDescription(
-                html: reply.text,
-                style: const TextStyle(
-                  color: textSecondary,
-                  fontSize: 13.5,
-                  height: 1.35,
-                ),
-              ),
-              const SizedBox(height: 6),
-              GestureDetector(
-                onTap: () => _startReplying(reply),
-                behavior: HitTestBehavior.opaque,
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 2),
-                  child: Text(
-                    'Reply',
-                    style: TextStyle(
-                      color: textMuted,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 8),
-        GestureDetector(
-          onTap: () => _toggleReplyLike(reply),
-          behavior: HitTestBehavior.opaque,
-          child: SizedBox(
-            width: 36,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                LucideHeartIcon(
-                  isFilled: reply.isLiked,
-                  color: reply.isLiked ? paletteRed : textMuted,
-                  size: 16,
-                ),
-                if (reply.likeCount > 0) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    StringUtils.formatCompactNumber(reply.likeCount),
-                    style: TextStyle(
-                      color: reply.isLiked ? paletteRed : textMuted,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ],
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
-  Widget _buildReplyingBanner() {
+  Widget _buildStatusBanner({
+    required String label,
+    required VoidCallback onCancel,
+  }) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       color: paletteBlue.withValues(alpha: 0.12),
@@ -772,7 +899,7 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
         children: [
           Expanded(
             child: Text(
-              'Replying to @$_replyingToAuthor',
+              label,
               style: const TextStyle(
                 color: paletteBlue,
                 fontSize: 12,
@@ -781,7 +908,7 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
             ),
           ),
           GestureDetector(
-            onTap: _cancelReplying,
+            onTap: onCancel,
             behavior: HitTestBehavior.opaque,
             child: const Icon(LucideIcons.x, size: 14, color: textMuted),
           ),

@@ -25,6 +25,9 @@ class StaffResultsList extends StatelessWidget {
   /// Callback to retry the search after an error.
   final VoidCallback onRetry;
 
+  /// Optional picker callback invoked with the staff member's AniList URL.
+  final ValueChanged<String>? onSelectEntityUrl;
+
   /// Creates a staff search results list.
   const StaffResultsList({
     super.key,
@@ -33,6 +36,7 @@ class StaffResultsList extends StatelessWidget {
     required this.isSearchingMore,
     required this.searchError,
     required this.onRetry,
+    this.onSelectEntityUrl,
   });
 
   @override
@@ -116,7 +120,11 @@ class StaffResultsList extends StatelessWidget {
                       ],
                     )
                   : null,
-              onTap: () => AppNavigation.toStaff(context, staff.toMin()),
+              onTap: onSelectEntityUrl != null
+                  ? () => onSelectEntityUrl!(
+                      'https://anilist.co/staff/${staff.id}',
+                    )
+                  : () => AppNavigation.toStaff(context, staff.toMin()),
             ),
           ),
         ),

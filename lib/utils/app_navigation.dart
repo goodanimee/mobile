@@ -3,6 +3,7 @@ import 'package:goodanime/models/media/media.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../pages/activity/activity_composer_page.dart';
 import '../pages/activity/page.dart';
 import '../pages/characters/page.dart';
 import '../pages/media/page.dart';
@@ -258,11 +259,37 @@ class AppNavigation {
     BuildContext context, {
     int? activityId,
     UserActivity? initialActivity,
+    VoidCallback? onDeleted,
   }) async {
     return Navigator.push<UserActivity>(
       context,
       _buildPageRoute(
-        ActivityPage(activityId: activityId, initialActivity: initialActivity),
+        ActivityPage(
+          activityId: activityId,
+          initialActivity: initialActivity,
+          onDeleted: onDeleted,
+        ),
+      ),
+    );
+  }
+
+  /// Navigates to full-screen composer for creating or editing a status post or message.
+  static Future<UserActivity?> toActivityComposer(
+    BuildContext context, {
+    required ActivityComposerMode mode,
+    int? recipientId,
+    String? recipientName,
+    UserActivity? initialActivity,
+  }) async {
+    return Navigator.push<UserActivity>(
+      context,
+      _buildPageRoute(
+        ActivityComposerPage(
+          mode: mode,
+          recipientId: recipientId,
+          recipientName: recipientName,
+          initialActivity: initialActivity,
+        ),
       ),
     );
   }

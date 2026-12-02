@@ -6,10 +6,14 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../api/ffi_core.dart';
+import '../../../services/activity_service.dart';
 import '../../../services/media_service.dart';
 import '../../../services/user_service.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
+import '../../activity/activity_composer_page.dart';
+import '../../activity/widgets/activity_action_dialogs.dart';
+import '../../activity/widgets/activity_composer_prompt_card.dart';
 import '../widgets/user_activity_card.dart';
 
 /// Signature for fetching a page of user activities.
@@ -52,6 +56,21 @@ class ProfileActivityTab extends StatefulWidget {
   /// Optional override for user profile navigation.
   final ActivityUserTapCallback? onOpenUser;
 
+  /// Whether the displayed profile belongs to the signed-in viewer.
+  final bool isSelf;
+
+  /// Authenticated viewer ID used for compose/edit/delete permissions.
+  final int? viewerId;
+
+  /// Profile owner's username for message composer subtitles.
+  final String? profileUsername;
+
+  /// Callback invoked when an activity is created or edited.
+  final ValueChanged<UserActivity>? onActivityUpserted;
+
+  /// Callback invoked when an activity is deleted.
+  final ValueChanged<int>? onActivityDeleted;
+
   /// Creates a profile activity tab.
   const ProfileActivityTab({
     super.key,
@@ -64,17 +83,26 @@ class ProfileActivityTab extends StatefulWidget {
     this.toggleLike,
     this.onOpenMedia,
     this.onOpenUser,
+    this.isSelf = false,
+    this.viewerId,
+    this.profileUsername,
+    this.onActivityUpserted,
+    this.onActivityDeleted,
   });
 
   @override
-  State<ProfileActivityTab> createState() => _ProfileActivityTabState();
+  State<ProfileActivityTab> createState() => ProfileActivityTabState();
 }
 
-class _ProfileActivityTabState extends State<ProfileActivityTab> {
+/// Public state for [ProfileActivityTab] exposing composer trigger support.
+class ProfileActivityTabState extends State<ProfileActivityTab> {
   final List<UserActivity> _activities = [];
   final Set<int> _togglingIds = {};
 
   Timer? _rateLimitRetryTimer;
+  StreamSubscription<int>? _deletedSub;
+  StreamSubscription<UserActivity>? _updatedSub;
+  int? _resolvedViewerId;
   UserActivityTypeFilter _selectedFilter = UserActivityTypeFilter.all;
   int _currentPage = 1;
   bool _hasNextPage = false;
@@ -86,6 +114,16 @@ class _ProfileActivityTabState extends State<ProfileActivityTab> {
   @override
   void initState() {
     super.initState();
+    _resolvedViewerId = widget.viewerId;
+    if (_resolvedViewerId == null) {
+      unawaited(_loadViewerId());
+    }
+    _deletedSub = ActivityService.deletedActivityStream.listen(
+      _removeLocalById,
+    );
+    _updatedSub = ActivityService.updatedActivityStream.listen(
+      _handleStreamUpdate,
+    );
     widget.scrollController?.addListener(_onScroll);
     if (widget.initialPage != null) {
       _activities.addAll(widget.initialPage!.activities);
@@ -97,9 +135,19 @@ class _ProfileActivityTabState extends State<ProfileActivityTab> {
     }
   }
 
+  Future<void> _loadViewerId() async {
+    final id = await resolveViewerIdSafely();
+    if (mounted && id != null) {
+      setState(() => _resolvedViewerId = id);
+    }
+  }
+
   @override
   void didUpdateWidget(ProfileActivityTab oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.viewerId != null && widget.viewerId != _resolvedViewerId) {
+      _resolvedViewerId = widget.viewerId;
+    }
     if (oldWidget.scrollController != widget.scrollController) {
       oldWidget.scrollController?.removeListener(_onScroll);
       widget.scrollController?.addListener(_onScroll);
@@ -112,8 +160,67 @@ class _ProfileActivityTabState extends State<ProfileActivityTab> {
   @override
   void dispose() {
     _rateLimitRetryTimer?.cancel();
+    _deletedSub?.cancel();
+    _updatedSub?.cancel();
     widget.scrollController?.removeListener(_onScroll);
     super.dispose();
+  }
+
+  void _handleStreamUpdate(UserActivity activity) {
+    if (!mounted) return;
+    final belongsHere = activity.kind == UserActivityKind.message
+        ? (activity.recipient?.id ?? activity.user?.id) == widget.userId
+        : activity.user?.id == widget.userId;
+    if (belongsHere) {
+      _upsertLocal(activity);
+    }
+  }
+
+  void _removeLocalById(int activityId) {
+    if (!mounted) return;
+    if (!_activities.any((a) => a.id == activityId)) return;
+    setState(() {
+      _activities.removeWhere((a) => a.id == activityId);
+    });
+    _syncCachedAllPage();
+  }
+
+  void _upsertLocal(UserActivity activity, {bool prependIfMissing = false}) {
+    if (!mounted) return;
+    final idx = _activities.indexWhere((a) => a.id == activity.id);
+    if (idx != -1) {
+      setState(() {
+        _activities[idx] = activity;
+      });
+      _syncCachedAllPage();
+      return;
+    }
+    if (!prependIfMissing) return;
+    final matchesFilter =
+        _selectedFilter == UserActivityTypeFilter.all ||
+        _selectedFilter.apiTypes.contains(activity.type.toUpperCase());
+    if (!matchesFilter) return;
+    setState(() {
+      _activities.insert(0, activity);
+    });
+    _syncCachedAllPage();
+  }
+
+  /// Opens the status or message composer for this profile and prepends on success.
+  Future<void> openComposer() async {
+    if (_resolvedViewerId == null) return;
+    final saved = await AppNavigation.toActivityComposer(
+      context,
+      mode: widget.isSelf
+          ? ActivityComposerMode.status
+          : ActivityComposerMode.message,
+      recipientId: widget.isSelf ? null : widget.userId,
+      recipientName: widget.isSelf ? null : widget.profileUsername,
+    );
+    if (saved != null && mounted) {
+      _upsertLocal(saved, prependIfMissing: true);
+      widget.onActivityUpserted?.call(saved);
+    }
   }
 
   void _onScroll() {
@@ -330,15 +437,14 @@ class _ProfileActivityTabState extends State<ProfileActivityTab> {
     final updated = await AppNavigation.toActivity(
       context,
       initialActivity: activity,
+      onDeleted: () {
+        _removeLocalById(activity.id);
+        widget.onActivityDeleted?.call(activity.id);
+      },
     );
     if (updated != null && mounted) {
-      final index = _activities.indexWhere((a) => a.id == updated.id);
-      if (index != -1 && _activities[index] != updated) {
-        setState(() {
-          _activities[index] = updated;
-        });
-        _syncCachedAllPage();
-      }
+      _upsertLocal(updated);
+      widget.onActivityUpserted?.call(updated);
     }
   }
 
@@ -357,6 +463,8 @@ class _ProfileActivityTabState extends State<ProfileActivityTab> {
 
   @override
   Widget build(BuildContext context) {
+    final showPrompt = _resolvedViewerId != null;
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Column(
@@ -364,6 +472,18 @@ class _ProfileActivityTabState extends State<ProfileActivityTab> {
         children: [
           const SizedBox(height: 4),
           _buildFilterBar(),
+          if (showPrompt) ...[
+            const SizedBox(height: 12),
+            ActivityComposerPromptCard(
+              promptText: widget.isSelf
+                  ? "Write what's on your mind..."
+                  : 'Write a message...',
+              icon: widget.isSelf
+                  ? LucideIcons.squarePen
+                  : LucideIcons.messageSquarePlus,
+              onTap: () => unawaited(openComposer()),
+            ),
+          ],
           const SizedBox(height: 14),
           _buildBody(),
         ],
@@ -463,6 +583,25 @@ class _ProfileActivityTabState extends State<ProfileActivityTab> {
             onOpenMedia: widget.onOpenMedia,
             onOpenUser: widget.onOpenUser,
             onOpenPost: () => _handleOpenPost(_activities[i]),
+            onLongPress:
+                (_activities[i].canEdit(_resolvedViewerId) ||
+                    _activities[i].canDelete(_resolvedViewerId))
+                ? () => unawaited(
+                    handleActivityLongPress(
+                      context,
+                      activity: _activities[i],
+                      viewerId: _resolvedViewerId,
+                      onUpdated: (edited) {
+                        _upsertLocal(edited);
+                        widget.onActivityUpserted?.call(edited);
+                      },
+                      onDeleted: (deletedId) {
+                        _removeLocalById(deletedId);
+                        widget.onActivityDeleted?.call(deletedId);
+                      },
+                    ),
+                  )
+                : null,
           ),
         ],
         if (_isLoadingMore)

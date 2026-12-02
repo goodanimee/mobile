@@ -39,6 +39,9 @@ class UserActivityCard extends StatefulWidget {
   /// Optional callback invoked when opening the full post page.
   final VoidCallback? onOpenPost;
 
+  /// Optional callback invoked when long-pressing the activity card.
+  final VoidCallback? onLongPress;
+
   /// Whether this card is rendered in a feed (enabling content clamping).
   final bool isFeedMode;
 
@@ -61,6 +64,7 @@ class UserActivityCard extends StatefulWidget {
     this.onOpenUser,
     this.onOpenComments,
     this.onOpenPost,
+    this.onLongPress,
     this.isFeedMode = true,
     this.maxContentHeight = 240.0,
     this.showFooterActions = true,
@@ -163,9 +167,10 @@ class _UserActivityCardState extends State<UserActivityCard> {
       },
     );
 
-    if (widget.isFeedMode) {
+    if (widget.isFeedMode || widget.onLongPress != null) {
       return GestureDetector(
-        onTap: () => _openPost(context),
+        onTap: widget.isFeedMode ? () => _openPost(context) : null,
+        onLongPress: widget.onLongPress,
         behavior: HitTestBehavior.opaque,
         child: card,
       );
