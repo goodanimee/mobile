@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goodanime/models/activity/activity.dart';
+import 'package:goodanime/models/common/common.dart';
 import 'package:goodanime/proto/api.pb.dart' as pb_api;
 import 'package:goodanime/proto/common.pb.dart' as pb_common;
 import 'package:goodanime/proto/media_activity.pb.dart' as pb_media_act;
@@ -13,6 +14,7 @@ void main() {
         userId: 42,
         activityId: 1001,
         text: '<p>Great update!</p>',
+        textMarkdown: '**Great** update!',
         createdAt: 1700000000,
         likeCount: 3,
         isLiked: true,
@@ -29,6 +31,7 @@ void main() {
       expect(proto.userId, 42);
       expect(proto.activityId, 1001);
       expect(proto.text, '<p>Great update!</p>');
+      expect(proto.textMarkdown, '**Great** update!');
       expect(proto.likeCount, 3);
       expect(proto.isLiked, isTrue);
       expect(proto.user.name, 'animelover');
@@ -38,6 +41,7 @@ void main() {
       expect(restored.userId, reply.userId);
       expect(restored.activityId, reply.activityId);
       expect(restored.text, reply.text);
+      expect(restored.textMarkdown, reply.textMarkdown);
       expect(restored.createdAt, reply.createdAt);
       expect(restored.likeCount, reply.likeCount);
       expect(restored.isLiked, reply.isLiked);
@@ -114,5 +118,57 @@ void main() {
       final restoredProto = listActivity.toProto();
       expect(restoredProto.replyCount, 5);
     });
+
+    test('editableText, canEdit, and canDelete behave correctly', () {
+      const withMarkdown = ActivityReply(
+        id: 1,
+        userId: 42,
+        activityId: 9,
+        text: '<p>Hi</p>',
+        textMarkdown: '**Hi**',
+      );
+      expect(withMarkdown.editableText, '**Hi**');
+      expect(withMarkdown.canEdit(42), isTrue);
+      expect(withMarkdown.canDelete(42), isTrue);
+      expect(withMarkdown.canEdit(99), isFalse);
+      expect(withMarkdown.canDelete(99), isFalse);
+      expect(withMarkdown.canEdit(null), isFalse);
+      expect(withMarkdown.canDelete(0), isFalse);
+
+      const legacyHtml = ActivityReply(
+        id: 2,
+        userId: 0,
+        activityId: 9,
+        text: '<p>Reply &gt; one</p>',
+        user: UserActivityAuthor(id: 77, name: 'owner'),
+      );
+      expect(legacyHtml.editableText, 'Reply > one');
+      expect(legacyHtml.canEdit(77), isTrue);
+      expect(legacyHtml.canDelete(77), isTrue);
+    });
+
+    test(
+      'ActivityRepliesPage.removeById removes reply and clamps total >= 0',
+      () {
+        const r1 = ActivityReply(id: 1, userId: 10, activityId: 5, text: 'one');
+        const r2 = ActivityReply(id: 2, userId: 11, activityId: 5, text: 'two');
+        const page = ActivityRepliesPage(
+          pageInfo: PageInfo(hasNextPage: false, currentPage: 1),
+          total: 1,
+          replies: [r1, r2],
+        );
+
+        final afterOne = page.removeById(1);
+        expect(afterOne.replies.map((r) => r.id), [2]);
+        expect(afterOne.total, 0);
+
+        final afterTwo = afterOne.removeById(2);
+        expect(afterTwo.replies, isEmpty);
+        expect(afterTwo.total, 0);
+
+        final unchanged = afterTwo.removeById(999);
+        expect(unchanged.total, 0);
+      },
+    );
   });
 }

@@ -17,6 +17,9 @@ class ActivityReply {
   /// Rendered text body (HTML format).
   final String text;
 
+  /// Raw Markdown source body.
+  final String textMarkdown;
+
   /// Creation timestamp in epoch seconds.
   final int createdAt;
 
@@ -35,11 +38,31 @@ class ActivityReply {
     required this.userId,
     required this.activityId,
     required this.text,
+    this.textMarkdown = '',
     this.createdAt = 0,
     this.likeCount = 0,
     this.isLiked = false,
     this.user,
   });
+
+  /// Best available editable source text, preferring [textMarkdown] over stripped [text].
+  String get editableText {
+    if (textMarkdown.trim().isNotEmpty) {
+      return textMarkdown;
+    }
+    return stripHtmlToEditableText(text);
+  }
+
+  bool _isOwnedBy(int? currentUserId) {
+    if (currentUserId == null || currentUserId <= 0) return false;
+    return userId == currentUserId || user?.id == currentUserId;
+  }
+
+  /// Whether [currentUserId] is allowed to edit this reply.
+  bool canEdit(int? currentUserId) => _isOwnedBy(currentUserId);
+
+  /// Whether [currentUserId] is allowed to delete this reply.
+  bool canDelete(int? currentUserId) => _isOwnedBy(currentUserId);
 
   /// Returns a copy with [isLiked] flipped and [likeCount] adjusted safely.
   ActivityReply toggleLikeOptimistic() {
@@ -57,6 +80,7 @@ class ActivityReply {
       userId: pbObj.userId,
       activityId: pbObj.activityId,
       text: pbObj.text,
+      textMarkdown: pbObj.textMarkdown,
       createdAt: pbObj.createdAt,
       likeCount: pbObj.likeCount,
       isLiked: pbObj.isLiked,
@@ -71,6 +95,7 @@ class ActivityReply {
       userId: userId,
       activityId: activityId,
       text: text,
+      textMarkdown: textMarkdown,
       createdAt: createdAt,
       likeCount: likeCount,
       isLiked: isLiked,
@@ -87,6 +112,7 @@ class ActivityReply {
     int? userId,
     int? activityId,
     String? text,
+    String? textMarkdown,
     int? createdAt,
     int? likeCount,
     bool? isLiked,
@@ -97,6 +123,7 @@ class ActivityReply {
       userId: userId ?? this.userId,
       activityId: activityId ?? this.activityId,
       text: text ?? this.text,
+      textMarkdown: textMarkdown ?? this.textMarkdown,
       createdAt: createdAt ?? this.createdAt,
       likeCount: likeCount ?? this.likeCount,
       isLiked: isLiked ?? this.isLiked,
@@ -122,6 +149,21 @@ class ActivityRepliesPage {
     required this.total,
     required this.replies,
   });
+
+  /// Returns a copy with any reply matching [replyId] removed and [total] decremented.
+  ActivityRepliesPage removeById(int replyId) {
+    final remaining = replies
+        .where((r) => r.id != replyId)
+        .toList(growable: false);
+    if (remaining.length == replies.length) return this;
+    final removedCount = replies.length - remaining.length;
+    final nextTotal = (total - removedCount).clamp(0, total);
+    return ActivityRepliesPage(
+      pageInfo: pageInfo,
+      total: nextTotal,
+      replies: remaining,
+    );
+  }
 
   /// Creates an [ActivityRepliesPage] from its protobuf representation.
   factory ActivityRepliesPage.fromProto(
