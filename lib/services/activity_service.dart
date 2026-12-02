@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:goodanime/models/activity/activity.dart';
-import 'package:protobuf/protobuf.dart';
 
 import '../api/activity_api.dart';
 import '../proto/api.pb.dart';
@@ -14,6 +13,13 @@ import 'user_service.dart';
 
 /// Event emitted when an activity is created or edited.
 typedef ActivityUpdateEvent = ({UserActivity activity, bool isCreate});
+
+typedef _FeedCacheMeta = ({
+  ActivityFeedScope scope,
+  ActivityFeedTypeFilter filter,
+  bool hasReplies,
+  int page,
+});
 
 /// High-level service handling activity and reply caching and mutations.
 class ActivityService {
@@ -36,25 +42,8 @@ class ActivityService {
   /// Broadcast stream of created or edited activities after successful save.
   static Stream<ActivityUpdateEvent> get updatedActivityStream =>
       _updatedActivityController.stream;
-  static final Map<
-    String,
-    ({
-      ActivityFeedScope scope,
-      ActivityFeedTypeFilter filter,
-      bool hasReplies,
-      int page,
-    })
-  >
-  _feedCacheKeys =
-      <
-        String,
-        ({
-          ActivityFeedScope scope,
-          ActivityFeedTypeFilter filter,
-          bool hasReplies,
-          int page,
-        })
-      >{};
+  static final Map<String, _FeedCacheMeta> _feedCacheKeys =
+      <String, _FeedCacheMeta>{};
 
   /// Optional test override for fetching global or following activity feed pages.
   @visibleForTesting
@@ -194,78 +183,6 @@ class ActivityService {
     }
   }
 
-  static Future<TResult>
-  _getOrFetchCached<TProto extends GeneratedMessage, TResult>({
-    required CacheNamespace namespace,
-    required String key,
-    required String singleflightKey,
-    required TProto Function(Uint8List bytes) decoder,
-    required TResult Function(TProto proto) fromProto,
-    required TProto Function(TResult value) toProto,
-    required Future<TResult> Function(String token) fetcher,
-    bool forceRefresh = false,
-    void Function(TResult fresh)? onBackgroundUpdated,
-    void Function(Object error)? onBackgroundError,
-  }) async {
-    CacheStore.instance.registerClearHook(_clearHook);
-
-    if (!forceRefresh) {
-      final cached = await CacheStore.instance.readProto(
-        namespace,
-        key,
-        decoder,
-      );
-      if (cached != null) {
-        final value = fromProto(cached.value);
-        if (!cached.isFresh && RateLimitGuard.canRunBackgroundRefresh()) {
-          unawaited(
-            _fetchAndCache(
-              namespace: namespace,
-              key: key,
-              singleflightKey: singleflightKey,
-              toProto: toProto,
-              fetcher: fetcher,
-            ).then(
-              (fresh) => onBackgroundUpdated?.call(fresh),
-              onError: (Object error) => onBackgroundError?.call(error),
-            ),
-          );
-        }
-        return value;
-      }
-    }
-
-    return _fetchAndCache(
-      namespace: namespace,
-      key: key,
-      singleflightKey: singleflightKey,
-      toProto: toProto,
-      fetcher: fetcher,
-    );
-  }
-
-  static Future<TResult>
-  _fetchAndCache<TProto extends GeneratedMessage, TResult>({
-    required CacheNamespace namespace,
-    required String key,
-    required String singleflightKey,
-    required TProto Function(TResult value) toProto,
-    required Future<TResult> Function(String token) fetcher,
-  }) {
-    return CacheStore.instance.singleflight(singleflightKey, () async {
-      final epoch = CacheStore.instance.clearEpoch;
-      final token = await AuthService.getRawToken() ?? '';
-      final result = await fetcher(token);
-      await CacheStore.instance.writeProto(
-        namespace,
-        key,
-        toProto(result),
-        expectedEpoch: epoch,
-      );
-      return result;
-    });
-  }
-
   static String _feedKey(
     ActivityFeedScope scope,
     String scopeOwner,
@@ -299,7 +216,7 @@ class ActivityService {
       page: page,
     );
 
-    return _getOrFetchCached<GetActivityFeedResponse, UserActivityPage>(
+    return SwrCache.getOrFetchModel<GetActivityFeedResponse, UserActivityPage>(
       namespace: CacheNamespace.activityFeed,
       key: key,
       singleflightKey: 'activityFeed:$key',
@@ -327,6 +244,7 @@ class ActivityService {
         );
       },
       forceRefresh: forceRefresh,
+      clearHook: _clearHook,
       onBackgroundUpdated: onBackgroundUpdated,
       onBackgroundError: onBackgroundError,
     );
@@ -340,7 +258,7 @@ class ActivityService {
     void Function(Object error)? onBackgroundError,
   }) {
     final key = _activityKey(activityId);
-    return _getOrFetchCached<pb_user.UserActivity, UserActivity>(
+    return SwrCache.getOrFetchModel<pb_user.UserActivity, UserActivity>(
       namespace: CacheNamespace.activityDetail,
       key: key,
       singleflightKey: 'activityDetail:$activityId',
@@ -360,6 +278,7 @@ class ActivityService {
         );
       },
       forceRefresh: forceRefresh,
+      clearHook: _clearHook,
       onBackgroundUpdated: onBackgroundUpdated,
       onBackgroundError: onBackgroundError,
     );
@@ -377,7 +296,7 @@ class ActivityService {
     final key = _repliesKey(activityId, page, perPage);
     _replyPageKeys.putIfAbsent(activityId, () => <String>{}).add(key);
     final result =
-        await _getOrFetchCached<
+        await SwrCache.getOrFetchModel<
           GetActivityRepliesResponse,
           ActivityRepliesPage
         >(
@@ -404,6 +323,7 @@ class ActivityService {
             );
           },
           forceRefresh: forceRefresh,
+          clearHook: _clearHook,
           onBackgroundUpdated: (fresh) {
             _trackReplyLocations(activityId, page, perPage, fresh.replies);
             onBackgroundUpdated?.call(fresh);
@@ -520,20 +440,7 @@ class ActivityService {
       );
     }
 
-    final updatedActivity = await _patchActivityDetail(
-      activityId,
-      (current) => current.copyWith(replyCount: current.replyCount + 1),
-    );
-    await _patchCachedFeedEntries(
-      activityId,
-      (current) => current.copyWith(replyCount: current.replyCount + 1),
-    );
-    await UserService.patchCachedUserActivityReplyCount(activityId, 1);
-    if (updatedActivity != null) {
-      await DiscoveryService.patchCachedStoryActivity(updatedActivity);
-    } else {
-      await DiscoveryService.patchCachedStoryReplyCount(activityId, 1);
-    }
+    await _propagateReplyCountDelta(activityId, 1);
 
     return reply;
   }
@@ -683,25 +590,32 @@ class ActivityService {
     }
     _replyLocations.remove(replyId);
 
+    await _propagateReplyCountDelta(activityId, -1);
+    return true;
+  }
+
+  static Future<void> _propagateReplyCountDelta(
+    int activityId,
+    int delta,
+  ) async {
     final updatedActivity = await _patchActivityDetail(
       activityId,
       (current) => current.copyWith(
-        replyCount: current.replyCount > 0 ? current.replyCount - 1 : 0,
+        replyCount: (current.replyCount + delta).clamp(0, 1 << 30),
       ),
     );
     await _patchCachedFeedEntries(
       activityId,
       (current) => current.copyWith(
-        replyCount: current.replyCount > 0 ? current.replyCount - 1 : 0,
+        replyCount: (current.replyCount + delta).clamp(0, 1 << 30),
       ),
     );
-    await UserService.patchCachedUserActivityReplyCount(activityId, -1);
+    await UserService.patchCachedUserActivityReplyCount(activityId, delta);
     if (updatedActivity != null) {
       await DiscoveryService.patchCachedStoryActivity(updatedActivity);
     } else {
-      await DiscoveryService.patchCachedStoryReplyCount(activityId, -1);
+      await DiscoveryService.patchCachedStoryReplyCount(activityId, delta);
     }
-    return true;
   }
 
   static Future<void> _syncSavedActivityCaches(
@@ -772,15 +686,15 @@ class ActivityService {
         if (idx != -1) {
           final existing = updatedReplies[idx];
           final viewerId = await UserService.getCachedUserId();
-          final nextLiked = viewerId != null
-              ? res.likedUserIds.contains(viewerId)
-              : !existing.isLiked;
-          final nextCount = res.likedUserIds.isNotEmpty
-              ? res.likedUserIds.length
-              : (nextLiked ? existing.likeCount + 1 : 0);
+          final likeState = _resolveLikeState(
+            currentLiked: existing.isLiked,
+            currentCount: existing.likeCount,
+            likedUserIds: res.likedUserIds,
+            viewerId: viewerId,
+          );
           updatedReplies[idx] = existing.copyWith(
-            isLiked: nextLiked,
-            likeCount: nextCount,
+            isLiked: likeState.isLiked,
+            likeCount: likeState.likeCount,
           );
           final patchedPage = ActivityRepliesPage(
             pageInfo: currentPage.pageInfo,
@@ -800,64 +714,56 @@ class ActivityService {
     return res;
   }
 
+  static ({bool isLiked, int likeCount}) _resolveLikeState({
+    required bool currentLiked,
+    required int currentCount,
+    required List<int> likedUserIds,
+    required int? viewerId,
+  }) {
+    final nextLiked = viewerId != null
+        ? likedUserIds.contains(viewerId)
+        : !currentLiked;
+    final nextCount = likedUserIds.isNotEmpty
+        ? likedUserIds.length
+        : (nextLiked ? currentCount + 1 : 0);
+    return (isLiked: nextLiked, likeCount: nextCount);
+  }
+
   static UserActivity _applyActivityLikeUpdate(
     UserActivity current,
     List<int> likedUserIds,
     int? resolvedViewerId,
   ) {
-    final nextLiked = resolvedViewerId != null
-        ? likedUserIds.contains(resolvedViewerId)
-        : !current.isLiked;
-    final nextCount = likedUserIds.isNotEmpty
-        ? likedUserIds.length
-        : (nextLiked ? current.likeCount + 1 : 0);
-    return current.copyWith(isLiked: nextLiked, likeCount: nextCount);
+    final likeState = _resolveLikeState(
+      currentLiked: current.isLiked,
+      currentCount: current.likeCount,
+      likedUserIds: likedUserIds,
+      viewerId: resolvedViewerId,
+    );
+    return current.copyWith(
+      isLiked: likeState.isLiked,
+      likeCount: likeState.likeCount,
+    );
   }
 
   static Future<UserActivity?> _patchActivityDetail(
     int activityId,
     UserActivity Function(UserActivity current) transform,
   ) async {
-    final activityKey = _activityKey(activityId);
-    final cached = await CacheStore.instance.readProto(
+    final patched = await CacheStore.instance.patchProto(
       CacheNamespace.activityDetail,
-      activityKey,
+      _activityKey(activityId),
       pb_user.UserActivity.fromBuffer,
+      (pbCurrent) => transform(UserActivity.fromProto(pbCurrent)).toProto(),
     );
-    if (cached == null) return null;
-    final updated = transform(UserActivity.fromProto(cached.value));
-    await CacheStore.instance.writeProto(
-      CacheNamespace.activityDetail,
-      activityKey,
-      updated.toProto(),
-      now: cached.updatedAt,
-    );
-    return updated;
+    return patched == null ? null : UserActivity.fromProto(patched);
   }
 
   static Future<void> _patchCachedFeedPages(
-    UserActivityPage Function(
-      ({
-        ActivityFeedScope scope,
-        ActivityFeedTypeFilter filter,
-        bool hasReplies,
-        int page,
-      })
-      meta,
-      UserActivityPage feedPage,
-    )
+    UserActivityPage Function(_FeedCacheMeta meta, UserActivityPage feedPage)
     transform,
   ) async {
-    final candidates =
-        <
-          String,
-          ({
-            ActivityFeedScope scope,
-            ActivityFeedTypeFilter filter,
-            bool hasReplies,
-            int page,
-          })
-        >{};
+    final candidates = <String, _FeedCacheMeta>{};
 
     final viewerId = await UserService.getCachedUserId();
     for (final filter in ActivityFeedTypeFilter.values) {

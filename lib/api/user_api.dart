@@ -8,11 +8,12 @@ import 'ffi_core.dart';
 class UserApi {
   /// Fetches viewer information using the provided token.
   static Future<Viewer> fetchViewer(String token) async {
-    final bytes = await FfiCore.executeTokenCall('FetchViewer', token);
-    final response = FetchViewerResponse.fromBuffer(bytes);
-    FfiCore.throwIfError(
-      response.error,
-      contextPrefix: 'Error fetching viewer',
+    final response = await FfiCore.callToken(
+      'FetchViewer',
+      token,
+      FetchViewerResponse.fromBuffer,
+      (r) => r.error,
+      errorContextPrefix: 'Error fetching viewer',
     );
     return Viewer.fromProto(response.viewer);
   }
@@ -31,30 +32,26 @@ class UserApi {
       request.username = username;
     }
 
-    final bytes = await FfiCore.executeProtoCall(
+    final response = await FfiCore.callProto(
       'GetUserProfile',
-      request.writeToBuffer(),
+      request,
       token,
+      GetUserProfileResponse.fromBuffer,
+      (r) => r.error,
     );
-    final response = GetUserProfileResponse.fromBuffer(bytes);
-    FfiCore.throwIfError(response.error);
     return UserProfile.fromProto(response.profile);
   }
 
   /// Toggles follow status for a user.
-  static Future<ToggleFollowResponse> toggleFollow(
-    int userId,
-    String token,
-  ) async {
+  static Future<ToggleFollowResponse> toggleFollow(int userId, String token) {
     final request = ToggleFollowRequest(userId: userId);
-    final bytes = await FfiCore.executeProtoCall(
+    return FfiCore.callProto(
       'ToggleFollow',
-      request.writeToBuffer(),
+      request,
       token,
+      ToggleFollowResponse.fromBuffer,
+      (r) => r.error,
     );
-    final response = ToggleFollowResponse.fromBuffer(bytes);
-    FfiCore.throwIfError(response.error);
-    return response;
   }
 
   /// Fetches paginated activities for [userId].
@@ -71,13 +68,13 @@ class UserApi {
       perPage: perPage,
       typeIn: typeIn,
     );
-    final bytes = await FfiCore.executeProtoCall(
+    final response = await FfiCore.callProto(
       'GetUserActivities',
-      request.writeToBuffer(),
+      request,
       token,
+      GetUserActivitiesResponse.fromBuffer,
+      (r) => r.error,
     );
-    final response = GetUserActivitiesResponse.fromBuffer(bytes);
-    FfiCore.throwIfError(response.error);
     return UserActivityPage.fromProto(response);
   }
 
@@ -85,15 +82,14 @@ class UserApi {
   static Future<ResolveAnilistPreviewsResponse> resolveAnilistPreviews({
     required ResolveAnilistPreviewsRequest request,
     required String token,
-  }) async {
-    final bytes = await FfiCore.executeProtoCall(
+  }) {
+    return FfiCore.callProto(
       'ResolveAnilistPreviews',
-      request.writeToBuffer(),
+      request,
       token,
+      ResolveAnilistPreviewsResponse.fromBuffer,
+      (r) => r.error,
     );
-    final response = ResolveAnilistPreviewsResponse.fromBuffer(bytes);
-    FfiCore.throwIfError(response.error);
-    return response;
   }
 
   /// Fetches all or single-category paginated favourites for [userId].
@@ -110,13 +106,13 @@ class UserApi {
       page: page,
       perPage: perPage,
     );
-    final bytes = await FfiCore.executeProtoCall(
+    final response = await FfiCore.callProto(
       'GetUserFavourites',
-      request.writeToBuffer(),
+      request,
       token,
+      GetUserFavouritesResponse.fromBuffer,
+      (r) => r.error,
     );
-    final response = GetUserFavouritesResponse.fromBuffer(bytes);
-    FfiCore.throwIfError(response.error);
     return response.hasFavourites()
         ? UserFavourites.fromProto(response.favourites)
         : const UserFavourites();
@@ -136,13 +132,13 @@ class UserApi {
       page: page,
       perPage: perPage,
     );
-    final bytes = await FfiCore.executeProtoCall(
+    final response = await FfiCore.callProto(
       'GetUserSocial',
-      request.writeToBuffer(),
+      request,
       token,
+      GetUserSocialResponse.fromBuffer,
+      (r) => r.error,
     );
-    final response = GetUserSocialResponse.fromBuffer(bytes);
-    FfiCore.throwIfError(response.error);
     return SocialUserPage.fromProto(response);
   }
 
@@ -152,13 +148,13 @@ class UserApi {
     required String token,
   }) async {
     final request = GetUserStatisticsRequest(userId: userId);
-    final bytes = await FfiCore.executeProtoCall(
+    final response = await FfiCore.callProto(
       'GetUserStatistics',
-      request.writeToBuffer(),
+      request,
       token,
+      GetUserStatisticsResponse.fromBuffer,
+      (r) => r.error,
     );
-    final response = GetUserStatisticsResponse.fromBuffer(bytes);
-    FfiCore.throwIfError(response.error);
     return response.hasStatistics()
         ? UserStatistics.fromProto(response.statistics)
         : const UserStatistics();

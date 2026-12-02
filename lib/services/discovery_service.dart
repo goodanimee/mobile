@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:goodanime/models/activity/activity.dart';
@@ -151,21 +150,15 @@ class DiscoveryService {
       viewerId: viewerId,
       targetNow: targetNow,
     );
-    final cached = await CacheStore.instance.readProto(
+    await CacheStore.instance.patchProto(
       CacheNamespace.discovery,
       key,
       pb_api.GetHomeDiscoveryResponse.fromBuffer,
-    );
-    if (cached == null) return;
-
-    final response = cached.value;
-    if (!transform(response.stories)) return;
-
-    await CacheStore.instance.writeProto(
-      CacheNamespace.discovery,
-      key,
-      response,
-      now: cached.updatedAt,
+      (current) {
+        final next = current.deepCopy();
+        if (!transform(next.stories)) return null;
+        return next;
+      },
     );
   }
 
@@ -270,57 +263,32 @@ class DiscoveryService {
     };
     final key = '${section.apiValue}:$page:$perPage:$scopeKey';
 
-    Future<DiscoverySectionPageResult> fetchAndCache() {
-      return CacheStore.instance.singleflight(
-        'discoverySection:$key',
-        () async {
-          final epoch = CacheStore.instance.clearEpoch;
-          final token = await AuthService.getRawToken() ?? '';
-          final response = await DiscoveryApi.getDiscoverySectionPageResponse(
-            section: section.apiValue,
-            page: page,
-            perPage: perPage,
-            currentSeason: isCurrentSeason ? currentSeason.season.apiValue : '',
-            currentSeasonYear: isCurrentSeason ? currentSeason.year : 0,
-            nextSeason: isNextSeason ? upcomingSeason.season.apiValue : '',
-            nextSeasonYear: isNextSeason ? upcomingSeason.year : 0,
-            startDateGreater: isNewThisYearManga ? mangaStartDateGreater : 0,
-            startDateLesser: isNewThisYearManga ? mangaStartDateLesser : 0,
-            endDateGreater: isRecentlyFinishedManga ? mangaEndDateGreater : 0,
-            token: token,
-          );
-          await CacheStore.instance.writeProto(
-            CacheNamespace.discoverySection,
-            key,
-            response,
-            expectedEpoch: epoch,
-          );
-          return DiscoverySectionPageResult.fromProto(response);
-        },
-      );
-    }
-
-    if (!forceRefresh) {
-      final cached = await CacheStore.instance.readProto(
-        CacheNamespace.discoverySection,
-        key,
-        pb_api.GetDiscoverySectionPageResponse.fromBuffer,
-      );
-      if (cached != null) {
-        final result = DiscoverySectionPageResult.fromProto(cached.value);
-        if (!cached.isFresh && RateLimitGuard.canRunBackgroundRefresh()) {
-          unawaited(
-            fetchAndCache().then(
-              (fresh) => onBackgroundUpdated?.call(fresh),
-              onError: (Object error) => onBackgroundError?.call(error),
-            ),
-          );
-        }
-        return result;
-      }
-    }
-
-    return fetchAndCache();
+    return SwrCache.getOrFetchProto<
+      pb_api.GetDiscoverySectionPageResponse,
+      DiscoverySectionPageResult
+    >(
+      namespace: CacheNamespace.discoverySection,
+      key: key,
+      singleflightKey: 'discoverySection:$key',
+      decoder: pb_api.GetDiscoverySectionPageResponse.fromBuffer,
+      fromProto: DiscoverySectionPageResult.fromProto,
+      fetcher: (token) => DiscoveryApi.getDiscoverySectionPageResponse(
+        section: section.apiValue,
+        page: page,
+        perPage: perPage,
+        currentSeason: isCurrentSeason ? currentSeason.season.apiValue : '',
+        currentSeasonYear: isCurrentSeason ? currentSeason.year : 0,
+        nextSeason: isNextSeason ? upcomingSeason.season.apiValue : '',
+        nextSeasonYear: isNextSeason ? upcomingSeason.year : 0,
+        startDateGreater: isNewThisYearManga ? mangaStartDateGreater : 0,
+        startDateLesser: isNewThisYearManga ? mangaStartDateLesser : 0,
+        endDateGreater: isRecentlyFinishedManga ? mangaEndDateGreater : 0,
+        token: token,
+      ),
+      forceRefresh: forceRefresh,
+      onBackgroundUpdated: onBackgroundUpdated,
+      onBackgroundError: onBackgroundError,
+    );
   }
 
   /// Loads the persisted map of `userId -> maxSeenActivityId` from local storage.

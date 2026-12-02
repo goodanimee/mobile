@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 import 'dart:isolate';
 import 'dart:typed_data';
 import 'package:ffi/ffi.dart';
+import 'package:protobuf/protobuf.dart';
 
 /// Native function signature for freeing buffers allocated by the backend
 typedef _FreeBufferC = ffi.Void Function(ffi.Pointer<ffi.Uint8> ptr);
@@ -131,6 +132,56 @@ class FfiCore {
     } finally {
       calloc.free(outLenPtr);
     }
+  }
+
+  /// Executes a proto FFI request, decodes with [decoder], and throws on error.
+  static Future<TResp> callProto<TResp>(
+    String functionName,
+    GeneratedMessage request,
+    String token,
+    TResp Function(Uint8List bytes) decoder,
+    String Function(TResp response) errorOf, {
+    String? errorContextPrefix,
+  }) async {
+    final bytes = await executeProtoCall(
+      functionName,
+      request.writeToBuffer(),
+      token,
+    );
+    return _decodeAndCheck<TResp>(
+      bytes,
+      decoder,
+      errorOf,
+      errorContextPrefix: errorContextPrefix,
+    );
+  }
+
+  /// Executes a token-only FFI request, decodes with [decoder], and throws on error.
+  static Future<TResp> callToken<TResp>(
+    String functionName,
+    String token,
+    TResp Function(Uint8List bytes) decoder,
+    String Function(TResp response) errorOf, {
+    String? errorContextPrefix,
+  }) async {
+    final bytes = await executeTokenCall(functionName, token);
+    return _decodeAndCheck<TResp>(
+      bytes,
+      decoder,
+      errorOf,
+      errorContextPrefix: errorContextPrefix,
+    );
+  }
+
+  static TResp _decodeAndCheck<TResp>(
+    Uint8List bytes,
+    TResp Function(Uint8List bytes) decoder,
+    String Function(TResp response) errorOf, {
+    String? errorContextPrefix,
+  }) {
+    final response = decoder(bytes);
+    throwIfError(errorOf(response), contextPrefix: errorContextPrefix);
+    return response;
   }
 
   /// Executes a proto-based request with an auth token in a background isolate

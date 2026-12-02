@@ -9,13 +9,13 @@ class CharacterApi {
     FetchCharacterDetailsRequest request,
     String token,
   ) async {
-    final bytes = await FfiCore.executeProtoCall(
+    final response = await FfiCore.callProto(
       'FetchCharacterDetails',
-      request.writeToBuffer(),
+      request,
       token,
+      FetchCharacterDetailsResponse.fromBuffer,
+      (r) => r.error,
     );
-    final response = FetchCharacterDetailsResponse.fromBuffer(bytes);
-    FfiCore.throwIfError(response.error);
     return Character.fromProto(response.character);
   }
 
@@ -23,14 +23,13 @@ class CharacterApi {
   static Future<ToggleFavouriteCharacterResponse> toggleFavouriteCharacter(
     ToggleFavouriteCharacterRequest request,
     String token,
-  ) async {
-    final bytes = await FfiCore.executeProtoCall(
+  ) {
+    return FfiCore.callProto(
       'ToggleFavouriteCharacter',
-      request.writeToBuffer(),
+      request,
       token,
+      ToggleFavouriteCharacterResponse.fromBuffer,
+      (r) => r.error,
     );
-    final response = ToggleFavouriteCharacterResponse.fromBuffer(bytes);
-    FfiCore.throwIfError(response.error);
-    return response;
   }
 }

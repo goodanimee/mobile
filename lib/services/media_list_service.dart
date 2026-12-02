@@ -13,6 +13,21 @@ import 'custom_list_service.dart';
 
 /// Service for managing user media lists and caches.
 class MediaListService {
+  static const List<MediaListStatus> _orderedStatuses = [
+    MediaListStatus.current,
+    MediaListStatus.planning,
+    MediaListStatus.completed,
+    MediaListStatus.paused,
+    MediaListStatus.dropped,
+  ];
+
+  static List<String> _extractCustomListNames(MediaListCollection collection) =>
+      collection.lists
+          .where((l) => l.isCustomList || l.status == null)
+          .map((l) => l.name)
+          .where((name) => name.isNotEmpty)
+          .toList();
+
   static String _ownCacheKey(String mediaType) =>
       'own:${mediaType.toUpperCase()}';
 
@@ -145,11 +160,7 @@ class MediaListService {
     Iterable<String> extraCustomListNames = const [],
   }) {
     final rawLists = response.lists;
-    final customListNames = rawLists
-        .where((l) => l.isCustomList || l.status == null)
-        .map((l) => l.name)
-        .where((name) => name.isNotEmpty)
-        .toList();
+    final customListNames = _extractCustomListNames(response);
 
     final Map<int, MediaListEntryWithMedia> uniqueEntries = {};
     for (final list in rawLists) {
@@ -175,17 +186,9 @@ class MediaListService {
       grouped[displayStatus]!.add(entry);
     }
 
-    const orderedStatuses = [
-      MediaListStatus.current,
-      MediaListStatus.planning,
-      MediaListStatus.completed,
-      MediaListStatus.paused,
-      MediaListStatus.dropped,
-    ];
-
     final List<MediaList> processedLists = [];
 
-    for (final status in orderedStatuses) {
+    for (final status in _orderedStatuses) {
       if (grouped.containsKey(status)) {
         final name = status.displayName(isManga: mediaType == 'MANGA');
 
@@ -196,7 +199,7 @@ class MediaListService {
     }
 
     for (final status in grouped.keys) {
-      if (!orderedStatuses.contains(status) && grouped[status]!.isNotEmpty) {
+      if (!_orderedStatuses.contains(status) && grouped[status]!.isNotEmpty) {
         final name = status.displayName(isManga: mediaType == 'MANGA');
         processedLists.add(
           MediaList(name: name, status: status, entries: grouped[status] ?? []),
@@ -249,11 +252,7 @@ class MediaListService {
   ) async {
     final epoch = CacheStore.instance.clearEpoch;
     final response = await _fetchRawCollection(userId, mediaType);
-    final customListNames = response.lists
-        .where((l) => l.isCustomList || l.status == null)
-        .map((l) => l.name)
-        .where((name) => name.isNotEmpty)
-        .toList();
+    final customListNames = _extractCustomListNames(response);
 
     if (customListNames.isNotEmpty) {
       final existing = CustomListService.instance.getCustomLists(mediaType);
@@ -296,14 +295,6 @@ class MediaListService {
     }
 
     if (result.entry == null) return currentLists;
-
-    const orderedStatuses = [
-      MediaListStatus.current,
-      MediaListStatus.planning,
-      MediaListStatus.completed,
-      MediaListStatus.paused,
-      MediaListStatus.dropped,
-    ];
 
     MediaListEntryWithMedia? movedEntry;
     final MediaListStatus? targetStatus = result.entry!.status;
@@ -376,9 +367,9 @@ class MediaListService {
       } else {
         final insertAt = updatedLists.indexWhere((s) {
           final pos = s.status != null
-              ? orderedStatuses.indexOf(s.status!)
+              ? _orderedStatuses.indexOf(s.status!)
               : -1;
-          return pos > orderedStatuses.indexOf(targetSectionStatus);
+          return pos > _orderedStatuses.indexOf(targetSectionStatus);
         });
         final newSection = MediaList(
           name: targetSectionStatus.displayName(isManga: mediaType == 'MANGA'),

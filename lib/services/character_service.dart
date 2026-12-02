@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:goodanime/models/media/media.dart';
 
 import '../api/character_api.dart';
@@ -19,54 +17,21 @@ class CharacterService {
     bool forceRefresh = false,
     void Function(Character fresh)? onBackgroundUpdated,
     void Function(Object error)? onBackgroundError,
-  }) async {
-    final key = _cacheKey(characterId, page);
-    if (!forceRefresh) {
-      final cached = await CacheStore.instance.readProto(
-        CacheNamespace.character,
-        key,
-        pb_char.Character.fromBuffer,
-      );
-      if (cached != null) {
-        final character = Character.fromProto(cached.value);
-        if (!cached.isFresh && RateLimitGuard.canRunBackgroundRefresh()) {
-          unawaited(
-            _fetchAndCache(characterId, page, key).then(
-              (fresh) => onBackgroundUpdated?.call(fresh),
-              onError: (Object error) => onBackgroundError?.call(error),
-            ),
-          );
-        }
-        return character;
-      }
-    }
-
-    return _fetchAndCache(characterId, page, key);
-  }
-
-  static Future<Character> _fetchAndCache(
-    int characterId,
-    int page,
-    String key,
-  ) {
-    return CacheStore.instance.singleflight(
-      'character:$characterId:$page',
-      () async {
-        final epoch = CacheStore.instance.clearEpoch;
-        final token = await AuthService.getRawToken() ?? '';
-        final req = FetchCharacterDetailsRequest(
-          characterId: characterId,
-          page: page,
-        );
-        final character = await CharacterApi.fetchCharacterDetails(req, token);
-        await CacheStore.instance.writeProto(
-          CacheNamespace.character,
-          key,
-          character.toProto(),
-          expectedEpoch: epoch,
-        );
-        return character;
-      },
+  }) {
+    return SwrCache.getOrFetchModel<pb_char.Character, Character>(
+      namespace: CacheNamespace.character,
+      key: _cacheKey(characterId, page),
+      singleflightKey: 'character:$characterId:$page',
+      decoder: pb_char.Character.fromBuffer,
+      fromProto: Character.fromProto,
+      toProto: (character) => character.toProto(),
+      fetcher: (token) => CharacterApi.fetchCharacterDetails(
+        FetchCharacterDetailsRequest(characterId: characterId, page: page),
+        token,
+      ),
+      forceRefresh: forceRefresh,
+      onBackgroundUpdated: onBackgroundUpdated,
+      onBackgroundError: onBackgroundError,
     );
   }
 
@@ -76,24 +41,21 @@ class CharacterService {
     final req = ToggleFavouriteCharacterRequest(characterId: characterId);
     await CharacterApi.toggleFavouriteCharacter(req, token);
 
-    final key = _cacheKey(characterId, 1);
-    final cached = await CacheStore.instance.readProto(
+    await CacheStore.instance.patchProto(
       CacheNamespace.character,
-      key,
+      _cacheKey(characterId, 1),
       pb_char.Character.fromBuffer,
-    );
-    if (cached == null) return;
-    final current = Character.fromProto(cached.value);
-    final wasFav = current.isFavourite ?? false;
-    final count = current.favourites ?? 0;
-    final updated = current.copyWith(
-      isFavourite: !wasFav,
-      favourites: !wasFav ? count + 1 : (count > 0 ? count - 1 : 0),
-    );
-    await CacheStore.instance.writeProto(
-      CacheNamespace.character,
-      key,
-      updated.toProto(),
+      (pbCurrent) {
+        final current = Character.fromProto(pbCurrent);
+        final wasFav = current.isFavourite ?? false;
+        final count = current.favourites ?? 0;
+        return current
+            .copyWith(
+              isFavourite: !wasFav,
+              favourites: !wasFav ? count + 1 : (count > 0 ? count - 1 : 0),
+            )
+            .toProto();
+      },
     );
   }
 }

@@ -35,14 +35,13 @@ class DiscoveryApi {
       storiesMinCreatedAt: storiesMinCreatedAt,
       airingMediaIds: airingMediaIds,
     );
-    final bytes = await FfiCore.executeProtoCall(
+    return FfiCore.callProto(
       'GetHomeDiscovery',
-      request.writeToBuffer(),
+      request,
       token,
+      GetHomeDiscoveryResponse.fromBuffer,
+      (r) => r.error,
     );
-    final response = GetHomeDiscoveryResponse.fromBuffer(bytes);
-    FfiCore.throwIfError(response.error);
-    return response;
   }
 
   /// Fetches the raw protobuf response for a discovery carousel section page.
@@ -60,7 +59,7 @@ class DiscoveryApi {
     int endDateGreater = 0,
     bool isAdult = false,
     required String token,
-  }) async {
+  }) {
     final request = GetDiscoverySectionPageRequest(
       section: section,
       page: page,
@@ -74,13 +73,12 @@ class DiscoveryApi {
       endDateGreater: endDateGreater,
       isAdult: isAdult,
     );
-    final bytes = await FfiCore.executeProtoCall(
+    return FfiCore.callProto(
       'GetDiscoverySectionPage',
-      request.writeToBuffer(),
+      request,
       token,
+      GetDiscoverySectionPageResponse.fromBuffer,
+      (r) => r.error,
     );
-    final response = GetDiscoverySectionPageResponse.fromBuffer(bytes);
-    FfiCore.throwIfError(response.error);
-    return response;
   }
 }

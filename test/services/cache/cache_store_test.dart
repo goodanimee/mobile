@@ -290,4 +290,104 @@ void main() {
       expect(prefs.getBool('cached_is_grid_mode'), isFalse);
     },
   );
+
+  group('CacheStore.patchProto', () {
+    test(
+      'preserves timestamp when preserveTimestamp is true and resets when false',
+      () async {
+        final writeTime = DateTime(2026, 6, 1, 12);
+        store.clock = () => writeTime;
+        await store.writeProto(
+          CacheNamespace.viewer,
+          'self',
+          pb.Viewer(id: 42, name: 'Kurisu'),
+        );
+
+        final preserveTime = writeTime.add(const Duration(minutes: 15));
+        store.clock = () => preserveTime;
+        final preserved = await store.patchProto(
+          CacheNamespace.viewer,
+          'self',
+          pb.Viewer.fromBuffer,
+          (current) => pb.Viewer(id: current.id, name: 'Christina'),
+        );
+        expect(preserved?.name, 'Christina');
+
+        final afterPreserve = await store.readProto(
+          CacheNamespace.viewer,
+          'self',
+          pb.Viewer.fromBuffer,
+        );
+        expect(afterPreserve?.value.name, 'Christina');
+        expect(afterPreserve?.updatedAt, writeTime);
+
+        final resetTime = writeTime.add(const Duration(minutes: 30));
+        store.clock = () => resetTime;
+        final updated = await store.patchProto(
+          CacheNamespace.viewer,
+          'self',
+          pb.Viewer.fromBuffer,
+          (current) => pb.Viewer(id: current.id, name: 'Makise'),
+          preserveTimestamp: false,
+        );
+        expect(updated?.name, 'Makise');
+
+        final afterReset = await store.readProto(
+          CacheNamespace.viewer,
+          'self',
+          pb.Viewer.fromBuffer,
+        );
+        expect(afterReset?.value.name, 'Makise');
+        expect(afterReset?.updatedAt, resetTime);
+      },
+    );
+
+    test(
+      'skips write and returns null for missing key, null result, or identical result',
+      () async {
+        final missing = await store.patchProto(
+          CacheNamespace.viewer,
+          'missing',
+          pb.Viewer.fromBuffer,
+          (current) => current,
+        );
+        expect(missing, isNull);
+
+        final writeTime = DateTime(2026, 6, 1, 12);
+        store.clock = () => writeTime;
+        await store.writeProto(
+          CacheNamespace.viewer,
+          'self',
+          pb.Viewer(id: 42, name: 'Kurisu'),
+        );
+
+        store.clock = () => writeTime.add(const Duration(minutes: 20));
+        final nullPatched = await store.patchProto(
+          CacheNamespace.viewer,
+          'self',
+          pb.Viewer.fromBuffer,
+          (_) => null,
+          preserveTimestamp: false,
+        );
+        expect(nullPatched, isNull);
+
+        final identicalPatched = await store.patchProto(
+          CacheNamespace.viewer,
+          'self',
+          pb.Viewer.fromBuffer,
+          (current) => current,
+          preserveTimestamp: false,
+        );
+        expect(identicalPatched, isNull);
+
+        final read = await store.readProto(
+          CacheNamespace.viewer,
+          'self',
+          pb.Viewer.fromBuffer,
+        );
+        expect(read?.value.name, 'Kurisu');
+        expect(read?.updatedAt, writeTime);
+      },
+    );
+  });
 }

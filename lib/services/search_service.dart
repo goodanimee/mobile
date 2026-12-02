@@ -1,6 +1,5 @@
-import 'dart:async';
+import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart';
 import 'package:goodanime/models/common/common.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:goodanime/models/user/user.dart';
@@ -8,7 +7,6 @@ import 'package:protobuf/protobuf.dart';
 
 import '../api/search_api.dart';
 import '../proto/api.pb.dart';
-import 'auth_service.dart';
 import 'cache/cache.dart';
 
 /// Represents the paginated results of a media search.
@@ -86,53 +84,19 @@ class SearchService {
     bool forceRefresh = false,
     void Function(TResult fresh)? onBackgroundUpdated,
     void Function(Object error)? onBackgroundError,
-  }) async {
-    final key = 'v1:$kind:${CacheStore.hashBytes(request.writeToBuffer())}';
-    if (!forceRefresh) {
-      final cached = await CacheStore.instance.readProto(
-        CacheNamespace.search,
-        key,
-        decoder,
-      );
-      if (cached != null) {
-        final result = mapper(cached.value);
-        if (!cached.isFresh && RateLimitGuard.canRunBackgroundRefresh()) {
-          unawaited(
-            _fetchAndCacheSearch(
-              key: key,
-              fetcher: fetcher,
-              mapper: mapper,
-            ).then(
-              (fresh) => onBackgroundUpdated?.call(fresh),
-              onError: (Object error) => onBackgroundError?.call(error),
-            ),
-          );
-        }
-        return result;
-      }
-    }
-
-    return _fetchAndCacheSearch(key: key, fetcher: fetcher, mapper: mapper);
-  }
-
-  static Future<TResult>
-  _fetchAndCacheSearch<TProto extends GeneratedMessage, TResult>({
-    required String key,
-    required Future<TProto> Function(String token) fetcher,
-    required TResult Function(TProto proto) mapper,
   }) {
-    return CacheStore.instance.singleflight('search:$key', () async {
-      final epoch = CacheStore.instance.clearEpoch;
-      final token = await AuthService.getRawToken() ?? '';
-      final response = await fetcher(token);
-      await CacheStore.instance.writeProto(
-        CacheNamespace.search,
-        key,
-        response,
-        expectedEpoch: epoch,
-      );
-      return mapper(response);
-    });
+    final key = 'v1:$kind:${CacheStore.hashBytes(request.writeToBuffer())}';
+    return SwrCache.getOrFetchProto<TProto, TResult>(
+      namespace: CacheNamespace.search,
+      key: key,
+      singleflightKey: 'search:$key',
+      decoder: decoder,
+      fromProto: mapper,
+      fetcher: fetcher,
+      forceRefresh: forceRefresh,
+      onBackgroundUpdated: onBackgroundUpdated,
+      onBackgroundError: onBackgroundError,
+    );
   }
 
   /// Searches for media with given filters.
