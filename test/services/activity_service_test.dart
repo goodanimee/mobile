@@ -3,12 +3,14 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goodanime/models/activity/activity.dart';
 import 'package:goodanime/models/common/common.dart';
+import 'package:goodanime/models/media/media.dart';
 import 'package:goodanime/models/user/user.dart';
 import 'package:goodanime/proto/api.pb.dart' as pb_api;
 import 'package:goodanime/services/activity_service.dart';
 import 'package:goodanime/services/cache/cache.dart';
 import 'package:goodanime/services/discovery_service.dart';
 import 'package:goodanime/services/user_service.dart';
+import 'package:goodanime/utils/anilist_url_parser.dart';
 import 'package:goodanime/utils/season_utils.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -30,6 +32,9 @@ void main() {
     RateLimitGuard.resetForTesting();
     ActivityService.resetForTesting();
     UserService.resetForTesting();
+    PreviewCacheService.clearMemoryCache();
+    PreviewCacheService.debugResolverOverride = null;
+    PreviewCacheService.debugBatchResolverOverride = null;
 
     await CacheStore.instance.writeProto(
       CacheNamespace.viewer,
@@ -46,6 +51,9 @@ void main() {
   tearDown(() async {
     ActivityService.resetForTesting();
     UserService.resetForTesting();
+    PreviewCacheService.clearMemoryCache();
+    PreviewCacheService.debugResolverOverride = null;
+    PreviewCacheService.debugBatchResolverOverride = null;
     CacheStore.instance.resetForTesting();
     CacheStore.instance.setCacheDirectoryForTesting(null);
     RateLimitGuard.resetForTesting();
@@ -283,6 +291,17 @@ void main() {
           updatedFeedPage2.activities.single.textMarkdown,
           'Page 2 edited',
         );
+
+        final page1UserAfterEdit = await UserService.getUserActivities(
+          userId: 10,
+          typeIn: UserActivityTypeFilter.all.apiTypes,
+        );
+        expect(page1UserAfterEdit.activities.map((a) => a.id), [200, 100, 101]);
+
+        final page1FeedAfterEdit = await ActivityService.getActivityFeed(
+          scope: ActivityFeedScope.following,
+        );
+        expect(page1FeedAfterEdit.activities.map((a) => a.id), [200, 100, 101]);
         expect(feedFetchCalls, 0);
       },
     );
@@ -670,6 +689,378 @@ void main() {
           ),
           isNull,
         );
+      },
+    );
+
+    test(
+      'editing a page-2 message updates page 2 in-place without duplicating onto page 1',
+      () async {
+        const page1Msg = UserActivity(
+          id: 601,
+          type: 'MESSAGE',
+          textHtml: '<p>Msg 1</p>',
+          textMarkdown: 'Msg 1',
+          user: viewer,
+          recipient: otherUser,
+        );
+        const page2Msg = UserActivity(
+          id: 602,
+          type: 'MESSAGE',
+          textHtml: '<p>Msg 2</p>',
+          textMarkdown: 'Msg 2',
+          user: viewer,
+          recipient: otherUser,
+        );
+
+        UserService.fetchUserActivitiesOverride =
+            ({
+              required userId,
+              required page,
+              required perPage,
+              required typeIn,
+              required token,
+            }) async {
+              if (page == 2) {
+                return const UserActivityPage(
+                  pageInfo: PageInfo(hasNextPage: false, currentPage: 2),
+                  activities: [page2Msg],
+                );
+              }
+              return const UserActivityPage(
+                pageInfo: PageInfo(hasNextPage: true, currentPage: 1),
+                activities: [page1Msg],
+              );
+            };
+
+        await UserService.getUserActivities(
+          userId: 20,
+          typeIn: UserActivityTypeFilter.messages.apiTypes,
+        );
+        await UserService.getUserActivities(
+          userId: 20,
+          page: 2,
+          typeIn: UserActivityTypeFilter.messages.apiTypes,
+        );
+
+        final edited = page2Msg.copyWith(
+          textHtml: '<p>Msg 2 edited</p>',
+          textMarkdown: 'Msg 2 edited',
+        );
+        ActivityService.saveMessageActivityOverride =
+            ({
+              int? id,
+              required recipientId,
+              required message,
+              required isPrivate,
+              required token,
+            }) async => edited;
+
+        await ActivityService.saveMessageActivity(
+          id: 602,
+          recipientId: 20,
+          message: 'Msg 2 edited',
+        );
+
+        final p1 = await UserService.getUserActivities(
+          userId: 20,
+          typeIn: UserActivityTypeFilter.messages.apiTypes,
+        );
+        final p2 = await UserService.getUserActivities(
+          userId: 20,
+          page: 2,
+          typeIn: UserActivityTypeFilter.messages.apiTypes,
+        );
+        expect(p1.activities.map((a) => a.id), [601]);
+        expect(p2.activities.map((a) => a.id), [602]);
+        expect(p2.activities.single.textMarkdown, 'Msg 2 edited');
+      },
+    );
+
+    test(
+      'cold-start L2 patching updates and deletes page-1 disk caches without prior fetches',
+      () async {
+        const existing = UserActivity(
+          id: 700,
+          type: 'TEXT',
+          textHtml: '<p>Existing</p>',
+          textMarkdown: 'Existing',
+          user: viewer,
+        );
+        const page = UserActivityPage(
+          pageInfo: PageInfo(hasNextPage: false, currentPage: 1),
+          activities: [existing],
+        );
+
+        await CacheStore.instance.writeProto(
+          CacheNamespace.activities,
+          'v2:10:1:25:',
+          page.toProto(),
+        );
+        await CacheStore.instance.writeProto(
+          CacheNamespace.activities,
+          'v2:10:1:25:TEXT',
+          page.toProto(),
+        );
+        await CacheStore.instance.writeProto(
+          CacheNamespace.activityFeed,
+          'v2:following:10:all:r0:1:25',
+          page.toFeedProto(),
+        );
+        await CacheStore.instance.writeProto(
+          CacheNamespace.activityFeed,
+          'v2:global:all:posts:r0:1:25',
+          page.toFeedProto(),
+        );
+        await CacheStore.instance.flushForTesting();
+
+        Future<void> simulateColdRestart() async {
+          ActivityService.resetForTesting();
+          UserService.resetForTesting();
+          CacheStore.instance.resetForTesting();
+          CacheStore.instance.setCacheDirectoryForTesting(tempDir);
+          await CacheStore.instance.writeProto(
+            CacheNamespace.viewer,
+            'v1:viewer',
+            const Viewer(
+              id: 10,
+              name: 'viewer',
+              avatarMedium: '',
+              createdAt: 1700000000,
+            ).toProto(),
+          );
+        }
+
+        await simulateColdRestart();
+
+        const created = UserActivity(
+          id: 701,
+          type: 'TEXT',
+          textHtml: '<p>Cold post</p>',
+          textMarkdown: 'Cold post',
+          user: viewer,
+        );
+        ActivityService.saveTextActivityOverride =
+            ({int? id, required text, required token}) async => created;
+        await ActivityService.saveTextActivity(text: 'Cold post');
+
+        final userAllAfterCreate = await CacheStore.instance.readProto(
+          CacheNamespace.activities,
+          'v2:10:1:25:',
+          pb_api.GetUserActivitiesResponse.fromBuffer,
+        );
+        final userPostsAfterCreate = await CacheStore.instance.readProto(
+          CacheNamespace.activities,
+          'v2:10:1:25:TEXT',
+          pb_api.GetUserActivitiesResponse.fromBuffer,
+        );
+        final feedFollowingAfterCreate = await CacheStore.instance.readProto(
+          CacheNamespace.activityFeed,
+          'v2:following:10:all:r0:1:25',
+          pb_api.GetActivityFeedResponse.fromBuffer,
+        );
+        final feedGlobalAfterCreate = await CacheStore.instance.readProto(
+          CacheNamespace.activityFeed,
+          'v2:global:all:posts:r0:1:25',
+          pb_api.GetActivityFeedResponse.fromBuffer,
+        );
+
+        expect(
+          UserActivityPage.fromProto(
+            userAllAfterCreate!.value,
+          ).activities.map((a) => a.id),
+          [701, 700],
+        );
+        expect(
+          UserActivityPage.fromProto(
+            userPostsAfterCreate!.value,
+          ).activities.map((a) => a.id),
+          [701, 700],
+        );
+        expect(
+          UserActivityPage.fromFeedProto(
+            feedFollowingAfterCreate!.value,
+          ).activities.map((a) => a.id),
+          [701, 700],
+        );
+        expect(
+          UserActivityPage.fromFeedProto(
+            feedGlobalAfterCreate!.value,
+          ).activities.map((a) => a.id),
+          [701, 700],
+        );
+        await CacheStore.instance.flushForTesting();
+
+        await simulateColdRestart();
+
+        ActivityService.deleteActivityOverride =
+            ({required activityId, required token}) async => true;
+        expect(await ActivityService.deleteActivity(701), isTrue);
+
+        final userAllAfterDelete = await CacheStore.instance.readProto(
+          CacheNamespace.activities,
+          'v2:10:1:25:',
+          pb_api.GetUserActivitiesResponse.fromBuffer,
+        );
+        final userPostsAfterDelete = await CacheStore.instance.readProto(
+          CacheNamespace.activities,
+          'v2:10:1:25:TEXT',
+          pb_api.GetUserActivitiesResponse.fromBuffer,
+        );
+        final feedFollowingAfterDelete = await CacheStore.instance.readProto(
+          CacheNamespace.activityFeed,
+          'v2:following:10:all:r0:1:25',
+          pb_api.GetActivityFeedResponse.fromBuffer,
+        );
+        final feedGlobalAfterDelete = await CacheStore.instance.readProto(
+          CacheNamespace.activityFeed,
+          'v2:global:all:posts:r0:1:25',
+          pb_api.GetActivityFeedResponse.fromBuffer,
+        );
+
+        expect(
+          UserActivityPage.fromProto(
+            userAllAfterDelete!.value,
+          ).activities.map((a) => a.id),
+          [700],
+        );
+        expect(
+          UserActivityPage.fromProto(
+            userPostsAfterDelete!.value,
+          ).activities.map((a) => a.id),
+          [700],
+        );
+        expect(
+          UserActivityPage.fromFeedProto(
+            feedFollowingAfterDelete!.value,
+          ).activities.map((a) => a.id),
+          [700],
+        );
+        expect(
+          UserActivityPage.fromFeedProto(
+            feedGlobalAfterDelete!.value,
+          ).activities.map((a) => a.id),
+          [700],
+        );
+      },
+    );
+
+    test(
+      'updatedActivityStream emits isCreate true on create and false on edit',
+      () async {
+        final events = <ActivityUpdateEvent>[];
+        final sub = ActivityService.updatedActivityStream.listen(events.add);
+        addTearDown(sub.cancel);
+
+        ActivityService.saveTextActivityOverride =
+            ({int? id, required text, required token}) async => UserActivity(
+              id: id ?? 800,
+              type: 'TEXT',
+              textMarkdown: text,
+              user: viewer,
+            );
+        ActivityService.saveMessageActivityOverride =
+            ({
+              int? id,
+              required recipientId,
+              required message,
+              required isPrivate,
+              required token,
+            }) async => UserActivity(
+              id: id ?? 801,
+              type: 'MESSAGE',
+              textMarkdown: message,
+              isPrivate: isPrivate,
+              user: viewer,
+              recipient: otherUser,
+            );
+
+        await ActivityService.saveTextActivity(text: 'Created text');
+        await ActivityService.saveTextActivity(id: 800, text: 'Edited text');
+        await ActivityService.saveMessageActivity(
+          recipientId: 20,
+          message: 'Created message',
+        );
+        await ActivityService.saveMessageActivity(
+          id: 801,
+          recipientId: 20,
+          message: 'Edited message',
+        );
+
+        await Future<void>.delayed(Duration.zero);
+        expect(events, hasLength(4));
+        expect(events[0].activity.id, 800);
+        expect(events[0].isCreate, isTrue);
+        expect(events[1].activity.id, 800);
+        expect(events[1].isCreate, isFalse);
+        expect(events[2].activity.id, 801);
+        expect(events[2].isCreate, isTrue);
+        expect(events[3].activity.id, 801);
+        expect(events[3].isCreate, isFalse);
+      },
+    );
+
+    test(
+      'PreviewCacheService.seedPreview serves L1 synchronously and L2 after L1 clear without batch lookup',
+      () async {
+        var batchCalls = 0;
+        PreviewCacheService.debugBatchResolverOverride = (targets) async {
+          batchCalls++;
+          return const <AnilistRouteTarget, AnilistLinkPreview>{};
+        };
+
+        const media = MediaMin(
+          id: 21,
+          type: 'ANIME',
+          title: Title(
+            english: 'One Piece',
+            native: 'ONE PIECE',
+            romaji: 'One Piece',
+            userPreferred: 'One Piece',
+          ),
+          averageScore: 88,
+          coverImage: CoverImage(
+            medium: '',
+            large: '',
+            extraLarge: '',
+            color: '',
+          ),
+          episodes: 1100,
+          chapters: 0,
+          volumes: 0,
+          format: 'TV',
+          isAdult: false,
+          isFavourite: false,
+          siteUrl: 'https://anilist.co/anime/21',
+        );
+        const target = AnilistRouteTarget(
+          type: AnilistEntityType.anime,
+          id: 21,
+        );
+
+        await PreviewCacheService.seedPreview(
+          target,
+          const AnilistMediaPreview(media),
+        );
+
+        final l1 = PreviewCacheService.getCachedMemory(target);
+        expect(l1, isA<AnilistMediaPreview>());
+        expect((l1! as AnilistMediaPreview).media.id, 21);
+
+        final resolvedFromL1 = await PreviewCacheService.resolve(target);
+        expect(resolvedFromL1, isA<AnilistMediaPreview>());
+        expect(batchCalls, 0);
+
+        PreviewCacheService.clearMemoryCache();
+        expect(PreviewCacheService.getCachedMemory(target), isNull);
+
+        final resolvedFromL2 = await PreviewCacheService.resolve(target);
+        expect(resolvedFromL2, isA<AnilistMediaPreview>());
+        expect((resolvedFromL2! as AnilistMediaPreview).media.id, 21);
+        expect(
+          PreviewCacheService.getCachedMemory(target),
+          isA<AnilistMediaPreview>(),
+        );
+        expect(batchCalls, 0);
       },
     );
   });

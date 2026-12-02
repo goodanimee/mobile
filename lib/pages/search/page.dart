@@ -132,13 +132,23 @@ class _SearchPageState extends State<SearchPage> with TickerProviderStateMixin {
   void initState() {
     super.initState();
     _loadGenresAndTags();
-    UserService.getViewer()
-        .then((v) {
-          if (mounted && v != null) {
-            setState(() => _viewerId = v.id);
-          }
-        })
-        .catchError((_) {});
+    if (widget.onSelectEntityUrl != null) {
+      UserService.getCachedUserId()
+          .then((id) {
+            if (mounted && id != null) {
+              setState(() => _viewerId = id);
+            }
+          })
+          .catchError((_) {});
+    } else {
+      UserService.getViewer()
+          .then((v) {
+            if (mounted && v != null) {
+              setState(() => _viewerId = v.id);
+            }
+          })
+          .catchError((_) {});
+    }
     _searchController.addListener(_onSearchChanged);
     AppNavigation.pendingFiltersVersion.addListener(_checkPendingFilters);
     _sortMenuController = AnimationController(

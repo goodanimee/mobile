@@ -6,7 +6,9 @@ import 'package:goodanime/models/media/media.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../services/cache/cache.dart';
 import '../../../../theme/theme.dart';
+import '../../../../utils/anilist_url_parser.dart';
 import '../../../../utils/app_navigation.dart';
 import '../../../../utils/app_options.dart';
 import '../../../../utils/utils.dart';
@@ -129,9 +131,22 @@ class SearchResultsList extends StatelessWidget {
                     )
                   : null,
               onTap: onSelectEntityUrl != null
-                  ? () => onSelectEntityUrl!(
-                      'https://anilist.co/${media.type.toLowerCase()}/${media.id}',
-                    )
+                  ? () {
+                      if (media.id > 0) {
+                        final entityType = media.type.toUpperCase() == 'MANGA'
+                            ? AnilistEntityType.manga
+                            : AnilistEntityType.anime;
+                        unawaited(
+                          PreviewCacheService.seedPreview(
+                            AnilistRouteTarget(type: entityType, id: media.id),
+                            AnilistMediaPreview(media),
+                          ),
+                        );
+                      }
+                      onSelectEntityUrl!(
+                        'https://anilist.co/${media.type.toLowerCase()}/${media.id}',
+                      );
+                    }
                   : () => AppNavigation.toMedia(context, media.id),
               onLongPress: onSelectEntityUrl != null
                   ? null

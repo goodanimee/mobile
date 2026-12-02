@@ -102,7 +102,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
   String? _error;
   Timer? _retryTimer;
   StreamSubscription<int>? _deletedSub;
-  StreamSubscription<UserActivity>? _updatedSub;
+  StreamSubscription<ActivityUpdateEvent>? _updatedSub;
 
   @override
   void initState() {
@@ -123,7 +123,8 @@ class _DiscoverTabState extends State<DiscoverTab> {
         );
       });
     });
-    _updatedSub = ActivityService.updatedActivityStream.listen((updated) {
+    _updatedSub = ActivityService.updatedActivityStream.listen((event) {
+      final updated = event.activity;
       final currentData = _data;
       if (!mounted || currentData == null) return;
       if (!currentData.stories.any((s) => s.id == updated.id)) return;

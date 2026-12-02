@@ -74,7 +74,7 @@ class ActivityFeedTabState extends State<ActivityFeedTab> {
 
   Timer? _rateLimitRetryTimer;
   StreamSubscription<int>? _deletedSub;
-  StreamSubscription<UserActivity>? _updatedSub;
+  StreamSubscription<ActivityUpdateEvent>? _updatedSub;
   int? _viewerId;
   ActivityFeedTypeFilter _selectedFilter = ActivityFeedTypeFilter.all;
   bool _hasReplies = false;
@@ -92,7 +92,13 @@ class ActivityFeedTabState extends State<ActivityFeedTab> {
     _deletedSub = ActivityService.deletedActivityStream.listen(
       _removeLocalById,
     );
-    _updatedSub = ActivityService.updatedActivityStream.listen(_upsertLocal);
+    _updatedSub = ActivityService.updatedActivityStream.listen((event) {
+      _upsertLocal(
+        event.activity,
+        prependIfMissing:
+            event.isCreate && event.activity.kind != UserActivityKind.message,
+      );
+    });
     unawaited(_loadFirstPage());
   }
 

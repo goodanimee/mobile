@@ -101,7 +101,7 @@ class ProfileActivityTabState extends State<ProfileActivityTab> {
 
   Timer? _rateLimitRetryTimer;
   StreamSubscription<int>? _deletedSub;
-  StreamSubscription<UserActivity>? _updatedSub;
+  StreamSubscription<ActivityUpdateEvent>? _updatedSub;
   int? _resolvedViewerId;
   UserActivityTypeFilter _selectedFilter = UserActivityTypeFilter.all;
   int _currentPage = 1;
@@ -166,13 +166,14 @@ class ProfileActivityTabState extends State<ProfileActivityTab> {
     super.dispose();
   }
 
-  void _handleStreamUpdate(UserActivity activity) {
+  void _handleStreamUpdate(ActivityUpdateEvent event) {
     if (!mounted) return;
+    final activity = event.activity;
     final belongsHere = activity.kind == UserActivityKind.message
         ? (activity.recipient?.id ?? activity.user?.id) == widget.userId
         : activity.user?.id == widget.userId;
     if (belongsHere) {
-      _upsertLocal(activity);
+      _upsertLocal(activity, prependIfMissing: event.isCreate);
     }
   }
 

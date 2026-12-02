@@ -12,8 +12,12 @@ import 'cache/cache.dart';
 import 'discovery_service.dart';
 import 'user_service.dart';
 
+/// Event emitted when an activity is created or edited.
+typedef ActivityUpdateEvent = ({UserActivity activity, bool isCreate});
+
 /// High-level service handling activity and reply caching and mutations.
 class ActivityService {
+  static const int _defaultFeedPerPage = 25;
   static const int _defaultRepliesPerPage = 25;
   static final VoidCallback _clearHook = _clearMemoryCache;
   static final Map<int, ({int activityId, int page, int perPage})>
@@ -21,15 +25,16 @@ class ActivityService {
   static final Map<int, Set<String>> _replyPageKeys = <int, Set<String>>{};
   static final StreamController<int> _deletedActivityController =
       StreamController<int>.broadcast();
-  static final StreamController<UserActivity> _updatedActivityController =
-      StreamController<UserActivity>.broadcast();
+  static final StreamController<ActivityUpdateEvent>
+  _updatedActivityController =
+      StreamController<ActivityUpdateEvent>.broadcast();
 
   /// Broadcast stream of deleted activity IDs after successful deletion.
   static Stream<int> get deletedActivityStream =>
       _deletedActivityController.stream;
 
   /// Broadcast stream of created or edited activities after successful save.
-  static Stream<UserActivity> get updatedActivityStream =>
+  static Stream<ActivityUpdateEvent> get updatedActivityStream =>
       _updatedActivityController.stream;
   static final Map<
     String,
@@ -261,13 +266,23 @@ class ActivityService {
     });
   }
 
+  static String _feedKey(
+    ActivityFeedScope scope,
+    String scopeOwner,
+    ActivityFeedTypeFilter filter,
+    bool hasReplies,
+    int page,
+    int perPage,
+  ) =>
+      'v2:${scope.name}:$scopeOwner:${filter.name}:r${hasReplies ? 1 : 0}:$page:$perPage';
+
   /// Fetches paginated home activity feed entries with 5-minute caching and SWR.
   static Future<UserActivityPage> getActivityFeed({
     required ActivityFeedScope scope,
     ActivityFeedTypeFilter filter = ActivityFeedTypeFilter.all,
     bool hasReplies = false,
     int page = 1,
-    int perPage = 25,
+    int perPage = _defaultFeedPerPage,
     bool forceRefresh = false,
     void Function(UserActivityPage fresh)? onBackgroundUpdated,
     void Function(Object error)? onBackgroundError,
@@ -276,8 +291,7 @@ class ActivityService {
         ? (await UserService.getCachedUserId() ?? await UserService.getUserId())
         : null;
     final scopeOwner = scope.isFollowing ? '${viewerId ?? 0}' : 'all';
-    final key =
-        'v2:${scope.name}:$scopeOwner:${filter.name}:r${hasReplies ? 1 : 0}:$page:$perPage';
+    final key = _feedKey(scope, scopeOwner, filter, hasReplies, page, perPage);
     _feedCacheKeys[key] = (
       scope: scope,
       filter: filter,
@@ -579,7 +593,8 @@ class ActivityService {
       );
     }
 
-    await _syncSavedActivityCaches(activity, isCreate: false);
+    final isCreate = id == null || id <= 0;
+    await _syncSavedActivityCaches(activity, isCreate: isCreate);
     return activity;
   }
 
@@ -703,14 +718,15 @@ class ActivityService {
     await _patchCachedFeedPages((meta, feedPage) {
       final shouldPrepend =
           isCreate &&
+          activity.kind != UserActivityKind.message &&
           meta.page == 1 &&
           !meta.hasReplies &&
           meta.filter.apiTypes.contains(activityType);
       return feedPage.upsertTop(activity, prependIfMissing: shouldPrepend);
     });
-    await UserService.upsertCachedUserActivity(activity);
+    await UserService.upsertCachedUserActivity(activity, isCreate: isCreate);
     await DiscoveryService.patchCachedStoryActivity(activity);
-    _updatedActivityController.add(activity);
+    _updatedActivityController.add((activity: activity, isCreate: isCreate));
   }
 
   /// Toggles the like status of an activity reply and patches cached replies.
@@ -775,6 +791,7 @@ class ActivityService {
             CacheNamespace.activityReplies,
             repliesKey,
             patchedPage.toProto(),
+            now: cached.updatedAt,
           );
         }
       }
@@ -831,7 +848,53 @@ class ActivityService {
     )
     transform,
   ) async {
-    for (final entry in _feedCacheKeys.entries.toList()) {
+    final candidates =
+        <
+          String,
+          ({
+            ActivityFeedScope scope,
+            ActivityFeedTypeFilter filter,
+            bool hasReplies,
+            int page,
+          })
+        >{};
+
+    final viewerId = await UserService.getCachedUserId();
+    for (final filter in ActivityFeedTypeFilter.values) {
+      final globalKey = _feedKey(
+        ActivityFeedScope.global,
+        'all',
+        filter,
+        false,
+        1,
+        _defaultFeedPerPage,
+      );
+      candidates[globalKey] = (
+        scope: ActivityFeedScope.global,
+        filter: filter,
+        hasReplies: false,
+        page: 1,
+      );
+      if (viewerId != null && viewerId > 0) {
+        final followingKey = _feedKey(
+          ActivityFeedScope.following,
+          '$viewerId',
+          filter,
+          false,
+          1,
+          _defaultFeedPerPage,
+        );
+        candidates[followingKey] = (
+          scope: ActivityFeedScope.following,
+          filter: filter,
+          hasReplies: false,
+          page: 1,
+        );
+      }
+    }
+    candidates.addAll(_feedCacheKeys);
+
+    for (final entry in candidates.entries) {
       final cachedFeed = await CacheStore.instance.readProto(
         CacheNamespace.activityFeed,
         entry.key,

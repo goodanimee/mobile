@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../services/cache/cache.dart';
 import '../../../../theme/theme.dart';
+import '../../../../utils/anilist_url_parser.dart';
 import '../../../../utils/app_navigation.dart';
 import '../../../../utils/utils.dart';
 
@@ -76,9 +80,22 @@ class StudioResultsList extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: InkWell(
             onTap: onSelectEntityUrl != null
-                ? () => onSelectEntityUrl!(
-                    'https://anilist.co/studio/${studio.id}',
-                  )
+                ? () {
+                    if (studio.id > 0) {
+                      unawaited(
+                        PreviewCacheService.seedPreview(
+                          AnilistRouteTarget(
+                            type: AnilistEntityType.studio,
+                            id: studio.id,
+                          ),
+                          AnilistStudioPreview(studio),
+                        ),
+                      );
+                    }
+                    onSelectEntityUrl!(
+                      'https://anilist.co/studio/${studio.id}',
+                    );
+                  }
                 : () => AppNavigation.toStudio(context, studio.id),
             borderRadius: BorderRadius.circular(12),
             child: Container(

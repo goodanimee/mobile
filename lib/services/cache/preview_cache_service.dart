@@ -112,6 +112,24 @@ class PreviewCacheService {
     return _cache[target];
   }
 
+  /// Seeds L1 and L2 preview caches for [target] with [preview].
+  static Future<void> seedPreview(
+    AnilistRouteTarget target,
+    AnilistLinkPreview preview,
+  ) async {
+    CacheStore.instance.registerClearHook(_clearHook);
+    _notFoundCache.remove(target);
+    _cache[target] = preview;
+    final key = cacheKeyForTarget(target);
+    if (key == null) return;
+    await CacheStore.instance.writeProto(
+      CacheNamespace.linkPreview,
+      key,
+      _toProtoResponse(preview),
+      expectedEpoch: CacheStore.instance.clearEpoch,
+    );
+  }
+
   /// Returns true if [target] is cached as missing in L1 memory.
   static bool isKnownNotFound(AnilistRouteTarget target) {
     if (debugResolverOverride != null) return false;

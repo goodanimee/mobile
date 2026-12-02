@@ -19,6 +19,7 @@ class UserService {
   static const String _viewerCacheKey = 'v1:viewer';
   static const String _legacyCachedUserKey = 'cached_viewer';
   static const String _legacyCachedAtKey = 'cached_viewer_at';
+  static const int _defaultActivitiesPerPage = 25;
   static final VoidCallback _clearHook = _clearMemoryCache;
   static final Map<String, ({int userId, int page, List<String> typeIn})>
   _activityCacheKeys =
@@ -352,23 +353,47 @@ class UserService {
     return res.isFollowing;
   }
 
+  static String _userActivitiesKey(
+    int userId,
+    int page,
+    int perPage,
+    List<String> typeIn,
+  ) => 'v2:$userId:$page:$perPage:${typeIn.join(",")}';
+
+  static ({int userId, int page, List<String> typeIn}) _userActivityMeta(
+    int userId,
+    int page,
+    List<String> typeIn,
+  ) => (userId: userId, page: page, typeIn: List<String>.unmodifiable(typeIn));
+
+  static Map<String, ({int userId, int page, List<String> typeIn})>
+  _canonicalPageOneEntries(int userId, List<List<String>> typeFilters) {
+    final entries = <String, ({int userId, int page, List<String> typeIn})>{};
+    for (final typeIn in typeFilters) {
+      final key = _userActivitiesKey(
+        userId,
+        1,
+        _defaultActivitiesPerPage,
+        typeIn,
+      );
+      entries[key] = _userActivityMeta(userId, 1, typeIn);
+    }
+    return entries;
+  }
+
   /// Fetches paginated activities for [userId] with 5m caching and SWR.
   static Future<UserActivityPage> getUserActivities({
     required int userId,
     int page = 1,
-    int perPage = 25,
+    int perPage = _defaultActivitiesPerPage,
     List<String> typeIn = const [],
     bool forceRefresh = false,
     void Function(UserActivityPage fresh)? onBackgroundUpdated,
     void Function(Object error)? onBackgroundError,
   }) {
     CacheStore.instance.registerClearHook(_clearHook);
-    final key = 'v2:$userId:$page:$perPage:${typeIn.join(",")}';
-    _activityCacheKeys[key] = (
-      userId: userId,
-      page: page,
-      typeIn: List<String>.unmodifiable(typeIn),
-    );
+    final key = _userActivitiesKey(userId, page, perPage, typeIn);
+    _activityCacheKeys[key] = _userActivityMeta(userId, page, typeIn);
     return _getOrFetchCached<GetUserActivitiesResponse, UserActivityPage>(
       namespace: CacheNamespace.activities,
       key: key,
@@ -405,9 +430,15 @@ class UserService {
       ({int userId, int page, List<String> typeIn}) meta,
       UserActivityPage currentPage,
     )
-    transform,
-  ) async {
-    for (final entry in _activityCacheKeys.entries.toList()) {
+    transform, {
+    Map<String, ({int userId, int page, List<String> typeIn})> extraEntries =
+        const {},
+  }) async {
+    final candidates = <String, ({int userId, int page, List<String> typeIn})>{
+      ...extraEntries,
+      ..._activityCacheKeys,
+    };
+    for (final entry in candidates.entries) {
       final cached = await CacheStore.instance.readProto(
         CacheNamespace.activities,
         entry.key,
@@ -426,14 +457,23 @@ class UserService {
     }
   }
 
-  /// Inserts or updates [activity] in tracked cached user activity pages.
-  static Future<void> upsertCachedUserActivity(UserActivity activity) async {
+  /// Inserts or updates [activity] in tracked and canonical page-1 user activity caches.
+  static Future<void> upsertCachedUserActivity(
+    UserActivity activity, {
+    bool isCreate = true,
+  }) async {
     final targetUserId = activity.kind == UserActivityKind.message
         ? (activity.recipient?.id ?? activity.user?.id)
         : activity.user?.id;
     if (targetUserId == null || targetUserId <= 0) return;
 
     final activityType = activity.type.toUpperCase();
+    final extraEntries = _canonicalPageOneEntries(targetUserId, [
+      const <String>[],
+      <String>[activityType],
+      if (activity.kind == UserActivityKind.list)
+        const <String>['ANIME_LIST', 'MANGA_LIST'],
+    ]);
     await _patchTrackedActivityPages((meta, currentPage) {
       if (meta.userId != targetUserId) return currentPage;
       if (meta.page == 1) {
@@ -441,25 +481,37 @@ class UserService {
             meta.typeIn.isEmpty ||
             meta.typeIn.any((t) => t.toUpperCase() == activityType);
         if (!typeMatches) return currentPage;
-        return currentPage.upsertTop(activity);
+        return currentPage.upsertTop(activity, prependIfMissing: isCreate);
       }
       return currentPage.upsertTop(activity, prependIfMissing: false);
-    });
+    }, extraEntries: extraEntries);
   }
 
-  /// Removes any cached activity matching [activityId] from tracked user activity pages.
+  /// Removes any cached activity matching [activityId] from tracked and canonical page-1 caches.
   static Future<void> removeCachedUserActivity(int activityId) async {
+    final viewerId = await getCachedUserId();
+    final extraEntries = (viewerId != null && viewerId > 0)
+        ? _canonicalPageOneEntries(viewerId, [
+            for (final filter in UserActivityTypeFilter.values) filter.apiTypes,
+          ])
+        : const <String, ({int userId, int page, List<String> typeIn})>{};
     await _patchTrackedActivityPages((_, currentPage) {
       return currentPage.removeById(activityId);
-    });
+    }, extraEntries: extraEntries);
   }
 
-  /// Adjusts `replyCount` by [delta] for [activityId] across tracked user activity pages.
+  /// Adjusts `replyCount` by [delta] for [activityId] across tracked and canonical page-1 caches.
   static Future<void> patchCachedUserActivityReplyCount(
     int activityId,
     int delta,
   ) async {
     if (delta == 0) return;
+    final viewerId = await getCachedUserId();
+    final extraEntries = (viewerId != null && viewerId > 0)
+        ? _canonicalPageOneEntries(viewerId, [
+            for (final filter in UserActivityTypeFilter.values) filter.apiTypes,
+          ])
+        : const <String, ({int userId, int page, List<String> typeIn})>{};
     await _patchTrackedActivityPages((_, currentPage) {
       final idx = currentPage.activities.indexWhere((a) => a.id == activityId);
       if (idx == -1) return currentPage;
@@ -469,7 +521,7 @@ class UserService {
         target.copyWith(replyCount: nextCount),
         prependIfMissing: false,
       );
-    });
+    }, extraEntries: extraEntries);
   }
 
   /// Resolves multiple AniList entity previews in bulk.
