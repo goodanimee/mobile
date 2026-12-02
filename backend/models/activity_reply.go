@@ -8,6 +8,7 @@ type ActivityReplyDTO struct {
 	UserID     int32                `json:"userId"`
 	ActivityID int32                `json:"activityId"`
 	Text       string               `json:"text"`
+	RawText    string               `json:"rawText"`
 	CreatedAt  int32                `json:"createdAt"`
 	LikeCount  int32                `json:"likeCount"`
 	IsLiked    bool                 `json:"isLiked"`
@@ -20,14 +21,15 @@ func (r *ActivityReplyDTO) ToProto() *pb.ActivityReply {
 		return nil
 	}
 	return &pb.ActivityReply{
-		Id:         r.ID,
-		UserId:     r.UserID,
-		ActivityId: r.ActivityID,
-		Text:       r.Text,
-		CreatedAt:  r.CreatedAt,
-		LikeCount:  r.LikeCount,
-		IsLiked:    r.IsLiked,
-		User:       r.User.ToProto(),
+		Id:           r.ID,
+		UserId:       r.UserID,
+		ActivityId:   r.ActivityID,
+		Text:         r.Text,
+		TextMarkdown: r.RawText,
+		CreatedAt:    r.CreatedAt,
+		LikeCount:    r.LikeCount,
+		IsLiked:      r.IsLiked,
+		User:         r.User.ToProto(),
 	}
 }
 
@@ -47,4 +49,9 @@ type SaveActivityReplyDTO struct {
 // ToggleActivityReplyLikeDTO represents the GraphQL response for ToggleLike on an activity reply.
 type ToggleActivityReplyLikeDTO struct {
 	ToggleLike []ToggleActivityLike `json:"ToggleLike"`
+}
+
+// DeleteActivityReplyDTO represents the GraphQL response for DeleteActivityReply mutation.
+type DeleteActivityReplyDTO struct {
+	DeleteActivityReply DeletedDTO `json:"DeleteActivityReply"`
 }

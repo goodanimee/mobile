@@ -79,6 +79,11 @@ type PageInfo struct {
 	CurrentPage int32 `json:"currentPage"`
 }
 
+// DeletedDTO represents the GraphQL Deleted response object.
+type DeletedDTO struct {
+	Deleted bool `json:"deleted"`
+}
+
 // MediaListStatus represents the status of a media list entry
 type MediaListStatus string
 

@@ -8,6 +8,9 @@ import "C"
 
 import (
 	_ "embed"
+	"fmt"
+	"strings"
+	"unicode/utf8"
 
 	"goodanime-backend/models"
 	pb "goodanime-backend/proto"
@@ -27,6 +30,18 @@ var toggleActivityReplyLikeMutation string
 
 //go:embed graphql/activity_feed.graphql
 var activityFeedQuery string
+
+//go:embed graphql/save_text_activity.graphql
+var saveTextActivityMutation string
+
+//go:embed graphql/save_message_activity.graphql
+var saveMessageActivityMutation string
+
+//go:embed graphql/delete_activity.graphql
+var deleteActivityMutation string
+
+//go:embed graphql/delete_activity_reply.graphql
+var deleteActivityReplyMutation string
 
 // GetActivityById fetches a single activity by ID.
 //
@@ -257,5 +272,167 @@ func GetActivityFeed(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.i
 		}
 	}
 	pbResponse.Activities = activities
+	return marshalAndReturn(pbResponse, outLen)
+}
+
+func validateTrimmedLength(raw string, minLen, maxLen int, fieldName string) (string, error) {
+	trimmed := strings.TrimSpace(raw)
+	length := utf8.RuneCountInString(trimmed)
+	if length < minLen || length > maxLen {
+		return "", fmt.Errorf("%s must be between %d and %d characters", fieldName, minLen, maxLen)
+	}
+	return trimmed, nil
+}
+
+// SaveTextActivity creates or updates a text activity on AniList.
+//
+//export SaveTextActivity
+func SaveTextActivity(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
+	tk := C.GoString(token)
+	pbResponse := &pb.SaveTextActivityResponse{}
+
+	var req pb.SaveTextActivityRequest
+	if err := decodeRequest(reqPtr, reqLen, &req); err != nil {
+		pbResponse.Error = err.Error()
+		return marshalAndReturn(pbResponse, outLen)
+	}
+
+	text, err := validateTrimmedLength(req.Text, 5, 10000, "Text")
+	if err != nil {
+		pbResponse.Error = err.Error()
+		return marshalAndReturn(pbResponse, outLen)
+	}
+
+	variables := map[string]any{
+		"text": text,
+	}
+	if req.Id > 0 {
+		variables["id"] = req.Id
+	}
+
+	data, err := executeGraphQL[models.SaveTextActivityDTO](tk, saveTextActivityMutation, variables)
+	if err != nil {
+		pbResponse.Error = err.Error()
+		return marshalAndReturn(pbResponse, outLen)
+	}
+
+	if data.SaveTextActivity != nil {
+		pbResponse.Activity = data.SaveTextActivity.ToProto()
+	} else {
+		pbResponse.Error = "Failed to save text activity"
+	}
+	return marshalAndReturn(pbResponse, outLen)
+}
+
+// SaveMessageActivity creates or updates a message activity on AniList.
+//
+//export SaveMessageActivity
+func SaveMessageActivity(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
+	tk := C.GoString(token)
+	pbResponse := &pb.SaveMessageActivityResponse{}
+
+	var req pb.SaveMessageActivityRequest
+	if err := decodeRequest(reqPtr, reqLen, &req); err != nil {
+		pbResponse.Error = err.Error()
+		return marshalAndReturn(pbResponse, outLen)
+	}
+
+	if req.Id <= 0 && req.RecipientId <= 0 {
+		pbResponse.Error = "Must provide recipientId"
+		return marshalAndReturn(pbResponse, outLen)
+	}
+
+	message, err := validateTrimmedLength(req.Message, 2, 10000, "Message")
+	if err != nil {
+		pbResponse.Error = err.Error()
+		return marshalAndReturn(pbResponse, outLen)
+	}
+
+	variables := map[string]any{
+		"message": message,
+		"private": req.IsPrivate,
+	}
+	if req.Id > 0 {
+		variables["id"] = req.Id
+	}
+	if req.RecipientId > 0 {
+		variables["recipientId"] = req.RecipientId
+	}
+
+	data, err := executeGraphQL[models.SaveMessageActivityDTO](tk, saveMessageActivityMutation, variables)
+	if err != nil {
+		pbResponse.Error = err.Error()
+		return marshalAndReturn(pbResponse, outLen)
+	}
+
+	if data.SaveMessageActivity != nil {
+		pbResponse.Activity = data.SaveMessageActivity.ToProto()
+	} else {
+		pbResponse.Error = "Failed to save message activity"
+	}
+	return marshalAndReturn(pbResponse, outLen)
+}
+
+// DeleteActivity deletes an activity on AniList.
+//
+//export DeleteActivity
+func DeleteActivity(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
+	tk := C.GoString(token)
+	pbResponse := &pb.DeleteActivityResponse{}
+
+	var req pb.DeleteActivityRequest
+	if err := decodeRequest(reqPtr, reqLen, &req); err != nil {
+		pbResponse.Error = err.Error()
+		return marshalAndReturn(pbResponse, outLen)
+	}
+
+	if req.Id <= 0 {
+		pbResponse.Error = "Must provide id"
+		return marshalAndReturn(pbResponse, outLen)
+	}
+
+	variables := map[string]any{
+		"id": req.Id,
+	}
+
+	data, err := executeGraphQL[models.DeleteActivityDTO](tk, deleteActivityMutation, variables)
+	if err != nil {
+		pbResponse.Error = err.Error()
+		return marshalAndReturn(pbResponse, outLen)
+	}
+
+	pbResponse.Deleted = data.DeleteActivity.Deleted
+	return marshalAndReturn(pbResponse, outLen)
+}
+
+// DeleteActivityReply deletes an activity reply on AniList.
+//
+//export DeleteActivityReply
+func DeleteActivityReply(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
+	tk := C.GoString(token)
+	pbResponse := &pb.DeleteActivityReplyResponse{}
+
+	var req pb.DeleteActivityReplyRequest
+	if err := decodeRequest(reqPtr, reqLen, &req); err != nil {
+		pbResponse.Error = err.Error()
+		return marshalAndReturn(pbResponse, outLen)
+	}
+
+	if req.Id <= 0 {
+		pbResponse.Error = "Must provide id"
+		return marshalAndReturn(pbResponse, outLen)
+	}
+
+	variables := map[string]any{
+		"id": req.Id,
+	}
+
+	data, err := executeGraphQL[models.DeleteActivityReplyDTO](tk, deleteActivityReplyMutation, variables)
+	if err != nil {
+		pbResponse.Error = err.Error()
+		return marshalAndReturn(pbResponse, outLen)
+	}
+
+	pbResponse.Deleted = data.DeleteActivityReply.Deleted
 	return marshalAndReturn(pbResponse, outLen)
 }

@@ -39,7 +39,9 @@ type UserActivityDTO struct {
 	Status     string               `json:"status"`
 	Progress   string               `json:"progress"`
 	Text       string               `json:"text"`
+	RawText    string               `json:"rawText"`
 	Message    string               `json:"message"`
+	RawMessage string               `json:"rawMessage"`
 	IsPrivate  bool                 `json:"isPrivate"`
 	User       *UserActivityUserDTO `json:"user"`
 	Messenger  *UserActivityUserDTO `json:"messenger"`
@@ -79,20 +81,26 @@ func (a *UserActivityDTO) ToProto() *pb.UserActivity {
 		}
 	}
 
+	textMarkdown := a.RawText
+	if actType == "MESSAGE" || actType == "MESSAGE_ACTIVITY" || (textMarkdown == "" && a.RawMessage != "") {
+		textMarkdown = a.RawMessage
+	}
+
 	return &pb.UserActivity{
-		Id:         a.ID,
-		Type:       actType,
-		CreatedAt:  a.CreatedAt,
-		IsLiked:    a.IsLiked,
-		LikeCount:  a.LikeCount,
-		ReplyCount: a.ReplyCount,
-		Status:     a.Status,
-		Progress:   a.Progress,
-		TextHtml:   textHTML,
-		IsPrivate:  a.IsPrivate,
-		User:       author.ToProto(),
-		Recipient:  a.Recipient.ToProto(),
-		Media:      a.Media.ToProto(),
+		Id:           a.ID,
+		Type:         actType,
+		CreatedAt:    a.CreatedAt,
+		IsLiked:      a.IsLiked,
+		LikeCount:    a.LikeCount,
+		ReplyCount:   a.ReplyCount,
+		Status:       a.Status,
+		Progress:     a.Progress,
+		TextHtml:     textHTML,
+		TextMarkdown: textMarkdown,
+		IsPrivate:    a.IsPrivate,
+		User:         author.ToProto(),
+		Recipient:    a.Recipient.ToProto(),
+		Media:        a.Media.ToProto(),
 	}
 }
 
@@ -107,4 +115,19 @@ type UserActivitiesPageDTO struct {
 // ActivityDTO represents the single activity GraphQL response.
 type ActivityDTO struct {
 	Activity *UserActivityDTO `json:"Activity"`
+}
+
+// SaveTextActivityDTO represents the GraphQL response for SaveTextActivity mutation.
+type SaveTextActivityDTO struct {
+	SaveTextActivity *UserActivityDTO `json:"SaveTextActivity"`
+}
+
+// SaveMessageActivityDTO represents the GraphQL response for SaveMessageActivity mutation.
+type SaveMessageActivityDTO struct {
+	SaveMessageActivity *UserActivityDTO `json:"SaveMessageActivity"`
+}
+
+// DeleteActivityDTO represents the GraphQL response for DeleteActivity mutation.
+type DeleteActivityDTO struct {
+	DeleteActivity DeletedDTO `json:"DeleteActivity"`
 }
