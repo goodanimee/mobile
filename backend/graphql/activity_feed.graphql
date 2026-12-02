@@ -72,6 +72,7 @@ query GetActivityFeed(
         likeCount
         replyCount
         text(asHtml: true)
+        rawText: text(asHtml: false)
         user {
           id
           name
@@ -89,6 +90,7 @@ query GetActivityFeed(
         likeCount
         replyCount
         message(asHtml: true)
+        rawMessage: message(asHtml: false)
         isPrivate
         messenger {
           id

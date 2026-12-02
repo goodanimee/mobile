@@ -280,6 +280,7 @@ type UserActivity struct {
 	User          *UserActivityUser      `protobuf:"bytes,11,opt,name=user,proto3" json:"user,omitempty"`
 	Recipient     *UserActivityUser      `protobuf:"bytes,12,opt,name=recipient,proto3" json:"recipient,omitempty"`
 	Media         *MediaMin              `protobuf:"bytes,13,opt,name=media,proto3" json:"media,omitempty"`
+	TextMarkdown  string                 `protobuf:"bytes,14,opt,name=text_markdown,json=textMarkdown,proto3" json:"text_markdown,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -405,6 +406,13 @@ func (x *UserActivity) GetMedia() *MediaMin {
 	return nil
 }
 
+func (x *UserActivity) GetTextMarkdown() string {
+	if x != nil {
+		return x.TextMarkdown
+	}
+	return ""
+}
+
 type ActivityReply struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            int32                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -415,6 +423,7 @@ type ActivityReply struct {
 	LikeCount     int32                  `protobuf:"varint,6,opt,name=like_count,json=likeCount,proto3" json:"like_count,omitempty"`
 	IsLiked       bool                   `protobuf:"varint,7,opt,name=is_liked,json=isLiked,proto3" json:"is_liked,omitempty"`
 	User          *UserActivityUser      `protobuf:"bytes,8,opt,name=user,proto3" json:"user,omitempty"`
+	TextMarkdown  string                 `protobuf:"bytes,9,opt,name=text_markdown,json=textMarkdown,proto3" json:"text_markdown,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -503,6 +512,13 @@ func (x *ActivityReply) GetUser() *UserActivityUser {
 		return x.User
 	}
 	return nil
+}
+
+func (x *ActivityReply) GetTextMarkdown() string {
+	if x != nil {
+		return x.TextMarkdown
+	}
+	return ""
 }
 
 type FavouriteMediaConnection struct {
@@ -1532,7 +1548,7 @@ const file_user_proto_rawDesc = "" +
 	"\x10UserActivityUser\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x05R\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12-\n" +
-	"\x06avatar\x18\x03 \x01(\v2\x15.goodanime.UserAvatarR\x06avatar\"\xb3\x03\n" +
+	"\x06avatar\x18\x03 \x01(\v2\x15.goodanime.UserAvatarR\x06avatar\"\xd8\x03\n" +
 	"\fUserActivity\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x05R\x02id\x12\x12\n" +
 	"\x04type\x18\x02 \x01(\tR\x04type\x12\x1d\n" +
@@ -1551,7 +1567,8 @@ const file_user_proto_rawDesc = "" +
 	" \x01(\bR\tisPrivate\x12/\n" +
 	"\x04user\x18\v \x01(\v2\x1b.goodanime.UserActivityUserR\x04user\x129\n" +
 	"\trecipient\x18\f \x01(\v2\x1b.goodanime.UserActivityUserR\trecipient\x12)\n" +
-	"\x05media\x18\r \x01(\v2\x13.goodanime.MediaMinR\x05media\"\xf7\x01\n" +
+	"\x05media\x18\r \x01(\v2\x13.goodanime.MediaMinR\x05media\x12#\n" +
+	"\rtext_markdown\x18\x0e \x01(\tR\ftextMarkdown\"\x9c\x02\n" +
 	"\rActivityReply\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x05R\x02id\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\x05R\x06userId\x12\x1f\n" +
@@ -1563,7 +1580,8 @@ const file_user_proto_rawDesc = "" +
 	"\n" +
 	"like_count\x18\x06 \x01(\x05R\tlikeCount\x12\x19\n" +
 	"\bis_liked\x18\a \x01(\bR\aisLiked\x12/\n" +
-	"\x04user\x18\b \x01(\v2\x1b.goodanime.UserActivityUserR\x04user\"\x8d\x01\n" +
+	"\x04user\x18\b \x01(\v2\x1b.goodanime.UserActivityUserR\x04user\x12#\n" +
+	"\rtext_markdown\x18\t \x01(\tR\ftextMarkdown\"\x8d\x01\n" +
 	"\x18FavouriteMediaConnection\x120\n" +
 	"\tpage_info\x18\x01 \x01(\v2\x13.goodanime.PageInfoR\bpageInfo\x12\x14\n" +
 	"\x05total\x18\x02 \x01(\x05R\x05total\x12)\n" +

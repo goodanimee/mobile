@@ -380,6 +380,7 @@ class UserActivity extends $pb.GeneratedMessage {
     UserActivityUser? user,
     UserActivityUser? recipient,
     $0.MediaMin? media,
+    $core.String? textMarkdown,
   }) {
     final result = UserActivity._();
     if (id != null) result.id = id;
@@ -395,6 +396,7 @@ class UserActivity extends $pb.GeneratedMessage {
     if (user != null) result.user = user;
     if (recipient != null) result.recipient = recipient;
     if (media != null) result.media = media;
+    if (textMarkdown != null) result.textMarkdown = textMarkdown;
     return result;
   }
 
@@ -427,6 +429,7 @@ class UserActivity extends $pb.GeneratedMessage {
         subBuilder: UserActivityUser.$_createMessage)
     ..aOM<$0.MediaMin>(13, _omitFieldNames ? '' : 'media',
         subBuilder: $0.MediaMin.$_createMessage)
+    ..aOS(14, _omitFieldNames ? '' : 'textMarkdown')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -573,6 +576,15 @@ class UserActivity extends $pb.GeneratedMessage {
   void clearMedia() => $_clearField(13);
   @$pb.TagNumber(13)
   $0.MediaMin ensureMedia() => $_ensure(12);
+
+  @$pb.TagNumber(14)
+  $core.String get textMarkdown => $_getSZ(13);
+  @$pb.TagNumber(14)
+  set textMarkdown($core.String value) => $_setString(13, value);
+  @$pb.TagNumber(14)
+  $core.bool hasTextMarkdown() => $_has(13);
+  @$pb.TagNumber(14)
+  void clearTextMarkdown() => $_clearField(14);
 }
 
 class ActivityReply extends $pb.GeneratedMessage {
@@ -585,6 +597,7 @@ class ActivityReply extends $pb.GeneratedMessage {
     $core.int? likeCount,
     $core.bool? isLiked,
     UserActivityUser? user,
+    $core.String? textMarkdown,
   }) {
     final result = ActivityReply._();
     if (id != null) result.id = id;
@@ -595,6 +608,7 @@ class ActivityReply extends $pb.GeneratedMessage {
     if (likeCount != null) result.likeCount = likeCount;
     if (isLiked != null) result.isLiked = isLiked;
     if (user != null) result.user = user;
+    if (textMarkdown != null) result.textMarkdown = textMarkdown;
     return result;
   }
 
@@ -620,6 +634,7 @@ class ActivityReply extends $pb.GeneratedMessage {
     ..aOB(7, _omitFieldNames ? '' : 'isLiked')
     ..aOM<UserActivityUser>(8, _omitFieldNames ? '' : 'user',
         subBuilder: UserActivityUser.$_createMessage)
+    ..aOS(9, _omitFieldNames ? '' : 'textMarkdown')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -717,6 +732,15 @@ class ActivityReply extends $pb.GeneratedMessage {
   void clearUser() => $_clearField(8);
   @$pb.TagNumber(8)
   UserActivityUser ensureUser() => $_ensure(7);
+
+  @$pb.TagNumber(9)
+  $core.String get textMarkdown => $_getSZ(8);
+  @$pb.TagNumber(9)
+  set textMarkdown($core.String value) => $_setString(8, value);
+  @$pb.TagNumber(9)
+  $core.bool hasTextMarkdown() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearTextMarkdown() => $_clearField(9);
 }
 
 class FavouriteMediaConnection extends $pb.GeneratedMessage {

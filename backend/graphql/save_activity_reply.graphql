@@ -4,6 +4,7 @@ mutation SaveActivityReply($activityId: Int, $text: String, $replyId: Int) {
     userId
     activityId
     text(asHtml: true)
+    rawText: text(asHtml: false)
     likeCount
     isLiked
     createdAt

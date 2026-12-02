@@ -6507,6 +6507,595 @@ class ToggleActivityReplyLikeResponse extends $pb.GeneratedMessage {
   void clearError() => $_clearField(3);
 }
 
+class SaveTextActivityRequest extends $pb.GeneratedMessage {
+  factory SaveTextActivityRequest({
+    $core.int? id,
+    $core.String? text,
+  }) {
+    final result = SaveTextActivityRequest._();
+    if (id != null) result.id = id;
+    if (text != null) result.text = text;
+    return result;
+  }
+
+  SaveTextActivityRequest._();
+
+  factory SaveTextActivityRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SaveTextActivityRequest()..mergeFromBuffer(data, registry);
+  factory SaveTextActivityRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SaveTextActivityRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'SaveTextActivityRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'goodanime'),
+      createEmptyInstance: SaveTextActivityRequest.$_createMessage)
+    ..aI(1, _omitFieldNames ? '' : 'id')
+    ..aOS(2, _omitFieldNames ? '' : 'text')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SaveTextActivityRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SaveTextActivityRequest copyWith(
+          void Function(SaveTextActivityRequest) updates) =>
+      super.copyWith((message) => updates(message as SaveTextActivityRequest))
+          as SaveTextActivityRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use SaveTextActivityRequest() / SaveTextActivityRequest.new instead')
+  static SaveTextActivityRequest create() => SaveTextActivityRequest._();
+  static $pb.GeneratedMessage $_createMessage() => SaveTextActivityRequest._();
+  @$core.override
+  SaveTextActivityRequest createEmptyInstance() => SaveTextActivityRequest._();
+  @$core.pragma('dart2js:noInline')
+  static SaveTextActivityRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<SaveTextActivityRequest>(
+          SaveTextActivityRequest.$_createMessage);
+  static SaveTextActivityRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.int get id => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set id($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get text => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set text($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasText() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearText() => $_clearField(2);
+}
+
+class SaveTextActivityResponse extends $pb.GeneratedMessage {
+  factory SaveTextActivityResponse({
+    $12.UserActivity? activity,
+    $core.String? error,
+  }) {
+    final result = SaveTextActivityResponse._();
+    if (activity != null) result.activity = activity;
+    if (error != null) result.error = error;
+    return result;
+  }
+
+  SaveTextActivityResponse._();
+
+  factory SaveTextActivityResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SaveTextActivityResponse()..mergeFromBuffer(data, registry);
+  factory SaveTextActivityResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SaveTextActivityResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'SaveTextActivityResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'goodanime'),
+      createEmptyInstance: SaveTextActivityResponse.$_createMessage)
+    ..aOM<$12.UserActivity>(1, _omitFieldNames ? '' : 'activity',
+        subBuilder: $12.UserActivity.$_createMessage)
+    ..aOS(2, _omitFieldNames ? '' : 'error')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SaveTextActivityResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SaveTextActivityResponse copyWith(
+          void Function(SaveTextActivityResponse) updates) =>
+      super.copyWith((message) => updates(message as SaveTextActivityResponse))
+          as SaveTextActivityResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use SaveTextActivityResponse() / SaveTextActivityResponse.new instead')
+  static SaveTextActivityResponse create() => SaveTextActivityResponse._();
+  static $pb.GeneratedMessage $_createMessage() => SaveTextActivityResponse._();
+  @$core.override
+  SaveTextActivityResponse createEmptyInstance() =>
+      SaveTextActivityResponse._();
+  @$core.pragma('dart2js:noInline')
+  static SaveTextActivityResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<SaveTextActivityResponse>(
+          SaveTextActivityResponse.$_createMessage);
+  static SaveTextActivityResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $12.UserActivity get activity => $_getN(0);
+  @$pb.TagNumber(1)
+  set activity($12.UserActivity value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasActivity() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearActivity() => $_clearField(1);
+  @$pb.TagNumber(1)
+  $12.UserActivity ensureActivity() => $_ensure(0);
+
+  @$pb.TagNumber(2)
+  $core.String get error => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set error($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasError() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearError() => $_clearField(2);
+}
+
+class SaveMessageActivityRequest extends $pb.GeneratedMessage {
+  factory SaveMessageActivityRequest({
+    $core.int? id,
+    $core.int? recipientId,
+    $core.String? message,
+    $core.bool? isPrivate,
+  }) {
+    final result = SaveMessageActivityRequest._();
+    if (id != null) result.id = id;
+    if (recipientId != null) result.recipientId = recipientId;
+    if (message != null) result.message = message;
+    if (isPrivate != null) result.isPrivate = isPrivate;
+    return result;
+  }
+
+  SaveMessageActivityRequest._();
+
+  factory SaveMessageActivityRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SaveMessageActivityRequest()..mergeFromBuffer(data, registry);
+  factory SaveMessageActivityRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SaveMessageActivityRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'SaveMessageActivityRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'goodanime'),
+      createEmptyInstance: SaveMessageActivityRequest.$_createMessage)
+    ..aI(1, _omitFieldNames ? '' : 'id')
+    ..aI(2, _omitFieldNames ? '' : 'recipientId')
+    ..aOS(3, _omitFieldNames ? '' : 'message')
+    ..aOB(4, _omitFieldNames ? '' : 'isPrivate')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SaveMessageActivityRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SaveMessageActivityRequest copyWith(
+          void Function(SaveMessageActivityRequest) updates) =>
+      super.copyWith(
+              (message) => updates(message as SaveMessageActivityRequest))
+          as SaveMessageActivityRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use SaveMessageActivityRequest() / SaveMessageActivityRequest.new instead')
+  static SaveMessageActivityRequest create() => SaveMessageActivityRequest._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      SaveMessageActivityRequest._();
+  @$core.override
+  SaveMessageActivityRequest createEmptyInstance() =>
+      SaveMessageActivityRequest._();
+  @$core.pragma('dart2js:noInline')
+  static SaveMessageActivityRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<SaveMessageActivityRequest>(
+          SaveMessageActivityRequest.$_createMessage);
+  static SaveMessageActivityRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.int get id => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set id($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.int get recipientId => $_getIZ(1);
+  @$pb.TagNumber(2)
+  set recipientId($core.int value) => $_setSignedInt32(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasRecipientId() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearRecipientId() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get message => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set message($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasMessage() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearMessage() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.bool get isPrivate => $_getBF(3);
+  @$pb.TagNumber(4)
+  set isPrivate($core.bool value) => $_setBool(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasIsPrivate() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearIsPrivate() => $_clearField(4);
+}
+
+class SaveMessageActivityResponse extends $pb.GeneratedMessage {
+  factory SaveMessageActivityResponse({
+    $12.UserActivity? activity,
+    $core.String? error,
+  }) {
+    final result = SaveMessageActivityResponse._();
+    if (activity != null) result.activity = activity;
+    if (error != null) result.error = error;
+    return result;
+  }
+
+  SaveMessageActivityResponse._();
+
+  factory SaveMessageActivityResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SaveMessageActivityResponse()..mergeFromBuffer(data, registry);
+  factory SaveMessageActivityResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SaveMessageActivityResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'SaveMessageActivityResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'goodanime'),
+      createEmptyInstance: SaveMessageActivityResponse.$_createMessage)
+    ..aOM<$12.UserActivity>(1, _omitFieldNames ? '' : 'activity',
+        subBuilder: $12.UserActivity.$_createMessage)
+    ..aOS(2, _omitFieldNames ? '' : 'error')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SaveMessageActivityResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SaveMessageActivityResponse copyWith(
+          void Function(SaveMessageActivityResponse) updates) =>
+      super.copyWith(
+              (message) => updates(message as SaveMessageActivityResponse))
+          as SaveMessageActivityResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use SaveMessageActivityResponse() / SaveMessageActivityResponse.new instead')
+  static SaveMessageActivityResponse create() =>
+      SaveMessageActivityResponse._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      SaveMessageActivityResponse._();
+  @$core.override
+  SaveMessageActivityResponse createEmptyInstance() =>
+      SaveMessageActivityResponse._();
+  @$core.pragma('dart2js:noInline')
+  static SaveMessageActivityResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<SaveMessageActivityResponse>(
+          SaveMessageActivityResponse.$_createMessage);
+  static SaveMessageActivityResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $12.UserActivity get activity => $_getN(0);
+  @$pb.TagNumber(1)
+  set activity($12.UserActivity value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasActivity() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearActivity() => $_clearField(1);
+  @$pb.TagNumber(1)
+  $12.UserActivity ensureActivity() => $_ensure(0);
+
+  @$pb.TagNumber(2)
+  $core.String get error => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set error($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasError() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearError() => $_clearField(2);
+}
+
+class DeleteActivityRequest extends $pb.GeneratedMessage {
+  factory DeleteActivityRequest({
+    $core.int? id,
+  }) {
+    final result = DeleteActivityRequest._();
+    if (id != null) result.id = id;
+    return result;
+  }
+
+  DeleteActivityRequest._();
+
+  factory DeleteActivityRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DeleteActivityRequest()..mergeFromBuffer(data, registry);
+  factory DeleteActivityRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DeleteActivityRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'DeleteActivityRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'goodanime'),
+      createEmptyInstance: DeleteActivityRequest.$_createMessage)
+    ..aI(1, _omitFieldNames ? '' : 'id')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DeleteActivityRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DeleteActivityRequest copyWith(
+          void Function(DeleteActivityRequest) updates) =>
+      super.copyWith((message) => updates(message as DeleteActivityRequest))
+          as DeleteActivityRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use DeleteActivityRequest() / DeleteActivityRequest.new instead')
+  static DeleteActivityRequest create() => DeleteActivityRequest._();
+  static $pb.GeneratedMessage $_createMessage() => DeleteActivityRequest._();
+  @$core.override
+  DeleteActivityRequest createEmptyInstance() => DeleteActivityRequest._();
+  @$core.pragma('dart2js:noInline')
+  static DeleteActivityRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<DeleteActivityRequest>(
+          DeleteActivityRequest.$_createMessage);
+  static DeleteActivityRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.int get id => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set id($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearId() => $_clearField(1);
+}
+
+class DeleteActivityResponse extends $pb.GeneratedMessage {
+  factory DeleteActivityResponse({
+    $core.bool? deleted,
+    $core.String? error,
+  }) {
+    final result = DeleteActivityResponse._();
+    if (deleted != null) result.deleted = deleted;
+    if (error != null) result.error = error;
+    return result;
+  }
+
+  DeleteActivityResponse._();
+
+  factory DeleteActivityResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DeleteActivityResponse()..mergeFromBuffer(data, registry);
+  factory DeleteActivityResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DeleteActivityResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'DeleteActivityResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'goodanime'),
+      createEmptyInstance: DeleteActivityResponse.$_createMessage)
+    ..aOB(1, _omitFieldNames ? '' : 'deleted')
+    ..aOS(2, _omitFieldNames ? '' : 'error')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DeleteActivityResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DeleteActivityResponse copyWith(
+          void Function(DeleteActivityResponse) updates) =>
+      super.copyWith((message) => updates(message as DeleteActivityResponse))
+          as DeleteActivityResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use DeleteActivityResponse() / DeleteActivityResponse.new instead')
+  static DeleteActivityResponse create() => DeleteActivityResponse._();
+  static $pb.GeneratedMessage $_createMessage() => DeleteActivityResponse._();
+  @$core.override
+  DeleteActivityResponse createEmptyInstance() => DeleteActivityResponse._();
+  @$core.pragma('dart2js:noInline')
+  static DeleteActivityResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<DeleteActivityResponse>(
+          DeleteActivityResponse.$_createMessage);
+  static DeleteActivityResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.bool get deleted => $_getBF(0);
+  @$pb.TagNumber(1)
+  set deleted($core.bool value) => $_setBool(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasDeleted() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearDeleted() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get error => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set error($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasError() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearError() => $_clearField(2);
+}
+
+class DeleteActivityReplyRequest extends $pb.GeneratedMessage {
+  factory DeleteActivityReplyRequest({
+    $core.int? id,
+  }) {
+    final result = DeleteActivityReplyRequest._();
+    if (id != null) result.id = id;
+    return result;
+  }
+
+  DeleteActivityReplyRequest._();
+
+  factory DeleteActivityReplyRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DeleteActivityReplyRequest()..mergeFromBuffer(data, registry);
+  factory DeleteActivityReplyRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DeleteActivityReplyRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'DeleteActivityReplyRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'goodanime'),
+      createEmptyInstance: DeleteActivityReplyRequest.$_createMessage)
+    ..aI(1, _omitFieldNames ? '' : 'id')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DeleteActivityReplyRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DeleteActivityReplyRequest copyWith(
+          void Function(DeleteActivityReplyRequest) updates) =>
+      super.copyWith(
+              (message) => updates(message as DeleteActivityReplyRequest))
+          as DeleteActivityReplyRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use DeleteActivityReplyRequest() / DeleteActivityReplyRequest.new instead')
+  static DeleteActivityReplyRequest create() => DeleteActivityReplyRequest._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      DeleteActivityReplyRequest._();
+  @$core.override
+  DeleteActivityReplyRequest createEmptyInstance() =>
+      DeleteActivityReplyRequest._();
+  @$core.pragma('dart2js:noInline')
+  static DeleteActivityReplyRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<DeleteActivityReplyRequest>(
+          DeleteActivityReplyRequest.$_createMessage);
+  static DeleteActivityReplyRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.int get id => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set id($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearId() => $_clearField(1);
+}
+
+class DeleteActivityReplyResponse extends $pb.GeneratedMessage {
+  factory DeleteActivityReplyResponse({
+    $core.bool? deleted,
+    $core.String? error,
+  }) {
+    final result = DeleteActivityReplyResponse._();
+    if (deleted != null) result.deleted = deleted;
+    if (error != null) result.error = error;
+    return result;
+  }
+
+  DeleteActivityReplyResponse._();
+
+  factory DeleteActivityReplyResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DeleteActivityReplyResponse()..mergeFromBuffer(data, registry);
+  factory DeleteActivityReplyResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DeleteActivityReplyResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'DeleteActivityReplyResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'goodanime'),
+      createEmptyInstance: DeleteActivityReplyResponse.$_createMessage)
+    ..aOB(1, _omitFieldNames ? '' : 'deleted')
+    ..aOS(2, _omitFieldNames ? '' : 'error')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DeleteActivityReplyResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DeleteActivityReplyResponse copyWith(
+          void Function(DeleteActivityReplyResponse) updates) =>
+      super.copyWith(
+              (message) => updates(message as DeleteActivityReplyResponse))
+          as DeleteActivityReplyResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use DeleteActivityReplyResponse() / DeleteActivityReplyResponse.new instead')
+  static DeleteActivityReplyResponse create() =>
+      DeleteActivityReplyResponse._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      DeleteActivityReplyResponse._();
+  @$core.override
+  DeleteActivityReplyResponse createEmptyInstance() =>
+      DeleteActivityReplyResponse._();
+  @$core.pragma('dart2js:noInline')
+  static DeleteActivityReplyResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<DeleteActivityReplyResponse>(
+          DeleteActivityReplyResponse.$_createMessage);
+  static DeleteActivityReplyResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.bool get deleted => $_getBF(0);
+  @$pb.TagNumber(1)
+  set deleted($core.bool value) => $_setBool(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasDeleted() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearDeleted() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get error => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set error($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasError() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearError() => $_clearField(2);
+}
+
 class AiringScheduleItem extends $pb.GeneratedMessage {
   factory AiringScheduleItem({
     $core.int? id,

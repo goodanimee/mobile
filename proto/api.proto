@@ -489,6 +489,46 @@ message ToggleActivityReplyLikeResponse {
   string error = 3;
 }
 
+message SaveTextActivityRequest {
+  int32 id = 1;
+  string text = 2;
+}
+
+message SaveTextActivityResponse {
+  UserActivity activity = 1;
+  string error = 2;
+}
+
+message SaveMessageActivityRequest {
+  int32 id = 1;
+  int32 recipient_id = 2;
+  string message = 3;
+  bool is_private = 4;
+}
+
+message SaveMessageActivityResponse {
+  UserActivity activity = 1;
+  string error = 2;
+}
+
+message DeleteActivityRequest {
+  int32 id = 1;
+}
+
+message DeleteActivityResponse {
+  bool deleted = 1;
+  string error = 2;
+}
+
+message DeleteActivityReplyRequest {
+  int32 id = 1;
+}
+
+message DeleteActivityReplyResponse {
+  bool deleted = 1;
+  string error = 2;
+}
+
 message AiringScheduleItem {
   int32 id = 1;
   int32 airing_at = 2;

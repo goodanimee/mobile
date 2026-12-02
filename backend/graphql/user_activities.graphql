@@ -61,6 +61,7 @@ query GetUserActivities($userId: Int!, $page: Int, $perPage: Int, $types: [Activ
         likeCount
         replyCount
         text(asHtml: true)
+        rawText: text(asHtml: false)
         user {
           id
           name
@@ -78,6 +79,7 @@ query GetUserActivities($userId: Int!, $page: Int, $perPage: Int, $types: [Activ
         likeCount
         replyCount
         message(asHtml: true)
+        rawMessage: message(asHtml: false)
         isPrivate
         messenger {
           id

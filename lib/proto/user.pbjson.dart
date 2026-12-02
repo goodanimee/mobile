@@ -126,6 +126,7 @@ const UserActivity$json = {
       '6': '.goodanime.MediaMin',
       '10': 'media'
     },
+    {'1': 'text_markdown', '3': 14, '4': 1, '5': 9, '10': 'textMarkdown'},
   ],
 };
 
@@ -138,7 +139,8 @@ final $typed_data.Uint8List userActivityDescriptor = $convert.base64Decode(
     'c3MSGwoJdGV4dF9odG1sGAkgASgJUgh0ZXh0SHRtbBIdCgppc19wcml2YXRlGAogASgIUglpc1'
     'ByaXZhdGUSLwoEdXNlchgLIAEoCzIbLmdvb2RhbmltZS5Vc2VyQWN0aXZpdHlVc2VyUgR1c2Vy'
     'EjkKCXJlY2lwaWVudBgMIAEoCzIbLmdvb2RhbmltZS5Vc2VyQWN0aXZpdHlVc2VyUglyZWNpcG'
-    'llbnQSKQoFbWVkaWEYDSABKAsyEy5nb29kYW5pbWUuTWVkaWFNaW5SBW1lZGlh');
+    'llbnQSKQoFbWVkaWEYDSABKAsyEy5nb29kYW5pbWUuTWVkaWFNaW5SBW1lZGlhEiMKDXRleHRf'
+    'bWFya2Rvd24YDiABKAlSDHRleHRNYXJrZG93bg==');
 
 @$core.Deprecated('Use activityReplyDescriptor instead')
 const ActivityReply$json = {
@@ -159,6 +161,7 @@ const ActivityReply$json = {
       '6': '.goodanime.UserActivityUser',
       '10': 'user'
     },
+    {'1': 'text_markdown', '3': 9, '4': 1, '5': 9, '10': 'textMarkdown'},
   ],
 };
 
@@ -168,7 +171,8 @@ final $typed_data.Uint8List activityReplyDescriptor = $convert.base64Decode(
     'QSHwoLYWN0aXZpdHlfaWQYAyABKAVSCmFjdGl2aXR5SWQSEgoEdGV4dBgEIAEoCVIEdGV4dBId'
     'CgpjcmVhdGVkX2F0GAUgASgFUgljcmVhdGVkQXQSHQoKbGlrZV9jb3VudBgGIAEoBVIJbGlrZU'
     'NvdW50EhkKCGlzX2xpa2VkGAcgASgIUgdpc0xpa2VkEi8KBHVzZXIYCCABKAsyGy5nb29kYW5p'
-    'bWUuVXNlckFjdGl2aXR5VXNlclIEdXNlcg==');
+    'bWUuVXNlckFjdGl2aXR5VXNlclIEdXNlchIjCg10ZXh0X21hcmtkb3duGAkgASgJUgx0ZXh0TW'
+    'Fya2Rvd24=');
 
 @$core.Deprecated('Use favouriteMediaConnectionDescriptor instead')
 const FavouriteMediaConnection$json = {

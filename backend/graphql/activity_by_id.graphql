@@ -56,6 +56,7 @@ query GetActivityById($activityId: Int!) {
       likeCount
       replyCount
       text(asHtml: true)
+      rawText: text(asHtml: false)
       user {
         id
         name
@@ -73,6 +74,7 @@ query GetActivityById($activityId: Int!) {
       likeCount
       replyCount
       message(asHtml: true)
+      rawMessage: message(asHtml: false)
       isPrivate
       messenger {
         id

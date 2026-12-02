@@ -50,6 +50,7 @@ message UserActivity {
   UserActivityUser user = 11;
   UserActivityUser recipient = 12;
   MediaMin media = 13;
+  string text_markdown = 14;
 }
 
 message ActivityReply {
@@ -61,6 +62,7 @@ message ActivityReply {
   int32 like_count = 6;
   bool is_liked = 7;
   UserActivityUser user = 8;
+  string text_markdown = 9;
 }
 
 message FavouriteMediaConnection {
