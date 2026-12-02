@@ -42,14 +42,7 @@ class StickyHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final topPadding = MediaQuery.of(context).padding.top;
-    final title = media.title;
-    final titleText = title.userPreferred.isNotEmpty
-        ? title.userPreferred
-        : title.romaji.isNotEmpty
-        ? title.romaji
-        : title.english.isNotEmpty
-        ? title.english
-        : 'Unknown';
+    final titleText = media.title.displayTitle;
 
     return Column(
       mainAxisSize: MainAxisSize.min,

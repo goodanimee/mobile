@@ -1,6 +1,5 @@
 import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/components/html/html.dart';
-import 'package:goodanime/models/common/common.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -57,52 +56,14 @@ class _CharacterInfoTabState extends State<CharacterInfoTab> {
     );
   }
 
-  String? _formatBirthInfo(FuzzyDate? dob) {
-    if (dob == null) return null;
-    final day = dob.day;
-    final month = dob.month;
-    final year = dob.year;
-
-    String dateStr = '';
-    if (day != null && month != null) {
-      const months = [
-        '',
-        'Jan',
-        'Feb',
-        'Mar',
-        'Apr',
-        'May',
-        'Jun',
-        'Jul',
-        'Aug',
-        'Sep',
-        'Oct',
-        'Nov',
-        'Dec',
-      ];
-      final monthStr = (month > 0 && month <= 12) ? months[month] : '';
-      if (monthStr.isNotEmpty) {
-        dateStr = '$monthStr $day';
-        if (year != null && year > 0) {
-          dateStr += ', $year';
-        }
-      }
-    } else if (year != null && year > 0) {
-      dateStr = year.toString();
-    }
-    return dateStr.isEmpty ? null : dateStr;
-  }
-
   @override
   Widget build(BuildContext context) {
     final character = widget.character;
     final fallbackMin = widget.fallbackMin;
 
     final name =
-        character.name?.userPreferred ??
-        character.name?.full ??
-        fallbackMin?.name?.userPreferred ??
-        fallbackMin?.name?.full ??
+        character.name?.displayName ??
+        fallbackMin?.name?.displayName ??
         'Character';
     final nativeName =
         character.name?.native ?? fallbackMin?.name?.native ?? '';
@@ -115,7 +76,7 @@ class _CharacterInfoTabState extends State<CharacterInfoTab> {
 
     final alternativeNames = character.name?.alternative ?? [];
     final alternativeSpoilerNames = character.name?.alternativeSpoiler ?? [];
-    final birthday = _formatBirthInfo(character.dateOfBirth);
+    final birthday = character.dateOfBirth?.formatDisplayDate();
     final age = character.age != null && character.age!.isNotEmpty
         ? character.age
         : null;

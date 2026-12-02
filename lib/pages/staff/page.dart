@@ -328,10 +328,8 @@ class _StaffPageState extends State<StaffPage> {
   @override
   Widget build(BuildContext context) {
     final staffName =
-        _staff?.name?.userPreferred ??
-        _staff?.name?.full ??
-        widget.staff.name?.userPreferred ??
-        widget.staff.name?.full ??
+        _staff?.name?.displayName ??
+        widget.staff.name?.displayName ??
         'Staff Member';
 
     final isFav = _staff?.isFavourite ?? false;

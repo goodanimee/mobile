@@ -1,7 +1,4 @@
-import 'package:protobuf/protobuf.dart';
 import '../../proto/media_list.pb.dart' as pb;
-import '../../proto/media_list_entry.pb.dart' as pb_entry;
-import '../../proto/media_min.pb.dart' as pb_min;
 import '../common/common.dart';
 import 'media_list_entry.dart';
 import 'media_min.dart';
@@ -55,11 +52,11 @@ class MediaListEntryWithMedia extends MediaListEntry {
 
   /// Converts the entry with media to a protobuf object
   @override
-  GeneratedMessage toProto() {
-    final pbObj = pb.MediaListEntryWithMedia();
-    pbObj.entry = super.toProto() as pb_entry.MediaListEntry;
-    pbObj.media = media.toProto() as pb_min.MediaMin;
-    return pbObj;
+  pb.MediaListEntryWithMedia toProto() {
+    return pb.MediaListEntryWithMedia(
+      entry: toEntryProto(),
+      media: media.toMinProto(),
+    );
   }
 
   /// Creates a copy of this object with the given fields replaced
@@ -137,10 +134,25 @@ class MediaList {
     final pbObj = pb.MediaListGroup(
       name: name,
       isCustomList: isCustomList,
-      entries: entries.map((e) => e.toProto() as pb.MediaListEntryWithMedia),
+      entries: entries.map((e) => e.toProto()),
     );
     if (status != null) pbObj.status = status!.toProto();
     return pbObj;
+  }
+
+  /// Creates a copy of this list with the given fields replaced.
+  MediaList copyWith({
+    String? name,
+    bool? isCustomList,
+    MediaListStatus? status,
+    List<MediaListEntryWithMedia>? entries,
+  }) {
+    return MediaList(
+      name: name ?? this.name,
+      isCustomList: isCustomList ?? this.isCustomList,
+      status: status ?? this.status,
+      entries: entries ?? this.entries,
+    );
   }
 }
 

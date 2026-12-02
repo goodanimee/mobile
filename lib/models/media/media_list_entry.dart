@@ -98,8 +98,8 @@ class MediaListEntry {
     );
   }
 
-  /// Converts the media list entry to a protobuf object
-  GeneratedMessage toProto() {
+  /// Converts the base list entry fields directly to a [pb.MediaListEntry] protobuf.
+  pb.MediaListEntry toEntryProto() {
     final pbObj = pb.MediaListEntry(
       id: id,
       progress: progress,
@@ -116,6 +116,9 @@ class MediaListEntry {
     if (completedAt != null) pbObj.completedAt = completedAt!.toProto();
     return pbObj;
   }
+
+  /// Converts the media list entry to a protobuf object
+  GeneratedMessage toProto() => toEntryProto();
 
   /// Creates a copy of this object with the given fields replaced
   MediaListEntry copyWith({

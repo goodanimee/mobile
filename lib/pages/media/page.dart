@@ -247,14 +247,9 @@ class _MediaPageState extends State<MediaPage> {
       case 4:
         return MediaRankingsTab(media: media);
       case 5:
-        final name = media.title.english.isNotEmpty
-            ? media.title.english
-            : media.title.romaji.isNotEmpty
-            ? media.title.romaji
-            : media.title.userPreferred;
         return MediaReviewsTab(
           mediaId: widget.mediaId,
-          mediaName: name,
+          mediaName: media.title.displayTitle,
           mediaType: media.type,
           initialData: media.reviews,
           refreshTrigger: _refreshCount,

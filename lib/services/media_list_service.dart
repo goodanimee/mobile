@@ -170,9 +170,7 @@ class MediaListService {
     for (final entry in allEntries) {
       if (entry.hiddenFromStatusLists) continue;
       final status = entry.status ?? MediaListStatus.current;
-      final displayStatus = status == MediaListStatus.repeating
-          ? MediaListStatus.current
-          : status;
+      final displayStatus = status.sectionStatus;
       grouped[displayStatus] ??= [];
       grouped[displayStatus]!.add(entry);
     }
@@ -290,12 +288,7 @@ class MediaListService {
       final updatedLists = currentLists.map((section) {
         final entries = List<MediaListEntryWithMedia>.from(section.entries);
         entries.removeWhere((e) => e.media.id == mediaId);
-        return MediaList(
-          name: section.name,
-          isCustomList: section.isCustomList,
-          status: section.status,
-          entries: entries,
-        );
+        return section.copyWith(entries: entries);
       }).toList();
 
       await saveListsToCache(updatedLists, mediaType);
@@ -332,12 +325,7 @@ class MediaListService {
         } else if (idx != -1) {
           entries.removeAt(idx);
         }
-        return MediaList(
-          name: section.name,
-          isCustomList: true,
-          status: section.status,
-          entries: entries,
-        );
+        return section.copyWith(isCustomList: true, entries: entries);
       }
 
       if (idx != -1) {
@@ -346,12 +334,7 @@ class MediaListService {
 
       if (isHiddenFromStatusLists) {
         if (idx != -1) entries.removeAt(idx);
-        return MediaList(
-          name: section.name,
-          isCustomList: section.isCustomList,
-          status: section.status,
-          entries: entries,
-        );
+        return section.copyWith(entries: entries);
       }
 
       if (idx == -1) {
@@ -359,15 +342,8 @@ class MediaListService {
       }
 
       final entry = entries[idx];
-      final oldStatus = entry.status;
-      final newStatus = result.entry!.status;
-
-      final oldSectionStatus = oldStatus == MediaListStatus.repeating
-          ? MediaListStatus.current
-          : oldStatus;
-      final newSectionStatus = newStatus == MediaListStatus.repeating
-          ? MediaListStatus.current
-          : newStatus;
+      final oldSectionStatus = entry.status?.sectionStatus;
+      final newSectionStatus = result.entry!.status?.sectionStatus;
 
       if (targetStatus != null && oldSectionStatus != newSectionStatus) {
         movedEntry = result.entry;
@@ -376,12 +352,7 @@ class MediaListService {
         entries[idx] = result.entry!;
       }
 
-      return MediaList(
-        name: section.name,
-        isCustomList: section.isCustomList,
-        status: section.status,
-        entries: entries,
-      );
+      return section.copyWith(entries: entries);
     }).toList();
 
     if (!foundInStatusList &&
@@ -393,9 +364,7 @@ class MediaListService {
     if (!isHiddenFromStatusLists &&
         movedEntry != null &&
         targetStatus != null) {
-      final targetSectionStatus = targetStatus == MediaListStatus.repeating
-          ? MediaListStatus.current
-          : targetStatus;
+      final targetSectionStatus = targetStatus.sectionStatus;
       final targetIdx = updatedLists.indexWhere(
         (s) => s.status == targetSectionStatus,
       );
@@ -403,12 +372,7 @@ class MediaListService {
         final section = updatedLists[targetIdx];
         final entries = List<MediaListEntryWithMedia>.from(section.entries)
           ..add(movedEntry!);
-        updatedLists[targetIdx] = MediaList(
-          name: section.name,
-          isCustomList: section.isCustomList,
-          status: section.status,
-          entries: entries,
-        );
+        updatedLists[targetIdx] = section.copyWith(entries: entries);
       } else {
         final insertAt = updatedLists.indexWhere((s) {
           final pos = s.status != null

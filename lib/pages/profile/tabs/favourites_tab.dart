@@ -441,37 +441,13 @@ class _ProfileFavouritesTabState extends State<ProfileFavouritesTab> {
                 }
 
                 final media = items[index];
-                final coverUrl = media.coverImage.large.isNotEmpty
-                    ? media.coverImage.large
-                    : media.coverImage.medium;
-                final displayTitle = media.title.userPreferred.isNotEmpty
-                    ? media.title.userPreferred
-                    : (media.title.english.isNotEmpty
-                          ? media.title.english
-                          : media.title.romaji);
-
-                var subtitle = media.format.isNotEmpty
-                    ? media.format.replaceAll('_', ' ')
-                    : media.type;
-                if (media.type == 'ANIME' && media.episodes > 0) {
-                  subtitle +=
-                      ' \u00B7 ${media.episodes} ${StringUtils.pluralize(media.episodes, "Episode", "Episodes")}';
-                } else if (media.type == 'MANGA' && media.chapters > 0) {
-                  subtitle +=
-                      ' \u00B7 ${media.chapters} ${StringUtils.pluralize(media.chapters, "Chapter", "Chapters")}';
-                }
-
-                final color = ColorUtils.fromHex(
-                  media.coverImage.color,
-                  fallback: Colors.transparent,
-                );
 
                 return RelationCard(
-                  imageUrl: coverUrl,
-                  title: displayTitle,
+                  imageUrl: media.coverImage.preferredUrl,
+                  title: media.title.displayTitle,
                   nativeTitle: media.title.native,
-                  subtitle: subtitle,
-                  color: color != Colors.transparent ? color : null,
+                  subtitle: media.formatSubtitle,
+                  color: ColorUtils.tryFromHex(media.coverImage.color),
                   trailing: media.averageScore > 0
                       ? Row(
                           mainAxisSize: MainAxisSize.min,
@@ -563,11 +539,6 @@ class _ProfileFavouritesTabState extends State<ProfileFavouritesTab> {
                 }
 
                 final character = items[index];
-                final preferred = character.name?.userPreferred ?? '';
-                final full = character.name?.full ?? '';
-                final displayName = preferred.isNotEmpty
-                    ? preferred
-                    : (full.isNotEmpty ? full : 'Unknown');
                 final favCount = character.favourites ?? 0;
                 final subtitle = favCount > 0
                     ? '${StringUtils.formatCompactNumber(favCount)} favourites'
@@ -576,7 +547,7 @@ class _ProfileFavouritesTabState extends State<ProfileFavouritesTab> {
                 return EntityCard(
                   imageUrl:
                       character.image?.large ?? character.image?.medium ?? '',
-                  name: displayName,
+                  name: character.name?.displayName ?? 'Unknown',
                   nativeName: character.name?.native,
                   subtitle: subtitle,
                   onTap: () {
@@ -648,11 +619,6 @@ class _ProfileFavouritesTabState extends State<ProfileFavouritesTab> {
                 }
 
                 final staff = items[index];
-                final preferred = staff.name?.userPreferred ?? '';
-                final full = staff.name?.full ?? '';
-                final displayName = preferred.isNotEmpty
-                    ? preferred
-                    : (full.isNotEmpty ? full : 'Unknown');
                 final favCount = staff.favourites ?? 0;
                 final subtitle = staff.primaryOccupations.isNotEmpty
                     ? staff.primaryOccupations.join(', ')
@@ -662,7 +628,7 @@ class _ProfileFavouritesTabState extends State<ProfileFavouritesTab> {
 
                 return EntityCard(
                   imageUrl: staff.image?.large ?? staff.image?.medium ?? '',
-                  name: displayName,
+                  name: staff.name?.displayName ?? 'Unknown',
                   nativeName: staff.name?.native,
                   subtitle: subtitle,
                   onTap: () {

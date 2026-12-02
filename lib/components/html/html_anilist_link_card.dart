@@ -212,38 +212,14 @@ class _HtmlAnilistLinkCardState extends State<HtmlAnilistLinkCard> {
   }
 
   Widget _buildMediaCard(BuildContext context, MediaMin media) {
-    final titleText = media.title.userPreferred.isNotEmpty
-        ? media.title.userPreferred
-        : media.title.romaji.isNotEmpty
-        ? media.title.romaji
-        : media.title.english.isNotEmpty
-        ? media.title.english
-        : 'Unknown';
-
-    var subtitle = media.format.isNotEmpty
-        ? media.format.replaceAll('_', ' ')
-        : media.type;
-    if (media.type == 'ANIME' && media.episodes > 0) {
-      subtitle +=
-          ' \u00B7 ${media.episodes} ${StringUtils.pluralize(media.episodes, "Episode", "Episodes")}';
-    } else if (media.type == 'MANGA' && media.chapters > 0) {
-      subtitle +=
-          ' \u00B7 ${media.chapters} ${StringUtils.pluralize(media.chapters, "Chapter", "Chapters")}';
-    }
-
-    final color = ColorUtils.fromHex(
-      media.coverImage.color,
-      fallback: Colors.transparent,
-    );
-
     return SizedBox(
       height: 110,
       child: RelationCard(
-        imageUrl: media.coverImage.large,
-        title: titleText,
+        imageUrl: media.coverImage.preferredUrl,
+        title: media.title.displayTitle,
         nativeTitle: media.title.native,
-        subtitle: subtitle,
-        color: color != Colors.transparent ? color : null,
+        subtitle: media.formatSubtitle,
+        color: ColorUtils.tryFromHex(media.coverImage.color),
         trailing: media.averageScore > 0
             ? Row(
                 mainAxisSize: MainAxisSize.min,
@@ -268,26 +244,11 @@ class _HtmlAnilistLinkCardState extends State<HtmlAnilistLinkCard> {
   }
 
   Widget _buildCharacterCard(BuildContext context, Character character) {
-    final name = character.name;
-    final String titleText;
-    if (name != null) {
-      final preferred = name.userPreferred;
-      if (preferred != null && preferred.isNotEmpty) {
-        titleText = preferred;
-      } else if (name.full.isNotEmpty) {
-        titleText = name.full;
-      } else {
-        titleText = 'Unknown';
-      }
-    } else {
-      titleText = 'Unknown';
-    }
-
     return SizedBox(
       height: 110,
       child: RelationCard(
         imageUrl: character.image?.large ?? '',
-        title: titleText,
+        title: character.name?.displayName ?? 'Unknown',
         nativeTitle: character.name?.native,
         subtitle: 'CHARACTER',
         trailing: (character.favourites != null && character.favourites! > 0)
@@ -303,21 +264,6 @@ class _HtmlAnilistLinkCardState extends State<HtmlAnilistLinkCard> {
   }
 
   Widget _buildStaffCard(BuildContext context, Staff staff) {
-    final name = staff.name;
-    final String titleText;
-    if (name != null) {
-      final preferred = name.userPreferred;
-      if (preferred != null && preferred.isNotEmpty) {
-        titleText = preferred;
-      } else if (name.full.isNotEmpty) {
-        titleText = name.full;
-      } else {
-        titleText = 'Unknown';
-      }
-    } else {
-      titleText = 'Unknown';
-    }
-
     final primaryOccupations = staff.primaryOccupations.isNotEmpty
         ? staff.primaryOccupations.join(', ')
         : null;
@@ -326,7 +272,7 @@ class _HtmlAnilistLinkCardState extends State<HtmlAnilistLinkCard> {
       height: 110,
       child: RelationCard(
         imageUrl: staff.image?.large ?? '',
-        title: titleText,
+        title: staff.name?.displayName ?? 'Unknown',
         nativeTitle: staff.name?.native,
         format: primaryOccupations,
         subtitle: 'STAFF',
@@ -422,9 +368,6 @@ class _HtmlAnilistLinkCardState extends State<HtmlAnilistLinkCard> {
   }
 
   Widget _buildUserCard(BuildContext context, UserProfile profile) {
-    final avatarUrl = profile.avatarLarge.isNotEmpty
-        ? profile.avatarLarge
-        : profile.avatarMedium;
     final countsText = (profile.animeCount > 0 || profile.mangaCount > 0)
         ? '${profile.animeCount} Anime \u00B7 ${profile.mangaCount} Manga'
         : null;
@@ -432,7 +375,7 @@ class _HtmlAnilistLinkCardState extends State<HtmlAnilistLinkCard> {
     return SizedBox(
       height: 110,
       child: RelationCard(
-        imageUrl: avatarUrl,
+        imageUrl: profile.avatarUrl,
         title: profile.name,
         format: countsText,
         subtitle: 'USER',

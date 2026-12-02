@@ -234,25 +234,6 @@ class _TopChartsTabState extends State<TopChartsTab>
     }
   }
 
-  String _resolveTitle(MediaMin media) {
-    if (media.title.userPreferred.isNotEmpty) return media.title.userPreferred;
-    if (media.title.romaji.isNotEmpty) return media.title.romaji;
-    if (media.title.english.isNotEmpty) return media.title.english;
-    return 'Unknown';
-  }
-
-  String _buildSubtitle(MediaMin media) {
-    var subtitle = media.format.replaceAll('_', ' ');
-    if (media.type == 'ANIME' && media.episodes > 0) {
-      subtitle +=
-          ' \u00B7 ${media.episodes} ${StringUtils.pluralize(media.episodes, 'Episode', 'Episodes')}';
-    } else if (media.type == 'MANGA' && media.chapters > 0) {
-      subtitle +=
-          ' \u00B7 ${media.chapters} ${StringUtils.pluralize(media.chapters, 'Chapter', 'Chapters')}';
-    }
-    return subtitle;
-  }
-
   Color _rankColor(int rank) {
     return switch (rank) {
       1 => const Color(0xFFFACC15),
@@ -588,24 +569,17 @@ class _TopChartsTabState extends State<TopChartsTab>
   Widget _buildChartCard(BuildContext context, int index) {
     final media = _entries[index];
     final rank = index + 1;
-    final coverUrl = media.coverImage.large.isNotEmpty
-        ? media.coverImage.large
-        : media.coverImage.medium;
-    final color = ColorUtils.fromHex(
-      media.coverImage.color,
-      fallback: Colors.transparent,
-    );
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: SizedBox(
         height: 110,
         child: RelationCard(
-          imageUrl: coverUrl,
-          title: _resolveTitle(media),
+          imageUrl: media.coverImage.preferredUrl,
+          title: media.title.displayTitle,
           nativeTitle: media.title.native,
-          subtitle: _buildSubtitle(media),
-          color: color != Colors.transparent ? color : null,
+          subtitle: media.formatSubtitle,
+          color: ColorUtils.tryFromHex(media.coverImage.color),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [

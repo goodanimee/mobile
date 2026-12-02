@@ -92,20 +92,8 @@ class CharacterMediaTab extends StatelessWidget {
         final edge = element as CharacterMediaEdge;
         final media = edge.node!;
 
-        final mediaTitle = media.title.userPreferred.isNotEmpty
-            ? media.title.userPreferred
-            : media.title.romaji.isNotEmpty
-            ? media.title.romaji
-            : 'Unknown';
-
         final role = formatCharacterRole(edge.characterRole);
         final format = media.format.replaceAll('_', ' ');
-
-        final colorHex = media.coverImage.color;
-        final color = ColorUtils.fromHex(
-          colorHex,
-          fallback: Colors.transparent,
-        );
 
         final va = resolveCharacterVoiceActor(
           edge.voiceActors,
@@ -119,17 +107,15 @@ class CharacterMediaTab extends StatelessWidget {
             ? role
             : format;
 
-        final subtitle = hasVa
-            ? (va.name?.userPreferred ?? va.name?.full ?? '')
-            : role;
+        final subtitle = hasVa ? (va.name?.displayName ?? '') : role;
 
         return Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: SizedBox(
             height: 110,
             child: RelationCard(
-              imageUrl: media.coverImage.large,
-              title: mediaTitle,
+              imageUrl: media.coverImage.preferredUrl,
+              title: media.title.displayTitle,
               nativeTitle: media.title.native,
               format: hasVa ? formatText : format,
               subtitle: subtitle,
@@ -137,7 +123,7 @@ class CharacterMediaTab extends StatelessWidget {
                   ? (va.image?.large ?? va.image?.medium)
                   : null,
               rightAlignSubtitle: hasVa,
-              color: color != Colors.transparent ? color : null,
+              color: ColorUtils.tryFromHex(media.coverImage.color),
               onTap: () => AppNavigation.toMedia(context, media.id),
               onLongPress: () =>
                   unawaited(showMediaOptionsForMedia(context, media)),

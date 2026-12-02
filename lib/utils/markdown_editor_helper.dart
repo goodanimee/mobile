@@ -145,21 +145,39 @@ class MarkdownEditorHelper {
         end,
         (_) => '> ',
       ),
-      MarkdownHelperAction.link => _applyLink(text, start, end, selected),
-      MarkdownHelperAction.image => _applyImage(text, start, end, selected),
-      MarkdownHelperAction.youtube => _applyFunctionEmbed(
+      MarkdownHelperAction.link => _applyLinkOrImage(
         text,
         start,
         end,
         selected,
-        'youtube',
+        prefix: '[',
+        defaultLabel: 'display text',
+        defaultUrl: 'link',
+        selectUrlWhenEmpty: false,
       ),
-      MarkdownHelperAction.video => _applyFunctionEmbed(
+      MarkdownHelperAction.image => _applyLinkOrImage(
         text,
         start,
         end,
         selected,
-        'webm',
+        prefix: '![',
+        defaultLabel: 'alternate text',
+        defaultUrl: 'link to image',
+        selectUrlWhenEmpty: true,
+      ),
+      MarkdownHelperAction.youtube => _wrapSelection(
+        value,
+        start,
+        end,
+        'youtube(',
+        ')',
+      ),
+      MarkdownHelperAction.video => _wrapSelection(
+        value,
+        start,
+        end,
+        'webm(',
+        ')',
       ),
     };
   }
@@ -250,30 +268,31 @@ class MarkdownEditorHelper {
     );
   }
 
-  static TextEditingValue _applyLink(
+  static TextEditingValue _applyLinkOrImage(
     String text,
     int start,
     int end,
-    String selected,
-  ) {
-    const defaultLabel = 'display text';
-    const defaultUrl = 'link';
-
+    String selected, {
+    required String prefix,
+    required String defaultLabel,
+    required String defaultUrl,
+    required bool selectUrlWhenEmpty,
+  }) {
     if (_urlPrefixRegex.hasMatch(selected.trim())) {
       final url = selected.trim();
-      final replacement = '[$defaultLabel]($url)';
+      final replacement = '$prefix$defaultLabel]($url)';
       return TextEditingValue(
         text: text.replaceRange(start, end, replacement),
         selection: TextSelection(
-          baseOffset: start + 1,
-          extentOffset: start + 1 + defaultLabel.length,
+          baseOffset: start + prefix.length,
+          extentOffset: start + prefix.length + defaultLabel.length,
         ),
       );
     }
 
     if (selected.isNotEmpty) {
-      final replacement = '[$selected]($defaultUrl)';
-      final urlStart = start + selected.length + 3;
+      final replacement = '$prefix$selected]($defaultUrl)';
+      final urlStart = start + prefix.length + selected.length + 2;
       return TextEditingValue(
         text: text.replaceRange(start, end, replacement),
         selection: TextSelection(
@@ -283,77 +302,19 @@ class MarkdownEditorHelper {
       );
     }
 
-    const replacement = '[$defaultLabel]($defaultUrl)';
+    final replacement = '$prefix$defaultLabel]($defaultUrl)';
+    final selStart = selectUrlWhenEmpty
+        ? start + prefix.length + defaultLabel.length + 2
+        : start + prefix.length;
+    final selLength = selectUrlWhenEmpty
+        ? defaultUrl.length
+        : defaultLabel.length;
     return TextEditingValue(
       text: text.replaceRange(start, end, replacement),
       selection: TextSelection(
-        baseOffset: start + 1,
-        extentOffset: start + 1 + defaultLabel.length,
+        baseOffset: selStart,
+        extentOffset: selStart + selLength,
       ),
     );
-  }
-
-  static TextEditingValue _applyImage(
-    String text,
-    int start,
-    int end,
-    String selected,
-  ) {
-    const defaultAlt = 'alternate text';
-    const defaultUrl = 'link to image';
-
-    if (_urlPrefixRegex.hasMatch(selected.trim())) {
-      final url = selected.trim();
-      final replacement = '![$defaultAlt]($url)';
-      return TextEditingValue(
-        text: text.replaceRange(start, end, replacement),
-        selection: TextSelection(
-          baseOffset: start + 2,
-          extentOffset: start + 2 + defaultAlt.length,
-        ),
-      );
-    }
-
-    if (selected.isNotEmpty) {
-      final replacement = '![$selected]($defaultUrl)';
-      final urlStart = start + selected.length + 4;
-      return TextEditingValue(
-        text: text.replaceRange(start, end, replacement),
-        selection: TextSelection(
-          baseOffset: urlStart,
-          extentOffset: urlStart + defaultUrl.length,
-        ),
-      );
-    }
-
-    const replacement = '![$defaultAlt]($defaultUrl)';
-    final urlStart = start + 2 + defaultAlt.length + 2;
-    return TextEditingValue(
-      text: text.replaceRange(start, end, replacement),
-      selection: TextSelection(
-        baseOffset: urlStart,
-        extentOffset: urlStart + defaultUrl.length,
-      ),
-    );
-  }
-
-  static TextEditingValue _applyFunctionEmbed(
-    String text,
-    int start,
-    int end,
-    String selected,
-    String fnName,
-  ) {
-    final prefix = '$fnName(';
-    final replacement = '$prefix$selected)';
-    final nextText = text.replaceRange(start, end, replacement);
-    final innerStart = start + prefix.length;
-    final nextSelection = selected.isEmpty
-        ? TextSelection.collapsed(offset: innerStart)
-        : TextSelection(
-            baseOffset: innerStart,
-            extentOffset: innerStart + selected.length,
-          );
-    return TextEditingValue(text: nextText, selection: nextSelection);
   }
 }

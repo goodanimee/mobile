@@ -23,6 +23,14 @@ class CoverImage {
     required this.color,
   });
 
+  /// Returns the preferred non-empty cover URL (`large -> medium -> extraLarge`).
+  String get preferredUrl {
+    if (large.trim().isNotEmpty) return large.trim();
+    if (medium.trim().isNotEmpty) return medium.trim();
+    if (extraLarge.trim().isNotEmpty) return extraLarge.trim();
+    return '';
+  }
+
   /// Creates a cover image from a protobuf object
   factory CoverImage.fromProto(pb.CoverImage pbObj) {
     return CoverImage(
@@ -65,6 +73,14 @@ class Title {
     required this.romaji,
     required this.userPreferred,
   });
+
+  /// Returns the preferred non-empty title (`userPreferred -> romaji -> english -> 'Unknown'`).
+  String get displayTitle {
+    if (userPreferred.trim().isNotEmpty) return userPreferred.trim();
+    if (romaji.trim().isNotEmpty) return romaji.trim();
+    if (english.trim().isNotEmpty) return english.trim();
+    return 'Unknown';
+  }
 
   /// Creates a title from a protobuf object
   factory Title.fromProto(pb.Title pbObj) {
@@ -164,8 +180,28 @@ class MediaMin {
     );
   }
 
-  /// Converts the minimal media to a protobuf object
-  GeneratedMessage toProto() {
+  /// Returns a formatted subtitle with format and episode/chapter counts.
+  String get formatSubtitle {
+    final trimmedFormat = format.trim();
+    var subtitle = trimmedFormat.isNotEmpty
+        ? trimmedFormat.replaceAll('_', ' ')
+        : type.trim();
+    if (type == 'ANIME' && episodes > 0) {
+      final unit = episodes == 1 ? 'Episode' : 'Episodes';
+      subtitle = subtitle.isNotEmpty
+          ? '$subtitle \u00B7 $episodes $unit'
+          : '$episodes $unit';
+    } else if (type == 'MANGA' && chapters > 0) {
+      final unit = chapters == 1 ? 'Chapter' : 'Chapters';
+      subtitle = subtitle.isNotEmpty
+          ? '$subtitle \u00B7 $chapters $unit'
+          : '$chapters $unit';
+    }
+    return subtitle;
+  }
+
+  /// Converts the minimal media fields directly to a [pb.MediaMin] protobuf.
+  pb.MediaMin toMinProto() {
     final pbObj = pb.MediaMin(
       id: id,
       type: type,
@@ -183,6 +219,9 @@ class MediaMin {
     if (startYear != null) pbObj.startYear = startYear!;
     return pbObj;
   }
+
+  /// Converts the minimal media to a protobuf object
+  GeneratedMessage toProto() => toMinProto();
 
   /// Creates a copy of this object with the given fields replaced
   MediaMin copyWith({

@@ -170,9 +170,7 @@ class ActivityRepliesPage {
     pb_api.GetActivityRepliesResponse pbObj,
   ) {
     return ActivityRepliesPage(
-      pageInfo: pbObj.hasPageInfo()
-          ? PageInfo.fromProto(pbObj.pageInfo)
-          : const PageInfo(hasNextPage: false, currentPage: 1),
+      pageInfo: PageInfo.fromProto(pbObj.hasPageInfo() ? pbObj.pageInfo : null),
       total: pbObj.total,
       replies: pbObj.replies
           .map(ActivityReply.fromProto)

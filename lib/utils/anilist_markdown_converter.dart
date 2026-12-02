@@ -61,6 +61,9 @@ class AnilistMarkdownConverter {
     r'(?<!\w)_(?!\s|_)(.+?)(?<!\s|_)_(?!\w)',
   );
   static final RegExp _trailingPunctRegex = RegExp(r'[.,;:!?]+$');
+  static final RegExp _standalonePlaceholderRegex = RegExp(
+    r'^\u0000PH\d+\u0000$',
+  );
 
   /// Converts AniList [markdown] text to HTML for local live preview.
   static String toHtml(String markdown) {
@@ -138,39 +141,44 @@ class AnilistMarkdownConverter {
         continue;
       }
 
-      if (_blockquoteRegex.hasMatch(trimmed)) {
+      var quoteMatch = _blockquoteRegex.firstMatch(trimmed);
+      if (quoteMatch != null) {
         final quoteLines = <String>[];
-        while (i < lines.length && _blockquoteRegex.hasMatch(lines[i].trim())) {
-          final m = _blockquoteRegex.firstMatch(lines[i].trim())!;
-          quoteLines.add(m.group(1) ?? '');
+        while (quoteMatch != null) {
+          quoteLines.add(quoteMatch.group(1) ?? '');
           i++;
+          quoteMatch = i < lines.length
+              ? _blockquoteRegex.firstMatch(lines[i].trim())
+              : null;
         }
         final inner = _convertBlocks(quoteLines.join('\n'), hold);
         out.write('<blockquote>$inner</blockquote>');
         continue;
       }
 
-      if (_orderedListRegex.hasMatch(trimmed)) {
-        out.write('<ol>');
-        while (i < lines.length &&
-            _orderedListRegex.hasMatch(lines[i].trim())) {
-          final m = _orderedListRegex.firstMatch(lines[i].trim())!;
-          out.write('<li>${_convertInline(m.group(1)!, hold)}</li>');
-          i++;
-        }
-        out.write('</ol>');
+      final nextOrdered = _tryWriteListBlock(
+        lines: lines,
+        startIndex: i,
+        pattern: _orderedListRegex,
+        tag: 'ol',
+        out: out,
+        hold: hold,
+      );
+      if (nextOrdered != null) {
+        i = nextOrdered;
         continue;
       }
 
-      if (_unorderedListRegex.hasMatch(trimmed)) {
-        out.write('<ul>');
-        while (i < lines.length &&
-            _unorderedListRegex.hasMatch(lines[i].trim())) {
-          final m = _unorderedListRegex.firstMatch(lines[i].trim())!;
-          out.write('<li>${_convertInline(m.group(1)!, hold)}</li>');
-          i++;
-        }
-        out.write('</ul>');
+      final nextUnordered = _tryWriteListBlock(
+        lines: lines,
+        startIndex: i,
+        pattern: _unorderedListRegex,
+        tag: 'ul',
+        out: out,
+        hold: hold,
+      );
+      if (nextUnordered != null) {
+        i = nextUnordered;
         continue;
       }
 
@@ -197,9 +205,30 @@ class AnilistMarkdownConverter {
     return out.toString();
   }
 
-  static bool _isStandalonePlaceholder(String trimmed) {
-    return RegExp(r'^\u0000PH\d+\u0000$').hasMatch(trimmed);
+  static int? _tryWriteListBlock({
+    required List<String> lines,
+    required int startIndex,
+    required RegExp pattern,
+    required String tag,
+    required StringBuffer out,
+    required String Function(String html) hold,
+  }) {
+    var match = pattern.firstMatch(lines[startIndex].trim());
+    if (match == null) return null;
+
+    var i = startIndex;
+    out.write('<$tag>');
+    while (match != null) {
+      out.write('<li>${_convertInline(match.group(1)!, hold)}</li>');
+      i++;
+      match = i < lines.length ? pattern.firstMatch(lines[i].trim()) : null;
+    }
+    out.write('</$tag>');
+    return i;
   }
+
+  static bool _isStandalonePlaceholder(String trimmed) =>
+      _standalonePlaceholderRegex.hasMatch(trimmed);
 
   static String _convertInline(
     String input,

@@ -1,6 +1,6 @@
 import '../../proto/common.pb.dart' as pb_common;
-import '../../proto/media_min.pb.dart' as pb_media;
 import '../../proto/user.pb.dart' as pb;
+import '../common/common.dart';
 import '../media/media.dart';
 
 /// Canonical categories displayed on a user's favourites tab.
@@ -164,48 +164,45 @@ class UserFavourites {
     FavouriteCategory.studios => studios.currentPage,
   };
 
+  /// Creates a copy of this favourites container with the given fields replaced.
+  UserFavourites copyWith({
+    PagedFavourites<MediaMin>? anime,
+    PagedFavourites<MediaMin>? manga,
+    PagedFavourites<Character>? characters,
+    PagedFavourites<Staff>? staff,
+    PagedFavourites<Studio>? studios,
+  }) {
+    return UserFavourites(
+      anime: anime ?? this.anime,
+      manga: manga ?? this.manga,
+      characters: characters ?? this.characters,
+      staff: staff ?? this.staff,
+      studios: studios ?? this.studios,
+    );
+  }
+
   /// Merges a newly fetched [incoming] page for [category] into this state.
   UserFavourites mergeCategoryPage(
     FavouriteCategory category,
     UserFavourites incoming,
   ) {
     return switch (category) {
-      FavouriteCategory.anime => UserFavourites(
+      FavouriteCategory.anime => copyWith(
         anime: anime.appendPage(incoming.anime, idOf: (m) => m.id),
-        manga: manga,
-        characters: characters,
-        staff: staff,
-        studios: studios,
       ),
-      FavouriteCategory.manga => UserFavourites(
-        anime: anime,
+      FavouriteCategory.manga => copyWith(
         manga: manga.appendPage(incoming.manga, idOf: (m) => m.id),
-        characters: characters,
-        staff: staff,
-        studios: studios,
       ),
-      FavouriteCategory.characters => UserFavourites(
-        anime: anime,
-        manga: manga,
+      FavouriteCategory.characters => copyWith(
         characters: characters.appendPage(
           incoming.characters,
           idOf: (c) => c.id ?? 0,
         ),
-        staff: staff,
-        studios: studios,
       ),
-      FavouriteCategory.staff => UserFavourites(
-        anime: anime,
-        manga: manga,
-        characters: characters,
+      FavouriteCategory.staff => copyWith(
         staff: staff.appendPage(incoming.staff, idOf: (s) => s.id),
-        studios: studios,
       ),
-      FavouriteCategory.studios => UserFavourites(
-        anime: anime,
-        manga: manga,
-        characters: characters,
-        staff: staff,
+      FavouriteCategory.studios => copyWith(
         studios: studios.appendPage(incoming.studios, idOf: (s) => s.id),
       ),
     };
@@ -215,61 +212,68 @@ class UserFavourites {
   factory UserFavourites.fromProto(pb.UserFavourites pbObj) {
     return UserFavourites(
       anime: pbObj.hasAnime()
-          ? _mediaFromProto(pbObj.anime)
+          ? _pagedFromProto(
+              nodes: pbObj.anime.nodes,
+              pageInfo: pbObj.anime.pageInfo,
+              total: pbObj.anime.total,
+              mapper: MediaMin.fromProto,
+            )
           : const PagedFavourites<MediaMin>(),
       manga: pbObj.hasManga()
-          ? _mediaFromProto(pbObj.manga)
+          ? _pagedFromProto(
+              nodes: pbObj.manga.nodes,
+              pageInfo: pbObj.manga.pageInfo,
+              total: pbObj.manga.total,
+              mapper: MediaMin.fromProto,
+            )
           : const PagedFavourites<MediaMin>(),
       characters: pbObj.hasCharacters()
-          ? PagedFavourites<Character>(
-              items: List<Character>.unmodifiable(
-                pbObj.characters.nodes.map(Character.fromProto),
-              ),
-              hasNextPage: pbObj.characters.pageInfo.hasNextPage,
-              currentPage: pbObj.characters.pageInfo.currentPage > 0
-                  ? pbObj.characters.pageInfo.currentPage
-                  : 1,
+          ? _pagedFromProto(
+              nodes: pbObj.characters.nodes,
+              pageInfo: pbObj.characters.pageInfo,
               total: pbObj.characters.total,
+              mapper: Character.fromProto,
             )
           : const PagedFavourites<Character>(),
       staff: pbObj.hasStaff()
-          ? PagedFavourites<Staff>(
-              items: List<Staff>.unmodifiable(
-                pbObj.staff.nodes.map(Staff.fromProto),
-              ),
-              hasNextPage: pbObj.staff.pageInfo.hasNextPage,
-              currentPage: pbObj.staff.pageInfo.currentPage > 0
-                  ? pbObj.staff.pageInfo.currentPage
-                  : 1,
+          ? _pagedFromProto(
+              nodes: pbObj.staff.nodes,
+              pageInfo: pbObj.staff.pageInfo,
               total: pbObj.staff.total,
+              mapper: Staff.fromProto,
             )
           : const PagedFavourites<Staff>(),
       studios: pbObj.hasStudios()
-          ? PagedFavourites<Studio>(
-              items: List<Studio>.unmodifiable(
-                pbObj.studios.nodes.map(Studio.fromProto),
-              ),
-              hasNextPage: pbObj.studios.pageInfo.hasNextPage,
-              currentPage: pbObj.studios.pageInfo.currentPage > 0
-                  ? pbObj.studios.pageInfo.currentPage
-                  : 1,
+          ? _pagedFromProto(
+              nodes: pbObj.studios.nodes,
+              pageInfo: pbObj.studios.pageInfo,
               total: pbObj.studios.total,
+              mapper: Studio.fromProto,
             )
           : const PagedFavourites<Studio>(),
     );
   }
 
-  static PagedFavourites<MediaMin> _mediaFromProto(
-    pb.FavouriteMediaConnection conn,
-  ) {
-    return PagedFavourites<MediaMin>(
-      items: List<MediaMin>.unmodifiable(conn.nodes.map(MediaMin.fromProto)),
-      hasNextPage: conn.pageInfo.hasNextPage,
-      currentPage: conn.pageInfo.currentPage > 0
-          ? conn.pageInfo.currentPage
-          : 1,
-      total: conn.total,
+  static PagedFavourites<T> _pagedFromProto<T, P>({
+    required List<P> nodes,
+    required pb_common.PageInfo pageInfo,
+    required int total,
+    required T Function(P proto) mapper,
+  }) {
+    final resolvedPageInfo = PageInfo.fromProto(pageInfo);
+    return PagedFavourites<T>(
+      items: List<T>.unmodifiable(nodes.map(mapper)),
+      hasNextPage: resolvedPageInfo.hasNextPage,
+      currentPage: resolvedPageInfo.currentPage,
+      total: total,
     );
+  }
+
+  static pb_common.PageInfo _pageInfoToProto<T>(PagedFavourites<T> slice) {
+    return PageInfo(
+      hasNextPage: slice.hasNextPage,
+      currentPage: slice.currentPage,
+    ).toProto();
   }
 
   /// Converts this container to its protobuf [pb.UserFavourites] message.
@@ -278,26 +282,17 @@ class UserFavourites {
       anime: _mediaToProto(anime),
       manga: _mediaToProto(manga),
       characters: pb.FavouriteCharacterConnection(
-        pageInfo: pb_common.PageInfo(
-          hasNextPage: characters.hasNextPage,
-          currentPage: characters.currentPage,
-        ),
+        pageInfo: _pageInfoToProto(characters),
         total: characters.total,
         nodes: characters.items.map((c) => c.toProto()),
       ),
       staff: pb.FavouriteStaffConnection(
-        pageInfo: pb_common.PageInfo(
-          hasNextPage: staff.hasNextPage,
-          currentPage: staff.currentPage,
-        ),
+        pageInfo: _pageInfoToProto(staff),
         total: staff.total,
         nodes: staff.items.map((s) => s.toProto()),
       ),
       studios: pb.FavouriteStudioConnection(
-        pageInfo: pb_common.PageInfo(
-          hasNextPage: studios.hasNextPage,
-          currentPage: studios.currentPage,
-        ),
+        pageInfo: _pageInfoToProto(studios),
         total: studios.total,
         nodes: studios.items.map((s) => s.toProto()),
       ),
@@ -308,12 +303,9 @@ class UserFavourites {
     PagedFavourites<MediaMin> slice,
   ) {
     return pb.FavouriteMediaConnection(
-      pageInfo: pb_common.PageInfo(
-        hasNextPage: slice.hasNextPage,
-        currentPage: slice.currentPage,
-      ),
+      pageInfo: _pageInfoToProto(slice),
       total: slice.total,
-      nodes: slice.items.map((m) => m.toProto() as pb_media.MediaMin),
+      nodes: slice.items.map((m) => m.toMinProto()),
     );
   }
 }

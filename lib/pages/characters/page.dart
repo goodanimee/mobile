@@ -312,10 +312,8 @@ class _CharacterPageState extends State<CharacterPage> {
   @override
   Widget build(BuildContext context) {
     final characterName =
-        _character?.name?.userPreferred ??
-        _character?.name?.full ??
-        widget.character?.name?.userPreferred ??
-        widget.character?.name?.full ??
+        _character?.name?.displayName ??
+        widget.character?.name?.displayName ??
         'Character';
 
     final isFav = _character?.isFavourite ?? false;

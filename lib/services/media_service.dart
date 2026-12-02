@@ -313,20 +313,7 @@ class MediaService {
     ReviewUserRating rating,
   ) async {
     final token = await AuthService.getRawToken() ?? '';
-    pb_review.ReviewUserRating protoRating;
-    switch (rating) {
-      case ReviewUserRating.upVote:
-        protoRating = pb_review.ReviewUserRating.REVIEW_USER_RATING_UP_VOTE;
-        break;
-      case ReviewUserRating.downVote:
-        protoRating = pb_review.ReviewUserRating.REVIEW_USER_RATING_DOWN_VOTE;
-        break;
-      case ReviewUserRating.noVote:
-        protoRating =
-            pb_review.ReviewUserRating.REVIEW_USER_RATING_NO_VOTE_UNSPECIFIED;
-        break;
-    }
-    final req = RateReviewRequest(reviewId: reviewId, rating: protoRating);
+    final req = RateReviewRequest(reviewId: reviewId, rating: rating.toProto());
     return MediaApi.rateReview(req, token);
   }
 

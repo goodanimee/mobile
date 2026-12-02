@@ -142,31 +142,17 @@ class _MediaRelationsTabState extends State<MediaRelationsTab> {
                     final node = edge.node;
                     final title = node?.title;
 
-                    final name = title != null && title.english.isNotEmpty
-                        ? title.english
-                        : title != null && title.romaji.isNotEmpty
-                        ? title.romaji
-                        : title != null && title.userPreferred.isNotEmpty
-                        ? title.userPreferred
-                        : 'Unknown';
-                    final nativeName = title?.native ?? '';
                     final format = node?.format.replaceAll('_', ' ') ?? '';
                     final relation = StringUtils.capitalize(
                       edge.relationType.replaceAll('_', ' '),
                     );
-                    final imageUrl = node?.coverImage.large ?? '';
-                    final colorHex = node?.coverImage.color;
-                    final color = ColorUtils.fromHex(
-                      colorHex,
-                      fallback: Colors.transparent,
-                    );
 
                     return RelationCard(
-                      imageUrl: imageUrl,
-                      title: name,
-                      nativeTitle: nativeName,
+                      imageUrl: node?.coverImage.preferredUrl ?? '',
+                      title: title?.displayTitle ?? 'Unknown',
+                      nativeTitle: title?.native ?? '',
                       subtitle: '$format \u00B7 $relation',
-                      color: color != Colors.transparent ? color : null,
+                      color: ColorUtils.tryFromHex(node?.coverImage.color),
                       trailing: Icon(
                         LucideIcons.chevronRight,
                         size: 16,
@@ -273,27 +259,16 @@ class _MediaRelationsTabState extends State<MediaRelationsTab> {
     final media = node.mediaRecommendation;
     final title = media?.title;
 
-    final name = title != null && title.english.isNotEmpty
-        ? title.english
-        : title != null && title.romaji.isNotEmpty
-        ? title.romaji
-        : title != null && title.userPreferred.isNotEmpty
-        ? title.userPreferred
-        : 'Unknown';
-    final nativeName = title?.native ?? '';
     final format = media?.format.replaceAll('_', ' ') ?? '';
     final rating = node.rating.toString();
-    final imageUrl = media?.coverImage.large ?? '';
-    final colorHex = media?.coverImage.color;
-    final color = ColorUtils.fromHex(colorHex, fallback: Colors.transparent);
 
     return RelationCard(
-      imageUrl: imageUrl,
-      title: name,
-      nativeTitle: nativeName,
+      imageUrl: media?.coverImage.preferredUrl ?? '',
+      title: title?.displayTitle ?? 'Unknown',
+      nativeTitle: title?.native ?? '',
       subtitle: '$format \u00B7 $rating',
       subtitleIcon: Icon(LucideIcons.thumbsUp, size: 12, color: textSecondary),
-      color: color != Colors.transparent ? color : null,
+      color: ColorUtils.tryFromHex(media?.coverImage.color),
       trailing: Icon(LucideIcons.chevronRight, size: 16, color: textHint),
       onTap: media != null
           ? () => AppNavigation.toMedia(context, media.id)

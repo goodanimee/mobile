@@ -74,41 +74,17 @@ class SearchResultsList extends StatelessWidget {
 
     final List<Widget> cards = [];
     for (final media in mediaResults) {
-      final titleText = media.title.userPreferred.isNotEmpty
-          ? media.title.userPreferred
-          : media.title.romaji.isNotEmpty
-          ? media.title.romaji
-          : media.title.english.isNotEmpty
-          ? media.title.english
-          : 'Unknown';
-
-      var subtitle = media.format.replaceAll('_', ' ');
-      if (media.type == 'ANIME') {
-        if (media.episodes > 0) {
-          subtitle +=
-              ' \u00B7 ${media.episodes} ${StringUtils.pluralize(media.episodes, "Episode", "Episodes")}';
-        }
-      } else if (media.type == 'MANGA') {
-        if (media.chapters > 0) {
-          subtitle +=
-              ' \u00B7 ${media.chapters} ${StringUtils.pluralize(media.chapters, "Chapter", "Chapters")}';
-        }
-      }
-
-      final colorHex = media.coverImage.color;
-      final color = ColorUtils.fromHex(colorHex, fallback: Colors.transparent);
-
       cards.add(
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: SizedBox(
             height: 110,
             child: RelationCard(
-              imageUrl: media.coverImage.large,
-              title: titleText,
+              imageUrl: media.coverImage.preferredUrl,
+              title: media.title.displayTitle,
               nativeTitle: media.title.native,
-              subtitle: subtitle,
-              color: color != Colors.transparent ? color : null,
+              subtitle: media.formatSubtitle,
+              color: ColorUtils.tryFromHex(media.coverImage.color),
               trailing: media.averageScore > 0
                   ? Row(
                       mainAxisSize: MainAxisSize.min,

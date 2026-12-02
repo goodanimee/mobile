@@ -182,11 +182,7 @@ class _UserActivityCardState extends State<UserActivityCard> {
   Widget _buildLargeListCard(BuildContext context, Color mediaColor) {
     final media = widget.activity.media;
     final author = widget.activity.user;
-    final coverUrl = media == null
-        ? ''
-        : (media.coverImage.large.isNotEmpty
-              ? media.coverImage.large
-              : media.coverImage.medium);
+    final coverUrl = media?.coverImage.preferredUrl ?? '';
     final formatLabel = media?.format.replaceAll('_', ' ') ?? '';
     final timeStr = _formatRelativeTime(widget.activity.createdAt);
 
@@ -323,11 +319,7 @@ class _UserActivityCardState extends State<UserActivityCard> {
 
   Widget _buildListCard(BuildContext context) {
     final media = widget.activity.media;
-    final coverUrl = media == null
-        ? ''
-        : (media.coverImage.large.isNotEmpty
-              ? media.coverImage.large
-              : media.coverImage.medium);
+    final coverUrl = media?.coverImage.preferredUrl ?? '';
     final accentColor = ColorUtils.fromHex(media?.coverImage.color);
     final formatLabel = media?.format.replaceAll('_', ' ') ?? '';
     final timeStr = _formatRelativeTime(widget.activity.createdAt);

@@ -216,24 +216,13 @@ class _MediaListCardState extends State<MediaListCard> {
       _isUpdating = true;
     });
 
-    DateTime? parseFuzzyDate(FuzzyDate? fuzzyDate) {
-      if (fuzzyDate == null) return null;
-      final y = fuzzyDate.year;
-      final m = fuzzyDate.month;
-      final d = fuzzyDate.day;
-      if (y != null && m != null && d != null) {
-        return DateTime(y, m, d);
-      }
-      return null;
-    }
-
     try {
       await MediaListService.saveEntry(
         mediaId: mediaId,
         progress: updatedEntry.progress,
         status: updatedEntry.status,
-        startDate: parseFuzzyDate(updatedEntry.startedAt),
-        finishDate: parseFuzzyDate(updatedEntry.completedAt),
+        startDate: updatedEntry.startedAt?.toDateTime(),
+        finishDate: updatedEntry.completedAt?.toDateTime(),
         progressVolumes: updatedEntry.progressVolumes,
         repeat: updatedEntry.repeat,
       );
@@ -258,14 +247,10 @@ class _MediaListCardState extends State<MediaListCard> {
 
   @override
   Widget build(BuildContext context) {
-    final title = widget.entry.media.title.userPreferred;
-    final coverImage = widget.entry.media.coverImage.large;
+    final title = widget.entry.media.title.displayTitle;
+    final coverImage = widget.entry.media.coverImage.preferredUrl;
     final imageColorHex = widget.entry.media.coverImage.color;
-    final parsedColor = ColorUtils.fromHex(
-      imageColorHex,
-      fallback: Colors.transparent,
-    );
-    final color = parsedColor != Colors.transparent ? parsedColor : borderColor;
+    final color = ColorUtils.tryFromHex(imageColorHex) ?? borderColor;
     final labelColor = Color.lerp(neutralLight, color, 0.35)!;
 
     final format = widget.entry.media.format.replaceAll('_', ' ');

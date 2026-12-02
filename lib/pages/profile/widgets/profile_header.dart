@@ -31,10 +31,6 @@ class ProfileHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final avatarUrl = profile.avatarLarge.isNotEmpty
-        ? profile.avatarLarge
-        : profile.avatarMedium;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -87,7 +83,7 @@ class ProfileHeader extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              _buildAvatar(avatarUrl),
+              _buildAvatar(profile.avatarUrl),
               const SizedBox(width: 14),
               Expanded(child: _buildIdentityDetails()),
             ],

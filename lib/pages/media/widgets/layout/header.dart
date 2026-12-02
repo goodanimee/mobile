@@ -17,14 +17,8 @@ class MediaHeader extends StatelessWidget {
   @override
   /// Builds the media page header widget
   Widget build(BuildContext context) {
-    final title = media.title.userPreferred.isNotEmpty
-        ? media.title.userPreferred
-        : media.title.romaji.isNotEmpty
-        ? media.title.romaji
-        : media.title.english.isNotEmpty
-        ? media.title.english
-        : 'Unknown';
-    final imageUrl = media.coverImage.large;
+    final title = media.title.displayTitle;
+    final imageUrl = media.coverImage.preferredUrl;
     final bannerUrl = media.bannerImage;
 
     return Column(

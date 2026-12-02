@@ -235,5 +235,13 @@ void main() {
         expect(ColorUtils.fromHex(null, fallback: Colors.black), Colors.black);
       },
     );
+
+    test('ColorUtils.tryFromHex returns Color or null on invalid input', () {
+      expect(ColorUtils.tryFromHex('#3B82F6'), const Color(0xFF3B82F6));
+      expect(ColorUtils.tryFromHex('803B82F6'), const Color(0x803B82F6));
+      expect(ColorUtils.tryFromHex('invalid'), isNull);
+      expect(ColorUtils.tryFromHex(''), isNull);
+      expect(ColorUtils.tryFromHex(null), isNull);
+    });
   });
 }

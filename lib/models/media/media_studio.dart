@@ -1,4 +1,3 @@
-import '../../proto/media_min.pb.dart' as pbm;
 import '../../proto/media_studio.pb.dart' as pb;
 import '../common/common.dart';
 import 'media_min.dart';
@@ -141,7 +140,7 @@ class StudioMediaConnection {
   pb.StudioMediaConnection toProto() {
     return pb.StudioMediaConnection(
       pageInfo: pageInfo.toProto(),
-      nodes: nodes.map((node) => node.toProto() as pbm.MediaMin).toList(),
+      nodes: nodes.map((node) => node.toMinProto()).toList(),
     );
   }
 }

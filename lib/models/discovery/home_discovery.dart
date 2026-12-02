@@ -1,6 +1,7 @@
 import '../../proto/api.pb.dart' as pb;
 import '../../proto/media_min.pb.dart' as pb_media;
 import '../activity/activity.dart';
+import '../common/common.dart';
 import '../media/media.dart';
 
 /// Identifiers for paginated discovery media carousels below Up Next.
@@ -57,16 +58,13 @@ class DiscoverySectionPageResult {
   factory DiscoverySectionPageResult.fromProto(
     pb.GetDiscoverySectionPageResponse proto,
   ) {
-    final pageInfo = proto.hasPageInfo() ? proto.pageInfo : null;
+    final pageInfo = PageInfo.fromProto(
+      proto.hasPageInfo() ? proto.pageInfo : null,
+    );
     return DiscoverySectionPageResult(
-      items: proto.media
-          .map(MediaMin.fromProto)
-          .where((m) => !m.isAdult)
-          .toList(),
-      hasNextPage: pageInfo?.hasNextPage ?? false,
-      currentPage: (pageInfo != null && pageInfo.currentPage > 0)
-          ? pageInfo.currentPage
-          : 1,
+      items: HomeDiscoveryData._nonAdultMedia(proto.media),
+      hasNextPage: pageInfo.hasNextPage,
+      currentPage: pageInfo.currentPage,
     );
   }
 }
@@ -334,7 +332,7 @@ class AiringScheduleItem {
       airingAt: airingAt,
       timeUntilAiring: timeUntilAiring,
       episode: episode,
-      media: media.toProto() as pb_media.MediaMin,
+      media: media.toMinProto(),
       onUserList: onUserList,
       userListStatus: userListStatus,
     );
@@ -453,6 +451,9 @@ class HomeDiscoveryData {
     this.newlyAddedMangaHasNextPage = false,
   });
 
+  static List<MediaMin> _nonAdultMedia(Iterable<pb_media.MediaMin> raw) =>
+      raw.map(MediaMin.fromProto).where((m) => !m.isAdult).toList();
+
   /// Creates [HomeDiscoveryData] from a `GetHomeDiscoveryResponse` protobuf.
   factory HomeDiscoveryData.fromProto(pb.GetHomeDiscoveryResponse proto) {
     return HomeDiscoveryData(
@@ -461,46 +462,16 @@ class HomeDiscoveryData {
           .map(AiringScheduleItem.fromProto)
           .where((a) => !a.media.isAdult)
           .toList(),
-      currentSeasonAnime: proto.currentSeasonAnime
-          .map(MediaMin.fromProto)
-          .where((m) => !m.isAdult)
-          .toList(),
-      trendingAnime: proto.trendingAnime
-          .map(MediaMin.fromProto)
-          .where((m) => !m.isAdult)
-          .toList(),
-      trendingManga: proto.trendingManga
-          .map(MediaMin.fromProto)
-          .where((m) => !m.isAdult)
-          .toList(),
-      nextSeasonAnime: proto.nextSeasonAnime
-          .map(MediaMin.fromProto)
-          .where((m) => !m.isAdult)
-          .toList(),
-      newThisYearManga: proto.newThisYearManga
-          .map(MediaMin.fromProto)
-          .where((m) => !m.isAdult)
-          .toList(),
-      recentlyFinishedManga: proto.recentlyFinishedManga
-          .map(MediaMin.fromProto)
-          .where((m) => !m.isAdult)
-          .toList(),
-      newlyAddedAnime: proto.newlyAddedAnime
-          .map(MediaMin.fromProto)
-          .where((m) => !m.isAdult)
-          .toList(),
-      newlyAddedManga: proto.newlyAddedManga
-          .map(MediaMin.fromProto)
-          .where((m) => !m.isAdult)
-          .toList(),
-      recommendedAnime: proto.recommendedAnime
-          .map(MediaMin.fromProto)
-          .where((m) => !m.isAdult)
-          .toList(),
-      recommendedManga: proto.recommendedManga
-          .map(MediaMin.fromProto)
-          .where((m) => !m.isAdult)
-          .toList(),
+      currentSeasonAnime: _nonAdultMedia(proto.currentSeasonAnime),
+      trendingAnime: _nonAdultMedia(proto.trendingAnime),
+      trendingManga: _nonAdultMedia(proto.trendingManga),
+      nextSeasonAnime: _nonAdultMedia(proto.nextSeasonAnime),
+      newThisYearManga: _nonAdultMedia(proto.newThisYearManga),
+      recentlyFinishedManga: _nonAdultMedia(proto.recentlyFinishedManga),
+      newlyAddedAnime: _nonAdultMedia(proto.newlyAddedAnime),
+      newlyAddedManga: _nonAdultMedia(proto.newlyAddedManga),
+      recommendedAnime: _nonAdultMedia(proto.recommendedAnime),
+      recommendedManga: _nonAdultMedia(proto.recommendedManga),
       currentSeasonAnimeHasNextPage: proto.currentSeasonAnimeHasNextPage,
       trendingAnimeHasNextPage: proto.trendingAnimeHasNextPage,
       trendingMangaHasNextPage: proto.trendingMangaHasNextPage,
@@ -517,32 +488,16 @@ class HomeDiscoveryData {
     return pb.GetHomeDiscoveryResponse(
       stories: stories.map((s) => s.toProto()),
       airingSoon: airingSoon.map((a) => a.toProto()),
-      currentSeasonAnime: currentSeasonAnime.map(
-        (m) => m.toProto() as pb_media.MediaMin,
-      ),
-      trendingAnime: trendingAnime.map((m) => m.toProto() as pb_media.MediaMin),
-      trendingManga: trendingManga.map((m) => m.toProto() as pb_media.MediaMin),
-      nextSeasonAnime: nextSeasonAnime.map(
-        (m) => m.toProto() as pb_media.MediaMin,
-      ),
-      newThisYearManga: newThisYearManga.map(
-        (m) => m.toProto() as pb_media.MediaMin,
-      ),
-      recentlyFinishedManga: recentlyFinishedManga.map(
-        (m) => m.toProto() as pb_media.MediaMin,
-      ),
-      newlyAddedAnime: newlyAddedAnime.map(
-        (m) => m.toProto() as pb_media.MediaMin,
-      ),
-      newlyAddedManga: newlyAddedManga.map(
-        (m) => m.toProto() as pb_media.MediaMin,
-      ),
-      recommendedAnime: recommendedAnime.map(
-        (m) => m.toProto() as pb_media.MediaMin,
-      ),
-      recommendedManga: recommendedManga.map(
-        (m) => m.toProto() as pb_media.MediaMin,
-      ),
+      currentSeasonAnime: currentSeasonAnime.map((m) => m.toMinProto()),
+      trendingAnime: trendingAnime.map((m) => m.toMinProto()),
+      trendingManga: trendingManga.map((m) => m.toMinProto()),
+      nextSeasonAnime: nextSeasonAnime.map((m) => m.toMinProto()),
+      newThisYearManga: newThisYearManga.map((m) => m.toMinProto()),
+      recentlyFinishedManga: recentlyFinishedManga.map((m) => m.toMinProto()),
+      newlyAddedAnime: newlyAddedAnime.map((m) => m.toMinProto()),
+      newlyAddedManga: newlyAddedManga.map((m) => m.toMinProto()),
+      recommendedAnime: recommendedAnime.map((m) => m.toMinProto()),
+      recommendedManga: recommendedManga.map((m) => m.toMinProto()),
       currentSeasonAnimeHasNextPage: currentSeasonAnimeHasNextPage,
       trendingAnimeHasNextPage: trendingAnimeHasNextPage,
       trendingMangaHasNextPage: trendingMangaHasNextPage,

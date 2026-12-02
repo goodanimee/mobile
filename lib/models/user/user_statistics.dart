@@ -380,7 +380,7 @@ class StatisticsMathUtils {
     }
     final totalScore = valid.fold<double>(
       0.0,
-      (sum, s) => sum + ((s.score > 10 ? s.score / 10.0 : s.score) * s.count),
+      (sum, s) => sum + (normalizeScore(s.score.toDouble()) * s.count),
     );
     return totalScore / totalCount;
   }
@@ -400,8 +400,7 @@ class StatisticsMathUtils {
       0.0,
       (sum, s) =>
           sum +
-          (s.count *
-              math.pow((s.score > 10 ? s.score / 10.0 : s.score) - mean, 2)),
+          (s.count * math.pow(normalizeScore(s.score.toDouble()) - mean, 2)),
     );
     return math.sqrt(varianceSum / totalCount);
   }

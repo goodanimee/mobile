@@ -86,34 +86,20 @@ class StaffMediaTab extends StatelessWidget {
 
         final edge = element as StaffMediaEdge;
         final media = edge.node!;
-        final userPreferredTitle = media.title.userPreferred.isNotEmpty
-            ? media.title.userPreferred
-            : media.title.romaji.isNotEmpty
-            ? media.title.romaji
-            : media.title.english.isNotEmpty
-            ? media.title.english
-            : 'Unknown';
-
         final role = edge.staffRole ?? '';
         final format = media.format.replaceAll('_', ' ');
-
-        final colorHex = media.coverImage.color;
-        final color = ColorUtils.fromHex(
-          colorHex,
-          fallback: Colors.transparent,
-        );
 
         return Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: SizedBox(
             height: 110,
             child: RelationCard(
-              imageUrl: media.coverImage.large,
-              title: userPreferredTitle,
+              imageUrl: media.coverImage.preferredUrl,
+              title: media.title.displayTitle,
               nativeTitle: media.title.native,
               format: format,
               subtitle: role,
-              color: color != Colors.transparent ? color : null,
+              color: ColorUtils.tryFromHex(media.coverImage.color),
               onTap: () => AppNavigation.toMedia(context, media.id),
               onLongPress: () =>
                   unawaited(showMediaOptionsForMedia(context, media)),

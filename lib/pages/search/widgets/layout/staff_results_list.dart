@@ -73,21 +73,6 @@ class StaffResultsList extends StatelessWidget {
 
     final List<Widget> cards = [];
     for (final staff in staffResults) {
-      final name = staff.name;
-      final String titleText;
-      if (name != null) {
-        final preferred = name.userPreferred;
-        if (preferred != null && preferred.isNotEmpty) {
-          titleText = preferred;
-        } else if (name.full.isNotEmpty) {
-          titleText = name.full;
-        } else {
-          titleText = 'Unknown';
-        }
-      } else {
-        titleText = 'Unknown';
-      }
-
       final primaryOccupations = staff.primaryOccupations.isNotEmpty
           ? staff.primaryOccupations.join(', ')
           : null;
@@ -99,7 +84,7 @@ class StaffResultsList extends StatelessWidget {
             height: 110,
             child: RelationCard(
               imageUrl: staff.image?.large ?? '',
-              title: titleText,
+              title: staff.name?.displayName ?? 'Unknown',
               nativeTitle: staff.name?.native,
               format: primaryOccupations,
               subtitle: '',

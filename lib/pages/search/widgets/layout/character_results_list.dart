@@ -73,21 +73,6 @@ class CharacterResultsList extends StatelessWidget {
 
     final List<Widget> cards = [];
     for (final character in characterResults) {
-      final name = character.name;
-      final String titleText;
-      if (name != null) {
-        final preferred = name.userPreferred;
-        if (preferred != null && preferred.isNotEmpty) {
-          titleText = preferred;
-        } else if (name.full.isNotEmpty) {
-          titleText = name.full;
-        } else {
-          titleText = 'Unknown';
-        }
-      } else {
-        titleText = 'Unknown';
-      }
-
       cards.add(
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
@@ -95,7 +80,7 @@ class CharacterResultsList extends StatelessWidget {
             height: 110,
             child: RelationCard(
               imageUrl: character.image?.large ?? '',
-              title: titleText,
+              title: character.name?.displayName ?? 'Unknown',
               nativeTitle: character.name?.native,
               subtitle: '',
               trailing:

@@ -1,4 +1,3 @@
-import '../../proto/media_min.pb.dart' as pbm;
 import '../../proto/media_staff.pb.dart' as pb;
 import '../common/common.dart';
 import 'media_min.dart';
@@ -24,6 +23,14 @@ class StaffName {
     this.userPreferred,
     this.alternative = const [],
   });
+
+  /// Returns the preferred non-empty name (`userPreferred -> full -> 'Unknown'`).
+  String get displayName {
+    final preferred = userPreferred?.trim() ?? '';
+    if (preferred.isNotEmpty) return preferred;
+    if (full.trim().isNotEmpty) return full.trim();
+    return 'Unknown';
+  }
 
   /// Creates a staff name from a protobuf object
   factory StaffName.fromProto(pb.StaffName pbObj) {
@@ -279,7 +286,7 @@ class StaffCharacterMediaEdge {
   pb.StaffCharacterMediaEdge toProto() {
     final pbObj = pb.StaffCharacterMediaEdge();
     if (characterRole != null) pbObj.characterRole = characterRole!;
-    if (node != null) pbObj.node = node!.toProto() as pbm.MediaMin;
+    if (node != null) pbObj.node = node!.toMinProto();
     pbObj.characters.addAll(characters.map((c) => c.toProto()));
     return pbObj;
   }
@@ -341,7 +348,7 @@ class StaffMediaEdge {
   pb.StaffMediaEdge toProto() {
     final pbObj = pb.StaffMediaEdge();
     if (staffRole != null) pbObj.staffRole = staffRole!;
-    if (node != null) pbObj.node = node!.toProto() as pbm.MediaMin;
+    if (node != null) pbObj.node = node!.toMinProto();
     return pbObj;
   }
 }

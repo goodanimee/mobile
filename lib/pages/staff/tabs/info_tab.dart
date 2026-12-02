@@ -1,6 +1,5 @@
 import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/components/html/html.dart';
-import 'package:goodanime/models/common/common.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -43,54 +42,15 @@ class StaffInfoTab extends StatelessWidget {
     );
   }
 
-  String? _formatBirthInfo(FuzzyDate? dob) {
-    if (dob == null) return null;
-    final day = dob.day;
-    final month = dob.month;
-    final year = dob.year;
-
-    String dateStr = '';
-    if (day != null && month != null) {
-      final months = [
-        '',
-        'Jan',
-        'Feb',
-        'Mar',
-        'Apr',
-        'May',
-        'Jun',
-        'Jul',
-        'Aug',
-        'Sep',
-        'Oct',
-        'Nov',
-        'Dec',
-      ];
-      final monthStr = (month > 0 && month <= 12) ? months[month] : '';
-      if (monthStr.isNotEmpty) {
-        dateStr = '$monthStr $day';
-        if (year != null && year > 0) {
-          dateStr += ', $year';
-        }
-      }
-    } else if (year != null && year > 0) {
-      dateStr = year.toString();
-    }
-
-    if (dateStr.isEmpty) return null;
-    return dateStr;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final name =
-        staff.name?.userPreferred ?? staff.name?.full ?? 'Staff Member';
+    final name = staff.name?.displayName ?? 'Staff Member';
     final nativeName = staff.name?.native ?? '';
     final imageUrl = staff.image?.large ?? staff.image?.medium ?? '';
 
     final alternativeNames = staff.name?.alternative ?? [];
-    final birthday = _formatBirthInfo(staff.dateOfBirth);
-    final deathday = _formatBirthInfo(staff.dateOfDeath);
+    final birthday = staff.dateOfBirth?.formatDisplayDate();
+    final deathday = staff.dateOfDeath?.formatDisplayDate();
     final yearsActive = staff.yearsActive.isNotEmpty
         ? staff.yearsActive.join(' - ')
         : null;

@@ -130,18 +130,6 @@ class _MediaOptionsSheetState extends State<MediaOptionsSheet> {
     }
   }
 
-  /// Parses a FuzzyDate into a DateTime object
-  DateTime? _parseFuzzyDate(FuzzyDate? fuzzyDate) {
-    if (fuzzyDate == null) return null;
-    final y = fuzzyDate.year;
-    final m = fuzzyDate.month;
-    final d = fuzzyDate.day;
-    if (y != null && m != null && d != null) {
-      return DateTime(y, m, d);
-    }
-    return null;
-  }
-
   void _setStatus(MediaListStatus newStatus) {
     setState(() {
       _currentEntry = _currentEntry.updateStatus(newStatus);
@@ -286,8 +274,8 @@ class _MediaOptionsSheetState extends State<MediaOptionsSheet> {
                     ),
                     _buildCountersSection(),
                     DateEditor(
-                      startDate: _parseFuzzyDate(_currentEntry.startedAt),
-                      finishDate: _parseFuzzyDate(_currentEntry.completedAt),
+                      startDate: _currentEntry.startedAt?.toDateTime(),
+                      finishDate: _currentEntry.completedAt?.toDateTime(),
                       onStartDateChanged: (date) => setState(
                         () => _currentEntry = _currentEntry.copyWith(
                           startedAt: date != null
@@ -599,10 +587,10 @@ class _MediaOptionsSheetState extends State<MediaOptionsSheet> {
             ? _currentEntry.score
             : null,
         startDate: _currentEntry.startedAt != _initialEntry.startedAt
-            ? _parseFuzzyDate(_currentEntry.startedAt)
+            ? _currentEntry.startedAt?.toDateTime()
             : null,
         finishDate: _currentEntry.completedAt != _initialEntry.completedAt
-            ? _parseFuzzyDate(_currentEntry.completedAt)
+            ? _currentEntry.completedAt?.toDateTime()
             : null,
         progressVolumes:
             _currentEntry.progressVolumes != _initialEntry.progressVolumes

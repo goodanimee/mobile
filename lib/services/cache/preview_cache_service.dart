@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:goodanime/models/user/user.dart';
 import '../../proto/api.pb.dart';
-import '../../proto/media_min.pb.dart' as pb_media;
 import '../../utils/anilist_url_parser.dart';
 import '../user_service.dart';
 import 'cache_policy.dart';
@@ -285,7 +284,7 @@ class PreviewCacheService {
   ) {
     return switch (preview) {
       AnilistMediaPreview(:final media) => ResolveAnilistPreviewsResponse(
-        media: <pb_media.MediaMin>[media.toProto() as pb_media.MediaMin],
+        media: [media.toMinProto()],
       ),
       AnilistCharacterPreview(:final character) =>
         ResolveAnilistPreviewsResponse(characters: [character.toProto()]),

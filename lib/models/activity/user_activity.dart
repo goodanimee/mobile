@@ -1,5 +1,4 @@
 import '../../proto/api.pb.dart' as pb_api;
-import '../../proto/media_min.pb.dart' as pb_media;
 import '../../proto/user.pb.dart' as pb;
 import '../common/common.dart';
 import '../media/media.dart';
@@ -298,11 +297,12 @@ class UserActivity {
   String get mediaDisplayTitle {
     final title = media?.title;
     if (title == null) return '';
-    if (title.userPreferred.isNotEmpty) return title.userPreferred;
-    if (title.english.isNotEmpty) return title.english;
-    if (title.romaji.isNotEmpty) return title.romaji;
-    if (title.native.isNotEmpty) return title.native;
-    return '';
+    if (title.userPreferred.trim().isNotEmpty ||
+        title.romaji.trim().isNotEmpty ||
+        title.english.trim().isNotEmpty) {
+      return title.displayTitle;
+    }
+    return title.native.trim();
   }
 
   /// Capitalized action prefix before the media title for list activities.
@@ -383,7 +383,7 @@ class UserActivity {
       pbObj.recipient = recipient!.toProto();
     }
     if (media != null) {
-      pbObj.media = media!.toProto() as pb_media.MediaMin;
+      pbObj.media = media!.toMinProto();
     }
     return pbObj;
   }
@@ -465,9 +465,7 @@ class UserActivityPage {
   /// Creates a [UserActivityPage] from a `GetUserActivitiesResponse` protobuf.
   factory UserActivityPage.fromProto(pb_api.GetUserActivitiesResponse pbObj) {
     return UserActivityPage(
-      pageInfo: pbObj.hasPageInfo()
-          ? PageInfo.fromProto(pbObj.pageInfo)
-          : const PageInfo(hasNextPage: false, currentPage: 1),
+      pageInfo: PageInfo.fromProto(pbObj.hasPageInfo() ? pbObj.pageInfo : null),
       activities: pbObj.activities.map(UserActivity.fromProto).toList(),
     );
   }
@@ -483,9 +481,7 @@ class UserActivityPage {
   /// Creates a [UserActivityPage] from a `GetActivityFeedResponse` protobuf.
   factory UserActivityPage.fromFeedProto(pb_api.GetActivityFeedResponse pbObj) {
     return UserActivityPage(
-      pageInfo: pbObj.hasPageInfo()
-          ? PageInfo.fromProto(pbObj.pageInfo)
-          : const PageInfo(hasNextPage: false, currentPage: 1),
+      pageInfo: PageInfo.fromProto(pbObj.hasPageInfo() ? pbObj.pageInfo : null),
       activities: pbObj.activities.map(UserActivity.fromProto).toList(),
     );
   }

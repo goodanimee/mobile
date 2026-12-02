@@ -111,18 +111,7 @@ class StaffCharactersTab extends StatelessWidget {
         final media = item.media;
 
         final charName = char.name?.userPreferred ?? 'Unknown Character';
-        final mediaTitle = media.title.userPreferred.isNotEmpty
-            ? media.title.userPreferred
-            : media.title.romaji.isNotEmpty
-            ? media.title.romaji
-            : 'Unknown';
-
         final role = item.role ?? '';
-        final colorHex = media.coverImage.color;
-        final color = ColorUtils.fromHex(
-          colorHex,
-          fallback: Colors.transparent,
-        );
 
         return Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
@@ -132,10 +121,10 @@ class StaffCharactersTab extends StatelessWidget {
               imageUrl: char.image?.large ?? char.image?.medium ?? '',
               title: charName,
               format: role,
-              subtitle: mediaTitle,
-              rightImageUrl: media.coverImage.large,
+              subtitle: media.title.displayTitle,
+              rightImageUrl: media.coverImage.preferredUrl,
               rightAlignSubtitle: true,
-              color: color != Colors.transparent ? color : null,
+              color: ColorUtils.tryFromHex(media.coverImage.color),
               onTap: () {
                 AppNavigation.toCharacter(
                   context,

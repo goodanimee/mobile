@@ -3,6 +3,13 @@ import 'package:goodanime/models/media/media.dart';
 
 /// Extension for media list entry mutation business logic
 extension MediaListEntryMutation on MediaListEntryWithMedia {
+  int? get _maxProgress => media.type == 'MANGA'
+      ? (media.chapters > 0 ? media.chapters : null)
+      : (media.episodes > 0 ? media.episodes : null);
+
+  int? get _maxProgressVolumes =>
+      media.type == 'MANGA' && media.volumes > 0 ? media.volumes : null;
+
   /// Computes the next entry state when progress is incremented by 1
   MediaListEntryWithMedia incrementProgress() {
     return updateProgress(progress + 1);
@@ -10,13 +17,8 @@ extension MediaListEntryMutation on MediaListEntryWithMedia {
 
   /// Computes the next entry state when progress is set to a specific value
   MediaListEntryWithMedia updateProgress(int newProgress) {
-    final isManga = media.type == 'MANGA';
-    final int? maxProgress = isManga
-        ? (media.chapters > 0 ? media.chapters : null)
-        : (media.episodes > 0 ? media.episodes : null);
-    final int? maxProgressVolumes = isManga
-        ? (media.volumes > 0 ? media.volumes : null)
-        : null;
+    final maxProgress = _maxProgress;
+    final maxProgressVolumes = _maxProgressVolumes;
 
     int nextProgress = newProgress;
     int nextRepeat = repeat;
@@ -83,13 +85,8 @@ extension MediaListEntryMutation on MediaListEntryWithMedia {
 
   /// Computes the next entry state when volume progress is set to a specific value
   MediaListEntryWithMedia updateProgressVolumes(int newVolumes) {
-    final isManga = media.type == 'MANGA';
-    final int? maxProgress = isManga
-        ? (media.chapters > 0 ? media.chapters : null)
-        : (media.episodes > 0 ? media.episodes : null);
-    final int? maxProgressVolumes = isManga
-        ? (media.volumes > 0 ? media.volumes : null)
-        : null;
+    final maxProgress = _maxProgress;
+    final maxProgressVolumes = _maxProgressVolumes;
 
     int nextProgress = progress;
     int nextRepeat = repeat;
@@ -133,13 +130,8 @@ extension MediaListEntryMutation on MediaListEntryWithMedia {
 
   /// Computes the next entry state when status is changed directly
   MediaListEntryWithMedia updateStatus(MediaListStatus newStatus) {
-    final isManga = media.type == 'MANGA';
-    final int? maxProgress = isManga
-        ? (media.chapters > 0 ? media.chapters : null)
-        : (media.episodes > 0 ? media.episodes : null);
-    final int? maxProgressVolumes = isManga
-        ? (media.volumes > 0 ? media.volumes : null)
-        : null;
+    final maxProgress = _maxProgress;
+    final maxProgressVolumes = _maxProgressVolumes;
 
     int nextProgress = progress;
     int nextProgressVolumes = progressVolumes;
@@ -214,19 +206,21 @@ extension MediaListEntryMutation on MediaListEntryWithMedia {
     FuzzyDate? nextStartDate = startedAt;
     FuzzyDate? nextFinishDate = completedAt;
 
-    if (status == MediaListStatus.current ||
-        status == MediaListStatus.repeating) {
-      if (nextStartDate == null || !nextStartDate.hasDate) {
-        nextStartDate = fuzzyNow;
-      }
-    } else if (status == MediaListStatus.completed ||
-        status == MediaListStatus.dropped) {
-      if (nextStartDate == null || !nextStartDate.hasDate) {
-        nextStartDate = fuzzyNow;
-      }
-      if (nextFinishDate == null || !nextFinishDate.hasDate) {
-        nextFinishDate = fuzzyNow;
-      }
+    final needsStartDate =
+        status == MediaListStatus.current ||
+        status == MediaListStatus.repeating ||
+        status == MediaListStatus.completed ||
+        status == MediaListStatus.dropped;
+    final needsFinishDate =
+        status == MediaListStatus.completed ||
+        status == MediaListStatus.dropped;
+
+    if (needsStartDate && (nextStartDate == null || !nextStartDate.hasDate)) {
+      nextStartDate = fuzzyNow;
+    }
+    if (needsFinishDate &&
+        (nextFinishDate == null || !nextFinishDate.hasDate)) {
+      nextFinishDate = fuzzyNow;
     }
 
     return copyWith(startedAt: nextStartDate, completedAt: nextFinishDate);
