@@ -55,13 +55,10 @@ func (c *StaffConnection) ToProto() *pb.StaffConnection {
 	if c == nil {
 		return nil
 	}
-	res := &pb.StaffConnection{
+	return &pb.StaffConnection{
 		PageInfo: c.PageInfo.ToProto(),
+		Edges:    MapProto(c.Edges, (*StaffEdge).ToProto),
 	}
-	for _, edge := range c.Edges {
-		res.Edges = append(res.Edges, edge.ToProto())
-	}
-	return res
 }
 
 // StaffName represents the names of a staff member
@@ -213,14 +210,10 @@ func (e *StaffCharacterMediaEdge) ToProto() *pb.StaffCharacterMediaEdge {
 	if e == nil {
 		return nil
 	}
-	var characters []*pb.StaffCharacter
-	for _, char := range e.Characters {
-		characters = append(characters, char.ToProto())
-	}
 	return &pb.StaffCharacterMediaEdge{
 		CharacterRole: e.CharacterRole,
 		Node:          e.Node.ToProto(),
-		Characters:    characters,
+		Characters:    MapProto(e.Characters, (*StaffCharacter).ToProto),
 	}
 }
 
@@ -229,12 +222,8 @@ func (c *StaffCharacterMediaConnection) ToProto() *pb.StaffCharacterMediaConnect
 	if c == nil {
 		return nil
 	}
-	var edges []*pb.StaffCharacterMediaEdge
-	for _, edge := range c.Edges {
-		edges = append(edges, edge.ToProto())
-	}
 	return &pb.StaffCharacterMediaConnection{
-		Edges:    edges,
+		Edges:    MapProto(c.Edges, (*StaffCharacterMediaEdge).ToProto),
 		PageInfo: c.PageInfo.ToProto(),
 	}
 }
@@ -255,12 +244,8 @@ func (c *StaffMediaConnection) ToProto() *pb.StaffMediaConnection {
 	if c == nil {
 		return nil
 	}
-	var edges []*pb.StaffMediaEdge
-	for _, edge := range c.Edges {
-		edges = append(edges, edge.ToProto())
-	}
 	return &pb.StaffMediaConnection{
-		Edges:    edges,
+		Edges:    MapProto(c.Edges, (*StaffMediaEdge).ToProto),
 		PageInfo: c.PageInfo.ToProto(),
 	}
 }

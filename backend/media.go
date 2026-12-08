@@ -57,8 +57,7 @@ func FetchMediaDetails(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C
 	}
 
 	variables := map[string]any{
-		"mediaId":     req.MediaId,
-		"notYetAired": true,
+		"mediaId": req.MediaId,
 	}
 
 	data, err := executeGraphQL[models.MediaDTO](tk, mediaDetailsQuery, variables)
@@ -234,7 +233,7 @@ func ToggleFavouriteManga(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen
 
 	variables := map[string]any{"mangaId": req.MangaId}
 
-	data, err := executeGraphQL[models.ToggleFavouriteMangaDTO](tk, toggleFavouriteMangaMutation, variables)
+	data, err := executeGraphQL[models.ToggleFavouriteDTO](tk, toggleFavouriteMangaMutation, variables)
 	if err != nil {
 		pbResponse.Error = err.Error()
 		return marshalAndReturn(pbResponse, outLen)
@@ -266,14 +265,14 @@ func ToggleActivityLike(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *
 
 	variables := map[string]any{"activityId": req.ActivityId}
 
-	data, err := executeGraphQL[models.ToggleActivityLikeDTO](tk, toggleActivityLikeMutation, variables)
+	data, err := executeGraphQL[models.ToggleLikeDTO](tk, toggleActivityLikeMutation, variables)
 	if err != nil {
 		pbResponse.Error = err.Error()
 		return marshalAndReturn(pbResponse, outLen)
 	}
 
 	pbResponse.ActivityId = req.ActivityId
-	for _, user := range data.ToggleActivityLike {
+	for _, user := range data.ToggleLike {
 		pbResponse.LikedUserIds = append(pbResponse.LikedUserIds, user.ID)
 	}
 	return marshalAndReturn(pbResponse, outLen)
@@ -343,8 +342,6 @@ func FetchMediaActivities(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen
 	}
 
 	pbResponse.PageInfo = data.Page.PageInfo.ToProto()
-	for _, act := range data.Page.Activities {
-		pbResponse.Activities = append(pbResponse.Activities, act.ToProto())
-	}
+	pbResponse.Activities = models.MapProto(data.Page.Activities, (*models.ListActivity).ToProto)
 	return marshalAndReturn(pbResponse, outLen)
 }

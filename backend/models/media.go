@@ -30,19 +30,10 @@ func (m *Media) ToProto() *pb.Media {
 		Synonyms:          m.Synonyms,
 		Reviews:           m.Reviews.ToProto(),
 		SeasonYear:        m.SeasonYear,
-	}
-
-	for _, tag := range m.Tags {
-		res.Tags = append(res.Tags, tag.ToProto())
-	}
-	for _, el := range m.ExternalLinks {
-		res.ExternalLinks = append(res.ExternalLinks, el.ToProto())
-	}
-	for _, se := range m.StreamingEpisodes {
-		res.StreamingEpisodes = append(res.StreamingEpisodes, se.ToProto())
-	}
-	for _, mr := range m.Rankings {
-		res.Rankings = append(res.Rankings, mr.ToProto())
+		Tags:              MapProto(m.Tags, (*MediaTag).ToProto),
+		ExternalLinks:     MapProto(m.ExternalLinks, (*ExternalLink).ToProto),
+		StreamingEpisodes: MapProto(m.StreamingEpisodes, (*StreamingEpisode).ToProto),
+		Rankings:          MapProto(m.Rankings, (*MediaRank).ToProto),
 	}
 
 	return res
@@ -83,32 +74,20 @@ type MediaDTO struct {
 	Media Media `json:"Media"`
 }
 
-// ToggleFavourite represents the response for a favourite toggle
-type ToggleFavourite struct {
-	Anime struct {
-		Nodes []struct {
-			ID          int32 `json:"id"`
-			IsFavourite bool  `json:"isFavourite"`
-		} `json:"nodes"`
-	} `json:"anime"`
+// ToggleFavouriteNode represents a media ID and favourite status returned by ToggleFavourite.
+type ToggleFavouriteNode struct {
+	ID          int32 `json:"id"`
+	IsFavourite bool  `json:"isFavourite"`
 }
 
-// ToggleFavouriteDTO represents the DTO for a favourite toggle mutation
+// ToggleFavouriteDTO represents the DTO for anime or manga favourite toggle mutations.
 type ToggleFavouriteDTO struct {
-	ToggleFavourite ToggleFavourite `json:"ToggleFavourite"`
-}
-
-// ToggleFavouriteManga represents the response for a favourite manga toggle
-type ToggleFavouriteManga struct {
-	Manga struct {
-		Nodes []struct {
-			ID          int32 `json:"id"`
-			IsFavourite bool  `json:"isFavourite"`
-		} `json:"nodes"`
-	} `json:"manga"`
-}
-
-// ToggleFavouriteMangaDTO represents the DTO for a favourite manga toggle mutation
-type ToggleFavouriteMangaDTO struct {
-	ToggleFavourite ToggleFavouriteManga `json:"ToggleFavourite"`
+	ToggleFavourite struct {
+		Anime struct {
+			Nodes []ToggleFavouriteNode `json:"nodes"`
+		} `json:"anime"`
+		Manga struct {
+			Nodes []ToggleFavouriteNode `json:"nodes"`
+		} `json:"manga"`
+	} `json:"ToggleFavourite"`
 }

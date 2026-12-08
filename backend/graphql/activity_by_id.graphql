@@ -43,8 +43,6 @@ query GetActivityById($activityId: Int!) {
         siteUrl
         startDate {
           year
-          month
-          day
         }
       }
     }

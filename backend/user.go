@@ -32,21 +32,6 @@ var userActivitiesQuery string
 //go:embed graphql/user_favourites.graphql
 var userFavouritesQuery string
 
-//go:embed graphql/user_favourites_anime.graphql
-var userFavouritesAnimeQuery string
-
-//go:embed graphql/user_favourites_manga.graphql
-var userFavouritesMangaQuery string
-
-//go:embed graphql/user_favourites_characters.graphql
-var userFavouritesCharactersQuery string
-
-//go:embed graphql/user_favourites_staff.graphql
-var userFavouritesStaffQuery string
-
-//go:embed graphql/user_favourites_studios.graphql
-var userFavouritesStudiosQuery string
-
 //go:embed graphql/user_following.graphql
 var userFollowingQuery string
 
@@ -181,13 +166,7 @@ func GetUserActivities(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C
 	}
 
 	pbResponse.PageInfo = data.Page.PageInfo.ToProto()
-	activities := make([]*pb.UserActivity, 0, len(data.Page.Activities))
-	for i := range data.Page.Activities {
-		if protoItem := data.Page.Activities[i].ToProto(); protoItem != nil {
-			activities = append(activities, protoItem)
-		}
-	}
-	pbResponse.Activities = activities
+	pbResponse.Activities = models.MapProto(data.Page.Activities, (*models.UserActivityDTO).ToProto)
 	return marshalAndReturn(pbResponse, outLen)
 }
 
@@ -218,32 +197,41 @@ func GetUserFavourites(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C
 		perPage = 25
 	}
 
-	var query string
+	var includeAnime, includeManga, includeCharacters, includeStaff, includeStudios bool
 	switch strings.ToUpper(strings.TrimSpace(req.Category)) {
 	case "":
-		query = userFavouritesQuery
+		includeAnime = true
+		includeManga = true
+		includeCharacters = true
+		includeStaff = true
+		includeStudios = true
 	case "ANIME":
-		query = userFavouritesAnimeQuery
+		includeAnime = true
 	case "MANGA":
-		query = userFavouritesMangaQuery
+		includeManga = true
 	case "CHARACTERS":
-		query = userFavouritesCharactersQuery
+		includeCharacters = true
 	case "STAFF":
-		query = userFavouritesStaffQuery
+		includeStaff = true
 	case "STUDIOS":
-		query = userFavouritesStudiosQuery
+		includeStudios = true
 	default:
 		pbResponse.Error = "Unsupported favourites category: " + req.Category
 		return marshalAndReturn(pbResponse, outLen)
 	}
 
 	variables := map[string]any{
-		"userId":  req.UserId,
-		"page":    page,
-		"perPage": perPage,
+		"userId":            req.UserId,
+		"page":              page,
+		"perPage":           perPage,
+		"includeAnime":      includeAnime,
+		"includeManga":      includeManga,
+		"includeCharacters": includeCharacters,
+		"includeStaff":      includeStaff,
+		"includeStudios":    includeStudios,
 	}
 
-	data, err := executeGraphQL[models.UserFavouritesDTO](tk, query, variables)
+	data, err := executeGraphQL[models.UserFavouritesDTO](tk, userFavouritesQuery, variables)
 	if err != nil {
 		pbResponse.Error = err.Error()
 		return marshalAndReturn(pbResponse, outLen)
@@ -286,38 +274,25 @@ func GetUserSocial(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int
 		"perPage": perPage,
 	}
 
+	query := userFollowingQuery
 	if req.IsFollowers {
-		data, err := executeGraphQL[models.UserFollowersPageDTO](tk, userFollowersQuery, variables)
-		if err != nil {
-			pbResponse.Error = err.Error()
-			return marshalAndReturn(pbResponse, outLen)
-		}
-		pbResponse.PageInfo = data.Page.PageInfo.ToProto()
-		pbResponse.Total = data.Page.PageInfo.Total
-		users := make([]*pb.SocialUser, 0, len(data.Page.Followers))
-		for _, u := range data.Page.Followers {
-			if pbUser := u.ToProto(); pbUser != nil {
-				users = append(users, pbUser)
-			}
-		}
-		pbResponse.Users = users
-		return marshalAndReturn(pbResponse, outLen)
+		query = userFollowersQuery
 	}
 
-	data, err := executeGraphQL[models.UserFollowingPageDTO](tk, userFollowingQuery, variables)
+	data, err := executeGraphQL[models.UserSocialPageDTO](tk, query, variables)
 	if err != nil {
 		pbResponse.Error = err.Error()
 		return marshalAndReturn(pbResponse, outLen)
 	}
+
+	rawUsers := data.Page.Following
+	if req.IsFollowers {
+		rawUsers = data.Page.Followers
+	}
+
 	pbResponse.PageInfo = data.Page.PageInfo.ToProto()
 	pbResponse.Total = data.Page.PageInfo.Total
-	users := make([]*pb.SocialUser, 0, len(data.Page.Following))
-	for _, u := range data.Page.Following {
-		if pbUser := u.ToProto(); pbUser != nil {
-			users = append(users, pbUser)
-		}
-	}
-	pbResponse.Users = users
+	pbResponse.Users = models.MapPtrProto(rawUsers, (*models.SocialUserDTO).ToProto)
 	return marshalAndReturn(pbResponse, outLen)
 }
 

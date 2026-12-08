@@ -4,12 +4,9 @@ import pb "goodanime-backend/proto"
 
 // UserActivityUserDTO represents an activity author, messenger, or recipient.
 type UserActivityUserDTO struct {
-	ID     int32  `json:"id"`
-	Name   string `json:"name"`
-	Avatar struct {
-		Large  string `json:"large"`
-		Medium string `json:"medium"`
-	} `json:"avatar"`
+	ID     int32      `json:"id"`
+	Name   string     `json:"name"`
+	Avatar UserAvatar `json:"avatar"`
 }
 
 // ToProto converts UserActivityUserDTO to its protobuf representation.
@@ -18,12 +15,9 @@ func (u *UserActivityUserDTO) ToProto() *pb.UserActivityUser {
 		return nil
 	}
 	return &pb.UserActivityUser{
-		Id:   u.ID,
-		Name: u.Name,
-		Avatar: &pb.UserAvatar{
-			Large:  u.Avatar.Large,
-			Medium: u.Avatar.Medium,
-		},
+		Id:     u.ID,
+		Name:   u.Name,
+		Avatar: u.Avatar.ToProto(),
 	}
 }
 

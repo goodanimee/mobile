@@ -28,13 +28,10 @@ func (c *RecommendationConnection) ToProto() *pb.RecommendationConnection {
 	if c == nil {
 		return nil
 	}
-	res := &pb.RecommendationConnection{
+	return &pb.RecommendationConnection{
 		PageInfo: c.PageInfo.ToProto(),
+		Edges:    MapProto(c.Edges, (*RecommendationEdge).ToProto),
 	}
-	for _, edge := range c.Edges {
-		res.Edges = append(res.Edges, edge.ToProto())
-	}
-	return res
 }
 
 // Recommendation represents a recommended media

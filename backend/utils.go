@@ -124,14 +124,6 @@ func currentRateLimitRemaining() int {
 	return rateLimit.remaining
 }
 
-func resetRateLimitState() {
-	rateLimit.mu.Lock()
-	defer rateLimit.mu.Unlock()
-	rateLimit.remaining = -1
-	rateLimit.resetAt = time.Time{}
-	rateLimit.cooldownUntil = time.Time{}
-}
-
 // GetRateLimitRemaining returns the latest known AniList rate-limit remaining count, or -1 if unknown.
 //
 //export GetRateLimitRemaining
@@ -139,8 +131,8 @@ func GetRateLimitRemaining() C.int {
 	return C.int(currentRateLimitRemaining())
 }
 
-// rawGraphqlRequest sends GraphQL query and returns raw body
-func rawGraphqlRequest(token, query string, variables map[string]any) ([]byte, error) {
+// executeGraphQL executes a GraphQL query and parses the response data into T.
+func executeGraphQL[T any](token, query string, variables map[string]any) (*T, error) {
 	if secondsLeft, active := rateLimit.checkCooldown(nowFunc()); active {
 		return nil, fmt.Errorf("RATE_LIMITED:%d", secondsLeft)
 	}
@@ -181,42 +173,24 @@ func rawGraphqlRequest(token, query string, variables map[string]any) ([]byte, e
 		return nil, fmt.Errorf("RATE_LIMITED:%d", retryAfter)
 	}
 
-	var errResp struct {
-		Errors []models.GraphQLError `json:"errors"`
-	}
-	if err := json.Unmarshal(respBody, &errResp); err == nil && len(errResp.Errors) > 0 {
-		for _, gqlErr := range errResp.Errors {
+	var apiResp models.GraphQLResponse[T]
+	unmarshalErr := json.Unmarshal(respBody, &apiResp)
+	if unmarshalErr == nil && len(apiResp.Errors) > 0 {
+		for _, gqlErr := range apiResp.Errors {
 			if strings.Contains(strings.ToLower(gqlErr.Message), "too many requests") {
 				retryAfter := rateLimit.activateCooldown(retryAfterHeader, now)
 				return nil, fmt.Errorf("RATE_LIMITED:%d", retryAfter)
 			}
 		}
-		if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-			return nil, fmt.Errorf("%s", errResp.Errors[0].Message)
-		}
+		return nil, fmt.Errorf("%s", apiResp.Errors[0].Message)
 	}
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return nil, fmt.Errorf("HTTP error %d: %s", resp.StatusCode, http.StatusText(resp.StatusCode))
 	}
 
-	return respBody, nil
-}
-
-// executeGraphQL executes a GraphQL query and parses the response data into T.
-func executeGraphQL[T any](token, query string, variables map[string]any) (*T, error) {
-	respBody, err := rawGraphqlRequest(token, query, variables)
-	if err != nil {
-		return nil, err
-	}
-
-	var apiResp models.GraphQLResponse[T]
-	if err := json.Unmarshal(respBody, &apiResp); err != nil {
-		return nil, fmt.Errorf("failed to parse response: %w", err)
-	}
-
-	if len(apiResp.Errors) > 0 {
-		return nil, fmt.Errorf("%s", apiResp.Errors[0].Message)
+	if unmarshalErr != nil {
+		return nil, fmt.Errorf("failed to parse response: %w", unmarshalErr)
 	}
 
 	return &apiResp.Data, nil

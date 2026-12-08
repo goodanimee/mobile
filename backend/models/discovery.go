@@ -86,39 +86,15 @@ type HomeDiscoveryDTO struct {
 	AiringSoon struct {
 		AiringSchedules []AiringScheduleItemDTO `json:"airingSchedules"`
 	} `json:"airingSoon"`
-	CurrentSeasonAnime struct {
-		PageInfo PageInfo   `json:"pageInfo"`
-		Media    []MediaMin `json:"media"`
-	} `json:"currentSeasonAnime"`
-	TrendingAnime struct {
-		PageInfo PageInfo   `json:"pageInfo"`
-		Media    []MediaMin `json:"media"`
-	} `json:"trendingAnime"`
-	TrendingManga struct {
-		PageInfo PageInfo   `json:"pageInfo"`
-		Media    []MediaMin `json:"media"`
-	} `json:"trendingManga"`
-	NextSeasonAnime struct {
-		PageInfo PageInfo   `json:"pageInfo"`
-		Media    []MediaMin `json:"media"`
-	} `json:"nextSeasonAnime"`
-	NewThisYearManga struct {
-		PageInfo PageInfo   `json:"pageInfo"`
-		Media    []MediaMin `json:"media"`
-	} `json:"newThisYearManga"`
-	RecentlyFinishedManga struct {
-		PageInfo PageInfo   `json:"pageInfo"`
-		Media    []MediaMin `json:"media"`
-	} `json:"recentlyFinishedManga"`
-	NewlyAddedAnime struct {
-		PageInfo PageInfo   `json:"pageInfo"`
-		Media    []MediaMin `json:"media"`
-	} `json:"newlyAddedAnime"`
-	NewlyAddedManga struct {
-		PageInfo PageInfo   `json:"pageInfo"`
-		Media    []MediaMin `json:"media"`
-	} `json:"newlyAddedManga"`
-	ViewerFavourites struct {
+	CurrentSeasonAnime    MediaPageDTO `json:"currentSeasonAnime"`
+	TrendingAnime         MediaPageDTO `json:"trendingAnime"`
+	TrendingManga         MediaPageDTO `json:"trendingManga"`
+	NextSeasonAnime       MediaPageDTO `json:"nextSeasonAnime"`
+	NewThisYearManga      MediaPageDTO `json:"newThisYearManga"`
+	RecentlyFinishedManga MediaPageDTO `json:"recentlyFinishedManga"`
+	NewlyAddedAnime       MediaPageDTO `json:"newlyAddedAnime"`
+	NewlyAddedManga       MediaPageDTO `json:"newlyAddedManga"`
+	ViewerFavourites      struct {
 		Favourites struct {
 			Anime struct {
 				Nodes []RecommendationSeedMediaDTO `json:"nodes"`
@@ -142,31 +118,17 @@ func (d *HomeDiscoveryDTO) ToProto(allowAdult bool) *pb.GetHomeDiscoveryResponse
 		return &pb.GetHomeDiscoveryResponse{}
 	}
 
-	stories := make([]*pb.UserActivity, 0, len(d.Stories.Activities))
-	for i := range d.Stories.Activities {
-		if protoAct := d.Stories.Activities[i].ToProto(); protoAct != nil {
-			stories = append(stories, protoAct)
-		}
-	}
-
-	airingSoon := make([]*pb.AiringScheduleItem, 0, len(d.AiringSoon.AiringSchedules))
-	for i := range d.AiringSoon.AiringSchedules {
-		if protoItem := d.AiringSoon.AiringSchedules[i].ToProto(); protoItem != nil {
-			airingSoon = append(airingSoon, protoItem)
-		}
-	}
-
 	return &pb.GetHomeDiscoveryResponse{
-		Stories:                          stories,
-		AiringSoon:                       airingSoon,
-		CurrentSeasonAnime:               mapMediaMinSlice(d.CurrentSeasonAnime.Media),
-		TrendingAnime:                    mapMediaMinSlice(d.TrendingAnime.Media),
-		TrendingManga:                    mapMediaMinSlice(d.TrendingManga.Media),
-		NextSeasonAnime:                  mapMediaMinSlice(d.NextSeasonAnime.Media),
-		NewThisYearManga:                 mapMediaMinSlice(d.NewThisYearManga.Media),
-		RecentlyFinishedManga:            mapMediaMinSlice(d.RecentlyFinishedManga.Media),
-		NewlyAddedAnime:                  mapMediaMinSlice(d.NewlyAddedAnime.Media),
-		NewlyAddedManga:                  mapMediaMinSlice(d.NewlyAddedManga.Media),
+		Stories:                          MapProto(d.Stories.Activities, (*UserActivityDTO).ToProto),
+		AiringSoon:                       MapProto(d.AiringSoon.AiringSchedules, (*AiringScheduleItemDTO).ToProto),
+		CurrentSeasonAnime:               MapProto(d.CurrentSeasonAnime.Media, (*MediaMin).ToProto),
+		TrendingAnime:                    MapProto(d.TrendingAnime.Media, (*MediaMin).ToProto),
+		TrendingManga:                    MapProto(d.TrendingManga.Media, (*MediaMin).ToProto),
+		NextSeasonAnime:                  MapProto(d.NextSeasonAnime.Media, (*MediaMin).ToProto),
+		NewThisYearManga:                 MapProto(d.NewThisYearManga.Media, (*MediaMin).ToProto),
+		RecentlyFinishedManga:            MapProto(d.RecentlyFinishedManga.Media, (*MediaMin).ToProto),
+		NewlyAddedAnime:                  MapProto(d.NewlyAddedAnime.Media, (*MediaMin).ToProto),
+		NewlyAddedManga:                  MapProto(d.NewlyAddedManga.Media, (*MediaMin).ToProto),
 		RecommendedAnime:                 buildRecommendedMedia(d.ViewerFavourites.Favourites.Anime.Nodes, d.TopRatedAnime.MediaList, "ANIME", allowAdult, maxRecommendedMediaItems),
 		RecommendedManga:                 buildRecommendedMedia(d.ViewerFavourites.Favourites.Manga.Nodes, d.TopRatedManga.MediaList, "MANGA", allowAdult, maxRecommendedMediaItems),
 		CurrentSeasonAnimeHasNextPage:    d.CurrentSeasonAnime.PageInfo.HasNextPage,
@@ -182,10 +144,7 @@ func (d *HomeDiscoveryDTO) ToProto(allowAdult bool) *pb.GetHomeDiscoveryResponse
 
 // DiscoverySectionPageDTO represents a paginated page for a single discovery carousel.
 type DiscoverySectionPageDTO struct {
-	Page struct {
-		PageInfo PageInfo   `json:"pageInfo"`
-		Media    []MediaMin `json:"media"`
-	} `json:"Page"`
+	Page MediaPageDTO `json:"Page"`
 }
 
 // ToProto converts DiscoverySectionPageDTO to GetDiscoverySectionPageResponse.
@@ -194,19 +153,9 @@ func (d *DiscoverySectionPageDTO) ToProto() *pb.GetDiscoverySectionPageResponse 
 		return &pb.GetDiscoverySectionPageResponse{}
 	}
 	return &pb.GetDiscoverySectionPageResponse{
-		Media:    mapMediaMinSlice(d.Page.Media),
+		Media:    MapProto(d.Page.Media, (*MediaMin).ToProto),
 		PageInfo: d.Page.PageInfo.ToProto(),
 	}
-}
-
-func mapMediaMinSlice(items []MediaMin) []*pb.MediaMin {
-	result := make([]*pb.MediaMin, 0, len(items))
-	for i := range items {
-		if m := items[i].ToProto(); m != nil {
-			result = append(result, m)
-		}
-	}
-	return result
 }
 
 type scoredRecommendedMedia struct {

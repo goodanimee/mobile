@@ -59,8 +59,6 @@ query GetActivityFeed(
           siteUrl
           startDate {
             year
-            month
-            day
           }
         }
       }

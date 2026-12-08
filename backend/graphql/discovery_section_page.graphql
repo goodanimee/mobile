@@ -49,8 +49,6 @@ fragment MediaMinFields on Media {
   siteUrl
   startDate {
     year
-    month
-    day
   }
   coverImage {
     ...CoverImageFields

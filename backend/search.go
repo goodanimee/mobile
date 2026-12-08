@@ -17,10 +17,7 @@ import (
 var mediaSearchQuery string
 
 type mediaSearchDTO struct {
-	Page struct {
-		PageInfo models.PageInfo    `json:"pageInfo"`
-		Media    []*models.MediaMin `json:"media"`
-	} `json:"Page"`
+	Page models.MediaPageDTO `json:"Page"`
 }
 
 func setIntRangeFilter(vars map[string]any, min, max, exact *int32, keyMin, keyMax, keyExact string, multiplier int32) {
@@ -135,13 +132,7 @@ func FetchMediaSearch(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.
 		return marshalAndReturn(pbResponse, outLen)
 	}
 
-	var pbMedia []*pb.MediaMin
-	for _, m := range data.Page.Media {
-		if m != nil {
-			pbMedia = append(pbMedia, m.ToProto())
-		}
-	}
-	pbResponse.Media = pbMedia
+	pbResponse.Media = models.MapProto(data.Page.Media, (*models.MediaMin).ToProto)
 	pbResponse.PageInfo = data.Page.PageInfo.ToProto()
 	return marshalAndReturn(pbResponse, outLen)
 }
@@ -178,13 +169,7 @@ func FetchStudioSearch(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C
 		return marshalAndReturn(pbResponse, outLen)
 	}
 
-	var pbStudios []*pb.Studio
-	for _, s := range data.Page.Studios {
-		if s != nil {
-			pbStudios = append(pbStudios, s.ToProto())
-		}
-	}
-	pbResponse.Studios = pbStudios
+	pbResponse.Studios = models.MapPtrProto(data.Page.Studios, (*models.Studio).ToProto)
 	pbResponse.PageInfo = data.Page.PageInfo.ToProto()
 
 	return marshalAndReturn(pbResponse, outLen)
@@ -225,13 +210,7 @@ func FetchCharacterSearch(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen
 		return marshalAndReturn(pbResponse, outLen)
 	}
 
-	var pbCharacters []*pb.Character
-	for _, c := range data.Page.Characters {
-		if c != nil {
-			pbCharacters = append(pbCharacters, c.ToProto())
-		}
-	}
-	pbResponse.Characters = pbCharacters
+	pbResponse.Characters = models.MapPtrProto(data.Page.Characters, (*models.Character).ToProto)
 	pbResponse.PageInfo = data.Page.PageInfo.ToProto()
 
 	return marshalAndReturn(pbResponse, outLen)
@@ -272,13 +251,7 @@ func FetchStaffSearch(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.
 		return marshalAndReturn(pbResponse, outLen)
 	}
 
-	var pbStaff []*pb.Staff
-	for _, s := range data.Page.Staff {
-		if s != nil {
-			pbStaff = append(pbStaff, s.ToProto())
-		}
-	}
-	pbResponse.Staff = pbStaff
+	pbResponse.Staff = models.MapPtrProto(data.Page.Staff, (*models.Staff).ToProto)
 	pbResponse.PageInfo = data.Page.PageInfo.ToProto()
 
 	return marshalAndReturn(pbResponse, outLen)
@@ -316,13 +289,7 @@ func FetchUserSearch(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.i
 		return marshalAndReturn(pbResponse, outLen)
 	}
 
-	var pbUsers []*pb.SocialUser
-	for _, u := range data.Page.Users {
-		if u != nil {
-			pbUsers = append(pbUsers, u.ToProto())
-		}
-	}
-	pbResponse.Users = pbUsers
+	pbResponse.Users = models.MapPtrProto(data.Page.Users, (*models.SocialUserDTO).ToProto)
 	pbResponse.PageInfo = data.Page.PageInfo.ToProto()
 
 	return marshalAndReturn(pbResponse, outLen)

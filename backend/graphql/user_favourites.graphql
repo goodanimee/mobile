@@ -1,83 +1,34 @@
-query GetUserFavourites($userId: Int!, $page: Int, $perPage: Int) {
+query GetUserFavourites(
+  $userId: Int!
+  $page: Int
+  $perPage: Int
+  $includeAnime: Boolean!
+  $includeManga: Boolean!
+  $includeCharacters: Boolean!
+  $includeStaff: Boolean!
+  $includeStudios: Boolean!
+) {
   User(id: $userId) {
     favourites {
-      anime(page: $page, perPage: $perPage) {
+      anime(page: $page, perPage: $perPage) @include(if: $includeAnime) {
         pageInfo {
-          hasNextPage
-          currentPage
-          total
+          ...PageInfoFields
         }
         nodes {
-          id
-          type
-          title {
-            english
-            native
-            romaji
-            userPreferred
-          }
-          averageScore
-          coverImage {
-            medium
-            large
-            extraLarge
-            color
-          }
-          episodes
-          chapters
-          volumes
-          format
-          isAdult
-          isFavourite
-          siteUrl
-          startDate {
-            year
-            month
-            day
-          }
+          ...MediaMinFields
         }
       }
-      manga(page: $page, perPage: $perPage) {
+      manga(page: $page, perPage: $perPage) @include(if: $includeManga) {
         pageInfo {
-          hasNextPage
-          currentPage
-          total
+          ...PageInfoFields
         }
         nodes {
-          id
-          type
-          title {
-            english
-            native
-            romaji
-            userPreferred
-          }
-          averageScore
-          coverImage {
-            medium
-            large
-            extraLarge
-            color
-          }
-          episodes
-          chapters
-          volumes
-          format
-          isAdult
-          isFavourite
-          siteUrl
-          startDate {
-            year
-            month
-            day
-          }
+          ...MediaMinFields
         }
       }
-      characters(page: $page, perPage: $perPage) {
+      characters(page: $page, perPage: $perPage) @include(if: $includeCharacters) {
         pageInfo {
-          hasNextPage
-          currentPage
-          total
+          ...PageInfoFields
         }
         nodes {
           id
@@ -94,11 +45,9 @@ query GetUserFavourites($userId: Int!, $page: Int, $perPage: Int) {
           isFavourite
         }
       }
-      staff(page: $page, perPage: $perPage) {
+      staff(page: $page, perPage: $perPage) @include(if: $includeStaff) {
         pageInfo {
-          hasNextPage
-          currentPage
-          total
+          ...PageInfoFields
         }
         nodes {
           id
@@ -116,11 +65,9 @@ query GetUserFavourites($userId: Int!, $page: Int, $perPage: Int) {
           isFavourite
         }
       }
-      studios(page: $page, perPage: $perPage) {
+      studios(page: $page, perPage: $perPage) @include(if: $includeStudios) {
         pageInfo {
-          hasNextPage
-          currentPage
-          total
+          ...PageInfoFields
         }
         nodes {
           id
@@ -130,5 +77,39 @@ query GetUserFavourites($userId: Int!, $page: Int, $perPage: Int) {
         }
       }
     }
+  }
+}
+
+fragment PageInfoFields on PageInfo {
+  hasNextPage
+  currentPage
+  total
+}
+
+fragment MediaMinFields on Media {
+  id
+  type
+  title {
+    english
+    native
+    romaji
+    userPreferred
+  }
+  averageScore
+  coverImage {
+    medium
+    large
+    extraLarge
+    color
+  }
+  episodes
+  chapters
+  volumes
+  format
+  isAdult
+  isFavourite
+  siteUrl
+  startDate {
+    year
   }
 }

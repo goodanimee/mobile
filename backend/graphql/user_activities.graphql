@@ -48,8 +48,6 @@ query GetUserActivities($userId: Int!, $page: Int, $perPage: Int, $types: [Activ
           siteUrl
           startDate {
             year
-            month
-            day
           }
         }
       }

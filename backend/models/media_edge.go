@@ -18,11 +18,9 @@ func (c *MediaConnection) ToProto() *pb.MediaConnection {
 	if c == nil {
 		return nil
 	}
-	res := &pb.MediaConnection{}
-	for _, edge := range c.Edges {
-		res.Edges = append(res.Edges, edge.ToProto())
+	return &pb.MediaConnection{
+		Edges: MapProto(c.Edges, (*MediaEdge).ToProto),
 	}
-	return res
 }
 
 // MediaEdge represents a link between two media

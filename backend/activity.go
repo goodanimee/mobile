@@ -120,13 +120,7 @@ func GetActivityReplies(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *
 
 	pbResponse.PageInfo = data.Page.PageInfo.ToProto()
 	pbResponse.Total = data.Page.PageInfo.Total
-	replies := make([]*pb.ActivityReply, 0, len(data.Page.ActivityReplies))
-	for i := range data.Page.ActivityReplies {
-		if protoItem := data.Page.ActivityReplies[i].ToProto(); protoItem != nil {
-			replies = append(replies, protoItem)
-		}
-	}
-	pbResponse.Replies = replies
+	pbResponse.Replies = models.MapProto(data.Page.ActivityReplies, (*models.ActivityReplyDTO).ToProto)
 	return marshalAndReturn(pbResponse, outLen)
 }
 
@@ -196,7 +190,7 @@ func ToggleActivityReplyLike(reqPtr *C.uint8_t, reqLen C.int, token *C.char, out
 		"replyId": req.ReplyId,
 	}
 
-	data, err := executeGraphQL[models.ToggleActivityReplyLikeDTO](tk, toggleActivityReplyLikeMutation, variables)
+	data, err := executeGraphQL[models.ToggleLikeDTO](tk, toggleActivityReplyLikeMutation, variables)
 	if err != nil {
 		pbResponse.Error = err.Error()
 		return marshalAndReturn(pbResponse, outLen)
@@ -265,13 +259,7 @@ func GetActivityFeed(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.i
 	}
 
 	pbResponse.PageInfo = data.Page.PageInfo.ToProto()
-	activities := make([]*pb.UserActivity, 0, len(data.Page.Activities))
-	for i := range data.Page.Activities {
-		if protoItem := data.Page.Activities[i].ToProto(); protoItem != nil {
-			activities = append(activities, protoItem)
-		}
-	}
-	pbResponse.Activities = activities
+	pbResponse.Activities = models.MapProto(data.Page.Activities, (*models.UserActivityDTO).ToProto)
 	return marshalAndReturn(pbResponse, outLen)
 }
 

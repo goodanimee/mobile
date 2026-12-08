@@ -36,19 +36,14 @@ func (r *ActivityReplyDTO) ToProto() *pb.ActivityReply {
 // ActivityRepliesPageDTO represents the paginated GraphQL response for activity replies.
 type ActivityRepliesPageDTO struct {
 	Page struct {
-		PageInfo        FavouritePageInfoDTO `json:"pageInfo"`
-		ActivityReplies []ActivityReplyDTO   `json:"activityReplies"`
+		PageInfo        PageInfo           `json:"pageInfo"`
+		ActivityReplies []ActivityReplyDTO `json:"activityReplies"`
 	} `json:"Page"`
 }
 
 // SaveActivityReplyDTO represents the GraphQL response for SaveActivityReply mutation.
 type SaveActivityReplyDTO struct {
 	SaveActivityReply *ActivityReplyDTO `json:"SaveActivityReply"`
-}
-
-// ToggleActivityReplyLikeDTO represents the GraphQL response for ToggleLike on an activity reply.
-type ToggleActivityReplyLikeDTO struct {
-	ToggleLike []ToggleActivityLike `json:"ToggleLike"`
 }
 
 // DeleteActivityReplyDTO represents the GraphQL response for DeleteActivityReply mutation.

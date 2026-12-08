@@ -2,52 +2,63 @@ package models
 
 import pb "goodanime-backend/proto"
 
+// UserProfile represents a user's profile and media counts.
+type UserProfile struct {
+	ID          int32      `json:"id"`
+	Name        string     `json:"name"`
+	About       string     `json:"about"`
+	Avatar      UserAvatar `json:"avatar"`
+	BannerImage string     `json:"bannerImage"`
+	IsFollowing bool       `json:"isFollowing"`
+	IsFollower  bool       `json:"isFollower"`
+	CreatedAt   int32      `json:"createdAt"`
+	Statistics  struct {
+		Anime struct {
+			Count int32 `json:"count"`
+		} `json:"anime"`
+		Manga struct {
+			Count int32 `json:"count"`
+		} `json:"manga"`
+	} `json:"statistics"`
+}
+
+// ToProto converts UserProfile to its protobuf representation.
+func (u *UserProfile) ToProto() *pb.UserProfile {
+	if u == nil || u.ID <= 0 {
+		return nil
+	}
+	return &pb.UserProfile{
+		Id:          u.ID,
+		Name:        u.Name,
+		About:       u.About,
+		Avatar:      u.Avatar.ToProto(),
+		BannerImage: u.BannerImage,
+		IsFollowing: u.IsFollowing,
+		IsFollower:  u.IsFollower,
+		CreatedAt:   u.CreatedAt,
+		AnimeCount:  u.Statistics.Anime.Count,
+		MangaCount:  u.Statistics.Manga.Count,
+	}
+}
+
 // UserProfileDTO represents the DTO for user profile queries.
 type UserProfileDTO struct {
-	User struct {
-		ID     int32  `json:"id"`
-		Name   string `json:"name"`
-		About  string `json:"about"`
-		Avatar struct {
-			Large  string `json:"large"`
-			Medium string `json:"medium"`
-		} `json:"avatar"`
-		BannerImage string `json:"bannerImage"`
-		IsFollowing bool   `json:"isFollowing"`
-		IsFollower  bool   `json:"isFollower"`
-		CreatedAt   int32  `json:"createdAt"`
-		Statistics  struct {
-			Anime struct {
-				Count int32 `json:"count"`
-			} `json:"anime"`
-			Manga struct {
-				Count int32 `json:"count"`
-			} `json:"manga"`
-		} `json:"statistics"`
-	} `json:"User"`
+	User      UserProfile `json:"User"`
 	Followers *struct {
-		PageInfo struct {
-			Total int32 `json:"total"`
-		} `json:"pageInfo"`
+		PageInfo PageInfo `json:"pageInfo"`
 	} `json:"followers"`
 	Following *struct {
-		PageInfo struct {
-			Total int32 `json:"total"`
-		} `json:"pageInfo"`
+		PageInfo PageInfo `json:"pageInfo"`
 	} `json:"following"`
 }
 
 // UserFollowCountsDTO represents the DTO for follower and following tallies.
 type UserFollowCountsDTO struct {
 	Followers struct {
-		PageInfo struct {
-			Total int32 `json:"total"`
-		} `json:"pageInfo"`
+		PageInfo PageInfo `json:"pageInfo"`
 	} `json:"followers"`
 	Following struct {
-		PageInfo struct {
-			Total int32 `json:"total"`
-		} `json:"pageInfo"`
+		PageInfo PageInfo `json:"pageInfo"`
 	} `json:"following"`
 }
 
@@ -65,20 +76,9 @@ func (u *UserProfileDTO) ToProto() *pb.UserProfile {
 	if u == nil {
 		return nil
 	}
-	profile := &pb.UserProfile{
-		Id:    u.User.ID,
-		Name:  u.User.Name,
-		About: u.User.About,
-		Avatar: &pb.UserAvatar{
-			Large:  u.User.Avatar.Large,
-			Medium: u.User.Avatar.Medium,
-		},
-		BannerImage: u.User.BannerImage,
-		IsFollowing: u.User.IsFollowing,
-		IsFollower:  u.User.IsFollower,
-		CreatedAt:   u.User.CreatedAt,
-		AnimeCount:  u.User.Statistics.Anime.Count,
-		MangaCount:  u.User.Statistics.Manga.Count,
+	profile := u.User.ToProto()
+	if profile == nil {
+		return nil
 	}
 	if u.Followers != nil {
 		profile.FollowersCount = u.Followers.PageInfo.Total
@@ -91,14 +91,11 @@ func (u *UserProfileDTO) ToProto() *pb.UserProfile {
 
 // SocialUserDTO represents a user item in following/followers queries.
 type SocialUserDTO struct {
-	ID     int32  `json:"id"`
-	Name   string `json:"name"`
-	Avatar struct {
-		Large  string `json:"large"`
-		Medium string `json:"medium"`
-	} `json:"avatar"`
-	IsFollowing bool `json:"isFollowing"`
-	IsFollower  bool `json:"isFollower"`
+	ID          int32      `json:"id"`
+	Name        string     `json:"name"`
+	Avatar      UserAvatar `json:"avatar"`
+	IsFollowing bool       `json:"isFollowing"`
+	IsFollower  bool       `json:"isFollower"`
 }
 
 // ToProto converts SocialUserDTO to its protobuf representation.
@@ -107,29 +104,19 @@ func (s *SocialUserDTO) ToProto() *pb.SocialUser {
 		return nil
 	}
 	return &pb.SocialUser{
-		Id:   s.ID,
-		Name: s.Name,
-		Avatar: &pb.UserAvatar{
-			Large:  s.Avatar.Large,
-			Medium: s.Avatar.Medium,
-		},
+		Id:          s.ID,
+		Name:        s.Name,
+		Avatar:      s.Avatar.ToProto(),
 		IsFollowing: s.IsFollowing,
 		IsFollower:  s.IsFollower,
 	}
 }
 
-// UserFollowingPageDTO represents the Page payload for user following query.
-type UserFollowingPageDTO struct {
+// UserSocialPageDTO represents the Page payload for user following and followers queries.
+type UserSocialPageDTO struct {
 	Page struct {
-		PageInfo  FavouritePageInfoDTO `json:"pageInfo"`
-		Following []*SocialUserDTO     `json:"following"`
-	} `json:"Page"`
-}
-
-// UserFollowersPageDTO represents the Page payload for user followers query.
-type UserFollowersPageDTO struct {
-	Page struct {
-		PageInfo  FavouritePageInfoDTO `json:"pageInfo"`
-		Followers []*SocialUserDTO     `json:"followers"`
+		PageInfo  PageInfo         `json:"pageInfo"`
+		Following []*SocialUserDTO `json:"following"`
+		Followers []*SocialUserDTO `json:"followers"`
 	} `json:"Page"`
 }

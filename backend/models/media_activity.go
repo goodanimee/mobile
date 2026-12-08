@@ -47,7 +47,7 @@ type ToggleActivityLike struct {
 	ID int32 `json:"id"`
 }
 
-// ToggleActivityLikeDTO represents the DTO for a like toggle mutation
-type ToggleActivityLikeDTO struct {
-	ToggleActivityLike []ToggleActivityLike `json:"ToggleLike"`
+// ToggleLikeDTO represents the DTO for a like toggle mutation.
+type ToggleLikeDTO struct {
+	ToggleLike []ToggleActivityLike `json:"ToggleLike"`
 }
