@@ -20,15 +20,12 @@ var viewerQuery string
 //
 //export FetchViewer
 func FetchViewer(token *C.char, outLen *C.int) *C.uint8_t {
-	tk := C.GoString(token)
-	pbResponse := &pb.FetchViewerResponse{}
-
-	data, err := executeGraphQL[models.ViewerDTO](tk, viewerQuery, nil)
-	if err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	pbResponse.Viewer = data.Viewer.ToProto()
-	return marshalAndReturn(pbResponse, outLen)
+	return handleTokenFFI(token, outLen, func(tk string, resp *pb.FetchViewerResponse) error {
+		data, err := executeGraphQL[models.ViewerDTO](tk, viewerQuery, nil)
+		if err != nil {
+			return err
+		}
+		resp.Viewer = data.Viewer.ToProto()
+		return nil
+	})
 }

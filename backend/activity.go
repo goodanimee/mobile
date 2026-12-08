@@ -47,162 +47,97 @@ var deleteActivityReplyMutation string
 //
 //export GetActivityById
 func GetActivityById(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
-	tk := C.GoString(token)
-	pbResponse := &pb.GetActivityByIdResponse{}
-
-	var req pb.GetActivityByIdRequest
-	if err := decodeRequest(reqPtr, reqLen, &req); err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	if req.ActivityId <= 0 {
-		pbResponse.Error = "Must provide activityId"
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	variables := map[string]any{
-		"activityId": req.ActivityId,
-	}
-
-	data, err := executeGraphQL[models.ActivityDTO](tk, activityByIdQuery, variables)
-	if err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	if data.Activity != nil {
-		pbResponse.Activity = data.Activity.ToProto()
-	} else {
-		pbResponse.Error = "Activity not found"
-	}
-	return marshalAndReturn(pbResponse, outLen)
+	return handleFFI(reqPtr, reqLen, token, outLen, func(tk string, req *pb.GetActivityByIdRequest, resp *pb.GetActivityByIdResponse) error {
+		if req.ActivityId <= 0 {
+			return fmt.Errorf("Must provide activityId")
+		}
+		data, err := executeGraphQL[models.ActivityDTO](tk, activityByIdQuery, map[string]any{"activityId": req.ActivityId})
+		if err != nil {
+			return err
+		}
+		if data.Activity == nil {
+			return fmt.Errorf("Activity not found")
+		}
+		resp.Activity = data.Activity.ToProto()
+		return nil
+	})
 }
 
 // GetActivityReplies fetches paginated replies for an activity.
 //
 //export GetActivityReplies
 func GetActivityReplies(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
-	tk := C.GoString(token)
-	pbResponse := &pb.GetActivityRepliesResponse{}
-
-	var req pb.GetActivityRepliesRequest
-	if err := decodeRequest(reqPtr, reqLen, &req); err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	if req.ActivityId <= 0 {
-		pbResponse.Error = "Must provide activityId"
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	page := req.Page
-	if page <= 0 {
-		page = 1
-	}
-	perPage := req.PerPage
-	if perPage <= 0 {
-		perPage = 25
-	}
-
-	variables := map[string]any{
-		"activityId": req.ActivityId,
-		"page":       page,
-		"perPage":    perPage,
-	}
-
-	data, err := executeGraphQL[models.ActivityRepliesPageDTO](tk, activityRepliesQuery, variables)
-	if err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	pbResponse.PageInfo = data.Page.PageInfo.ToProto()
-	pbResponse.Total = data.Page.PageInfo.Total
-	pbResponse.Replies = models.MapProto(data.Page.ActivityReplies, (*models.ActivityReplyDTO).ToProto)
-	return marshalAndReturn(pbResponse, outLen)
+	return handleFFI(reqPtr, reqLen, token, outLen, func(tk string, req *pb.GetActivityRepliesRequest, resp *pb.GetActivityRepliesResponse) error {
+		if req.ActivityId <= 0 {
+			return fmt.Errorf("Must provide activityId")
+		}
+		page, perPage := normalizePagination(req.Page, req.PerPage, 25, 0)
+		variables := map[string]any{
+			"activityId": req.ActivityId,
+			"page":       page,
+			"perPage":    perPage,
+		}
+		data, err := executeGraphQL[models.ActivityRepliesPageDTO](tk, activityRepliesQuery, variables)
+		if err != nil {
+			return err
+		}
+		resp.PageInfo = data.Page.PageInfo.ToProto()
+		resp.Total = data.Page.PageInfo.Total
+		resp.Replies = models.MapProto(data.Page.ActivityReplies, (*models.ActivityReplyDTO).ToProto)
+		return nil
+	})
 }
 
 // SaveActivityReply creates or updates an activity reply.
 //
 //export SaveActivityReply
 func SaveActivityReply(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
-	tk := C.GoString(token)
-	pbResponse := &pb.SaveActivityReplyResponse{}
-
-	var req pb.SaveActivityReplyRequest
-	if err := decodeRequest(reqPtr, reqLen, &req); err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	if req.ActivityId <= 0 {
-		pbResponse.Error = "Must provide activityId"
-		return marshalAndReturn(pbResponse, outLen)
-	}
-	if req.Text == "" {
-		pbResponse.Error = "Must provide text"
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	variables := map[string]any{
-		"activityId": req.ActivityId,
-		"text":       req.Text,
-	}
-	if req.GetReplyId() > 0 {
-		variables["replyId"] = req.GetReplyId()
-	}
-
-	data, err := executeGraphQL[models.SaveActivityReplyDTO](tk, saveActivityReplyMutation, variables)
-	if err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	if data.SaveActivityReply != nil {
-		pbResponse.Reply = data.SaveActivityReply.ToProto()
-	} else {
-		pbResponse.Error = "Failed to save reply"
-	}
-	return marshalAndReturn(pbResponse, outLen)
+	return handleFFI(reqPtr, reqLen, token, outLen, func(tk string, req *pb.SaveActivityReplyRequest, resp *pb.SaveActivityReplyResponse) error {
+		if req.ActivityId <= 0 {
+			return fmt.Errorf("Must provide activityId")
+		}
+		if req.Text == "" {
+			return fmt.Errorf("Must provide text")
+		}
+		variables := map[string]any{
+			"activityId": req.ActivityId,
+			"text":       req.Text,
+		}
+		if req.GetReplyId() > 0 {
+			variables["replyId"] = req.GetReplyId()
+		}
+		data, err := executeGraphQL[models.SaveActivityReplyDTO](tk, saveActivityReplyMutation, variables)
+		if err != nil {
+			return err
+		}
+		if data.SaveActivityReply == nil {
+			return fmt.Errorf("Failed to save reply")
+		}
+		resp.Reply = data.SaveActivityReply.ToProto()
+		return nil
+	})
 }
 
 // ToggleActivityReplyLike toggles the like status of an activity reply.
 //
 //export ToggleActivityReplyLike
 func ToggleActivityReplyLike(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
-	tk := C.GoString(token)
-	pbResponse := &pb.ToggleActivityReplyLikeResponse{}
-
-	var req pb.ToggleActivityReplyLikeRequest
-	if err := decodeRequest(reqPtr, reqLen, &req); err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	if req.ReplyId <= 0 {
-		pbResponse.Error = "Must provide replyId"
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	variables := map[string]any{
-		"replyId": req.ReplyId,
-	}
-
-	data, err := executeGraphQL[models.ToggleLikeDTO](tk, toggleActivityReplyLikeMutation, variables)
-	if err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	pbResponse.ReplyId = req.ReplyId
-	likedUserIds := make([]int32, 0, len(data.ToggleLike))
-	for _, user := range data.ToggleLike {
-		likedUserIds = append(likedUserIds, user.ID)
-	}
-	pbResponse.LikedUserIds = likedUserIds
-	return marshalAndReturn(pbResponse, outLen)
+	return handleFFI(reqPtr, reqLen, token, outLen, func(tk string, req *pb.ToggleActivityReplyLikeRequest, resp *pb.ToggleActivityReplyLikeResponse) error {
+		if req.ReplyId <= 0 {
+			return fmt.Errorf("Must provide replyId")
+		}
+		data, err := executeGraphQL[models.ToggleLikeDTO](tk, toggleActivityReplyLikeMutation, map[string]any{"replyId": req.ReplyId})
+		if err != nil {
+			return err
+		}
+		resp.ReplyId = req.ReplyId
+		likedUserIds := make([]int32, 0, len(data.ToggleLike))
+		for _, user := range data.ToggleLike {
+			likedUserIds = append(likedUserIds, user.ID)
+		}
+		resp.LikedUserIds = likedUserIds
+		return nil
+	})
 }
 
 func buildActivityFeedVariables(req *pb.GetActivityFeedRequest) map[string]any {
@@ -210,17 +145,7 @@ func buildActivityFeedVariables(req *pb.GetActivityFeedRequest) map[string]any {
 		req = &pb.GetActivityFeedRequest{}
 	}
 
-	page := req.Page
-	if page <= 0 {
-		page = 1
-	}
-	perPage := req.PerPage
-	if perPage <= 0 {
-		perPage = 25
-	} else if perPage > 50 {
-		perPage = 50
-	}
-
+	page, perPage := normalizePagination(req.Page, req.PerPage, 25, 50)
 	variables := map[string]any{
 		"page":    page,
 		"perPage": perPage,
@@ -243,24 +168,15 @@ func buildActivityFeedVariables(req *pb.GetActivityFeedRequest) map[string]any {
 //
 //export GetActivityFeed
 func GetActivityFeed(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
-	tk := C.GoString(token)
-	pbResponse := &pb.GetActivityFeedResponse{}
-
-	var req pb.GetActivityFeedRequest
-	if err := decodeRequest(reqPtr, reqLen, &req); err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	data, err := executeGraphQL[models.UserActivitiesPageDTO](tk, activityFeedQuery, buildActivityFeedVariables(&req))
-	if err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	pbResponse.PageInfo = data.Page.PageInfo.ToProto()
-	pbResponse.Activities = models.MapProto(data.Page.Activities, (*models.UserActivityDTO).ToProto)
-	return marshalAndReturn(pbResponse, outLen)
+	return handleFFI(reqPtr, reqLen, token, outLen, func(tk string, req *pb.GetActivityFeedRequest, resp *pb.GetActivityFeedResponse) error {
+		data, err := executeGraphQL[models.UserActivitiesPageDTO](tk, activityFeedQuery, buildActivityFeedVariables(req))
+		if err != nil {
+			return err
+		}
+		resp.PageInfo = data.Page.PageInfo.ToProto()
+		resp.Activities = models.MapProto(data.Page.Activities, (*models.UserActivityDTO).ToProto)
+		return nil
+	})
 }
 
 func validateTrimmedLength(raw string, minLen, maxLen int, fieldName string) (string, error) {
@@ -276,151 +192,105 @@ func validateTrimmedLength(raw string, minLen, maxLen int, fieldName string) (st
 //
 //export SaveTextActivity
 func SaveTextActivity(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
-	tk := C.GoString(token)
-	pbResponse := &pb.SaveTextActivityResponse{}
-
-	var req pb.SaveTextActivityRequest
-	if err := decodeRequest(reqPtr, reqLen, &req); err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	text, err := validateTrimmedLength(req.Text, 5, 10000, "Text")
-	if err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	variables := map[string]any{
-		"text": text,
-	}
-	if req.Id > 0 {
-		variables["id"] = req.Id
-	}
-
-	data, err := executeGraphQL[models.SaveTextActivityDTO](tk, saveTextActivityMutation, variables)
-	if err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	if data.SaveTextActivity != nil {
-		pbResponse.Activity = data.SaveTextActivity.ToProto()
-	} else {
-		pbResponse.Error = "Failed to save text activity"
-	}
-	return marshalAndReturn(pbResponse, outLen)
+	return handleFFI(reqPtr, reqLen, token, outLen, func(tk string, req *pb.SaveTextActivityRequest, resp *pb.SaveTextActivityResponse) error {
+		text, err := validateTrimmedLength(req.Text, 5, 10000, "Text")
+		if err != nil {
+			return err
+		}
+		variables := map[string]any{"text": text}
+		if req.Id > 0 {
+			variables["id"] = req.Id
+		}
+		data, err := executeGraphQL[models.SaveTextActivityDTO](tk, saveTextActivityMutation, variables)
+		if err != nil {
+			return err
+		}
+		if data.SaveTextActivity == nil {
+			return fmt.Errorf("Failed to save text activity")
+		}
+		resp.Activity = data.SaveTextActivity.ToProto()
+		return nil
+	})
 }
 
 // SaveMessageActivity creates or updates a message activity on AniList.
 //
 //export SaveMessageActivity
 func SaveMessageActivity(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
-	tk := C.GoString(token)
-	pbResponse := &pb.SaveMessageActivityResponse{}
+	return handleFFI(reqPtr, reqLen, token, outLen, func(tk string, req *pb.SaveMessageActivityRequest, resp *pb.SaveMessageActivityResponse) error {
+		if req.Id <= 0 && req.RecipientId <= 0 {
+			return fmt.Errorf("Must provide recipientId")
+		}
+		message, err := validateTrimmedLength(req.Message, 2, 10000, "Message")
+		if err != nil {
+			return err
+		}
+		variables := map[string]any{
+			"message": message,
+			"private": req.IsPrivate,
+		}
+		if req.Id > 0 {
+			variables["id"] = req.Id
+		}
+		if req.RecipientId > 0 {
+			variables["recipientId"] = req.RecipientId
+		}
+		data, err := executeGraphQL[models.SaveMessageActivityDTO](tk, saveMessageActivityMutation, variables)
+		if err != nil {
+			return err
+		}
+		if data.SaveMessageActivity == nil {
+			return fmt.Errorf("Failed to save message activity")
+		}
+		resp.Activity = data.SaveMessageActivity.ToProto()
+		return nil
+	})
+}
 
-	var req pb.SaveMessageActivityRequest
-	if err := decodeRequest(reqPtr, reqLen, &req); err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	if req.Id <= 0 && req.RecipientId <= 0 {
-		pbResponse.Error = "Must provide recipientId"
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	message, err := validateTrimmedLength(req.Message, 2, 10000, "Message")
-	if err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	variables := map[string]any{
-		"message": message,
-		"private": req.IsPrivate,
-	}
-	if req.Id > 0 {
-		variables["id"] = req.Id
-	}
-	if req.RecipientId > 0 {
-		variables["recipientId"] = req.RecipientId
-	}
-
-	data, err := executeGraphQL[models.SaveMessageActivityDTO](tk, saveMessageActivityMutation, variables)
-	if err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	if data.SaveMessageActivity != nil {
-		pbResponse.Activity = data.SaveMessageActivity.ToProto()
-	} else {
-		pbResponse.Error = "Failed to save message activity"
-	}
-	return marshalAndReturn(pbResponse, outLen)
+func deleteById[Req any, Resp any, DTO any, PReq protoPointer[Req], PResp protoPointer[Resp]](
+	reqPtr *C.uint8_t,
+	reqLen C.int,
+	token *C.char,
+	outLen *C.int,
+	mutation string,
+	getID func(PReq) int32,
+	extractDeleted func(*DTO) bool,
+	setDeleted func(PResp, bool),
+) *C.uint8_t {
+	return handleFFI(reqPtr, reqLen, token, outLen, func(tk string, req PReq, resp PResp) error {
+		id := getID(req)
+		if id <= 0 {
+			return fmt.Errorf("Must provide id")
+		}
+		data, err := executeGraphQL[DTO](tk, mutation, map[string]any{"id": id})
+		if err != nil {
+			return err
+		}
+		setDeleted(resp, extractDeleted(data))
+		return nil
+	})
 }
 
 // DeleteActivity deletes an activity on AniList.
 //
 //export DeleteActivity
 func DeleteActivity(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
-	tk := C.GoString(token)
-	pbResponse := &pb.DeleteActivityResponse{}
-
-	var req pb.DeleteActivityRequest
-	if err := decodeRequest(reqPtr, reqLen, &req); err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	if req.Id <= 0 {
-		pbResponse.Error = "Must provide id"
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	variables := map[string]any{
-		"id": req.Id,
-	}
-
-	data, err := executeGraphQL[models.DeleteActivityDTO](tk, deleteActivityMutation, variables)
-	if err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	pbResponse.Deleted = data.DeleteActivity.Deleted
-	return marshalAndReturn(pbResponse, outLen)
+	return deleteById(
+		reqPtr, reqLen, token, outLen, deleteActivityMutation,
+		func(req *pb.DeleteActivityRequest) int32 { return req.Id },
+		func(data *models.DeleteActivityDTO) bool { return data.DeleteActivity.Deleted },
+		func(resp *pb.DeleteActivityResponse, deleted bool) { resp.Deleted = deleted },
+	)
 }
 
 // DeleteActivityReply deletes an activity reply on AniList.
 //
 //export DeleteActivityReply
 func DeleteActivityReply(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
-	tk := C.GoString(token)
-	pbResponse := &pb.DeleteActivityReplyResponse{}
-
-	var req pb.DeleteActivityReplyRequest
-	if err := decodeRequest(reqPtr, reqLen, &req); err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	if req.Id <= 0 {
-		pbResponse.Error = "Must provide id"
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	variables := map[string]any{
-		"id": req.Id,
-	}
-
-	data, err := executeGraphQL[models.DeleteActivityReplyDTO](tk, deleteActivityReplyMutation, variables)
-	if err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	pbResponse.Deleted = data.DeleteActivityReply.Deleted
-	return marshalAndReturn(pbResponse, outLen)
+	return deleteById(
+		reqPtr, reqLen, token, outLen, deleteActivityReplyMutation,
+		func(req *pb.DeleteActivityReplyRequest) int32 { return req.Id },
+		func(data *models.DeleteActivityReplyDTO) bool { return data.DeleteActivityReply.Deleted },
+		func(resp *pb.DeleteActivityReplyResponse, deleted bool) { resp.Deleted = deleted },
+	)
 }

@@ -246,41 +246,4 @@ class FfiCore {
       }
     });
   }
-
-  /// Executes a fetch media list request in a background isolate
-  static Future<Uint8List> executeMediaListCall(
-    int userId,
-    String token,
-    String mediaType,
-  ) {
-    return Isolate.run(() {
-      init();
-      final fn = lib
-          .lookupFunction<
-            ffi.Pointer<ffi.Uint8> Function(
-              ffi.Int32,
-              ffi.Pointer<Utf8>,
-              ffi.Pointer<Utf8>,
-              ffi.Pointer<ffi.Int32>,
-            ),
-            ffi.Pointer<ffi.Uint8> Function(
-              int,
-              ffi.Pointer<Utf8>,
-              ffi.Pointer<Utf8>,
-              ffi.Pointer<ffi.Int32>,
-            )
-          >('FetchMediaList');
-
-      final tokenPtr = token.toNativeUtf8();
-      final typePtr = mediaType.toNativeUtf8();
-      try {
-        return executeNativeCall(
-          (outLenPtr) => fn(userId, tokenPtr, typePtr, outLenPtr),
-        );
-      } finally {
-        calloc.free(tokenPtr);
-        calloc.free(typePtr);
-      }
-    });
-  }
 }

@@ -22,6 +22,7 @@ import (
 	"goodanime-backend/models"
 
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
 var nowFunc = time.Now
@@ -217,4 +218,103 @@ func marshalAndReturn(msg proto.Message, outLen *C.int) *C.uint8_t {
 		return (*C.uint8_t)(C.malloc(1))
 	}
 	return (*C.uint8_t)(C.CBytes(data))
+}
+
+type protoPointer[T any] interface {
+	*T
+	proto.Message
+}
+
+func setProtoError(msg proto.Message, errMsg string) {
+	if errMsg == "" {
+		return
+	}
+	refl := msg.ProtoReflect()
+	if fd := refl.Descriptor().Fields().ByName("error"); fd != nil {
+		refl.Set(fd, protoreflect.ValueOfString(errMsg))
+	}
+}
+
+func handleFFI[Req any, Resp any, PReq protoPointer[Req], PResp protoPointer[Resp]](
+	reqPtr *C.uint8_t,
+	reqLen C.int,
+	token *C.char,
+	outLen *C.int,
+	fn func(tk string, req PReq, resp PResp) error,
+) *C.uint8_t {
+	tk := C.GoString(token)
+	var reqVal Req
+	req := PReq(&reqVal)
+	var respVal Resp
+	resp := PResp(&respVal)
+
+	if err := decodeRequest(reqPtr, reqLen, req); err != nil {
+		setProtoError(resp, err.Error())
+		return marshalAndReturn(resp, outLen)
+	}
+
+	if err := fn(tk, req, resp); err != nil {
+		setProtoError(resp, err.Error())
+	}
+	return marshalAndReturn(resp, outLen)
+}
+
+func handleTokenFFI[Resp any, PResp protoPointer[Resp]](
+	token *C.char,
+	outLen *C.int,
+	fn func(tk string, resp PResp) error,
+) *C.uint8_t {
+	tk := C.GoString(token)
+	var respVal Resp
+	resp := PResp(&respVal)
+
+	if err := fn(tk, resp); err != nil {
+		setProtoError(resp, err.Error())
+	}
+	return marshalAndReturn(resp, outLen)
+}
+
+func normalizePagination(page, perPage, defaultPerPage, maxPerPage int32) (int32, int32) {
+	if page <= 0 {
+		page = 1
+	}
+	if perPage <= 0 {
+		perPage = defaultPerPage
+	}
+	if maxPerPage > 0 && perPage > maxPerPage {
+		perPage = maxPerPage
+	}
+	return page, perPage
+}
+
+func setPtr[T any](vars map[string]any, key string, val *T) {
+	if val != nil {
+		vars[key] = *val
+	}
+}
+
+func setSlice[T any](vars map[string]any, key string, val []T) {
+	if len(val) > 0 {
+		vars[key] = val
+	}
+}
+
+func toggleEntityFavourite[Req any, Resp any, PReq protoPointer[Req], PResp protoPointer[Resp]](
+	reqPtr *C.uint8_t,
+	reqLen C.int,
+	token *C.char,
+	outLen *C.int,
+	mutation string,
+	varKey string,
+	getID func(PReq) int32,
+	setID func(PResp, int32),
+) *C.uint8_t {
+	return handleFFI(reqPtr, reqLen, token, outLen, func(tk string, req PReq, resp PResp) error {
+		id := getID(req)
+		if _, err := executeGraphQL[any](tk, mutation, map[string]any{varKey: id}); err != nil {
+			return err
+		}
+		setID(resp, id)
+		return nil
+	})
 }

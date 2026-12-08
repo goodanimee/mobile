@@ -43,305 +43,213 @@ var toggleActivityLikeMutation string
 //go:embed graphql/rate_review.graphql
 var rateReviewMutation string
 
+func fetchMediaPage[Req any, Resp any, PReq protoPointer[Req], PResp protoPointer[Resp]](
+	reqPtr *C.uint8_t,
+	reqLen C.int,
+	token *C.char,
+	outLen *C.int,
+	query string,
+	params func(PReq) (int32, int32, int32),
+	setMedia func(PResp, *pb.Media),
+) *C.uint8_t {
+	return handleFFI(reqPtr, reqLen, token, outLen, func(tk string, req PReq, resp PResp) error {
+		mediaID, page, perPage := params(req)
+		variables := map[string]any{
+			"mediaId": mediaID,
+			"page":    page,
+			"perPage": perPage,
+		}
+		data, err := executeGraphQL[models.MediaDTO](tk, query, variables)
+		if err != nil {
+			return err
+		}
+		setMedia(resp, data.Media.ToProto())
+		return nil
+	})
+}
+
+func toggleFavouriteMedia[Req any, Resp any, PReq protoPointer[Req], PResp protoPointer[Resp]](
+	reqPtr *C.uint8_t,
+	reqLen C.int,
+	token *C.char,
+	outLen *C.int,
+	mutation string,
+	varKey string,
+	getID func(PReq) int32,
+	extractNodes func(*models.ToggleFavouriteDTO) []models.ToggleFavouriteNode,
+	setResult func(PResp, int32, bool),
+) *C.uint8_t {
+	return handleFFI(reqPtr, reqLen, token, outLen, func(tk string, req PReq, resp PResp) error {
+		id := getID(req)
+		data, err := executeGraphQL[models.ToggleFavouriteDTO](tk, mutation, map[string]any{varKey: id})
+		if err != nil {
+			return err
+		}
+		nodes := extractNodes(data)
+		isFav := len(nodes) > 0 && nodes[0].IsFavourite
+		setResult(resp, id, isFav)
+		return nil
+	})
+}
+
 // FetchMediaDetails returns full details for a media ID
 //
 //export FetchMediaDetails
 func FetchMediaDetails(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
-	tk := C.GoString(token)
-	pbResponse := &pb.FetchMediaDetailsResponse{}
-
-	var req pb.FetchMediaDetailsRequest
-	if err := decodeRequest(reqPtr, reqLen, &req); err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	variables := map[string]any{
-		"mediaId": req.MediaId,
-	}
-
-	data, err := executeGraphQL[models.MediaDTO](tk, mediaDetailsQuery, variables)
-	if err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	pbResponse.Media = data.Media.ToProto()
-	return marshalAndReturn(pbResponse, outLen)
+	return handleFFI(reqPtr, reqLen, token, outLen, func(tk string, req *pb.FetchMediaDetailsRequest, resp *pb.FetchMediaDetailsResponse) error {
+		data, err := executeGraphQL[models.MediaDTO](tk, mediaDetailsQuery, map[string]any{"mediaId": req.MediaId})
+		if err != nil {
+			return err
+		}
+		resp.Media = data.Media.ToProto()
+		return nil
+	})
 }
 
 // FetchMediaStaff returns paginated staff for a media ID
 //
 //export FetchMediaStaff
 func FetchMediaStaff(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
-	tk := C.GoString(token)
-	pbResponse := &pb.FetchMediaStaffResponse{}
-
-	var req pb.FetchMediaStaffRequest
-	if err := decodeRequest(reqPtr, reqLen, &req); err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	variables := map[string]any{
-		"mediaId": req.MediaId,
-		"page":    req.Page,
-		"perPage": req.PerPage,
-	}
-
-	data, err := executeGraphQL[models.MediaDTO](tk, mediaStaffQuery, variables)
-	if err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	pbResponse.Media = data.Media.ToProto()
-	return marshalAndReturn(pbResponse, outLen)
+	return fetchMediaPage(
+		reqPtr, reqLen, token, outLen, mediaStaffQuery,
+		func(req *pb.FetchMediaStaffRequest) (int32, int32, int32) {
+			return req.MediaId, req.Page, req.PerPage
+		},
+		func(resp *pb.FetchMediaStaffResponse, m *pb.Media) { resp.Media = m },
+	)
 }
 
 // FetchMediaCharacters returns paginated characters for a media ID
 //
 //export FetchMediaCharacters
 func FetchMediaCharacters(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
-	tk := C.GoString(token)
-	pbResponse := &pb.FetchMediaCharactersResponse{}
-
-	var req pb.FetchMediaCharactersRequest
-	if err := decodeRequest(reqPtr, reqLen, &req); err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	variables := map[string]any{
-		"mediaId": req.MediaId,
-		"page":    req.Page,
-		"perPage": req.PerPage,
-	}
-
-	data, err := executeGraphQL[models.MediaDTO](tk, mediaCharactersQuery, variables)
-	if err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	pbResponse.Media = data.Media.ToProto()
-	return marshalAndReturn(pbResponse, outLen)
+	return fetchMediaPage(
+		reqPtr, reqLen, token, outLen, mediaCharactersQuery,
+		func(req *pb.FetchMediaCharactersRequest) (int32, int32, int32) {
+			return req.MediaId, req.Page, req.PerPage
+		},
+		func(resp *pb.FetchMediaCharactersResponse, m *pb.Media) { resp.Media = m },
+	)
 }
 
 // FetchMediaRecommendations returns paginated recommendations for a media ID
 //
 //export FetchMediaRecommendations
 func FetchMediaRecommendations(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
-	tk := C.GoString(token)
-	pbResponse := &pb.FetchMediaRecommendationsResponse{}
-
-	var req pb.FetchMediaRecommendationsRequest
-	if err := decodeRequest(reqPtr, reqLen, &req); err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	variables := map[string]any{
-		"mediaId": req.MediaId,
-		"page":    req.Page,
-		"perPage": req.PerPage,
-	}
-
-	data, err := executeGraphQL[models.MediaDTO](tk, mediaRecommendationsQuery, variables)
-	if err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	pbResponse.Media = data.Media.ToProto()
-	return marshalAndReturn(pbResponse, outLen)
-}
-
-// FetchMediaReviews returns paginated reviews for a media ID
-//
-//export FetchMediaReviews
-func FetchMediaReviews(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
-	tk := C.GoString(token)
-	pbResponse := &pb.FetchMediaReviewsResponse{}
-
-	var req pb.FetchMediaReviewsRequest
-	if err := decodeRequest(reqPtr, reqLen, &req); err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	variables := map[string]any{
-		"mediaId": req.MediaId,
-		"page":    req.Page,
-		"perPage": req.PerPage,
-	}
-
-	data, err := executeGraphQL[models.MediaDTO](tk, mediaReviewsQuery, variables)
-	if err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	pbResponse.Media = data.Media.ToProto()
-	return marshalAndReturn(pbResponse, outLen)
+	return fetchMediaPage(
+		reqPtr, reqLen, token, outLen, mediaRecommendationsQuery,
+		func(req *pb.FetchMediaRecommendationsRequest) (int32, int32, int32) {
+			return req.MediaId, req.Page, req.PerPage
+		},
+		func(resp *pb.FetchMediaRecommendationsResponse, m *pb.Media) { resp.Media = m },
+	)
 }
 
 // ToggleFavouriteAnime toggles favourite status of an anime on AniList
 //
 //export ToggleFavouriteAnime
 func ToggleFavouriteAnime(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
-	tk := C.GoString(token)
-	pbResponse := &pb.ToggleFavouriteAnimeResponse{}
-
-	var req pb.ToggleFavouriteAnimeRequest
-	if err := decodeRequest(reqPtr, reqLen, &req); err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	variables := map[string]any{"animeId": req.AnimeId}
-
-	data, err := executeGraphQL[models.ToggleFavouriteDTO](tk, toggleFavouriteAnimeMutation, variables)
-	if err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	s := data.ToggleFavourite
-	pbResponse.AnimeId = req.AnimeId
-	if len(s.Anime.Nodes) == 0 {
-		pbResponse.IsFavourite = false
-	} else {
-		pbResponse.IsFavourite = s.Anime.Nodes[0].IsFavourite
-	}
-
-	return marshalAndReturn(pbResponse, outLen)
+	return toggleFavouriteMedia(
+		reqPtr, reqLen, token, outLen, toggleFavouriteAnimeMutation, "animeId",
+		func(req *pb.ToggleFavouriteAnimeRequest) int32 { return req.AnimeId },
+		func(data *models.ToggleFavouriteDTO) []models.ToggleFavouriteNode {
+			return data.ToggleFavourite.Anime.Nodes
+		},
+		func(resp *pb.ToggleFavouriteAnimeResponse, id int32, isFav bool) {
+			resp.AnimeId = id
+			resp.IsFavourite = isFav
+		},
+	)
 }
 
 // ToggleFavouriteManga toggles the favourite status of a manga on AniList.
 //
 //export ToggleFavouriteManga
 func ToggleFavouriteManga(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
-	tk := C.GoString(token)
-	pbResponse := &pb.ToggleFavouriteMangaResponse{}
-
-	var req pb.ToggleFavouriteMangaRequest
-	if err := decodeRequest(reqPtr, reqLen, &req); err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	variables := map[string]any{"mangaId": req.MangaId}
-
-	data, err := executeGraphQL[models.ToggleFavouriteDTO](tk, toggleFavouriteMangaMutation, variables)
-	if err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	s := data.ToggleFavourite
-	pbResponse.MangaId = req.MangaId
-	if len(s.Manga.Nodes) == 0 {
-		pbResponse.IsFavourite = false
-	} else {
-		pbResponse.IsFavourite = s.Manga.Nodes[0].IsFavourite
-	}
-
-	return marshalAndReturn(pbResponse, outLen)
+	return toggleFavouriteMedia(
+		reqPtr, reqLen, token, outLen, toggleFavouriteMangaMutation, "mangaId",
+		func(req *pb.ToggleFavouriteMangaRequest) int32 { return req.MangaId },
+		func(data *models.ToggleFavouriteDTO) []models.ToggleFavouriteNode {
+			return data.ToggleFavourite.Manga.Nodes
+		},
+		func(resp *pb.ToggleFavouriteMangaResponse, id int32, isFav bool) {
+			resp.MangaId = id
+			resp.IsFavourite = isFav
+		},
+	)
 }
 
 // ToggleActivityLike toggles the like status of an activity on AniList
 //
 //export ToggleActivityLike
 func ToggleActivityLike(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
-	tk := C.GoString(token)
-	pbResponse := &pb.ToggleActivityLikeResponse{}
+	return handleFFI(reqPtr, reqLen, token, outLen, func(tk string, req *pb.ToggleActivityLikeRequest, resp *pb.ToggleActivityLikeResponse) error {
+		data, err := executeGraphQL[models.ToggleLikeDTO](tk, toggleActivityLikeMutation, map[string]any{"activityId": req.ActivityId})
+		if err != nil {
+			return err
+		}
+		resp.ActivityId = req.ActivityId
+		for _, user := range data.ToggleLike {
+			resp.LikedUserIds = append(resp.LikedUserIds, user.ID)
+		}
+		return nil
+	})
+}
 
-	var req pb.ToggleActivityLikeRequest
-	if err := decodeRequest(reqPtr, reqLen, &req); err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	variables := map[string]any{"activityId": req.ActivityId}
-
-	data, err := executeGraphQL[models.ToggleLikeDTO](tk, toggleActivityLikeMutation, variables)
-	if err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	pbResponse.ActivityId = req.ActivityId
-	for _, user := range data.ToggleLike {
-		pbResponse.LikedUserIds = append(pbResponse.LikedUserIds, user.ID)
-	}
-	return marshalAndReturn(pbResponse, outLen)
+// FetchMediaReviews returns paginated reviews for a media ID
+//
+//export FetchMediaReviews
+func FetchMediaReviews(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
+	return fetchMediaPage(
+		reqPtr, reqLen, token, outLen, mediaReviewsQuery,
+		func(req *pb.FetchMediaReviewsRequest) (int32, int32, int32) {
+			return req.MediaId, req.Page, req.PerPage
+		},
+		func(resp *pb.FetchMediaReviewsResponse, m *pb.Media) { resp.Media = m },
+	)
 }
 
 // RateReview rates a review on AniList.
 //
 //export RateReview
 func RateReview(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
-	tk := C.GoString(token)
-	pbResponse := &pb.RateReviewResponse{}
-
-	var req pb.RateReviewRequest
-	if err := decodeRequest(reqPtr, reqLen, &req); err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	var ratingStr string
-	switch req.Rating {
-	case pb.ReviewUserRating_REVIEW_USER_RATING_UP_VOTE:
-		ratingStr = "UP_VOTE"
-	case pb.ReviewUserRating_REVIEW_USER_RATING_DOWN_VOTE:
-		ratingStr = "DOWN_VOTE"
-	default:
-		ratingStr = "NO_VOTE"
-	}
-
-	variables := map[string]any{
-		"reviewId": req.ReviewId,
-		"rating":   ratingStr,
-	}
-
-	data, err := executeGraphQL[models.RateReviewDTO](tk, rateReviewMutation, variables)
-	if err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	pbResponse.Review = data.RateReview.ToProto()
-	return marshalAndReturn(pbResponse, outLen)
+	return handleFFI(reqPtr, reqLen, token, outLen, func(tk string, req *pb.RateReviewRequest, resp *pb.RateReviewResponse) error {
+		ratingStr := "NO_VOTE"
+		switch req.Rating {
+		case pb.ReviewUserRating_REVIEW_USER_RATING_UP_VOTE:
+			ratingStr = "UP_VOTE"
+		case pb.ReviewUserRating_REVIEW_USER_RATING_DOWN_VOTE:
+			ratingStr = "DOWN_VOTE"
+		}
+		variables := map[string]any{
+			"reviewId": req.ReviewId,
+			"rating":   ratingStr,
+		}
+		data, err := executeGraphQL[models.RateReviewDTO](tk, rateReviewMutation, variables)
+		if err != nil {
+			return err
+		}
+		resp.Review = data.RateReview.ToProto()
+		return nil
+	})
 }
 
 // FetchMediaActivities returns paginated recent activities for a media ID.
 //
 //export FetchMediaActivities
 func FetchMediaActivities(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
-	tk := C.GoString(token)
-	pbResponse := &pb.FetchMediaActivitiesResponse{}
-
-	var req pb.FetchMediaActivitiesRequest
-	if err := decodeRequest(reqPtr, reqLen, &req); err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	variables := map[string]any{
-		"mediaId": req.MediaId,
-		"page":    req.Page,
-		"perPage": req.PerPage,
-	}
-
-	data, err := executeGraphQL[models.PageDTO](tk, mediaActivitiesQuery, variables)
-	if err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	pbResponse.PageInfo = data.Page.PageInfo.ToProto()
-	pbResponse.Activities = models.MapProto(data.Page.Activities, (*models.ListActivity).ToProto)
-	return marshalAndReturn(pbResponse, outLen)
+	return handleFFI(reqPtr, reqLen, token, outLen, func(tk string, req *pb.FetchMediaActivitiesRequest, resp *pb.FetchMediaActivitiesResponse) error {
+		variables := map[string]any{
+			"mediaId": req.MediaId,
+			"page":    req.Page,
+			"perPage": req.PerPage,
+		}
+		data, err := executeGraphQL[models.PageDTO](tk, mediaActivitiesQuery, variables)
+		if err != nil {
+			return err
+		}
+		resp.PageInfo = data.Page.PageInfo.ToProto()
+		resp.Activities = models.MapProto(data.Page.Activities, (*models.ListActivity).ToProto)
+		return nil
+	})
 }

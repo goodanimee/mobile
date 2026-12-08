@@ -1,9 +1,0 @@
-query MediaTagCollection {
-  MediaTagCollection {
-    id
-    name
-    isGeneralSpoiler
-    isMediaSpoiler
-    rank
-  }
-}

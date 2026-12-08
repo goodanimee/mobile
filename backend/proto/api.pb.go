@@ -2065,110 +2065,6 @@ func (x *ToggleFavouriteStaffResponse) GetError() string {
 	return ""
 }
 
-type FetchGenresResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Genres        []string               `protobuf:"bytes,1,rep,name=genres,proto3" json:"genres,omitempty"`
-	Error         string                 `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *FetchGenresResponse) Reset() {
-	*x = FetchGenresResponse{}
-	mi := &file_api_proto_msgTypes[37]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *FetchGenresResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*FetchGenresResponse) ProtoMessage() {}
-
-func (x *FetchGenresResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[37]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use FetchGenresResponse.ProtoReflect.Descriptor instead.
-func (*FetchGenresResponse) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{37}
-}
-
-func (x *FetchGenresResponse) GetGenres() []string {
-	if x != nil {
-		return x.Genres
-	}
-	return nil
-}
-
-func (x *FetchGenresResponse) GetError() string {
-	if x != nil {
-		return x.Error
-	}
-	return ""
-}
-
-type FetchTagsResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Tags          []*MediaTag            `protobuf:"bytes,1,rep,name=tags,proto3" json:"tags,omitempty"`
-	Error         string                 `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *FetchTagsResponse) Reset() {
-	*x = FetchTagsResponse{}
-	mi := &file_api_proto_msgTypes[38]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *FetchTagsResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*FetchTagsResponse) ProtoMessage() {}
-
-func (x *FetchTagsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[38]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use FetchTagsResponse.ProtoReflect.Descriptor instead.
-func (*FetchTagsResponse) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{38}
-}
-
-func (x *FetchTagsResponse) GetTags() []*MediaTag {
-	if x != nil {
-		return x.Tags
-	}
-	return nil
-}
-
-func (x *FetchTagsResponse) GetError() string {
-	if x != nil {
-		return x.Error
-	}
-	return ""
-}
-
 type FetchTaxonomyResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Genres        []string               `protobuf:"bytes,1,rep,name=genres,proto3" json:"genres,omitempty"`
@@ -2180,7 +2076,7 @@ type FetchTaxonomyResponse struct {
 
 func (x *FetchTaxonomyResponse) Reset() {
 	*x = FetchTaxonomyResponse{}
-	mi := &file_api_proto_msgTypes[39]
+	mi := &file_api_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2192,7 +2088,7 @@ func (x *FetchTaxonomyResponse) String() string {
 func (*FetchTaxonomyResponse) ProtoMessage() {}
 
 func (x *FetchTaxonomyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[39]
+	mi := &file_api_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2205,7 +2101,7 @@ func (x *FetchTaxonomyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FetchTaxonomyResponse.ProtoReflect.Descriptor instead.
 func (*FetchTaxonomyResponse) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{39}
+	return file_api_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *FetchTaxonomyResponse) GetGenres() []string {
@@ -2272,7 +2168,7 @@ type FetchMediaSearchRequest struct {
 
 func (x *FetchMediaSearchRequest) Reset() {
 	*x = FetchMediaSearchRequest{}
-	mi := &file_api_proto_msgTypes[40]
+	mi := &file_api_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2284,7 +2180,7 @@ func (x *FetchMediaSearchRequest) String() string {
 func (*FetchMediaSearchRequest) ProtoMessage() {}
 
 func (x *FetchMediaSearchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[40]
+	mi := &file_api_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2297,7 +2193,7 @@ func (x *FetchMediaSearchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FetchMediaSearchRequest.ProtoReflect.Descriptor instead.
 func (*FetchMediaSearchRequest) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{40}
+	return file_api_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *FetchMediaSearchRequest) GetPage() int32 {
@@ -2556,7 +2452,7 @@ type FetchMediaSearchResponse struct {
 
 func (x *FetchMediaSearchResponse) Reset() {
 	*x = FetchMediaSearchResponse{}
-	mi := &file_api_proto_msgTypes[41]
+	mi := &file_api_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2568,7 +2464,7 @@ func (x *FetchMediaSearchResponse) String() string {
 func (*FetchMediaSearchResponse) ProtoMessage() {}
 
 func (x *FetchMediaSearchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[41]
+	mi := &file_api_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2581,7 +2477,7 @@ func (x *FetchMediaSearchResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FetchMediaSearchResponse.ProtoReflect.Descriptor instead.
 func (*FetchMediaSearchResponse) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{41}
+	return file_api_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *FetchMediaSearchResponse) GetMedia() []*MediaMin {
@@ -2616,7 +2512,7 @@ type FetchStudioSearchRequest struct {
 
 func (x *FetchStudioSearchRequest) Reset() {
 	*x = FetchStudioSearchRequest{}
-	mi := &file_api_proto_msgTypes[42]
+	mi := &file_api_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2628,7 +2524,7 @@ func (x *FetchStudioSearchRequest) String() string {
 func (*FetchStudioSearchRequest) ProtoMessage() {}
 
 func (x *FetchStudioSearchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[42]
+	mi := &file_api_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2641,7 +2537,7 @@ func (x *FetchStudioSearchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FetchStudioSearchRequest.ProtoReflect.Descriptor instead.
 func (*FetchStudioSearchRequest) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{42}
+	return file_api_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *FetchStudioSearchRequest) GetPage() int32 {
@@ -2676,7 +2572,7 @@ type FetchStudioSearchResponse struct {
 
 func (x *FetchStudioSearchResponse) Reset() {
 	*x = FetchStudioSearchResponse{}
-	mi := &file_api_proto_msgTypes[43]
+	mi := &file_api_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2688,7 +2584,7 @@ func (x *FetchStudioSearchResponse) String() string {
 func (*FetchStudioSearchResponse) ProtoMessage() {}
 
 func (x *FetchStudioSearchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[43]
+	mi := &file_api_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2701,7 +2597,7 @@ func (x *FetchStudioSearchResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FetchStudioSearchResponse.ProtoReflect.Descriptor instead.
 func (*FetchStudioSearchResponse) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{43}
+	return file_api_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *FetchStudioSearchResponse) GetStudios() []*Studio {
@@ -2735,7 +2631,7 @@ type FetchCharacterDetailsRequest struct {
 
 func (x *FetchCharacterDetailsRequest) Reset() {
 	*x = FetchCharacterDetailsRequest{}
-	mi := &file_api_proto_msgTypes[44]
+	mi := &file_api_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2747,7 +2643,7 @@ func (x *FetchCharacterDetailsRequest) String() string {
 func (*FetchCharacterDetailsRequest) ProtoMessage() {}
 
 func (x *FetchCharacterDetailsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[44]
+	mi := &file_api_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2760,7 +2656,7 @@ func (x *FetchCharacterDetailsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FetchCharacterDetailsRequest.ProtoReflect.Descriptor instead.
 func (*FetchCharacterDetailsRequest) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{44}
+	return file_api_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *FetchCharacterDetailsRequest) GetCharacterId() int32 {
@@ -2787,7 +2683,7 @@ type FetchCharacterDetailsResponse struct {
 
 func (x *FetchCharacterDetailsResponse) Reset() {
 	*x = FetchCharacterDetailsResponse{}
-	mi := &file_api_proto_msgTypes[45]
+	mi := &file_api_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2799,7 +2695,7 @@ func (x *FetchCharacterDetailsResponse) String() string {
 func (*FetchCharacterDetailsResponse) ProtoMessage() {}
 
 func (x *FetchCharacterDetailsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[45]
+	mi := &file_api_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2812,7 +2708,7 @@ func (x *FetchCharacterDetailsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FetchCharacterDetailsResponse.ProtoReflect.Descriptor instead.
 func (*FetchCharacterDetailsResponse) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{45}
+	return file_api_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *FetchCharacterDetailsResponse) GetCharacter() *Character {
@@ -2838,7 +2734,7 @@ type ToggleFavouriteCharacterRequest struct {
 
 func (x *ToggleFavouriteCharacterRequest) Reset() {
 	*x = ToggleFavouriteCharacterRequest{}
-	mi := &file_api_proto_msgTypes[46]
+	mi := &file_api_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2850,7 +2746,7 @@ func (x *ToggleFavouriteCharacterRequest) String() string {
 func (*ToggleFavouriteCharacterRequest) ProtoMessage() {}
 
 func (x *ToggleFavouriteCharacterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[46]
+	mi := &file_api_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2863,7 +2759,7 @@ func (x *ToggleFavouriteCharacterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ToggleFavouriteCharacterRequest.ProtoReflect.Descriptor instead.
 func (*ToggleFavouriteCharacterRequest) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{46}
+	return file_api_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *ToggleFavouriteCharacterRequest) GetCharacterId() int32 {
@@ -2883,7 +2779,7 @@ type ToggleFavouriteCharacterResponse struct {
 
 func (x *ToggleFavouriteCharacterResponse) Reset() {
 	*x = ToggleFavouriteCharacterResponse{}
-	mi := &file_api_proto_msgTypes[47]
+	mi := &file_api_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2895,7 +2791,7 @@ func (x *ToggleFavouriteCharacterResponse) String() string {
 func (*ToggleFavouriteCharacterResponse) ProtoMessage() {}
 
 func (x *ToggleFavouriteCharacterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[47]
+	mi := &file_api_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2908,7 +2804,7 @@ func (x *ToggleFavouriteCharacterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ToggleFavouriteCharacterResponse.ProtoReflect.Descriptor instead.
 func (*ToggleFavouriteCharacterResponse) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{47}
+	return file_api_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *ToggleFavouriteCharacterResponse) GetCharacterId() int32 {
@@ -2937,7 +2833,7 @@ type FetchCharacterSearchRequest struct {
 
 func (x *FetchCharacterSearchRequest) Reset() {
 	*x = FetchCharacterSearchRequest{}
-	mi := &file_api_proto_msgTypes[48]
+	mi := &file_api_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2949,7 +2845,7 @@ func (x *FetchCharacterSearchRequest) String() string {
 func (*FetchCharacterSearchRequest) ProtoMessage() {}
 
 func (x *FetchCharacterSearchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[48]
+	mi := &file_api_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2962,7 +2858,7 @@ func (x *FetchCharacterSearchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FetchCharacterSearchRequest.ProtoReflect.Descriptor instead.
 func (*FetchCharacterSearchRequest) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{48}
+	return file_api_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *FetchCharacterSearchRequest) GetPage() int32 {
@@ -3004,7 +2900,7 @@ type FetchCharacterSearchResponse struct {
 
 func (x *FetchCharacterSearchResponse) Reset() {
 	*x = FetchCharacterSearchResponse{}
-	mi := &file_api_proto_msgTypes[49]
+	mi := &file_api_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3016,7 +2912,7 @@ func (x *FetchCharacterSearchResponse) String() string {
 func (*FetchCharacterSearchResponse) ProtoMessage() {}
 
 func (x *FetchCharacterSearchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[49]
+	mi := &file_api_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3029,7 +2925,7 @@ func (x *FetchCharacterSearchResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FetchCharacterSearchResponse.ProtoReflect.Descriptor instead.
 func (*FetchCharacterSearchResponse) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{49}
+	return file_api_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *FetchCharacterSearchResponse) GetCharacters() []*Character {
@@ -3065,7 +2961,7 @@ type FetchStaffSearchRequest struct {
 
 func (x *FetchStaffSearchRequest) Reset() {
 	*x = FetchStaffSearchRequest{}
-	mi := &file_api_proto_msgTypes[50]
+	mi := &file_api_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3077,7 +2973,7 @@ func (x *FetchStaffSearchRequest) String() string {
 func (*FetchStaffSearchRequest) ProtoMessage() {}
 
 func (x *FetchStaffSearchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[50]
+	mi := &file_api_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3090,7 +2986,7 @@ func (x *FetchStaffSearchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FetchStaffSearchRequest.ProtoReflect.Descriptor instead.
 func (*FetchStaffSearchRequest) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{50}
+	return file_api_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *FetchStaffSearchRequest) GetPage() int32 {
@@ -3132,7 +3028,7 @@ type FetchStaffSearchResponse struct {
 
 func (x *FetchStaffSearchResponse) Reset() {
 	*x = FetchStaffSearchResponse{}
-	mi := &file_api_proto_msgTypes[51]
+	mi := &file_api_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3144,7 +3040,7 @@ func (x *FetchStaffSearchResponse) String() string {
 func (*FetchStaffSearchResponse) ProtoMessage() {}
 
 func (x *FetchStaffSearchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[51]
+	mi := &file_api_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3157,7 +3053,7 @@ func (x *FetchStaffSearchResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FetchStaffSearchResponse.ProtoReflect.Descriptor instead.
 func (*FetchStaffSearchResponse) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{51}
+	return file_api_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *FetchStaffSearchResponse) GetStaff() []*Staff {
@@ -3192,7 +3088,7 @@ type FetchUserSearchRequest struct {
 
 func (x *FetchUserSearchRequest) Reset() {
 	*x = FetchUserSearchRequest{}
-	mi := &file_api_proto_msgTypes[52]
+	mi := &file_api_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3204,7 +3100,7 @@ func (x *FetchUserSearchRequest) String() string {
 func (*FetchUserSearchRequest) ProtoMessage() {}
 
 func (x *FetchUserSearchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[52]
+	mi := &file_api_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3217,7 +3113,7 @@ func (x *FetchUserSearchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FetchUserSearchRequest.ProtoReflect.Descriptor instead.
 func (*FetchUserSearchRequest) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{52}
+	return file_api_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *FetchUserSearchRequest) GetPage() int32 {
@@ -3252,7 +3148,7 @@ type FetchUserSearchResponse struct {
 
 func (x *FetchUserSearchResponse) Reset() {
 	*x = FetchUserSearchResponse{}
-	mi := &file_api_proto_msgTypes[53]
+	mi := &file_api_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3264,7 +3160,7 @@ func (x *FetchUserSearchResponse) String() string {
 func (*FetchUserSearchResponse) ProtoMessage() {}
 
 func (x *FetchUserSearchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[53]
+	mi := &file_api_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3277,7 +3173,7 @@ func (x *FetchUserSearchResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FetchUserSearchResponse.ProtoReflect.Descriptor instead.
 func (*FetchUserSearchResponse) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{53}
+	return file_api_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *FetchUserSearchResponse) GetUsers() []*SocialUser {
@@ -3311,7 +3207,7 @@ type UpdateCustomListsRequest struct {
 
 func (x *UpdateCustomListsRequest) Reset() {
 	*x = UpdateCustomListsRequest{}
-	mi := &file_api_proto_msgTypes[54]
+	mi := &file_api_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3323,7 +3219,7 @@ func (x *UpdateCustomListsRequest) String() string {
 func (*UpdateCustomListsRequest) ProtoMessage() {}
 
 func (x *UpdateCustomListsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[54]
+	mi := &file_api_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3336,7 +3232,7 @@ func (x *UpdateCustomListsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateCustomListsRequest.ProtoReflect.Descriptor instead.
 func (*UpdateCustomListsRequest) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{54}
+	return file_api_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *UpdateCustomListsRequest) GetMediaType() string {
@@ -3364,7 +3260,7 @@ type UpdateCustomListsResponse struct {
 
 func (x *UpdateCustomListsResponse) Reset() {
 	*x = UpdateCustomListsResponse{}
-	mi := &file_api_proto_msgTypes[55]
+	mi := &file_api_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3376,7 +3272,7 @@ func (x *UpdateCustomListsResponse) String() string {
 func (*UpdateCustomListsResponse) ProtoMessage() {}
 
 func (x *UpdateCustomListsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[55]
+	mi := &file_api_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3389,7 +3285,7 @@ func (x *UpdateCustomListsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateCustomListsResponse.ProtoReflect.Descriptor instead.
 func (*UpdateCustomListsResponse) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{55}
+	return file_api_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *UpdateCustomListsResponse) GetError() string {
@@ -3423,7 +3319,7 @@ type GetUserProfileRequest struct {
 
 func (x *GetUserProfileRequest) Reset() {
 	*x = GetUserProfileRequest{}
-	mi := &file_api_proto_msgTypes[56]
+	mi := &file_api_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3435,7 +3331,7 @@ func (x *GetUserProfileRequest) String() string {
 func (*GetUserProfileRequest) ProtoMessage() {}
 
 func (x *GetUserProfileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[56]
+	mi := &file_api_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3448,7 +3344,7 @@ func (x *GetUserProfileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUserProfileRequest.ProtoReflect.Descriptor instead.
 func (*GetUserProfileRequest) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{56}
+	return file_api_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *GetUserProfileRequest) GetUserId() int32 {
@@ -3475,7 +3371,7 @@ type GetUserProfileResponse struct {
 
 func (x *GetUserProfileResponse) Reset() {
 	*x = GetUserProfileResponse{}
-	mi := &file_api_proto_msgTypes[57]
+	mi := &file_api_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3487,7 +3383,7 @@ func (x *GetUserProfileResponse) String() string {
 func (*GetUserProfileResponse) ProtoMessage() {}
 
 func (x *GetUserProfileResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[57]
+	mi := &file_api_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3500,7 +3396,7 @@ func (x *GetUserProfileResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUserProfileResponse.ProtoReflect.Descriptor instead.
 func (*GetUserProfileResponse) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{57}
+	return file_api_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *GetUserProfileResponse) GetProfile() *UserProfile {
@@ -3526,7 +3422,7 @@ type ToggleFollowRequest struct {
 
 func (x *ToggleFollowRequest) Reset() {
 	*x = ToggleFollowRequest{}
-	mi := &file_api_proto_msgTypes[58]
+	mi := &file_api_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3538,7 +3434,7 @@ func (x *ToggleFollowRequest) String() string {
 func (*ToggleFollowRequest) ProtoMessage() {}
 
 func (x *ToggleFollowRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[58]
+	mi := &file_api_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3551,7 +3447,7 @@ func (x *ToggleFollowRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ToggleFollowRequest.ProtoReflect.Descriptor instead.
 func (*ToggleFollowRequest) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{58}
+	return file_api_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *ToggleFollowRequest) GetUserId() int32 {
@@ -3572,7 +3468,7 @@ type ToggleFollowResponse struct {
 
 func (x *ToggleFollowResponse) Reset() {
 	*x = ToggleFollowResponse{}
-	mi := &file_api_proto_msgTypes[59]
+	mi := &file_api_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3584,7 +3480,7 @@ func (x *ToggleFollowResponse) String() string {
 func (*ToggleFollowResponse) ProtoMessage() {}
 
 func (x *ToggleFollowResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[59]
+	mi := &file_api_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3597,7 +3493,7 @@ func (x *ToggleFollowResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ToggleFollowResponse.ProtoReflect.Descriptor instead.
 func (*ToggleFollowResponse) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{59}
+	return file_api_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *ToggleFollowResponse) GetUserId() int32 {
@@ -3633,7 +3529,7 @@ type GetUserActivitiesRequest struct {
 
 func (x *GetUserActivitiesRequest) Reset() {
 	*x = GetUserActivitiesRequest{}
-	mi := &file_api_proto_msgTypes[60]
+	mi := &file_api_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3645,7 +3541,7 @@ func (x *GetUserActivitiesRequest) String() string {
 func (*GetUserActivitiesRequest) ProtoMessage() {}
 
 func (x *GetUserActivitiesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[60]
+	mi := &file_api_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3658,7 +3554,7 @@ func (x *GetUserActivitiesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUserActivitiesRequest.ProtoReflect.Descriptor instead.
 func (*GetUserActivitiesRequest) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{60}
+	return file_api_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *GetUserActivitiesRequest) GetUserId() int32 {
@@ -3700,7 +3596,7 @@ type GetUserActivitiesResponse struct {
 
 func (x *GetUserActivitiesResponse) Reset() {
 	*x = GetUserActivitiesResponse{}
-	mi := &file_api_proto_msgTypes[61]
+	mi := &file_api_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3712,7 +3608,7 @@ func (x *GetUserActivitiesResponse) String() string {
 func (*GetUserActivitiesResponse) ProtoMessage() {}
 
 func (x *GetUserActivitiesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[61]
+	mi := &file_api_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3725,7 +3621,7 @@ func (x *GetUserActivitiesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUserActivitiesResponse.ProtoReflect.Descriptor instead.
 func (*GetUserActivitiesResponse) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{61}
+	return file_api_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *GetUserActivitiesResponse) GetPageInfo() *PageInfo {
@@ -3763,7 +3659,7 @@ type ResolveAnilistPreviewsRequest struct {
 
 func (x *ResolveAnilistPreviewsRequest) Reset() {
 	*x = ResolveAnilistPreviewsRequest{}
-	mi := &file_api_proto_msgTypes[62]
+	mi := &file_api_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3775,7 +3671,7 @@ func (x *ResolveAnilistPreviewsRequest) String() string {
 func (*ResolveAnilistPreviewsRequest) ProtoMessage() {}
 
 func (x *ResolveAnilistPreviewsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[62]
+	mi := &file_api_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3788,7 +3684,7 @@ func (x *ResolveAnilistPreviewsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolveAnilistPreviewsRequest.ProtoReflect.Descriptor instead.
 func (*ResolveAnilistPreviewsRequest) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{62}
+	return file_api_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *ResolveAnilistPreviewsRequest) GetMediaIds() []int32 {
@@ -3847,7 +3743,7 @@ type ResolveAnilistPreviewsResponse struct {
 
 func (x *ResolveAnilistPreviewsResponse) Reset() {
 	*x = ResolveAnilistPreviewsResponse{}
-	mi := &file_api_proto_msgTypes[63]
+	mi := &file_api_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3859,7 +3755,7 @@ func (x *ResolveAnilistPreviewsResponse) String() string {
 func (*ResolveAnilistPreviewsResponse) ProtoMessage() {}
 
 func (x *ResolveAnilistPreviewsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[63]
+	mi := &file_api_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3872,7 +3768,7 @@ func (x *ResolveAnilistPreviewsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolveAnilistPreviewsResponse.ProtoReflect.Descriptor instead.
 func (*ResolveAnilistPreviewsResponse) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{63}
+	return file_api_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *ResolveAnilistPreviewsResponse) GetMedia() []*MediaMin {
@@ -3929,7 +3825,7 @@ type GetUserFavouritesRequest struct {
 
 func (x *GetUserFavouritesRequest) Reset() {
 	*x = GetUserFavouritesRequest{}
-	mi := &file_api_proto_msgTypes[64]
+	mi := &file_api_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3941,7 +3837,7 @@ func (x *GetUserFavouritesRequest) String() string {
 func (*GetUserFavouritesRequest) ProtoMessage() {}
 
 func (x *GetUserFavouritesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[64]
+	mi := &file_api_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3954,7 +3850,7 @@ func (x *GetUserFavouritesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUserFavouritesRequest.ProtoReflect.Descriptor instead.
 func (*GetUserFavouritesRequest) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{64}
+	return file_api_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *GetUserFavouritesRequest) GetUserId() int32 {
@@ -3995,7 +3891,7 @@ type GetUserFavouritesResponse struct {
 
 func (x *GetUserFavouritesResponse) Reset() {
 	*x = GetUserFavouritesResponse{}
-	mi := &file_api_proto_msgTypes[65]
+	mi := &file_api_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4007,7 +3903,7 @@ func (x *GetUserFavouritesResponse) String() string {
 func (*GetUserFavouritesResponse) ProtoMessage() {}
 
 func (x *GetUserFavouritesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[65]
+	mi := &file_api_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4020,7 +3916,7 @@ func (x *GetUserFavouritesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUserFavouritesResponse.ProtoReflect.Descriptor instead.
 func (*GetUserFavouritesResponse) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{65}
+	return file_api_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *GetUserFavouritesResponse) GetFavourites() *UserFavourites {
@@ -4049,7 +3945,7 @@ type GetUserSocialRequest struct {
 
 func (x *GetUserSocialRequest) Reset() {
 	*x = GetUserSocialRequest{}
-	mi := &file_api_proto_msgTypes[66]
+	mi := &file_api_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4061,7 +3957,7 @@ func (x *GetUserSocialRequest) String() string {
 func (*GetUserSocialRequest) ProtoMessage() {}
 
 func (x *GetUserSocialRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[66]
+	mi := &file_api_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4074,7 +3970,7 @@ func (x *GetUserSocialRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUserSocialRequest.ProtoReflect.Descriptor instead.
 func (*GetUserSocialRequest) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{66}
+	return file_api_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *GetUserSocialRequest) GetUserId() int32 {
@@ -4117,7 +4013,7 @@ type GetUserSocialResponse struct {
 
 func (x *GetUserSocialResponse) Reset() {
 	*x = GetUserSocialResponse{}
-	mi := &file_api_proto_msgTypes[67]
+	mi := &file_api_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4129,7 +4025,7 @@ func (x *GetUserSocialResponse) String() string {
 func (*GetUserSocialResponse) ProtoMessage() {}
 
 func (x *GetUserSocialResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[67]
+	mi := &file_api_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4142,7 +4038,7 @@ func (x *GetUserSocialResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUserSocialResponse.ProtoReflect.Descriptor instead.
 func (*GetUserSocialResponse) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{67}
+	return file_api_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *GetUserSocialResponse) GetPageInfo() *PageInfo {
@@ -4182,7 +4078,7 @@ type GetUserStatisticsRequest struct {
 
 func (x *GetUserStatisticsRequest) Reset() {
 	*x = GetUserStatisticsRequest{}
-	mi := &file_api_proto_msgTypes[68]
+	mi := &file_api_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4194,7 +4090,7 @@ func (x *GetUserStatisticsRequest) String() string {
 func (*GetUserStatisticsRequest) ProtoMessage() {}
 
 func (x *GetUserStatisticsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[68]
+	mi := &file_api_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4207,7 +4103,7 @@ func (x *GetUserStatisticsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUserStatisticsRequest.ProtoReflect.Descriptor instead.
 func (*GetUserStatisticsRequest) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{68}
+	return file_api_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *GetUserStatisticsRequest) GetUserId() int32 {
@@ -4227,7 +4123,7 @@ type GetUserStatisticsResponse struct {
 
 func (x *GetUserStatisticsResponse) Reset() {
 	*x = GetUserStatisticsResponse{}
-	mi := &file_api_proto_msgTypes[69]
+	mi := &file_api_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4239,7 +4135,7 @@ func (x *GetUserStatisticsResponse) String() string {
 func (*GetUserStatisticsResponse) ProtoMessage() {}
 
 func (x *GetUserStatisticsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[69]
+	mi := &file_api_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4252,7 +4148,7 @@ func (x *GetUserStatisticsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUserStatisticsResponse.ProtoReflect.Descriptor instead.
 func (*GetUserStatisticsResponse) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{69}
+	return file_api_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *GetUserStatisticsResponse) GetStatistics() *UserStatistics {
@@ -4278,7 +4174,7 @@ type GetActivityByIdRequest struct {
 
 func (x *GetActivityByIdRequest) Reset() {
 	*x = GetActivityByIdRequest{}
-	mi := &file_api_proto_msgTypes[70]
+	mi := &file_api_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4290,7 +4186,7 @@ func (x *GetActivityByIdRequest) String() string {
 func (*GetActivityByIdRequest) ProtoMessage() {}
 
 func (x *GetActivityByIdRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[70]
+	mi := &file_api_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4303,7 +4199,7 @@ func (x *GetActivityByIdRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetActivityByIdRequest.ProtoReflect.Descriptor instead.
 func (*GetActivityByIdRequest) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{70}
+	return file_api_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *GetActivityByIdRequest) GetActivityId() int32 {
@@ -4323,7 +4219,7 @@ type GetActivityByIdResponse struct {
 
 func (x *GetActivityByIdResponse) Reset() {
 	*x = GetActivityByIdResponse{}
-	mi := &file_api_proto_msgTypes[71]
+	mi := &file_api_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4335,7 +4231,7 @@ func (x *GetActivityByIdResponse) String() string {
 func (*GetActivityByIdResponse) ProtoMessage() {}
 
 func (x *GetActivityByIdResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[71]
+	mi := &file_api_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4348,7 +4244,7 @@ func (x *GetActivityByIdResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetActivityByIdResponse.ProtoReflect.Descriptor instead.
 func (*GetActivityByIdResponse) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{71}
+	return file_api_proto_rawDescGZIP(), []int{69}
 }
 
 func (x *GetActivityByIdResponse) GetActivity() *UserActivity {
@@ -4376,7 +4272,7 @@ type GetActivityRepliesRequest struct {
 
 func (x *GetActivityRepliesRequest) Reset() {
 	*x = GetActivityRepliesRequest{}
-	mi := &file_api_proto_msgTypes[72]
+	mi := &file_api_proto_msgTypes[70]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4388,7 +4284,7 @@ func (x *GetActivityRepliesRequest) String() string {
 func (*GetActivityRepliesRequest) ProtoMessage() {}
 
 func (x *GetActivityRepliesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[72]
+	mi := &file_api_proto_msgTypes[70]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4401,7 +4297,7 @@ func (x *GetActivityRepliesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetActivityRepliesRequest.ProtoReflect.Descriptor instead.
 func (*GetActivityRepliesRequest) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{72}
+	return file_api_proto_rawDescGZIP(), []int{70}
 }
 
 func (x *GetActivityRepliesRequest) GetActivityId() int32 {
@@ -4437,7 +4333,7 @@ type GetActivityRepliesResponse struct {
 
 func (x *GetActivityRepliesResponse) Reset() {
 	*x = GetActivityRepliesResponse{}
-	mi := &file_api_proto_msgTypes[73]
+	mi := &file_api_proto_msgTypes[71]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4449,7 +4345,7 @@ func (x *GetActivityRepliesResponse) String() string {
 func (*GetActivityRepliesResponse) ProtoMessage() {}
 
 func (x *GetActivityRepliesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[73]
+	mi := &file_api_proto_msgTypes[71]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4462,7 +4358,7 @@ func (x *GetActivityRepliesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetActivityRepliesResponse.ProtoReflect.Descriptor instead.
 func (*GetActivityRepliesResponse) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{73}
+	return file_api_proto_rawDescGZIP(), []int{71}
 }
 
 func (x *GetActivityRepliesResponse) GetPageInfo() *PageInfo {
@@ -4504,7 +4400,7 @@ type SaveActivityReplyRequest struct {
 
 func (x *SaveActivityReplyRequest) Reset() {
 	*x = SaveActivityReplyRequest{}
-	mi := &file_api_proto_msgTypes[74]
+	mi := &file_api_proto_msgTypes[72]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4516,7 +4412,7 @@ func (x *SaveActivityReplyRequest) String() string {
 func (*SaveActivityReplyRequest) ProtoMessage() {}
 
 func (x *SaveActivityReplyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[74]
+	mi := &file_api_proto_msgTypes[72]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4529,7 +4425,7 @@ func (x *SaveActivityReplyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveActivityReplyRequest.ProtoReflect.Descriptor instead.
 func (*SaveActivityReplyRequest) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{74}
+	return file_api_proto_rawDescGZIP(), []int{72}
 }
 
 func (x *SaveActivityReplyRequest) GetActivityId() int32 {
@@ -4563,7 +4459,7 @@ type SaveActivityReplyResponse struct {
 
 func (x *SaveActivityReplyResponse) Reset() {
 	*x = SaveActivityReplyResponse{}
-	mi := &file_api_proto_msgTypes[75]
+	mi := &file_api_proto_msgTypes[73]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4575,7 +4471,7 @@ func (x *SaveActivityReplyResponse) String() string {
 func (*SaveActivityReplyResponse) ProtoMessage() {}
 
 func (x *SaveActivityReplyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[75]
+	mi := &file_api_proto_msgTypes[73]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4588,7 +4484,7 @@ func (x *SaveActivityReplyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveActivityReplyResponse.ProtoReflect.Descriptor instead.
 func (*SaveActivityReplyResponse) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{75}
+	return file_api_proto_rawDescGZIP(), []int{73}
 }
 
 func (x *SaveActivityReplyResponse) GetReply() *ActivityReply {
@@ -4614,7 +4510,7 @@ type ToggleActivityReplyLikeRequest struct {
 
 func (x *ToggleActivityReplyLikeRequest) Reset() {
 	*x = ToggleActivityReplyLikeRequest{}
-	mi := &file_api_proto_msgTypes[76]
+	mi := &file_api_proto_msgTypes[74]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4626,7 +4522,7 @@ func (x *ToggleActivityReplyLikeRequest) String() string {
 func (*ToggleActivityReplyLikeRequest) ProtoMessage() {}
 
 func (x *ToggleActivityReplyLikeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[76]
+	mi := &file_api_proto_msgTypes[74]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4639,7 +4535,7 @@ func (x *ToggleActivityReplyLikeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ToggleActivityReplyLikeRequest.ProtoReflect.Descriptor instead.
 func (*ToggleActivityReplyLikeRequest) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{76}
+	return file_api_proto_rawDescGZIP(), []int{74}
 }
 
 func (x *ToggleActivityReplyLikeRequest) GetReplyId() int32 {
@@ -4660,7 +4556,7 @@ type ToggleActivityReplyLikeResponse struct {
 
 func (x *ToggleActivityReplyLikeResponse) Reset() {
 	*x = ToggleActivityReplyLikeResponse{}
-	mi := &file_api_proto_msgTypes[77]
+	mi := &file_api_proto_msgTypes[75]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4672,7 +4568,7 @@ func (x *ToggleActivityReplyLikeResponse) String() string {
 func (*ToggleActivityReplyLikeResponse) ProtoMessage() {}
 
 func (x *ToggleActivityReplyLikeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[77]
+	mi := &file_api_proto_msgTypes[75]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4685,7 +4581,7 @@ func (x *ToggleActivityReplyLikeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ToggleActivityReplyLikeResponse.ProtoReflect.Descriptor instead.
 func (*ToggleActivityReplyLikeResponse) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{77}
+	return file_api_proto_rawDescGZIP(), []int{75}
 }
 
 func (x *ToggleActivityReplyLikeResponse) GetReplyId() int32 {
@@ -4719,7 +4615,7 @@ type SaveTextActivityRequest struct {
 
 func (x *SaveTextActivityRequest) Reset() {
 	*x = SaveTextActivityRequest{}
-	mi := &file_api_proto_msgTypes[78]
+	mi := &file_api_proto_msgTypes[76]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4731,7 +4627,7 @@ func (x *SaveTextActivityRequest) String() string {
 func (*SaveTextActivityRequest) ProtoMessage() {}
 
 func (x *SaveTextActivityRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[78]
+	mi := &file_api_proto_msgTypes[76]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4744,7 +4640,7 @@ func (x *SaveTextActivityRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveTextActivityRequest.ProtoReflect.Descriptor instead.
 func (*SaveTextActivityRequest) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{78}
+	return file_api_proto_rawDescGZIP(), []int{76}
 }
 
 func (x *SaveTextActivityRequest) GetId() int32 {
@@ -4771,7 +4667,7 @@ type SaveTextActivityResponse struct {
 
 func (x *SaveTextActivityResponse) Reset() {
 	*x = SaveTextActivityResponse{}
-	mi := &file_api_proto_msgTypes[79]
+	mi := &file_api_proto_msgTypes[77]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4783,7 +4679,7 @@ func (x *SaveTextActivityResponse) String() string {
 func (*SaveTextActivityResponse) ProtoMessage() {}
 
 func (x *SaveTextActivityResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[79]
+	mi := &file_api_proto_msgTypes[77]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4796,7 +4692,7 @@ func (x *SaveTextActivityResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveTextActivityResponse.ProtoReflect.Descriptor instead.
 func (*SaveTextActivityResponse) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{79}
+	return file_api_proto_rawDescGZIP(), []int{77}
 }
 
 func (x *SaveTextActivityResponse) GetActivity() *UserActivity {
@@ -4825,7 +4721,7 @@ type SaveMessageActivityRequest struct {
 
 func (x *SaveMessageActivityRequest) Reset() {
 	*x = SaveMessageActivityRequest{}
-	mi := &file_api_proto_msgTypes[80]
+	mi := &file_api_proto_msgTypes[78]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4837,7 +4733,7 @@ func (x *SaveMessageActivityRequest) String() string {
 func (*SaveMessageActivityRequest) ProtoMessage() {}
 
 func (x *SaveMessageActivityRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[80]
+	mi := &file_api_proto_msgTypes[78]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4850,7 +4746,7 @@ func (x *SaveMessageActivityRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveMessageActivityRequest.ProtoReflect.Descriptor instead.
 func (*SaveMessageActivityRequest) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{80}
+	return file_api_proto_rawDescGZIP(), []int{78}
 }
 
 func (x *SaveMessageActivityRequest) GetId() int32 {
@@ -4891,7 +4787,7 @@ type SaveMessageActivityResponse struct {
 
 func (x *SaveMessageActivityResponse) Reset() {
 	*x = SaveMessageActivityResponse{}
-	mi := &file_api_proto_msgTypes[81]
+	mi := &file_api_proto_msgTypes[79]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4903,7 +4799,7 @@ func (x *SaveMessageActivityResponse) String() string {
 func (*SaveMessageActivityResponse) ProtoMessage() {}
 
 func (x *SaveMessageActivityResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[81]
+	mi := &file_api_proto_msgTypes[79]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4916,7 +4812,7 @@ func (x *SaveMessageActivityResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveMessageActivityResponse.ProtoReflect.Descriptor instead.
 func (*SaveMessageActivityResponse) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{81}
+	return file_api_proto_rawDescGZIP(), []int{79}
 }
 
 func (x *SaveMessageActivityResponse) GetActivity() *UserActivity {
@@ -4942,7 +4838,7 @@ type DeleteActivityRequest struct {
 
 func (x *DeleteActivityRequest) Reset() {
 	*x = DeleteActivityRequest{}
-	mi := &file_api_proto_msgTypes[82]
+	mi := &file_api_proto_msgTypes[80]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4954,7 +4850,7 @@ func (x *DeleteActivityRequest) String() string {
 func (*DeleteActivityRequest) ProtoMessage() {}
 
 func (x *DeleteActivityRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[82]
+	mi := &file_api_proto_msgTypes[80]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4967,7 +4863,7 @@ func (x *DeleteActivityRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteActivityRequest.ProtoReflect.Descriptor instead.
 func (*DeleteActivityRequest) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{82}
+	return file_api_proto_rawDescGZIP(), []int{80}
 }
 
 func (x *DeleteActivityRequest) GetId() int32 {
@@ -4987,7 +4883,7 @@ type DeleteActivityResponse struct {
 
 func (x *DeleteActivityResponse) Reset() {
 	*x = DeleteActivityResponse{}
-	mi := &file_api_proto_msgTypes[83]
+	mi := &file_api_proto_msgTypes[81]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4999,7 +4895,7 @@ func (x *DeleteActivityResponse) String() string {
 func (*DeleteActivityResponse) ProtoMessage() {}
 
 func (x *DeleteActivityResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[83]
+	mi := &file_api_proto_msgTypes[81]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5012,7 +4908,7 @@ func (x *DeleteActivityResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteActivityResponse.ProtoReflect.Descriptor instead.
 func (*DeleteActivityResponse) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{83}
+	return file_api_proto_rawDescGZIP(), []int{81}
 }
 
 func (x *DeleteActivityResponse) GetDeleted() bool {
@@ -5038,7 +4934,7 @@ type DeleteActivityReplyRequest struct {
 
 func (x *DeleteActivityReplyRequest) Reset() {
 	*x = DeleteActivityReplyRequest{}
-	mi := &file_api_proto_msgTypes[84]
+	mi := &file_api_proto_msgTypes[82]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5050,7 +4946,7 @@ func (x *DeleteActivityReplyRequest) String() string {
 func (*DeleteActivityReplyRequest) ProtoMessage() {}
 
 func (x *DeleteActivityReplyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[84]
+	mi := &file_api_proto_msgTypes[82]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5063,7 +4959,7 @@ func (x *DeleteActivityReplyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteActivityReplyRequest.ProtoReflect.Descriptor instead.
 func (*DeleteActivityReplyRequest) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{84}
+	return file_api_proto_rawDescGZIP(), []int{82}
 }
 
 func (x *DeleteActivityReplyRequest) GetId() int32 {
@@ -5083,7 +4979,7 @@ type DeleteActivityReplyResponse struct {
 
 func (x *DeleteActivityReplyResponse) Reset() {
 	*x = DeleteActivityReplyResponse{}
-	mi := &file_api_proto_msgTypes[85]
+	mi := &file_api_proto_msgTypes[83]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5095,7 +4991,7 @@ func (x *DeleteActivityReplyResponse) String() string {
 func (*DeleteActivityReplyResponse) ProtoMessage() {}
 
 func (x *DeleteActivityReplyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[85]
+	mi := &file_api_proto_msgTypes[83]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5108,7 +5004,7 @@ func (x *DeleteActivityReplyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteActivityReplyResponse.ProtoReflect.Descriptor instead.
 func (*DeleteActivityReplyResponse) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{85}
+	return file_api_proto_rawDescGZIP(), []int{83}
 }
 
 func (x *DeleteActivityReplyResponse) GetDeleted() bool {
@@ -5140,7 +5036,7 @@ type AiringScheduleItem struct {
 
 func (x *AiringScheduleItem) Reset() {
 	*x = AiringScheduleItem{}
-	mi := &file_api_proto_msgTypes[86]
+	mi := &file_api_proto_msgTypes[84]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5152,7 +5048,7 @@ func (x *AiringScheduleItem) String() string {
 func (*AiringScheduleItem) ProtoMessage() {}
 
 func (x *AiringScheduleItem) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[86]
+	mi := &file_api_proto_msgTypes[84]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5165,7 +5061,7 @@ func (x *AiringScheduleItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AiringScheduleItem.ProtoReflect.Descriptor instead.
 func (*AiringScheduleItem) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{86}
+	return file_api_proto_rawDescGZIP(), []int{84}
 }
 
 func (x *AiringScheduleItem) GetId() int32 {
@@ -5238,7 +5134,7 @@ type GetHomeDiscoveryRequest struct {
 
 func (x *GetHomeDiscoveryRequest) Reset() {
 	*x = GetHomeDiscoveryRequest{}
-	mi := &file_api_proto_msgTypes[87]
+	mi := &file_api_proto_msgTypes[85]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5250,7 +5146,7 @@ func (x *GetHomeDiscoveryRequest) String() string {
 func (*GetHomeDiscoveryRequest) ProtoMessage() {}
 
 func (x *GetHomeDiscoveryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[87]
+	mi := &file_api_proto_msgTypes[85]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5263,7 +5159,7 @@ func (x *GetHomeDiscoveryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetHomeDiscoveryRequest.ProtoReflect.Descriptor instead.
 func (*GetHomeDiscoveryRequest) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{87}
+	return file_api_proto_rawDescGZIP(), []int{85}
 }
 
 func (x *GetHomeDiscoveryRequest) GetAiringAtGreater() int32 {
@@ -5386,7 +5282,7 @@ type GetHomeDiscoveryResponse struct {
 
 func (x *GetHomeDiscoveryResponse) Reset() {
 	*x = GetHomeDiscoveryResponse{}
-	mi := &file_api_proto_msgTypes[88]
+	mi := &file_api_proto_msgTypes[86]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5398,7 +5294,7 @@ func (x *GetHomeDiscoveryResponse) String() string {
 func (*GetHomeDiscoveryResponse) ProtoMessage() {}
 
 func (x *GetHomeDiscoveryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[88]
+	mi := &file_api_proto_msgTypes[86]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5411,7 +5307,7 @@ func (x *GetHomeDiscoveryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetHomeDiscoveryResponse.ProtoReflect.Descriptor instead.
 func (*GetHomeDiscoveryResponse) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{88}
+	return file_api_proto_rawDescGZIP(), []int{86}
 }
 
 func (x *GetHomeDiscoveryResponse) GetStories() []*UserActivity {
@@ -5580,7 +5476,7 @@ type GetDiscoverySectionPageRequest struct {
 
 func (x *GetDiscoverySectionPageRequest) Reset() {
 	*x = GetDiscoverySectionPageRequest{}
-	mi := &file_api_proto_msgTypes[89]
+	mi := &file_api_proto_msgTypes[87]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5592,7 +5488,7 @@ func (x *GetDiscoverySectionPageRequest) String() string {
 func (*GetDiscoverySectionPageRequest) ProtoMessage() {}
 
 func (x *GetDiscoverySectionPageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[89]
+	mi := &file_api_proto_msgTypes[87]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5605,7 +5501,7 @@ func (x *GetDiscoverySectionPageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDiscoverySectionPageRequest.ProtoReflect.Descriptor instead.
 func (*GetDiscoverySectionPageRequest) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{89}
+	return file_api_proto_rawDescGZIP(), []int{87}
 }
 
 func (x *GetDiscoverySectionPageRequest) GetSection() string {
@@ -5696,7 +5592,7 @@ type GetDiscoverySectionPageResponse struct {
 
 func (x *GetDiscoverySectionPageResponse) Reset() {
 	*x = GetDiscoverySectionPageResponse{}
-	mi := &file_api_proto_msgTypes[90]
+	mi := &file_api_proto_msgTypes[88]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5708,7 +5604,7 @@ func (x *GetDiscoverySectionPageResponse) String() string {
 func (*GetDiscoverySectionPageResponse) ProtoMessage() {}
 
 func (x *GetDiscoverySectionPageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[90]
+	mi := &file_api_proto_msgTypes[88]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5721,7 +5617,7 @@ func (x *GetDiscoverySectionPageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDiscoverySectionPageResponse.ProtoReflect.Descriptor instead.
 func (*GetDiscoverySectionPageResponse) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{90}
+	return file_api_proto_rawDescGZIP(), []int{88}
 }
 
 func (x *GetDiscoverySectionPageResponse) GetMedia() []*MediaMin {
@@ -5758,7 +5654,7 @@ type GetActivityFeedRequest struct {
 
 func (x *GetActivityFeedRequest) Reset() {
 	*x = GetActivityFeedRequest{}
-	mi := &file_api_proto_msgTypes[91]
+	mi := &file_api_proto_msgTypes[89]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5770,7 +5666,7 @@ func (x *GetActivityFeedRequest) String() string {
 func (*GetActivityFeedRequest) ProtoMessage() {}
 
 func (x *GetActivityFeedRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[91]
+	mi := &file_api_proto_msgTypes[89]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5783,7 +5679,7 @@ func (x *GetActivityFeedRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetActivityFeedRequest.ProtoReflect.Descriptor instead.
 func (*GetActivityFeedRequest) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{91}
+	return file_api_proto_rawDescGZIP(), []int{89}
 }
 
 func (x *GetActivityFeedRequest) GetPage() int32 {
@@ -5832,7 +5728,7 @@ type GetActivityFeedResponse struct {
 
 func (x *GetActivityFeedResponse) Reset() {
 	*x = GetActivityFeedResponse{}
-	mi := &file_api_proto_msgTypes[92]
+	mi := &file_api_proto_msgTypes[90]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5844,7 +5740,7 @@ func (x *GetActivityFeedResponse) String() string {
 func (*GetActivityFeedResponse) ProtoMessage() {}
 
 func (x *GetActivityFeedResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_proto_msgTypes[92]
+	mi := &file_api_proto_msgTypes[90]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5857,7 +5753,7 @@ func (x *GetActivityFeedResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetActivityFeedResponse.ProtoReflect.Descriptor instead.
 func (*GetActivityFeedResponse) Descriptor() ([]byte, []int) {
-	return file_api_proto_rawDescGZIP(), []int{92}
+	return file_api_proto_rawDescGZIP(), []int{90}
 }
 
 func (x *GetActivityFeedResponse) GetPageInfo() *PageInfo {
@@ -6036,12 +5932,6 @@ const file_api_proto_rawDesc = "" +
 	"\bstaff_id\x18\x01 \x01(\x05R\astaffId\"O\n" +
 	"\x1cToggleFavouriteStaffResponse\x12\x19\n" +
 	"\bstaff_id\x18\x01 \x01(\x05R\astaffId\x12\x14\n" +
-	"\x05error\x18\x02 \x01(\tR\x05error\"C\n" +
-	"\x13FetchGenresResponse\x12\x16\n" +
-	"\x06genres\x18\x01 \x03(\tR\x06genres\x12\x14\n" +
-	"\x05error\x18\x02 \x01(\tR\x05error\"R\n" +
-	"\x11FetchTagsResponse\x12'\n" +
-	"\x04tags\x18\x01 \x03(\v2\x13.goodanime.MediaTagR\x04tags\x12\x14\n" +
 	"\x05error\x18\x02 \x01(\tR\x05error\"n\n" +
 	"\x15FetchTaxonomyResponse\x12\x16\n" +
 	"\x06genres\x18\x01 \x03(\tR\x06genres\x12'\n" +
@@ -6404,7 +6294,7 @@ func file_api_proto_rawDescGZIP() []byte {
 	return file_api_proto_rawDescData
 }
 
-var file_api_proto_msgTypes = make([]protoimpl.MessageInfo, 93)
+var file_api_proto_msgTypes = make([]protoimpl.MessageInfo, 91)
 var file_api_proto_goTypes = []any{
 	(*FetchMediaListRequest)(nil),             // 0: goodanime.FetchMediaListRequest
 	(*FetchMediaListResponse)(nil),            // 1: goodanime.FetchMediaListResponse
@@ -6443,153 +6333,150 @@ var file_api_proto_goTypes = []any{
 	(*FetchStaffDetailsResponse)(nil),         // 34: goodanime.FetchStaffDetailsResponse
 	(*ToggleFavouriteStaffRequest)(nil),       // 35: goodanime.ToggleFavouriteStaffRequest
 	(*ToggleFavouriteStaffResponse)(nil),      // 36: goodanime.ToggleFavouriteStaffResponse
-	(*FetchGenresResponse)(nil),               // 37: goodanime.FetchGenresResponse
-	(*FetchTagsResponse)(nil),                 // 38: goodanime.FetchTagsResponse
-	(*FetchTaxonomyResponse)(nil),             // 39: goodanime.FetchTaxonomyResponse
-	(*FetchMediaSearchRequest)(nil),           // 40: goodanime.FetchMediaSearchRequest
-	(*FetchMediaSearchResponse)(nil),          // 41: goodanime.FetchMediaSearchResponse
-	(*FetchStudioSearchRequest)(nil),          // 42: goodanime.FetchStudioSearchRequest
-	(*FetchStudioSearchResponse)(nil),         // 43: goodanime.FetchStudioSearchResponse
-	(*FetchCharacterDetailsRequest)(nil),      // 44: goodanime.FetchCharacterDetailsRequest
-	(*FetchCharacterDetailsResponse)(nil),     // 45: goodanime.FetchCharacterDetailsResponse
-	(*ToggleFavouriteCharacterRequest)(nil),   // 46: goodanime.ToggleFavouriteCharacterRequest
-	(*ToggleFavouriteCharacterResponse)(nil),  // 47: goodanime.ToggleFavouriteCharacterResponse
-	(*FetchCharacterSearchRequest)(nil),       // 48: goodanime.FetchCharacterSearchRequest
-	(*FetchCharacterSearchResponse)(nil),      // 49: goodanime.FetchCharacterSearchResponse
-	(*FetchStaffSearchRequest)(nil),           // 50: goodanime.FetchStaffSearchRequest
-	(*FetchStaffSearchResponse)(nil),          // 51: goodanime.FetchStaffSearchResponse
-	(*FetchUserSearchRequest)(nil),            // 52: goodanime.FetchUserSearchRequest
-	(*FetchUserSearchResponse)(nil),           // 53: goodanime.FetchUserSearchResponse
-	(*UpdateCustomListsRequest)(nil),          // 54: goodanime.UpdateCustomListsRequest
-	(*UpdateCustomListsResponse)(nil),         // 55: goodanime.UpdateCustomListsResponse
-	(*GetUserProfileRequest)(nil),             // 56: goodanime.GetUserProfileRequest
-	(*GetUserProfileResponse)(nil),            // 57: goodanime.GetUserProfileResponse
-	(*ToggleFollowRequest)(nil),               // 58: goodanime.ToggleFollowRequest
-	(*ToggleFollowResponse)(nil),              // 59: goodanime.ToggleFollowResponse
-	(*GetUserActivitiesRequest)(nil),          // 60: goodanime.GetUserActivitiesRequest
-	(*GetUserActivitiesResponse)(nil),         // 61: goodanime.GetUserActivitiesResponse
-	(*ResolveAnilistPreviewsRequest)(nil),     // 62: goodanime.ResolveAnilistPreviewsRequest
-	(*ResolveAnilistPreviewsResponse)(nil),    // 63: goodanime.ResolveAnilistPreviewsResponse
-	(*GetUserFavouritesRequest)(nil),          // 64: goodanime.GetUserFavouritesRequest
-	(*GetUserFavouritesResponse)(nil),         // 65: goodanime.GetUserFavouritesResponse
-	(*GetUserSocialRequest)(nil),              // 66: goodanime.GetUserSocialRequest
-	(*GetUserSocialResponse)(nil),             // 67: goodanime.GetUserSocialResponse
-	(*GetUserStatisticsRequest)(nil),          // 68: goodanime.GetUserStatisticsRequest
-	(*GetUserStatisticsResponse)(nil),         // 69: goodanime.GetUserStatisticsResponse
-	(*GetActivityByIdRequest)(nil),            // 70: goodanime.GetActivityByIdRequest
-	(*GetActivityByIdResponse)(nil),           // 71: goodanime.GetActivityByIdResponse
-	(*GetActivityRepliesRequest)(nil),         // 72: goodanime.GetActivityRepliesRequest
-	(*GetActivityRepliesResponse)(nil),        // 73: goodanime.GetActivityRepliesResponse
-	(*SaveActivityReplyRequest)(nil),          // 74: goodanime.SaveActivityReplyRequest
-	(*SaveActivityReplyResponse)(nil),         // 75: goodanime.SaveActivityReplyResponse
-	(*ToggleActivityReplyLikeRequest)(nil),    // 76: goodanime.ToggleActivityReplyLikeRequest
-	(*ToggleActivityReplyLikeResponse)(nil),   // 77: goodanime.ToggleActivityReplyLikeResponse
-	(*SaveTextActivityRequest)(nil),           // 78: goodanime.SaveTextActivityRequest
-	(*SaveTextActivityResponse)(nil),          // 79: goodanime.SaveTextActivityResponse
-	(*SaveMessageActivityRequest)(nil),        // 80: goodanime.SaveMessageActivityRequest
-	(*SaveMessageActivityResponse)(nil),       // 81: goodanime.SaveMessageActivityResponse
-	(*DeleteActivityRequest)(nil),             // 82: goodanime.DeleteActivityRequest
-	(*DeleteActivityResponse)(nil),            // 83: goodanime.DeleteActivityResponse
-	(*DeleteActivityReplyRequest)(nil),        // 84: goodanime.DeleteActivityReplyRequest
-	(*DeleteActivityReplyResponse)(nil),       // 85: goodanime.DeleteActivityReplyResponse
-	(*AiringScheduleItem)(nil),                // 86: goodanime.AiringScheduleItem
-	(*GetHomeDiscoveryRequest)(nil),           // 87: goodanime.GetHomeDiscoveryRequest
-	(*GetHomeDiscoveryResponse)(nil),          // 88: goodanime.GetHomeDiscoveryResponse
-	(*GetDiscoverySectionPageRequest)(nil),    // 89: goodanime.GetDiscoverySectionPageRequest
-	(*GetDiscoverySectionPageResponse)(nil),   // 90: goodanime.GetDiscoverySectionPageResponse
-	(*GetActivityFeedRequest)(nil),            // 91: goodanime.GetActivityFeedRequest
-	(*GetActivityFeedResponse)(nil),           // 92: goodanime.GetActivityFeedResponse
-	(*MediaListCollection)(nil),               // 93: goodanime.MediaListCollection
-	(*Viewer)(nil),                            // 94: goodanime.Viewer
-	(*MediaListEntry)(nil),                    // 95: goodanime.MediaListEntry
-	(*Media)(nil),                             // 96: goodanime.Media
-	(ReviewUserRating)(0),                     // 97: goodanime.ReviewUserRating
-	(*ReviewNode)(nil),                        // 98: goodanime.ReviewNode
-	(*PageInfo)(nil),                          // 99: goodanime.PageInfo
-	(*ListActivity)(nil),                      // 100: goodanime.ListActivity
-	(*Studio)(nil),                            // 101: goodanime.Studio
-	(*Staff)(nil),                             // 102: goodanime.Staff
-	(*MediaTag)(nil),                          // 103: goodanime.MediaTag
-	(*MediaMin)(nil),                          // 104: goodanime.MediaMin
-	(*Character)(nil),                         // 105: goodanime.Character
-	(*SocialUser)(nil),                        // 106: goodanime.SocialUser
-	(*UserProfile)(nil),                       // 107: goodanime.UserProfile
-	(*UserActivity)(nil),                      // 108: goodanime.UserActivity
-	(*UserFavourites)(nil),                    // 109: goodanime.UserFavourites
-	(*UserStatistics)(nil),                    // 110: goodanime.UserStatistics
-	(*ActivityReply)(nil),                     // 111: goodanime.ActivityReply
+	(*FetchTaxonomyResponse)(nil),             // 37: goodanime.FetchTaxonomyResponse
+	(*FetchMediaSearchRequest)(nil),           // 38: goodanime.FetchMediaSearchRequest
+	(*FetchMediaSearchResponse)(nil),          // 39: goodanime.FetchMediaSearchResponse
+	(*FetchStudioSearchRequest)(nil),          // 40: goodanime.FetchStudioSearchRequest
+	(*FetchStudioSearchResponse)(nil),         // 41: goodanime.FetchStudioSearchResponse
+	(*FetchCharacterDetailsRequest)(nil),      // 42: goodanime.FetchCharacterDetailsRequest
+	(*FetchCharacterDetailsResponse)(nil),     // 43: goodanime.FetchCharacterDetailsResponse
+	(*ToggleFavouriteCharacterRequest)(nil),   // 44: goodanime.ToggleFavouriteCharacterRequest
+	(*ToggleFavouriteCharacterResponse)(nil),  // 45: goodanime.ToggleFavouriteCharacterResponse
+	(*FetchCharacterSearchRequest)(nil),       // 46: goodanime.FetchCharacterSearchRequest
+	(*FetchCharacterSearchResponse)(nil),      // 47: goodanime.FetchCharacterSearchResponse
+	(*FetchStaffSearchRequest)(nil),           // 48: goodanime.FetchStaffSearchRequest
+	(*FetchStaffSearchResponse)(nil),          // 49: goodanime.FetchStaffSearchResponse
+	(*FetchUserSearchRequest)(nil),            // 50: goodanime.FetchUserSearchRequest
+	(*FetchUserSearchResponse)(nil),           // 51: goodanime.FetchUserSearchResponse
+	(*UpdateCustomListsRequest)(nil),          // 52: goodanime.UpdateCustomListsRequest
+	(*UpdateCustomListsResponse)(nil),         // 53: goodanime.UpdateCustomListsResponse
+	(*GetUserProfileRequest)(nil),             // 54: goodanime.GetUserProfileRequest
+	(*GetUserProfileResponse)(nil),            // 55: goodanime.GetUserProfileResponse
+	(*ToggleFollowRequest)(nil),               // 56: goodanime.ToggleFollowRequest
+	(*ToggleFollowResponse)(nil),              // 57: goodanime.ToggleFollowResponse
+	(*GetUserActivitiesRequest)(nil),          // 58: goodanime.GetUserActivitiesRequest
+	(*GetUserActivitiesResponse)(nil),         // 59: goodanime.GetUserActivitiesResponse
+	(*ResolveAnilistPreviewsRequest)(nil),     // 60: goodanime.ResolveAnilistPreviewsRequest
+	(*ResolveAnilistPreviewsResponse)(nil),    // 61: goodanime.ResolveAnilistPreviewsResponse
+	(*GetUserFavouritesRequest)(nil),          // 62: goodanime.GetUserFavouritesRequest
+	(*GetUserFavouritesResponse)(nil),         // 63: goodanime.GetUserFavouritesResponse
+	(*GetUserSocialRequest)(nil),              // 64: goodanime.GetUserSocialRequest
+	(*GetUserSocialResponse)(nil),             // 65: goodanime.GetUserSocialResponse
+	(*GetUserStatisticsRequest)(nil),          // 66: goodanime.GetUserStatisticsRequest
+	(*GetUserStatisticsResponse)(nil),         // 67: goodanime.GetUserStatisticsResponse
+	(*GetActivityByIdRequest)(nil),            // 68: goodanime.GetActivityByIdRequest
+	(*GetActivityByIdResponse)(nil),           // 69: goodanime.GetActivityByIdResponse
+	(*GetActivityRepliesRequest)(nil),         // 70: goodanime.GetActivityRepliesRequest
+	(*GetActivityRepliesResponse)(nil),        // 71: goodanime.GetActivityRepliesResponse
+	(*SaveActivityReplyRequest)(nil),          // 72: goodanime.SaveActivityReplyRequest
+	(*SaveActivityReplyResponse)(nil),         // 73: goodanime.SaveActivityReplyResponse
+	(*ToggleActivityReplyLikeRequest)(nil),    // 74: goodanime.ToggleActivityReplyLikeRequest
+	(*ToggleActivityReplyLikeResponse)(nil),   // 75: goodanime.ToggleActivityReplyLikeResponse
+	(*SaveTextActivityRequest)(nil),           // 76: goodanime.SaveTextActivityRequest
+	(*SaveTextActivityResponse)(nil),          // 77: goodanime.SaveTextActivityResponse
+	(*SaveMessageActivityRequest)(nil),        // 78: goodanime.SaveMessageActivityRequest
+	(*SaveMessageActivityResponse)(nil),       // 79: goodanime.SaveMessageActivityResponse
+	(*DeleteActivityRequest)(nil),             // 80: goodanime.DeleteActivityRequest
+	(*DeleteActivityResponse)(nil),            // 81: goodanime.DeleteActivityResponse
+	(*DeleteActivityReplyRequest)(nil),        // 82: goodanime.DeleteActivityReplyRequest
+	(*DeleteActivityReplyResponse)(nil),       // 83: goodanime.DeleteActivityReplyResponse
+	(*AiringScheduleItem)(nil),                // 84: goodanime.AiringScheduleItem
+	(*GetHomeDiscoveryRequest)(nil),           // 85: goodanime.GetHomeDiscoveryRequest
+	(*GetHomeDiscoveryResponse)(nil),          // 86: goodanime.GetHomeDiscoveryResponse
+	(*GetDiscoverySectionPageRequest)(nil),    // 87: goodanime.GetDiscoverySectionPageRequest
+	(*GetDiscoverySectionPageResponse)(nil),   // 88: goodanime.GetDiscoverySectionPageResponse
+	(*GetActivityFeedRequest)(nil),            // 89: goodanime.GetActivityFeedRequest
+	(*GetActivityFeedResponse)(nil),           // 90: goodanime.GetActivityFeedResponse
+	(*MediaListCollection)(nil),               // 91: goodanime.MediaListCollection
+	(*Viewer)(nil),                            // 92: goodanime.Viewer
+	(*MediaListEntry)(nil),                    // 93: goodanime.MediaListEntry
+	(*Media)(nil),                             // 94: goodanime.Media
+	(ReviewUserRating)(0),                     // 95: goodanime.ReviewUserRating
+	(*ReviewNode)(nil),                        // 96: goodanime.ReviewNode
+	(*PageInfo)(nil),                          // 97: goodanime.PageInfo
+	(*ListActivity)(nil),                      // 98: goodanime.ListActivity
+	(*Studio)(nil),                            // 99: goodanime.Studio
+	(*Staff)(nil),                             // 100: goodanime.Staff
+	(*MediaTag)(nil),                          // 101: goodanime.MediaTag
+	(*MediaMin)(nil),                          // 102: goodanime.MediaMin
+	(*Character)(nil),                         // 103: goodanime.Character
+	(*SocialUser)(nil),                        // 104: goodanime.SocialUser
+	(*UserProfile)(nil),                       // 105: goodanime.UserProfile
+	(*UserActivity)(nil),                      // 106: goodanime.UserActivity
+	(*UserFavourites)(nil),                    // 107: goodanime.UserFavourites
+	(*UserStatistics)(nil),                    // 108: goodanime.UserStatistics
+	(*ActivityReply)(nil),                     // 109: goodanime.ActivityReply
 }
 var file_api_proto_depIdxs = []int32{
-	93,  // 0: goodanime.FetchMediaListResponse.collection:type_name -> goodanime.MediaListCollection
-	94,  // 1: goodanime.FetchViewerResponse.viewer:type_name -> goodanime.Viewer
+	91,  // 0: goodanime.FetchMediaListResponse.collection:type_name -> goodanime.MediaListCollection
+	92,  // 1: goodanime.FetchViewerResponse.viewer:type_name -> goodanime.Viewer
 	3,   // 2: goodanime.SaveMediaListEntryRequest.started_at:type_name -> goodanime.FuzzyDateInput
 	3,   // 3: goodanime.SaveMediaListEntryRequest.completed_at:type_name -> goodanime.FuzzyDateInput
 	4,   // 4: goodanime.SaveMediaListEntryRequest.custom_lists:type_name -> goodanime.CustomListsInput
-	95,  // 5: goodanime.SaveMediaListEntryResponse.entry:type_name -> goodanime.MediaListEntry
-	96,  // 6: goodanime.FetchMediaDetailsResponse.media:type_name -> goodanime.Media
-	96,  // 7: goodanime.FetchMediaStaffResponse.media:type_name -> goodanime.Media
-	96,  // 8: goodanime.FetchMediaCharactersResponse.media:type_name -> goodanime.Media
-	96,  // 9: goodanime.FetchMediaRecommendationsResponse.media:type_name -> goodanime.Media
-	96,  // 10: goodanime.FetchMediaReviewsResponse.media:type_name -> goodanime.Media
-	97,  // 11: goodanime.RateReviewRequest.rating:type_name -> goodanime.ReviewUserRating
-	98,  // 12: goodanime.RateReviewResponse.review:type_name -> goodanime.ReviewNode
-	99,  // 13: goodanime.FetchMediaActivitiesResponse.page_info:type_name -> goodanime.PageInfo
-	100, // 14: goodanime.FetchMediaActivitiesResponse.activities:type_name -> goodanime.ListActivity
-	101, // 15: goodanime.FetchStudioDetailsResponse.studio:type_name -> goodanime.Studio
-	102, // 16: goodanime.FetchStaffDetailsResponse.staff:type_name -> goodanime.Staff
-	103, // 17: goodanime.FetchTagsResponse.tags:type_name -> goodanime.MediaTag
-	103, // 18: goodanime.FetchTaxonomyResponse.tags:type_name -> goodanime.MediaTag
-	104, // 19: goodanime.FetchMediaSearchResponse.media:type_name -> goodanime.MediaMin
-	99,  // 20: goodanime.FetchMediaSearchResponse.page_info:type_name -> goodanime.PageInfo
-	101, // 21: goodanime.FetchStudioSearchResponse.studios:type_name -> goodanime.Studio
-	99,  // 22: goodanime.FetchStudioSearchResponse.page_info:type_name -> goodanime.PageInfo
-	105, // 23: goodanime.FetchCharacterDetailsResponse.character:type_name -> goodanime.Character
-	105, // 24: goodanime.FetchCharacterSearchResponse.characters:type_name -> goodanime.Character
-	99,  // 25: goodanime.FetchCharacterSearchResponse.page_info:type_name -> goodanime.PageInfo
-	102, // 26: goodanime.FetchStaffSearchResponse.staff:type_name -> goodanime.Staff
-	99,  // 27: goodanime.FetchStaffSearchResponse.page_info:type_name -> goodanime.PageInfo
-	106, // 28: goodanime.FetchUserSearchResponse.users:type_name -> goodanime.SocialUser
-	99,  // 29: goodanime.FetchUserSearchResponse.page_info:type_name -> goodanime.PageInfo
-	107, // 30: goodanime.GetUserProfileResponse.profile:type_name -> goodanime.UserProfile
-	99,  // 31: goodanime.GetUserActivitiesResponse.page_info:type_name -> goodanime.PageInfo
-	108, // 32: goodanime.GetUserActivitiesResponse.activities:type_name -> goodanime.UserActivity
-	104, // 33: goodanime.ResolveAnilistPreviewsResponse.media:type_name -> goodanime.MediaMin
-	105, // 34: goodanime.ResolveAnilistPreviewsResponse.characters:type_name -> goodanime.Character
-	102, // 35: goodanime.ResolveAnilistPreviewsResponse.staff:type_name -> goodanime.Staff
-	101, // 36: goodanime.ResolveAnilistPreviewsResponse.studios:type_name -> goodanime.Studio
-	107, // 37: goodanime.ResolveAnilistPreviewsResponse.users:type_name -> goodanime.UserProfile
-	109, // 38: goodanime.GetUserFavouritesResponse.favourites:type_name -> goodanime.UserFavourites
-	99,  // 39: goodanime.GetUserSocialResponse.page_info:type_name -> goodanime.PageInfo
-	106, // 40: goodanime.GetUserSocialResponse.users:type_name -> goodanime.SocialUser
-	110, // 41: goodanime.GetUserStatisticsResponse.statistics:type_name -> goodanime.UserStatistics
-	108, // 42: goodanime.GetActivityByIdResponse.activity:type_name -> goodanime.UserActivity
-	99,  // 43: goodanime.GetActivityRepliesResponse.page_info:type_name -> goodanime.PageInfo
-	111, // 44: goodanime.GetActivityRepliesResponse.replies:type_name -> goodanime.ActivityReply
-	111, // 45: goodanime.SaveActivityReplyResponse.reply:type_name -> goodanime.ActivityReply
-	108, // 46: goodanime.SaveTextActivityResponse.activity:type_name -> goodanime.UserActivity
-	108, // 47: goodanime.SaveMessageActivityResponse.activity:type_name -> goodanime.UserActivity
-	104, // 48: goodanime.AiringScheduleItem.media:type_name -> goodanime.MediaMin
-	108, // 49: goodanime.GetHomeDiscoveryResponse.stories:type_name -> goodanime.UserActivity
-	86,  // 50: goodanime.GetHomeDiscoveryResponse.airing_soon:type_name -> goodanime.AiringScheduleItem
-	104, // 51: goodanime.GetHomeDiscoveryResponse.trending_anime:type_name -> goodanime.MediaMin
-	104, // 52: goodanime.GetHomeDiscoveryResponse.trending_manga:type_name -> goodanime.MediaMin
-	104, // 53: goodanime.GetHomeDiscoveryResponse.next_season_anime:type_name -> goodanime.MediaMin
-	104, // 54: goodanime.GetHomeDiscoveryResponse.newly_added_anime:type_name -> goodanime.MediaMin
-	104, // 55: goodanime.GetHomeDiscoveryResponse.newly_added_manga:type_name -> goodanime.MediaMin
-	104, // 56: goodanime.GetHomeDiscoveryResponse.current_season_anime:type_name -> goodanime.MediaMin
-	104, // 57: goodanime.GetHomeDiscoveryResponse.new_this_year_manga:type_name -> goodanime.MediaMin
-	104, // 58: goodanime.GetHomeDiscoveryResponse.recently_finished_manga:type_name -> goodanime.MediaMin
-	104, // 59: goodanime.GetHomeDiscoveryResponse.recommended_anime:type_name -> goodanime.MediaMin
-	104, // 60: goodanime.GetHomeDiscoveryResponse.recommended_manga:type_name -> goodanime.MediaMin
-	104, // 61: goodanime.GetDiscoverySectionPageResponse.media:type_name -> goodanime.MediaMin
-	99,  // 62: goodanime.GetDiscoverySectionPageResponse.page_info:type_name -> goodanime.PageInfo
-	99,  // 63: goodanime.GetActivityFeedResponse.page_info:type_name -> goodanime.PageInfo
-	108, // 64: goodanime.GetActivityFeedResponse.activities:type_name -> goodanime.UserActivity
-	65,  // [65:65] is the sub-list for method output_type
-	65,  // [65:65] is the sub-list for method input_type
-	65,  // [65:65] is the sub-list for extension type_name
-	65,  // [65:65] is the sub-list for extension extendee
-	0,   // [0:65] is the sub-list for field type_name
+	93,  // 5: goodanime.SaveMediaListEntryResponse.entry:type_name -> goodanime.MediaListEntry
+	94,  // 6: goodanime.FetchMediaDetailsResponse.media:type_name -> goodanime.Media
+	94,  // 7: goodanime.FetchMediaStaffResponse.media:type_name -> goodanime.Media
+	94,  // 8: goodanime.FetchMediaCharactersResponse.media:type_name -> goodanime.Media
+	94,  // 9: goodanime.FetchMediaRecommendationsResponse.media:type_name -> goodanime.Media
+	94,  // 10: goodanime.FetchMediaReviewsResponse.media:type_name -> goodanime.Media
+	95,  // 11: goodanime.RateReviewRequest.rating:type_name -> goodanime.ReviewUserRating
+	96,  // 12: goodanime.RateReviewResponse.review:type_name -> goodanime.ReviewNode
+	97,  // 13: goodanime.FetchMediaActivitiesResponse.page_info:type_name -> goodanime.PageInfo
+	98,  // 14: goodanime.FetchMediaActivitiesResponse.activities:type_name -> goodanime.ListActivity
+	99,  // 15: goodanime.FetchStudioDetailsResponse.studio:type_name -> goodanime.Studio
+	100, // 16: goodanime.FetchStaffDetailsResponse.staff:type_name -> goodanime.Staff
+	101, // 17: goodanime.FetchTaxonomyResponse.tags:type_name -> goodanime.MediaTag
+	102, // 18: goodanime.FetchMediaSearchResponse.media:type_name -> goodanime.MediaMin
+	97,  // 19: goodanime.FetchMediaSearchResponse.page_info:type_name -> goodanime.PageInfo
+	99,  // 20: goodanime.FetchStudioSearchResponse.studios:type_name -> goodanime.Studio
+	97,  // 21: goodanime.FetchStudioSearchResponse.page_info:type_name -> goodanime.PageInfo
+	103, // 22: goodanime.FetchCharacterDetailsResponse.character:type_name -> goodanime.Character
+	103, // 23: goodanime.FetchCharacterSearchResponse.characters:type_name -> goodanime.Character
+	97,  // 24: goodanime.FetchCharacterSearchResponse.page_info:type_name -> goodanime.PageInfo
+	100, // 25: goodanime.FetchStaffSearchResponse.staff:type_name -> goodanime.Staff
+	97,  // 26: goodanime.FetchStaffSearchResponse.page_info:type_name -> goodanime.PageInfo
+	104, // 27: goodanime.FetchUserSearchResponse.users:type_name -> goodanime.SocialUser
+	97,  // 28: goodanime.FetchUserSearchResponse.page_info:type_name -> goodanime.PageInfo
+	105, // 29: goodanime.GetUserProfileResponse.profile:type_name -> goodanime.UserProfile
+	97,  // 30: goodanime.GetUserActivitiesResponse.page_info:type_name -> goodanime.PageInfo
+	106, // 31: goodanime.GetUserActivitiesResponse.activities:type_name -> goodanime.UserActivity
+	102, // 32: goodanime.ResolveAnilistPreviewsResponse.media:type_name -> goodanime.MediaMin
+	103, // 33: goodanime.ResolveAnilistPreviewsResponse.characters:type_name -> goodanime.Character
+	100, // 34: goodanime.ResolveAnilistPreviewsResponse.staff:type_name -> goodanime.Staff
+	99,  // 35: goodanime.ResolveAnilistPreviewsResponse.studios:type_name -> goodanime.Studio
+	105, // 36: goodanime.ResolveAnilistPreviewsResponse.users:type_name -> goodanime.UserProfile
+	107, // 37: goodanime.GetUserFavouritesResponse.favourites:type_name -> goodanime.UserFavourites
+	97,  // 38: goodanime.GetUserSocialResponse.page_info:type_name -> goodanime.PageInfo
+	104, // 39: goodanime.GetUserSocialResponse.users:type_name -> goodanime.SocialUser
+	108, // 40: goodanime.GetUserStatisticsResponse.statistics:type_name -> goodanime.UserStatistics
+	106, // 41: goodanime.GetActivityByIdResponse.activity:type_name -> goodanime.UserActivity
+	97,  // 42: goodanime.GetActivityRepliesResponse.page_info:type_name -> goodanime.PageInfo
+	109, // 43: goodanime.GetActivityRepliesResponse.replies:type_name -> goodanime.ActivityReply
+	109, // 44: goodanime.SaveActivityReplyResponse.reply:type_name -> goodanime.ActivityReply
+	106, // 45: goodanime.SaveTextActivityResponse.activity:type_name -> goodanime.UserActivity
+	106, // 46: goodanime.SaveMessageActivityResponse.activity:type_name -> goodanime.UserActivity
+	102, // 47: goodanime.AiringScheduleItem.media:type_name -> goodanime.MediaMin
+	106, // 48: goodanime.GetHomeDiscoveryResponse.stories:type_name -> goodanime.UserActivity
+	84,  // 49: goodanime.GetHomeDiscoveryResponse.airing_soon:type_name -> goodanime.AiringScheduleItem
+	102, // 50: goodanime.GetHomeDiscoveryResponse.trending_anime:type_name -> goodanime.MediaMin
+	102, // 51: goodanime.GetHomeDiscoveryResponse.trending_manga:type_name -> goodanime.MediaMin
+	102, // 52: goodanime.GetHomeDiscoveryResponse.next_season_anime:type_name -> goodanime.MediaMin
+	102, // 53: goodanime.GetHomeDiscoveryResponse.newly_added_anime:type_name -> goodanime.MediaMin
+	102, // 54: goodanime.GetHomeDiscoveryResponse.newly_added_manga:type_name -> goodanime.MediaMin
+	102, // 55: goodanime.GetHomeDiscoveryResponse.current_season_anime:type_name -> goodanime.MediaMin
+	102, // 56: goodanime.GetHomeDiscoveryResponse.new_this_year_manga:type_name -> goodanime.MediaMin
+	102, // 57: goodanime.GetHomeDiscoveryResponse.recently_finished_manga:type_name -> goodanime.MediaMin
+	102, // 58: goodanime.GetHomeDiscoveryResponse.recommended_anime:type_name -> goodanime.MediaMin
+	102, // 59: goodanime.GetHomeDiscoveryResponse.recommended_manga:type_name -> goodanime.MediaMin
+	102, // 60: goodanime.GetDiscoverySectionPageResponse.media:type_name -> goodanime.MediaMin
+	97,  // 61: goodanime.GetDiscoverySectionPageResponse.page_info:type_name -> goodanime.PageInfo
+	97,  // 62: goodanime.GetActivityFeedResponse.page_info:type_name -> goodanime.PageInfo
+	106, // 63: goodanime.GetActivityFeedResponse.activities:type_name -> goodanime.UserActivity
+	64,  // [64:64] is the sub-list for method output_type
+	64,  // [64:64] is the sub-list for method input_type
+	64,  // [64:64] is the sub-list for extension type_name
+	64,  // [64:64] is the sub-list for extension extendee
+	0,   // [0:64] is the sub-list for field type_name
 }
 
 func init() { file_api_proto_init() }
@@ -6612,19 +6499,19 @@ func file_api_proto_init() {
 	file_user_proto_init()
 	file_api_proto_msgTypes[3].OneofWrappers = []any{}
 	file_api_proto_msgTypes[5].OneofWrappers = []any{}
+	file_api_proto_msgTypes[38].OneofWrappers = []any{}
 	file_api_proto_msgTypes[40].OneofWrappers = []any{}
-	file_api_proto_msgTypes[42].OneofWrappers = []any{}
+	file_api_proto_msgTypes[46].OneofWrappers = []any{}
 	file_api_proto_msgTypes[48].OneofWrappers = []any{}
 	file_api_proto_msgTypes[50].OneofWrappers = []any{}
-	file_api_proto_msgTypes[52].OneofWrappers = []any{}
-	file_api_proto_msgTypes[74].OneofWrappers = []any{}
+	file_api_proto_msgTypes[72].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_api_proto_rawDesc), len(file_api_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   93,
+			NumMessages:   91,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

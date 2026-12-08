@@ -10,11 +10,17 @@ class MediaListApi {
     String token,
     String mediaType,
   ) async {
-    final bytes = await FfiCore.executeMediaListCall(userId, token, mediaType);
-    final response = FetchMediaListResponse.fromBuffer(bytes);
-    FfiCore.throwIfError(
-      response.error,
-      contextPrefix: 'Error fetching media list',
+    final response = await FfiCore.callProto(
+      'FetchMediaList',
+      FetchMediaListRequest(
+        userId: userId,
+        type: mediaType,
+        sort: const ['SCORE_DESC'],
+      ),
+      token,
+      FetchMediaListResponse.fromBuffer,
+      (r) => r.error,
+      errorContextPrefix: 'Error fetching media list',
     );
     return MediaListCollection.fromProto(response.collection);
   }
