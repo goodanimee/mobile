@@ -7,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../api/ffi_core.dart';
 import '../../services/activity_service.dart';
 import '../../theme/theme.dart';
-import '../../utils/anilist_markdown_converter.dart';
 import '../../utils/app_navigation.dart';
 import '../../utils/markdown_editor_helper.dart';
 import 'widgets/attach_media_sheet.dart';
@@ -319,7 +318,6 @@ class _ActivityComposerPageState extends State<ActivityComposerPage> {
 
   Widget _buildPreviewBody() {
     final raw = _controller.text;
-    final html = AnilistMarkdownConverter.toHtml(raw);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
@@ -330,7 +328,7 @@ class _ActivityComposerPageState extends State<ActivityComposerPage> {
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: cardBorderColor),
         ),
-        child: html.isEmpty
+        child: raw.trim().isEmpty
             ? const Center(
                 child: Text(
                   'Nothing to preview yet.',
@@ -340,8 +338,7 @@ class _ActivityComposerPageState extends State<ActivityComposerPage> {
             : SingleChildScrollView(
                 padding: const EdgeInsets.all(14),
                 child: HtmlDescription(
-                  html: html,
-                  preserveNewlines: true,
+                  markdown: raw,
                   style: const TextStyle(
                     color: textSecondary,
                     fontSize: 14.5,

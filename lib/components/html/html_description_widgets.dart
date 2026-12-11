@@ -225,13 +225,16 @@ class HtmlCodeBlock extends StatelessWidget {
   }
 }
 
-/// Renders an embedded HTML `<img>` with optional explicit width and link target.
+/// Renders an embedded HTML `<img>` with optional explicit width, alt text, and link target.
 class HtmlImageEmbed extends StatelessWidget {
   /// Image source URL.
   final String src;
 
   /// Optional raw `width` attribute (`350`, `350px`, or `50%`).
   final String? widthAttr;
+
+  /// Optional alternative text displayed when the image cannot be loaded.
+  final String? alt;
 
   /// Optional destination URL if the image is wrapped in an `<a>` tag.
   final String? linkUrl;
@@ -241,8 +244,48 @@ class HtmlImageEmbed extends StatelessWidget {
     super.key,
     required this.src,
     this.widthAttr,
+    this.alt,
     this.linkUrl,
   });
+
+  Widget _buildErrorPlaceholder(double? explicitWidth) {
+    final isNarrow = explicitWidth != null && explicitWidth < 90;
+    final trimmedAlt = alt?.trim();
+    final label = (trimmedAlt != null && trimmedAlt.isNotEmpty)
+        ? trimmedAlt
+        : 'Image unavailable';
+
+    return Container(
+      width: explicitWidth,
+      padding: isNarrow
+          ? const EdgeInsets.all(6)
+          : const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.04),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: cardBorderColor),
+      ),
+      child: isNarrow
+          ? const Center(
+              child: Icon(LucideIcons.imageOff, size: 16, color: textMuted),
+            )
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(LucideIcons.imageOff, size: 16, color: textMuted),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: textMuted, fontSize: 12.5),
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
 
   double? _resolveTargetWidth(double maxAvailableWidth) {
     final raw = widthAttr?.trim();
@@ -277,11 +320,13 @@ class HtmlImageEmbed extends StatelessWidget {
       double.infinity,
     );
     final explicitWidth = _resolveTargetWidth(maxAvailableWidth);
+    final isGif =
+        Uri.tryParse(src)?.path.toLowerCase().endsWith('.gif') ?? false;
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final logicalWidth = explicitWidth ?? (maxAvailableWidth * 0.85);
 
     Widget image = ConstrainedBox(
-      constraints: BoxConstraints(
-        maxWidth: explicitWidth ?? (maxAvailableWidth * 0.85),
-      ),
+      constraints: BoxConstraints(maxWidth: logicalWidth),
       child: SizedBox(
         width: explicitWidth,
         child: ClipRRect(
@@ -289,23 +334,17 @@ class HtmlImageEmbed extends StatelessWidget {
           child: CachedNetworkImage(
             imageUrl: src,
             width: explicitWidth,
+            memCacheWidth: isGif
+                ? null
+                : (logicalWidth * dpr).round().clamp(64, 1600),
             fit: BoxFit.contain,
             placeholder: (context, url) => Container(
               height: 120,
               width: explicitWidth ?? 160,
               color: Colors.white.withValues(alpha: 0.05),
-              child: const Center(
-                child: SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
             ),
-            errorWidget: (context, url, error) => const SizedBox.shrink(),
+            errorWidget: (context, url, error) =>
+                _buildErrorPlaceholder(explicitWidth),
           ),
         ),
       ),

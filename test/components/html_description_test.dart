@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goodanime/components/html/html.dart';
-import 'package:goodanime/components/html/html_inline_tokens.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -45,7 +44,7 @@ I chose 5 anime from each season.
         expect(unpacked.contains('<pre'), isFalse);
         expect(
           unpacked.contains(
-            '<img width=\'600\' src=\'https://example.com/pic.png\'>',
+            "<img width='600' src='https://example.com/pic.png'>",
           ),
           isTrue,
         );
@@ -188,8 +187,8 @@ https://anilist.co/anime/154587/Frieren-Beyond-Journeys-End/
               builder: (context) {
                 const base = TextStyle(fontSize: 14);
                 sizes = [
-                  for (final tag in ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'])
-                    htmlHeadingStyle(context, tag, base).fontSize!,
+                  for (final level in [1, 2, 3, 4, 5, 6])
+                    htmlHeadingStyle(context, level, base).fontSize!,
                 ];
                 return const SizedBox.shrink();
               },
@@ -202,6 +201,168 @@ https://anilist.co/anime/154587/Frieren-Beyond-Journeys-End/
         expect(sizes[2], greaterThan(sizes[3]));
         expect(sizes[3], greaterThanOrEqualTo(sizes[4]));
         expect(sizes[4], greaterThanOrEqualTo(sizes[5]));
+      },
+    );
+
+    testWidgets(
+      'splits mid-sentence spoiler with AniList URL and lazily mounts card on reveal',
+      (tester) async {
+        HtmlAnilistLinkCard.clearCache();
+        HtmlAnilistLinkCard.debugResolverOverride = (target) async => null;
+
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: HtmlDescription(
+                markdown: 'Loved ~!https://anilist.co/anime/154587!~ so much',
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Loved'), findsOneWidget);
+        expect(find.text('so much'), findsOneWidget);
+        expect(find.byType(HtmlBlockSpoiler), findsOneWidget);
+        expect(find.byType(HtmlAnilistLinkCard), findsNothing);
+
+        await tester.tap(find.text('Spoiler'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(HtmlAnilistLinkCard), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'requires two taps to reveal nested spoiler card inside outer spoiler',
+      (tester) async {
+        HtmlAnilistLinkCard.clearCache();
+        HtmlAnilistLinkCard.debugResolverOverride = (target) async => null;
+
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: HtmlDescription(
+                markdown: '~!Outer ~!https://anilist.co/anime/154587!~ !~',
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(HtmlBlockSpoiler), findsOneWidget);
+        expect(find.text('Spoiler'), findsOneWidget);
+        expect(find.byType(HtmlAnilistLinkCard), findsNothing);
+
+        await tester.tap(find.text('Spoiler'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Outer'), findsOneWidget);
+        expect(find.byType(HtmlBlockSpoiler), findsNWidgets(2));
+        expect(find.text('Spoiler'), findsOneWidget);
+        expect(find.byType(HtmlAnilistLinkCard), findsNothing);
+
+        await tester.tap(find.text('Spoiler'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(HtmlAnilistLinkCard), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'renders spoilers and cards inside blockquotes and alignment containers',
+      (tester) async {
+        HtmlAnilistLinkCard.clearCache();
+        HtmlAnilistLinkCard.debugResolverOverride = (target) async => null;
+
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: HtmlDescription(
+                  markdown:
+                      '> ~!https://anilist.co/anime/154587!~\n\n'
+                      '~~~\n~!https://anilist.co/manga/2!~\n~~~',
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(HtmlBlockSpoiler), findsNWidgets(2));
+        expect(find.byType(HtmlAnilistLinkCard), findsNothing);
+
+        await tester.tap(find.text('Spoiler').first);
+        await tester.pumpAndSettle();
+        expect(find.byType(HtmlAnilistLinkCard), findsOneWidget);
+
+        await tester.tap(find.text('Spoiler'));
+        await tester.pumpAndSettle();
+        expect(find.byType(HtmlAnilistLinkCard), findsNWidgets(2));
+      },
+    );
+
+    testWidgets(
+      'renders direct markdown colored anchors, custom ordered lists, nested lists, and combined decorations',
+      (tester) async {
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: HtmlDescription(
+                  markdown:
+                      '<a>colored</a> and <u>~~strike~~</u>\n\n'
+                      '<ol start="6"><li>sixth<ul><li>nested</li></ul></li></ol>',
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('6.'), findsOneWidget);
+        expect(find.text('sixth'), findsOneWidget);
+        expect(find.text('nested'), findsOneWidget);
+        expect(find.textContaining('colored'), findsOneWidget);
+        expect(find.textContaining('strike'), findsOneWidget);
+
+        final richTexts = tester.widgetList<RichText>(find.byType(RichText));
+        InlineSpan? coloredSpan;
+        InlineSpan? combinedSpan;
+
+        void inspectSpan(InlineSpan span) {
+          if (span is TextSpan) {
+            if (span.text == 'colored') {
+              coloredSpan = span;
+            }
+            if (span.text == 'strike') {
+              combinedSpan = span;
+            }
+            if (span.children != null) {
+              for (final child in span.children!) {
+                inspectSpan(child);
+              }
+            }
+          }
+        }
+
+        for (final rt in richTexts) {
+          inspectSpan(rt.text);
+        }
+
+        expect(coloredSpan, isA<TextSpan>());
+        expect((coloredSpan! as TextSpan).recognizer, isNull);
+        expect(combinedSpan, isA<TextSpan>());
+        expect(
+          (combinedSpan! as TextSpan).style?.decoration,
+          equals(
+            TextDecoration.combine([
+              TextDecoration.underline,
+              TextDecoration.lineThrough,
+            ]),
+          ),
+        );
       },
     );
   });
