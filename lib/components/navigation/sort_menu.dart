@@ -3,47 +3,39 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../theme/theme.dart';
 
-/// Floating sort menu overlay dropdown with expand animation
-class SortMenuOverlay extends StatelessWidget {
-  /// Whether the menu is currently visible
+/// Floating sort menu overlay dropdown with self-contained expand animation.
+class SortMenuOverlay extends StatefulWidget {
+  /// Whether the menu is currently visible.
   final bool visible;
 
-  /// Available sort options
+  /// Available sort options.
   final List<({String type, String label})> options;
 
-  /// Active sort option type
+  /// Active sort option type.
   final String activeSortType;
 
-  /// Optional sort direction map for arrow indicators
+  /// Optional sort direction map for arrow indicators.
   final Map<String, bool>? sortDirections;
 
-  /// Animation for menu expand size
-  final Animation<double> sizeAnimation;
-
-  /// Animation for fading in option labels
-  final Animation<double> fadeAnimation;
-
-  /// Callback when a sort option is selected
+  /// Callback when a sort option is selected.
   final ValueChanged<String> onSelected;
 
-  /// Callback to dismiss or toggle the menu
+  /// Callback to dismiss or toggle the menu.
   final VoidCallback onDismiss;
 
-  /// Top offset positioning
+  /// Top offset positioning.
   final double? topOffset;
 
-  /// Right offset positioning
+  /// Right offset positioning.
   final double? rightOffset;
 
-  /// Creates a sort menu overlay
+  /// Creates a sort menu overlay.
   const SortMenuOverlay({
     super.key,
     required this.visible,
     required this.options,
     required this.activeSortType,
     this.sortDirections,
-    required this.sizeAnimation,
-    required this.fadeAnimation,
     required this.onSelected,
     required this.onDismiss,
     this.topOffset,
@@ -51,31 +43,79 @@ class SortMenuOverlay extends StatelessWidget {
   });
 
   @override
+  State<SortMenuOverlay> createState() => _SortMenuOverlayState();
+}
+
+class _SortMenuOverlayState extends State<SortMenuOverlay>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _sizeAnimation;
+  late final Animation<double> _fadeAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(vsync: this, duration: kAnimStandard);
+    _sizeAnimation = CurvedAnimation(
+      parent: _controller,
+      curve: kCurveSymmetric,
+    );
+    _fadeAnimation = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(0.5, 1.0, curve: Curves.easeIn),
+    );
+    if (widget.visible) {
+      _controller.value = 1.0;
+    }
+  }
+
+  @override
+  void didUpdateWidget(SortMenuOverlay oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.visible != oldWidget.visible) {
+      if (widget.visible) {
+        _controller.forward();
+      } else {
+        _controller.reverse();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    if (!visible) return const SizedBox.shrink();
-
     final itemHeight = getResponsiveSize(context, 48.0);
-    final totalHeight = options.length * itemHeight;
+    final totalHeight = widget.options.length * itemHeight;
     final menuWidth = getResponsiveSize(context, 160.0);
-    final top = topOffset ?? getResponsiveSize(context, 56.0);
-    final right = rightOffset ?? getResponsiveSize(context, 16.0);
+    final top = widget.topOffset ?? getResponsiveSize(context, 56.0);
+    final right = widget.rightOffset ?? getResponsiveSize(context, 16.0);
 
-    return Stack(
-      children: [
-        GestureDetector(
-          onTap: onDismiss,
-          behavior: HitTestBehavior.opaque,
-          child: const SizedBox.expand(),
-        ),
-        Positioned(
-          top: top,
-          right: right,
-          child: AnimatedBuilder(
-            animation: sizeAnimation,
-            builder: (context, _) {
-              return Container(
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        if (!widget.visible && _controller.isDismissed) {
+          return const SizedBox.shrink();
+        }
+
+        return Stack(
+          children: [
+            if (widget.visible)
+              GestureDetector(
+                onTap: widget.onDismiss,
+                behavior: HitTestBehavior.opaque,
+                child: const SizedBox.expand(),
+              ),
+            Positioned(
+              top: top,
+              right: right,
+              child: Container(
                 width: menuWidth,
-                height: totalHeight * sizeAnimation.value,
+                height: totalHeight * _sizeAnimation.value,
                 decoration: BoxDecoration(
                   color: bgColor,
                   borderRadius: BorderRadius.circular(16),
@@ -91,7 +131,7 @@ class SortMenuOverlay extends StatelessWidget {
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(16),
                   child: Opacity(
-                    opacity: fadeAnimation.value,
+                    opacity: _fadeAnimation.value,
                     child: OverflowBox(
                       minWidth: menuWidth,
                       maxWidth: menuWidth,
@@ -100,13 +140,13 @@ class SortMenuOverlay extends StatelessWidget {
                       alignment: Alignment.topCenter,
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
-                        children: options.map((opt) {
-                          final isActive = activeSortType == opt.type;
+                        children: widget.options.map((opt) {
+                          final isActive = widget.activeSortType == opt.type;
                           final isAscending =
-                              sortDirections?[opt.type] ?? false;
+                              widget.sortDirections?[opt.type] ?? false;
 
                           return GestureDetector(
-                            onTap: () => onSelected(opt.type),
+                            onTap: () => widget.onSelected(opt.type),
                             behavior: HitTestBehavior.opaque,
                             child: Container(
                               width: double.infinity,
@@ -136,7 +176,7 @@ class SortMenuOverlay extends StatelessWidget {
                                   ),
                                   if (isActive)
                                     Icon(
-                                      sortDirections != null
+                                      widget.sortDirections != null
                                           ? (isAscending
                                                 ? LucideIcons.arrowUp
                                                 : LucideIcons.arrowDown)
@@ -153,11 +193,11 @@ class SortMenuOverlay extends StatelessWidget {
                     ),
                   ),
                 ),
-              );
-            },
-          ),
-        ),
-      ],
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

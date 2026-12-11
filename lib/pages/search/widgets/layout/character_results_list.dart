@@ -10,7 +10,6 @@ import '../../../../services/cache/cache.dart';
 import '../../../../theme/theme.dart';
 import '../../../../utils/anilist_url_parser.dart';
 import '../../../../utils/app_navigation.dart';
-import '../../../../utils/utils.dart';
 
 /// A widget that displays the list of character search results.
 class CharacterResultsList extends StatelessWidget {
@@ -85,26 +84,10 @@ class CharacterResultsList extends StatelessWidget {
               subtitle: '',
               trailing:
                   (character.favourites != null && character.favourites! > 0)
-                  ? Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          LucideIcons.heart,
-                          color: paletteRed,
-                          size: 14,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          StringUtils.formatCompactNumber(
-                            character.favourites!,
-                          ),
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
+                  ? CompactIconCount(
+                      icon: LucideIcons.heart,
+                      iconColor: paletteRed,
+                      count: character.favourites!,
                     )
                   : null,
               onTap: onSelectEntityUrl != null

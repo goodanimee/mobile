@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:goodanime/components/cards/cards.dart';
 import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/models/user/user.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -504,48 +505,13 @@ class _ProfileSocialTabState extends State<ProfileSocialTab> {
       final emptyText = _selectedSegment == SocialSegment.following
           ? 'No following yet.'
           : 'No followers yet.';
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 48),
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                LucideIcons.userX,
-                size: 40,
-                color: textHint.withValues(alpha: 0.4),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                emptyText,
-                style: const TextStyle(color: textMuted, fontSize: 14),
-              ),
-            ],
-          ),
-        ),
-      );
+      return AppEmptyState(icon: LucideIcons.userX, message: emptyText);
     }
 
     if (filtered.isEmpty && _searchQuery.trim().isNotEmpty) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 48),
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                LucideIcons.search,
-                size: 40,
-                color: textHint.withValues(alpha: 0.4),
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'No users match your search.',
-                style: TextStyle(color: textMuted, fontSize: 14),
-              ),
-            ],
-          ),
-        ),
+      return const AppEmptyState(
+        icon: LucideIcons.search,
+        message: 'No users match your search.',
       );
     }
 
@@ -593,127 +559,12 @@ class _ProfileSocialTabState extends State<ProfileSocialTab> {
     final isSelf = widget.viewerId != null && user.id == widget.viewerId;
     final isToggling = _togglingUserIds.contains(user.id);
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
-      decoration: BoxDecoration(
-        color: hoverBgColor,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: cardBorderColor),
-      ),
-      child: Row(
-        children: [
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => _handleOpenProfile(user),
-            child: Container(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: cardBorderColor, width: 1.5),
-              ),
-              child: ClipOval(
-                child: AppNetworkImage(
-                  imageUrl: user.avatarUrl,
-                  width: 44,
-                  height: 44,
-                  fallbackIcon: LucideIcons.user,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => _handleOpenProfile(user),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    user.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: textPrimary,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  if (user.isFollower) ...[
-                    const SizedBox(height: 4),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: paletteBlue.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(4),
-                        border: Border.all(
-                          color: paletteBlue.withValues(alpha: 0.4),
-                        ),
-                      ),
-                      child: const Text(
-                        'Follows you',
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: paletteBlue,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-          if (!isSelf) ...[
-            const SizedBox(width: 10),
-            _buildFollowButton(user, isToggling: isToggling),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFollowButton(SocialUser user, {required bool isToggling}) {
-    final isFollowing = user.isFollowing;
-    final double buttonSize = getResponsiveSize(context, 48.0);
-    final double iconSize = getResponsiveSize(context, 22.0);
-    final iconColor = isFollowing ? paletteBlue : textPrimary;
-    final iconData = isFollowing ? LucideIcons.userCheck : LucideIcons.userPlus;
-
-    return Tooltip(
-      message: isFollowing ? 'Following' : 'Follow',
-      child: Material(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          onTap: isToggling ? null : () => _handleToggleFollow(user),
-          borderRadius: BorderRadius.circular(12),
-          splashColor: pressBgColor,
-          highlightColor: pressBgColor,
-          child: Container(
-            width: buttonSize,
-            height: buttonSize,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: cardBorderColor),
-            ),
-            alignment: Alignment.center,
-            child: isToggling
-                ? SizedBox(
-                    width: iconSize * 0.85,
-                    height: iconSize * 0.85,
-                    child: const CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: paletteBlue,
-                    ),
-                  )
-                : Icon(iconData, color: iconColor, size: iconSize),
-          ),
-        ),
-      ),
+    return SocialUserCard(
+      user: user,
+      isSelf: isSelf,
+      isToggling: isToggling,
+      onTap: () => _handleOpenProfile(user),
+      onToggleFollow: () => _handleToggleFollow(user),
     );
   }
 }

@@ -77,8 +77,6 @@ class MediaListGridView extends StatelessWidget {
                   colorStr: media.coverImage.color,
                   isAdult: media.isAdult,
                   isFavourite: media.isFavourite,
-                  favouriteBadge: const FavouriteBadge(hasBackground: true),
-                  adultBadge: const AdultBadge(),
                   onTap: () {
                     final mediaId = media.id;
                     if (mediaId != 0) {

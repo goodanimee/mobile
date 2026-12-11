@@ -160,7 +160,13 @@ void main() {
       expect(find.byKey(const ValueKey('activity-like-42')), findsNothing);
       expect(find.byKey(const ValueKey('activity-comment-42')), findsNothing);
 
-      expect(find.byType(AppFab), findsNWidgets(2));
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is AppFab && (w.tooltip == 'Like' || w.tooltip == 'Comments'),
+        ),
+        findsNWidgets(2),
+      );
       expect(find.text('15'), findsOneWidget);
       expect(find.text('3'), findsOneWidget);
     });

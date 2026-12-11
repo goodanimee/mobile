@@ -298,25 +298,11 @@ class _ProfileFavouritesTabState extends State<ProfileFavouritesTab> {
 
     final categories = _favourites.nonEmptyCategories;
     if (categories.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 48),
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                LucideIcons.heart,
-                size: getResponsiveSize(context, 40),
-                color: textHint.withValues(alpha: 0.4),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'No favourites added yet.',
-                style: TextStyle(color: textMuted, fontSize: fontBody(context)),
-              ),
-            ],
-          ),
-        ),
+      return AppEmptyState(
+        icon: LucideIcons.heart,
+        iconSize: getResponsiveSize(context, 40),
+        message: 'No favourites added yet.',
+        fontSize: fontBody(context),
       );
     }
 
@@ -442,32 +428,10 @@ class _ProfileFavouritesTabState extends State<ProfileFavouritesTab> {
 
                 final media = items[index];
 
-                return RelationCard(
-                  imageUrl: media.coverImage.preferredUrl,
-                  title: media.title.displayTitle,
-                  nativeTitle: media.title.native,
-                  subtitle: media.formatSubtitle,
-                  color: ColorUtils.tryFromHex(media.coverImage.color),
+                return RelationCard.fromMedia(
+                  media: media,
                   trailing: media.averageScore > 0
-                      ? Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              LucideIcons.star,
-                              color: Colors.amber,
-                              size: 14,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              (media.averageScore / 10).toStringAsFixed(1),
-                              style: const TextStyle(
-                                color: Colors.white70,
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        )
+                      ? ScoreBadge.fromAverageScore(media.averageScore)
                       : null,
                   onTap: () {
                     if (media.id <= 0) return;
@@ -658,7 +622,6 @@ class _ProfileFavouritesTabState extends State<ProfileFavouritesTab> {
     final crossAxisCount = items.length == 1 ? 1 : 2;
     final rowHeight = _studioRowHeight(context);
     final spacing = getResponsiveSize(context, 12);
-    final iconSize = getResponsiveSize(context, 16);
     final carouselHeight = crossAxisCount == 1
         ? rowHeight
         : rowHeight * 2 + spacing;
@@ -698,9 +661,10 @@ class _ProfileFavouritesTabState extends State<ProfileFavouritesTab> {
                 }
 
                 final studio = items[index];
-                final favCount = studio.favourites ?? 0;
 
-                return InkWell(
+                return StudioCard(
+                  studio: studio,
+                  compact: true,
                   onTap: () {
                     if (studio.id <= 0) return;
                     if (widget.onOpenStudio != null) {
@@ -709,56 +673,6 @@ class _ProfileFavouritesTabState extends State<ProfileFavouritesTab> {
                       AppNavigation.toStudio(context, studio.id);
                     }
                   },
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.03),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.white12),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            studio.name,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: textPrimary,
-                              fontSize: fontBody(context),
-                              fontWeight: FontWeight.w600,
-                              height: 1.2,
-                            ),
-                          ),
-                        ),
-                        if (favCount > 0) ...[
-                          const SizedBox(width: 8),
-                          Text(
-                            StringUtils.formatCompactNumber(favCount),
-                            style: TextStyle(
-                              color: textSecondary,
-                              fontSize: fontSmall(context),
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          ShaderMask(
-                            shaderCallback: (bounds) => const LinearGradient(
-                              colors: loveGradient,
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                            ).createShader(bounds),
-                            child: LucideHeartIcon(
-                              isFilled: false,
-                              color: Colors.white,
-                              size: iconSize,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
                 );
               },
             ),

@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:goodanime/components/cards/cards.dart';
 import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/models/media/media.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../services/cache/cache.dart';
@@ -11,7 +10,6 @@ import '../../../../theme/theme.dart';
 import '../../../../utils/anilist_url_parser.dart';
 import '../../../../utils/app_navigation.dart';
 import '../../../../utils/app_options.dart';
-import '../../../../utils/utils.dart';
 
 /// A widget that displays the list of media search results.
 class SearchResultsList extends StatelessWidget {
@@ -79,32 +77,10 @@ class SearchResultsList extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: SizedBox(
             height: 110,
-            child: RelationCard(
-              imageUrl: media.coverImage.preferredUrl,
-              title: media.title.displayTitle,
-              nativeTitle: media.title.native,
-              subtitle: media.formatSubtitle,
-              color: ColorUtils.tryFromHex(media.coverImage.color),
+            child: RelationCard.fromMedia(
+              media: media,
               trailing: media.averageScore > 0
-                  ? Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          LucideIcons.star,
-                          color: Colors.amber,
-                          size: 14,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          (media.averageScore / 10).toStringAsFixed(1),
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    )
+                  ? ScoreBadge.fromAverageScore(media.averageScore)
                   : null,
               onTap: onSelectEntityUrl != null
                   ? () {

@@ -281,8 +281,6 @@ class _CurrentActivitySectionState extends State<CurrentActivitySection> {
                 colorStr: media.coverImage.color,
                 isFavourite: media.isFavourite,
                 isAdult: media.isAdult,
-                favouriteBadge: const FavouriteBadge(hasBackground: true),
-                adultBadge: const AdultBadge(),
                 onTap: () => _handleOpenMedia(media.id),
                 onLongPress: () => _handleLongPress(entry),
               ),

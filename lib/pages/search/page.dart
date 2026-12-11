@@ -58,7 +58,8 @@ class SearchPage extends StatefulWidget {
   State<SearchPage> createState() => _SearchPageState();
 }
 
-class _SearchPageState extends State<SearchPage> with TickerProviderStateMixin {
+class _SearchPageState extends State<SearchPage>
+    with SingleTickerProviderStateMixin {
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
   bool _hasSearchText = false;
@@ -104,9 +105,6 @@ class _SearchPageState extends State<SearchPage> with TickerProviderStateMixin {
   final LayerLink _countLayerLink = LayerLink();
   final LayerLink _durationLayerLink = LayerLink();
   final LayerLink _scoreLayerLink = LayerLink();
-  late final AnimationController _sortMenuController;
-  late final Animation<double> _sortMenuAnimation;
-  late final Animation<double> _iconsFade;
   late final AnimationController _filtersController;
   late final Animation<double> _filtersAnimation;
 
@@ -151,18 +149,6 @@ class _SearchPageState extends State<SearchPage> with TickerProviderStateMixin {
     }
     _searchController.addListener(_onSearchChanged);
     AppNavigation.pendingFiltersVersion.addListener(_checkPendingFilters);
-    _sortMenuController = AnimationController(
-      vsync: this,
-      duration: kAnimStandard,
-    );
-    _sortMenuAnimation = CurvedAnimation(
-      parent: _sortMenuController,
-      curve: kCurveSymmetric,
-    );
-    _iconsFade = CurvedAnimation(
-      parent: _sortMenuController,
-      curve: const Interval(0.5, 1.0, curve: Curves.easeIn),
-    );
     _filtersController = AnimationController(
       vsync: this,
       duration: kAnimStandard,
@@ -186,7 +172,6 @@ class _SearchPageState extends State<SearchPage> with TickerProviderStateMixin {
     AppNavigation.pendingFiltersVersion.removeListener(_checkPendingFilters);
     _searchController.dispose();
     _searchFocusNode.dispose();
-    _sortMenuController.dispose();
     _filtersController.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -478,31 +463,10 @@ class _SearchPageState extends State<SearchPage> with TickerProviderStateMixin {
   }
 
   void _toggleDropdown(ActiveDropdown type) {
-    if (type == ActiveDropdown.sort) {
-      if (_activeDropdown == ActiveDropdown.sort) {
-        _sortMenuController.reverse().then((_) {
-          if (mounted) {
-            setState(() {
-              _activeDropdown = null;
-            });
-          }
-        });
-      } else {
-        setState(() {
-          _activeDropdown = ActiveDropdown.sort;
-        });
-        _sortMenuController.forward();
-      }
-      return;
-    }
-
     setState(() {
       if (_activeDropdown == type) {
         _activeDropdown = null;
       } else {
-        if (_activeDropdown == ActiveDropdown.sort) {
-          _sortMenuController.reverse();
-        }
         _activeDropdown = type;
       }
     });
@@ -881,8 +845,6 @@ class _SearchPageState extends State<SearchPage> with TickerProviderStateMixin {
                     searchSortOptions[_searchType] ??
                     searchSortOptions['ANIME']!,
                 activeSortType: _sortBy,
-                sizeAnimation: _sortMenuAnimation,
-                fadeAnimation: _iconsFade,
                 onDismiss: () => _toggleDropdown(ActiveDropdown.sort),
                 onSelected: (val) {
                   setState(() {

@@ -198,7 +198,7 @@ class _HtmlDescriptionState extends State<HtmlDescription> {
       for (final token in line) {
         if (token is HtmlCandidateToken &&
             (token.candidate.isUrlLabel || nonBlankCount == 1)) {
-          trimHtmlTrailingSpanSpaces(currentSegment);
+          trimHtmlSpanEdgeSpaces(currentSegment, trailing: true);
           if (!isHtmlBlankSpanList(currentSegment)) {
             pendingLines.add(currentSegment);
           }
@@ -219,7 +219,7 @@ class _HtmlDescriptionState extends State<HtmlDescription> {
         } else {
           currentSegment.add(htmlTokenToInlineSpan(token));
           if (trimLeadingOnNext) {
-            trimHtmlLeadingSpanSpaces(currentSegment);
+            trimHtmlSpanEdgeSpaces(currentSegment, trailing: false);
             if (currentSegment.isNotEmpty) {
               trimLeadingOnNext = false;
             }

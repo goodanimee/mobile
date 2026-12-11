@@ -1,3 +1,4 @@
+import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/components/html/html.dart';
 import 'package:goodanime/models/activity/activity.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -406,41 +407,16 @@ class _ActivityComposerPageState extends State<ActivityComposerPage> {
     required bool isActive,
     required VoidCallback? onTap,
   }) {
-    return Material(
-      color: isActive ? paletteBlue.withValues(alpha: 0.2) : hoverBgColor,
-      borderRadius: BorderRadius.circular(10),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
-        splashColor: pressBgColor,
-        highlightColor: pressBgColor,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: isActive ? borderColor : cardBorderColor),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                icon,
-                size: 16,
-                color: isActive ? textPrimary : textSecondary,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                label,
-                style: TextStyle(
-                  color: isActive ? textPrimary : textSecondary,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    return AppFilterChip(
+      label: label,
+      selected: isActive,
+      onTap: onTap,
+      icon: icon,
+      iconSize: 16,
+      borderRadius: 10,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      fontSize: 13,
+      fontWeight: FontWeight.w600,
     );
   }
 

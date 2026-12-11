@@ -46,8 +46,7 @@ class UserMediaListPage extends StatefulWidget {
   State<UserMediaListPage> createState() => _UserMediaListPageState();
 }
 
-class _UserMediaListPageState extends State<UserMediaListPage>
-    with SingleTickerProviderStateMixin {
+class _UserMediaListPageState extends State<UserMediaListPage> {
   final _scrollController = ScrollController();
 
   List<MediaList> _lists = [];
@@ -68,34 +67,17 @@ class _UserMediaListPageState extends State<UserMediaListPage>
     'completed_date': false,
   };
 
-  late final AnimationController _sortMenuController;
-  late final Animation<double> _sortMenuAnimation;
-  late final Animation<double> _iconsFade;
-
   bool get _isManga => widget.mediaType.toUpperCase() == 'MANGA';
 
   @override
   void initState() {
     super.initState();
-    _sortMenuController = AnimationController(
-      vsync: this,
-      duration: kAnimStandard,
-    );
-    _sortMenuAnimation = CurvedAnimation(
-      parent: _sortMenuController,
-      curve: kCurveSymmetric,
-    );
-    _iconsFade = CurvedAnimation(
-      parent: _sortMenuController,
-      curve: const Interval(0.5, 1.0, curve: Curves.easeIn),
-    );
     unawaited(_initPreferencesAndLists());
   }
 
   @override
   void dispose() {
     _scrollController.dispose();
-    _sortMenuController.dispose();
     super.dispose();
   }
 
@@ -206,16 +188,7 @@ class _UserMediaListPageState extends State<UserMediaListPage>
   }
 
   void _toggleSortMenu() {
-    if (_showSortMenu) {
-      _sortMenuController.reverse().then((_) {
-        if (mounted) {
-          setState(() => _showSortMenu = false);
-        }
-      });
-    } else {
-      setState(() => _showSortMenu = true);
-      _sortMenuController.forward();
-    }
+    setState(() => _showSortMenu = !_showSortMenu);
   }
 
   void _selectStatusSection(MediaListStatus status) {
@@ -429,8 +402,6 @@ class _UserMediaListPageState extends State<UserMediaListPage>
           ],
           activeSortType: _sortType,
           sortDirections: _sortDirections,
-          sizeAnimation: _sortMenuAnimation,
-          fadeAnimation: _iconsFade,
           topOffset: 60,
           rightOffset: 16,
           onDismiss: _toggleSortMenu,

@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:mix/mix.dart';
 
 export 'animations.dart';
 export 'typography.dart';
@@ -168,26 +167,3 @@ const loveGradient = [paletteRed, _paletteRedDark];
 
 /// Standard shadow style for cards
 const cardShadow = BoxShadow(color: Color(0x80000000), blurRadius: 4.0);
-
-/// Style for button containers
-final buttonBoxStyle = BoxStyler()
-    .color(bgColor.withValues(alpha: 0.8))
-    .padding(EdgeInsetsMix.symmetric(horizontal: 24, vertical: 12))
-    .borderRadius(BorderRadiusMix.circular(10))
-    .border(BorderMix.all(BorderSideMix(color: borderColor, width: 1.0)))
-    .shadow(
-      BoxShadowMix(
-        color: shadowColor.withValues(alpha: 0.5),
-        blurRadius: 4.0,
-        offset: const Offset(0, 0),
-      ),
-    )
-    .onHovered(BoxStyler().color(hoverBgColor))
-    .onPressed(BoxStyler().color(pressBgColor));
-
-/// Style for button text
-final buttonTextStyle = TextStyler()
-    .color(textPrimary)
-    .fontSize(15)
-    .fontWeight(FontWeight.w600)
-    .letterSpacing(0.3);

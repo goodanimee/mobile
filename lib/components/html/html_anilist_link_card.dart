@@ -12,7 +12,6 @@ import '../../theme/theme.dart';
 import '../../utils/anilist_url_parser.dart';
 import '../../utils/app_navigation.dart';
 import '../../utils/app_options.dart';
-import '../../utils/utils.dart';
 
 export '../../services/cache/preview_cache_service.dart'
     show
@@ -214,28 +213,10 @@ class _HtmlAnilistLinkCardState extends State<HtmlAnilistLinkCard> {
   Widget _buildMediaCard(BuildContext context, MediaMin media) {
     return SizedBox(
       height: 110,
-      child: RelationCard(
-        imageUrl: media.coverImage.preferredUrl,
-        title: media.title.displayTitle,
-        nativeTitle: media.title.native,
-        subtitle: media.formatSubtitle,
-        color: ColorUtils.tryFromHex(media.coverImage.color),
+      child: RelationCard.fromMedia(
+        media: media,
         trailing: media.averageScore > 0
-            ? Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(LucideIcons.star, color: Colors.amber, size: 14),
-                  const SizedBox(width: 4),
-                  Text(
-                    (media.averageScore / 10).toStringAsFixed(1),
-                    style: const TextStyle(
-                      color: Colors.white70,
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              )
+            ? ScoreBadge.fromAverageScore(media.averageScore)
             : null,
         onTap: () => AppNavigation.toMedia(context, media.id),
         onLongPress: () => unawaited(showMediaOptionsForMedia(context, media)),
@@ -252,7 +233,11 @@ class _HtmlAnilistLinkCardState extends State<HtmlAnilistLinkCard> {
         nativeTitle: character.name?.native,
         subtitle: 'CHARACTER',
         trailing: (character.favourites != null && character.favourites! > 0)
-            ? _buildHeartCount(character.favourites!)
+            ? CompactIconCount(
+                icon: LucideIcons.heart,
+                iconColor: paletteRed,
+                count: character.favourites!,
+              )
             : null,
         onTap: () => AppNavigation.toCharacter(
           context,
@@ -277,7 +262,11 @@ class _HtmlAnilistLinkCardState extends State<HtmlAnilistLinkCard> {
         format: primaryOccupations,
         subtitle: 'STAFF',
         trailing: (staff.favourites != null && staff.favourites! > 0)
-            ? _buildHeartCount(staff.favourites!)
+            ? CompactIconCount(
+                icon: LucideIcons.heart,
+                iconColor: paletteRed,
+                count: staff.favourites!,
+              )
             : null,
         onTap: () => AppNavigation.toStaff(context, staff.toMin()),
       ),
@@ -285,85 +274,10 @@ class _HtmlAnilistLinkCardState extends State<HtmlAnilistLinkCard> {
   }
 
   Widget _buildStudioCard(BuildContext context, Studio studio) {
-    final formattedFavourites = StringUtils.formatCompactNumber(
-      studio.favourites ?? 0,
-    );
-
-    return InkWell(
+    return StudioCard(
+      studio: studio,
+      subtitle: 'STUDIO',
       onTap: () => AppNavigation.toStudio(context, studio.id),
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.03),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.white12),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    studio.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'STUDIO',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.7),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 16),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  formattedFavourites,
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: Center(
-                    child: ShaderMask(
-                      shaderCallback: (bounds) => const LinearGradient(
-                        colors: loveGradient,
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                      ).createShader(bounds),
-                      child: const LucideHeartIcon(
-                        isFilled: false,
-                        color: Colors.white,
-                        size: 20,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -380,20 +294,10 @@ class _HtmlAnilistLinkCardState extends State<HtmlAnilistLinkCard> {
         format: countsText,
         subtitle: 'USER',
         trailing: profile.followersCount > 0
-            ? Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(LucideIcons.users, color: borderColor, size: 14),
-                  const SizedBox(width: 4),
-                  Text(
-                    StringUtils.formatCompactNumber(profile.followersCount),
-                    style: const TextStyle(
-                      color: Colors.white70,
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
+            ? CompactIconCount(
+                icon: LucideIcons.users,
+                iconColor: borderColor,
+                count: profile.followersCount,
               )
             : null,
         onTap: () => AppNavigation.toProfile(
@@ -402,24 +306,6 @@ class _HtmlAnilistLinkCardState extends State<HtmlAnilistLinkCard> {
           username: profile.name,
         ),
       ),
-    );
-  }
-
-  Widget _buildHeartCount(int count) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const Icon(LucideIcons.heart, color: paletteRed, size: 14),
-        const SizedBox(width: 4),
-        Text(
-          StringUtils.formatCompactNumber(count),
-          style: const TextStyle(
-            color: Colors.white70,
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ],
     );
   }
 
@@ -524,17 +410,8 @@ class _HtmlAnilistLinkCardState extends State<HtmlAnilistLinkCard> {
     return id != null ? '$label #$id' : label;
   }
 
-  static String _entityLabel(AnilistEntityType type) {
-    return switch (type) {
-      AnilistEntityType.anime => 'ANIME',
-      AnilistEntityType.manga => 'MANGA',
-      AnilistEntityType.character => 'CHARACTER',
-      AnilistEntityType.staff => 'STAFF',
-      AnilistEntityType.studio => 'STUDIO',
-      AnilistEntityType.user => 'USER',
-      AnilistEntityType.activity => 'ACTIVITY',
-    };
-  }
+  static String _entityLabel(AnilistEntityType type) =>
+      _entityTitleCase(type).toUpperCase();
 
   static String _entityTitleCase(AnilistEntityType type) {
     return switch (type) {

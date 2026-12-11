@@ -42,6 +42,12 @@ class HtmlSpoilerButton extends StatelessWidget {
   /// Whether this button is rendered in an inline context.
   final bool isInline;
 
+  /// Optional custom button text overriding the default spoiler label.
+  final String? label;
+
+  /// Optional custom leading icon overriding the default eye icon.
+  final IconData? icon;
+
   /// Creates a spoiler button.
   const HtmlSpoilerButton({
     super.key,
@@ -49,6 +55,8 @@ class HtmlSpoilerButton extends StatelessWidget {
     required this.onTap,
     required this.style,
     this.isInline = false,
+    this.label,
+    this.icon,
   });
 
   @override
@@ -75,13 +83,13 @@ class HtmlSpoilerButton extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                isRevealed ? LucideIcons.eyeOff : LucideIcons.eye,
+                icon ?? (isRevealed ? LucideIcons.eyeOff : LucideIcons.eye),
                 size: iconSize,
                 color: spoilerColor,
               ),
               SizedBox(width: isInline ? 4 : 6),
               Text(
-                isRevealed ? 'Hide Spoiler' : 'Spoiler',
+                label ?? (isRevealed ? 'Hide Spoiler' : 'Spoiler'),
                 style: style.copyWith(
                   color: spoilerColor,
                   fontSize: fontSize,

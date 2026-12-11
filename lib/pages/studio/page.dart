@@ -10,7 +10,6 @@ import '../../services/media_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_navigation.dart';
 import '../../utils/app_options.dart';
-import '../../utils/utils.dart';
 
 /// A page displaying details for a production studio
 class StudioPage extends StatefulWidget {
@@ -266,12 +265,8 @@ class _StudioPageState extends State<StudioPage> {
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 child: SizedBox(
                   height: 110,
-                  child: RelationCard(
-                    imageUrl: media.coverImage.preferredUrl,
-                    title: media.title.displayTitle,
-                    nativeTitle: media.title.native,
-                    subtitle: media.formatSubtitle,
-                    color: ColorUtils.tryFromHex(media.coverImage.color),
+                  child: RelationCard.fromMedia(
+                    media: media,
                     onTap: () => AppNavigation.toMedia(context, media.id),
                     onLongPress: () =>
                         unawaited(showMediaOptionsForMedia(context, media)),

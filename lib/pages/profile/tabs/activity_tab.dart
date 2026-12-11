@@ -9,7 +9,6 @@ import '../../../api/ffi_core.dart';
 import '../../../services/activity_service.dart';
 import '../../../services/media_service.dart';
 import '../../../services/user_service.dart';
-import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
 import '../../activity/activity_composer_page.dart';
 import '../../activity/widgets/activity_action_dialogs.dart';
@@ -507,33 +506,10 @@ class ProfileActivityTabState extends State<ProfileActivityTab> {
   }
 
   Widget _buildFilterPill(UserActivityTypeFilter filter) {
-    final isSelected = _selectedFilter == filter;
-    return Material(
-      color: isSelected ? paletteBlue.withValues(alpha: 0.2) : hoverBgColor,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        onTap: () => _selectFilter(filter),
-        borderRadius: BorderRadius.circular(20),
-        splashColor: pressBgColor,
-        highlightColor: pressBgColor,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: isSelected ? borderColor : cardBorderColor,
-            ),
-          ),
-          child: Text(
-            filter.label,
-            style: TextStyle(
-              color: isSelected ? textPrimary : textSecondary,
-              fontSize: 12.5,
-              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-            ),
-          ),
-        ),
-      ),
+    return AppFilterChip(
+      label: filter.label,
+      selected: _selectedFilter == filter,
+      onTap: () => _selectFilter(filter),
     );
   }
 
@@ -551,25 +527,9 @@ class ProfileActivityTabState extends State<ProfileActivityTab> {
     }
 
     if (_activities.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 48),
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                LucideIcons.activity,
-                size: 40,
-                color: textHint.withValues(alpha: 0.4),
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'No recent activity.',
-                style: TextStyle(color: textMuted, fontSize: 14),
-              ),
-            ],
-          ),
-        ),
+      return const AppEmptyState(
+        icon: LucideIcons.activity,
+        message: 'No recent activity.',
       );
     }
 

@@ -1,12 +1,10 @@
 import 'package:goodanime/models/common/common.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mix/mix.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../services/update_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/semver.dart';
-import 'button.dart';
 
 /// Minimal dialog prompting the user to download a new application release
 class UpdateDialog extends StatelessWidget {
@@ -80,48 +78,70 @@ class UpdateDialog extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                Button(
-                  onPress: () => _handleLater(context),
-                  style: BoxStyler()
-                      .color(Colors.transparent)
-                      .padding(
-                        EdgeInsetsMix.symmetric(horizontal: 16, vertical: 8),
-                      )
-                      .borderRadius(BorderRadiusMix.circular(6))
-                      .border(
-                        BorderMix.all(
-                          BorderSideMix(color: cardBorderColor, width: 1.0),
+                OutlinedButton(
+                  onPressed: () => _handleLater(context),
+                  style:
+                      OutlinedButton.styleFrom(
+                        foregroundColor: textSecondary,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
                         ),
-                      )
-                      .onHovered(BoxStyler().color(hoverBgColor))
-                      .onPressed(BoxStyler().color(pressBgColor)),
-                  child: StyledText(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        side: const BorderSide(color: cardBorderColor),
+                      ).copyWith(
+                        backgroundColor: WidgetStateProperty.resolveWith((
+                          states,
+                        ) {
+                          if (states.contains(WidgetState.pressed)) {
+                            return pressBgColor;
+                          }
+                          if (states.contains(WidgetState.hovered)) {
+                            return hoverBgColor;
+                          }
+                          return Colors.transparent;
+                        }),
+                      ),
+                  child: const Text(
                     'Later',
-                    style: TextStyler().color(textSecondary).fontSize(13),
+                    style: TextStyle(color: textSecondary, fontSize: 13),
                   ),
                 ),
                 const SizedBox(width: 12),
-                Button(
-                  onPress: () => _handleDownload(context),
-                  style: BoxStyler()
-                      .color(borderColor)
-                      .padding(
-                        EdgeInsetsMix.symmetric(horizontal: 16, vertical: 8),
-                      )
-                      .borderRadius(BorderRadiusMix.circular(6))
-                      .border(
-                        BorderMix.all(
-                          BorderSideMix(color: borderColor, width: 1.0),
+                ElevatedButton(
+                  onPressed: () => _handleDownload(context),
+                  style:
+                      ElevatedButton.styleFrom(
+                        foregroundColor: textPrimary,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
                         ),
-                      )
-                      .onHovered(BoxStyler().color(paletteBlueDark))
-                      .onPressed(BoxStyler().color(paletteBlueDark)),
-                  child: StyledText(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(6),
+                          side: const BorderSide(color: borderColor),
+                        ),
+                      ).copyWith(
+                        backgroundColor: WidgetStateProperty.resolveWith((
+                          states,
+                        ) {
+                          if (states.contains(WidgetState.pressed) ||
+                              states.contains(WidgetState.hovered)) {
+                            return paletteBlueDark;
+                          }
+                          return borderColor;
+                        }),
+                      ),
+                  child: const Text(
                     'Download Now',
-                    style: TextStyler()
-                        .color(textPrimary)
-                        .fontSize(13)
-                        .fontWeight(FontWeight.w600),
+                    style: TextStyle(
+                      color: textPrimary,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ],

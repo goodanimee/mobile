@@ -13,7 +13,6 @@ import '../../../services/search_service.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
 import '../../../utils/app_options.dart';
-import '../../../utils/utils.dart';
 
 /// Top Charts tab ranking top-scored Anime and Manga with format/period filters.
 class TopChartsTab extends StatefulWidget {
@@ -494,34 +493,12 @@ class _TopChartsTabState extends State<TopChartsTab>
     required bool isSelected,
     required VoidCallback onTap,
   }) {
-    return Material(
-      color: isSelected
-          ? borderColor.withValues(alpha: 0.15)
-          : Colors.transparent,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        splashColor: pressBgColor,
-        highlightColor: pressBgColor,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: isSelected ? borderColor : cardBorderColor,
-            ),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              color: isSelected ? textPrimary : textSecondary,
-              fontSize: 12.5,
-              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-            ),
-          ),
-        ),
-      ),
+    return AppFilterChip(
+      label: label,
+      selected: isSelected,
+      onTap: onTap,
+      selectedBackgroundColor: borderColor.withValues(alpha: 0.15),
+      unselectedBackgroundColor: Colors.transparent,
     );
   }
 
@@ -543,14 +520,10 @@ class _TopChartsTabState extends State<TopChartsTab>
     }
 
     if (_entries.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 40),
-          child: Text(
-            'No chart entries found',
-            style: TextStyle(color: textMuted, fontSize: fontBody(context)),
-          ),
-        ),
+      return AppEmptyState(
+        message: 'No chart entries found',
+        padding: const EdgeInsets.symmetric(vertical: 40),
+        fontSize: fontBody(context),
       );
     }
 
@@ -574,12 +547,8 @@ class _TopChartsTabState extends State<TopChartsTab>
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: SizedBox(
         height: 110,
-        child: RelationCard(
-          imageUrl: media.coverImage.preferredUrl,
-          title: media.title.displayTitle,
-          nativeTitle: media.title.native,
-          subtitle: media.formatSubtitle,
-          color: ColorUtils.tryFromHex(media.coverImage.color),
+        child: RelationCard.fromMedia(
+          media: media,
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -593,16 +562,7 @@ class _TopChartsTabState extends State<TopChartsTab>
               ),
               if (media.averageScore > 0) ...[
                 const SizedBox(width: 8),
-                const Icon(LucideIcons.star, color: Colors.amber, size: 14),
-                const SizedBox(width: 4),
-                Text(
-                  (media.averageScore / 10).toStringAsFixed(1),
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+                ScoreBadge.fromAverageScore(media.averageScore),
               ],
             ],
           ),

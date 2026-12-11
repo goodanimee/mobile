@@ -43,8 +43,7 @@ class MediaListTab extends StatefulWidget {
   State<MediaListTab> createState() => _MediaListTabState();
 }
 
-class _MediaListTabState extends State<MediaListTab>
-    with SingleTickerProviderStateMixin {
+class _MediaListTabState extends State<MediaListTab> {
   final _scrollController = ScrollController();
   late MediaListController _controller;
 
@@ -58,10 +57,6 @@ class _MediaListTabState extends State<MediaListTab>
     'started_date': false,
     'completed_date': false,
   };
-
-  late final AnimationController _sortMenuController;
-  late final Animation<double> _sortMenuAnimation;
-  late final Animation<double> _iconsFade;
 
   List<MediaListEntryWithMedia>? _lastSourceEntries;
   String? _lastSortType;
@@ -77,19 +72,6 @@ class _MediaListTabState extends State<MediaListTab>
     super.initState();
     _controller = MediaListController.forType(widget.mediaType);
     _controller.addListener(_onControllerUpdated);
-
-    _sortMenuController = AnimationController(
-      vsync: this,
-      duration: kAnimStandard,
-    );
-    _sortMenuAnimation = CurvedAnimation(
-      parent: _sortMenuController,
-      curve: kCurveSymmetric,
-    );
-    _iconsFade = CurvedAnimation(
-      parent: _sortMenuController,
-      curve: const Interval(0.5, 1.0, curve: Curves.easeIn),
-    );
 
     _loadSortSettings().then((_) {
       if (mounted) {
@@ -130,7 +112,6 @@ class _MediaListTabState extends State<MediaListTab>
   void dispose() {
     _controller.removeListener(_onControllerUpdated);
     _scrollController.dispose();
-    _sortMenuController.dispose();
     super.dispose();
   }
 
@@ -170,20 +151,9 @@ class _MediaListTabState extends State<MediaListTab>
   }
 
   void _toggleSortMenu() {
-    if (_showSortMenu) {
-      _sortMenuController.reverse().then((_) {
-        if (mounted) {
-          setState(() {
-            _showSortMenu = false;
-          });
-        }
-      });
-    } else {
-      setState(() {
-        _showSortMenu = true;
-      });
-      _sortMenuController.forward();
-    }
+    setState(() {
+      _showSortMenu = !_showSortMenu;
+    });
   }
 
   Future<void> _showItemOptions(
@@ -366,8 +336,6 @@ class _MediaListTabState extends State<MediaListTab>
           ],
           activeSortType: _sortType,
           sortDirections: _sortDirections,
-          sizeAnimation: _sortMenuAnimation,
-          fadeAnimation: _iconsFade,
           topOffset: 60,
           rightOffset: 16,
           onDismiss: _toggleSortMenu,

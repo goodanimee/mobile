@@ -34,83 +34,14 @@ class ProfileFab extends StatelessWidget {
   Future<void> _handleSignOutTap(BuildContext context) async {
     if (onSignOut == null) return;
 
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) {
-        return Dialog(
-          backgroundColor: bgColor,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: const BorderSide(color: cardBorderColor),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Sign Out',
-                  style: TextStyle(
-                    color: textPrimary,
-                    fontSize: fontTitle(dialogContext),
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Are you sure you want to sign out?',
-                  style: TextStyle(
-                    color: textSecondary,
-                    fontSize: fontBody(dialogContext),
-                  ),
-                ),
-                const SizedBox(height: 24),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    TextButton(
-                      onPressed: () => Navigator.of(dialogContext).pop(false),
-                      style: TextButton.styleFrom(
-                        foregroundColor: textSecondary,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 8,
-                        ),
-                      ),
-                      child: const Text('Cancel'),
-                    ),
-                    const SizedBox(width: 8),
-                    TextButton(
-                      onPressed: () => Navigator.of(dialogContext).pop(true),
-                      style: TextButton.styleFrom(
-                        foregroundColor: Colors.redAccent,
-                        backgroundColor: Colors.redAccent.withValues(
-                          alpha: 0.12,
-                        ),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 8,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(6),
-                          side: BorderSide(
-                            color: Colors.redAccent.withValues(alpha: 0.35),
-                          ),
-                        ),
-                      ),
-                      child: const Text('Sign Out'),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+    final confirmed = await showAppConfirmationDialog(
+      context,
+      title: 'Sign Out',
+      message: 'Are you sure you want to sign out?',
+      confirmLabel: 'Sign Out',
     );
 
-    if (confirmed == true && onSignOut != null) {
+    if (confirmed && onSignOut != null) {
       onSignOut!();
     }
   }

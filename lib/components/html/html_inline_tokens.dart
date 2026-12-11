@@ -226,38 +226,24 @@ InlineSpan htmlTokenToInlineSpan(HtmlFlatInlineToken token) {
   };
 }
 
-/// Trims leading whitespace-only [TextSpan] segments in place.
-void trimHtmlLeadingSpanSpaces(List<InlineSpan> segment) {
+/// Trims leading (`trailing == false`) or trailing (`trailing == true`) whitespace-only [TextSpan] segments in place.
+void trimHtmlSpanEdgeSpaces(
+  List<InlineSpan> segment, {
+  required bool trailing,
+}) {
   while (segment.isNotEmpty) {
-    final first = segment.first;
-    if (first is! TextSpan || first.children != null) break;
-    final trimmed = (first.text ?? '').trimLeft();
+    final index = trailing ? segment.length - 1 : 0;
+    final edge = segment[index];
+    if (edge is! TextSpan || edge.children != null) break;
+    final text = edge.text ?? '';
+    final trimmed = trailing ? text.trimRight() : text.trimLeft();
     if (trimmed.isEmpty) {
-      segment.removeAt(0);
+      segment.removeAt(index);
     } else {
-      segment[0] = TextSpan(
+      segment[index] = TextSpan(
         text: trimmed,
-        style: first.style,
-        recognizer: first.recognizer,
-      );
-      break;
-    }
-  }
-}
-
-/// Trims trailing whitespace-only [TextSpan] segments in place.
-void trimHtmlTrailingSpanSpaces(List<InlineSpan> segment) {
-  while (segment.isNotEmpty) {
-    final last = segment.last;
-    if (last is! TextSpan || last.children != null) break;
-    final trimmed = (last.text ?? '').trimRight();
-    if (trimmed.isEmpty) {
-      segment.removeLast();
-    } else {
-      segment[segment.length - 1] = TextSpan(
-        text: trimmed,
-        style: last.style,
-        recognizer: last.recognizer,
+        style: edge.style,
+        recognizer: edge.recognizer,
       );
       break;
     }
@@ -290,34 +276,24 @@ bool isHtmlBlankSpanList(List<InlineSpan> spans) {
 
 /// Trims leading and trailing text-node whitespace inside [node].
 void trimHtmlDomWhitespace(dom.Node node) {
-  dom.Node? findFirstTextNode(dom.Node n) {
+  dom.Node? findEdgeTextNode(dom.Node n, {required bool fromEnd}) {
     if (n.nodeType == dom.Node.TEXT_NODE) {
       return n;
     }
-    for (final child in n.nodes) {
-      final res = findFirstTextNode(child);
+    final children = fromEnd ? n.nodes.reversed : n.nodes;
+    for (final child in children) {
+      final res = findEdgeTextNode(child, fromEnd: fromEnd);
       if (res != null) return res;
     }
     return null;
   }
 
-  dom.Node? findLastTextNode(dom.Node n) {
-    if (n.nodeType == dom.Node.TEXT_NODE) {
-      return n;
-    }
-    for (final child in n.nodes.reversed) {
-      final res = findLastTextNode(child);
-      if (res != null) return res;
-    }
-    return null;
-  }
-
-  final first = findFirstTextNode(node);
+  final first = findEdgeTextNode(node, fromEnd: false);
   if (first != null && first.text != null) {
     first.text = first.text!.trimLeft();
   }
 
-  final last = findLastTextNode(node);
+  final last = findEdgeTextNode(node, fromEnd: true);
   if (last != null && last.text != null) {
     last.text = last.text!.trimRight();
   }

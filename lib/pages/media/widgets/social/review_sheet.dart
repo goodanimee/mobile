@@ -195,37 +195,19 @@ class _ReviewSheetState extends State<ReviewSheet> {
                             ),
                           ),
                           const SizedBox(width: 16),
-                          Container(
+                          ScoreBadge(
+                            label: (widget.review.score / 10.0).toStringAsFixed(
+                              1,
+                            ),
+                            boxed: true,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 10,
                               vertical: 4,
                             ),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.05),
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: cardBorderColor),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const LucideStarIcon(
-                                  isFilled: true,
-                                  size: 18,
-                                  color: scoreStar,
-                                ),
-                                const SizedBox(width: 2),
-                                Text(
-                                  (widget.review.score / 10.0).toStringAsFixed(
-                                    1,
-                                  ),
-                                  style: const TextStyle(
-                                    color: textPrimary,
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ],
-                            ),
+                            iconSize: 18,
+                            fontSize: 16,
+                            spacing: 2,
+                            textColor: textPrimary,
                           ),
                           const SizedBox(width: 16),
                           _isLoading

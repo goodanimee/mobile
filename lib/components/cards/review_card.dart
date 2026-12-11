@@ -96,35 +96,13 @@ class ReviewCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.05),
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: cardBorderColor),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const LucideStarIcon(
-                        isFilled: true,
-                        size: 15,
-                        color: scoreStar,
-                      ),
-                      const SizedBox(width: 2),
-                      Text(
-                        scoreStr,
-                        style: const TextStyle(
-                          color: textPrimary,
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
+                ScoreBadge(
+                  label: scoreStr,
+                  boxed: true,
+                  iconSize: 15,
+                  fontSize: 13,
+                  spacing: 2,
+                  textColor: textPrimary,
                 ),
               ],
             ),

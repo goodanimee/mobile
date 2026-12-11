@@ -5,7 +5,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
 import '../../../utils/utils.dart';
 import '../widgets/info/airing_countdown.dart';
@@ -115,40 +114,12 @@ class MediaInfoTab extends StatelessWidget {
           Section(
             title: 'Community Tags',
             trailing: hasSpoilers
-                ? GestureDetector(
+                ? HtmlSpoilerButton(
+                    isRevealed: showSpoilers,
                     onTap: onToggleSpoilers,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: spoilerColor.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(4),
-                        border: Border.all(
-                          color: spoilerColor.withValues(alpha: 0.3),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            showSpoilers ? LucideIcons.eyeOff : LucideIcons.eye,
-                            size: 14,
-                            color: spoilerColor,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            showSpoilers ? 'Hide spoilers' : 'Show spoilers',
-                            style: TextStyle(
-                              color: spoilerColor,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    style: const TextStyle(fontSize: 12),
+                    isInline: true,
+                    label: showSpoilers ? 'Hide spoilers' : 'Show spoilers',
                   )
                 : null,
             children: [

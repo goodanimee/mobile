@@ -188,40 +188,13 @@ class _CharacterInfoTabState extends State<CharacterInfoTab> {
                     if (alternativeSpoilerNames.isNotEmpty) ...[
                       const SizedBox(height: 8),
                       if (!_isSpoilerVisible)
-                        GestureDetector(
+                        HtmlSpoilerButton(
+                          isRevealed: false,
                           onTap: () => setState(() => _isSpoilerVisible = true),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: spoilerColor.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(4),
-                              border: Border.all(
-                                color: spoilerColor.withValues(alpha: 0.3),
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  LucideIcons.triangleAlert,
-                                  size: 14,
-                                  color: spoilerColor,
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  'Tap to reveal spoilers',
-                                  style: TextStyle(
-                                    color: spoilerColor,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                          style: const TextStyle(fontSize: 12),
+                          isInline: true,
+                          label: 'Tap to reveal spoilers',
+                          icon: LucideIcons.triangleAlert,
                         )
                       else
                         Wrap(

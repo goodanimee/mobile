@@ -1,6 +1,9 @@
 import 'dart:ui';
+
 import 'package:material_ui/material_ui.dart';
+
 import '../../theme/theme.dart';
+import '../../utils/utils.dart';
 import 'lucide_icons_helper.dart';
 
 /// A badge indicating adult/18+ content with glassmorphism effect
@@ -68,6 +71,141 @@ class FavouriteBadge extends StatelessWidget {
         shape: BoxShape.circle,
       ),
       child: icon,
+    );
+  }
+}
+
+/// Star icon paired with a formatted score string.
+class ScoreBadge extends StatelessWidget {
+  /// Formatted score text to render beside the star icon.
+  final String label;
+
+  /// Whether to render a rounded bordered container around the score.
+  final bool boxed;
+
+  /// Inner padding when [boxed] is true.
+  final EdgeInsetsGeometry padding;
+
+  /// Size of the star icon.
+  final double iconSize;
+
+  /// Font size of [label].
+  final double fontSize;
+
+  /// Horizontal spacing between the star icon and [label].
+  final double spacing;
+
+  /// Text color of [label].
+  final Color textColor;
+
+  /// Creates a score badge.
+  const ScoreBadge({
+    super.key,
+    required this.label,
+    this.boxed = false,
+    this.padding = const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+    this.iconSize = 14,
+    this.fontSize = 12,
+    this.spacing = 4,
+    this.textColor = Colors.white70,
+  });
+
+  /// Creates an inline score badge from an AniList 0-100 average score.
+  factory ScoreBadge.fromAverageScore(
+    int averageScore, {
+    Key? key,
+    double iconSize = 14,
+    double fontSize = 12,
+    double spacing = 4,
+    Color textColor = Colors.white70,
+  }) => ScoreBadge(
+    key: key,
+    label: (averageScore / 10).toStringAsFixed(1),
+    iconSize: iconSize,
+    fontSize: fontSize,
+    spacing: spacing,
+    textColor: textColor,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final row = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        LucideStarIcon(isFilled: true, size: iconSize, color: scoreStar),
+        SizedBox(width: spacing),
+        Text(
+          label,
+          style: TextStyle(
+            color: textColor,
+            fontSize: fontSize,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ],
+    );
+
+    if (!boxed) return row;
+
+    return Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: cardBorderColor),
+      ),
+      child: row,
+    );
+  }
+}
+
+/// Icon paired with a compact-formatted integer count.
+class CompactIconCount extends StatelessWidget {
+  /// Leading icon displayed before the formatted count.
+  final IconData icon;
+
+  /// Color applied to [icon].
+  final Color iconColor;
+
+  /// Raw count value formatted via [StringUtils.formatCompactNumber].
+  final int count;
+
+  /// Size of [icon].
+  final double iconSize;
+
+  /// Font size of the count text.
+  final double fontSize;
+
+  /// Color of the count text.
+  final Color textColor;
+
+  /// Creates a compact icon-and-count indicator.
+  const CompactIconCount({
+    super.key,
+    required this.icon,
+    required this.iconColor,
+    required this.count,
+    this.iconSize = 14,
+    this.fontSize = 12,
+    this.textColor = Colors.white70,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, color: iconColor, size: iconSize),
+        const SizedBox(width: 4),
+        Text(
+          StringUtils.formatCompactNumber(count),
+          style: TextStyle(
+            color: textColor,
+            fontSize: fontSize,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ],
     );
   }
 }

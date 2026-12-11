@@ -1,8 +1,29 @@
 import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/models/media/media.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/theme.dart';
+import '../../utils/utils.dart';
+
+/// Shared gradient or translucent surface decoration tinted by [color].
+BoxDecoration tintedCardDecoration(Color? color) {
+  return BoxDecoration(
+    gradient: color != null
+        ? LinearGradient(
+            colors: [
+              color.withValues(alpha: 0.15),
+              Color.lerp(color.withValues(alpha: 0.15), hoverBgColor, 0.75)!,
+            ],
+          )
+        : null,
+    color: color == null ? Colors.white.withValues(alpha: 0.03) : null,
+    borderRadius: BorderRadius.circular(12),
+    border: Border.all(
+      color: color != null ? color.withValues(alpha: 0.2) : Colors.white12,
+    ),
+  );
+}
 
 /// Card for related media entries
 class RelationCard extends StatelessWidget {
@@ -66,6 +87,26 @@ class RelationCard extends StatelessWidget {
     this.onRightTap,
     this.onRightLongPress,
   });
+
+  /// Creates a relation card populated from a [MediaMin] item.
+  RelationCard.fromMedia({
+    super.key,
+    required MediaMin media,
+    String? subtitle,
+    this.format,
+    this.trailing,
+    this.onTap,
+    this.onLongPress,
+  }) : imageUrl = media.coverImage.preferredUrl,
+       title = media.title.displayTitle,
+       nativeTitle = media.title.native,
+       subtitle = subtitle ?? media.formatSubtitle,
+       color = ColorUtils.tryFromHex(media.coverImage.color),
+       subtitleIcon = null,
+       rightImageUrl = null,
+       rightAlignSubtitle = false,
+       onRightTap = null,
+       onRightLongPress = null;
 
   Widget _buildLeftImage() {
     return AppNetworkImage(
@@ -196,21 +237,7 @@ class RelationCard extends StatelessWidget {
     final isDualTap =
         (onRightTap != null || onRightLongPress != null) && hasRightImage;
 
-    final cardDecoration = BoxDecoration(
-      gradient: color != null
-          ? LinearGradient(
-              colors: [
-                color!.withValues(alpha: 0.15),
-                Color.lerp(color!.withValues(alpha: 0.15), hoverBgColor, 0.75)!,
-              ],
-            )
-          : null,
-      color: color == null ? Colors.white.withValues(alpha: 0.03) : null,
-      borderRadius: BorderRadius.circular(12),
-      border: Border.all(
-        color: color != null ? color!.withValues(alpha: 0.2) : Colors.white12,
-      ),
-    );
+    final cardDecoration = tintedCardDecoration(color);
 
     if (isDualTap) {
       return Container(

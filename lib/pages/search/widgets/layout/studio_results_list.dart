@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:goodanime/components/cards/cards.dart';
 import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,7 +9,6 @@ import '../../../../services/cache/cache.dart';
 import '../../../../theme/theme.dart';
 import '../../../../utils/anilist_url_parser.dart';
 import '../../../../utils/app_navigation.dart';
-import '../../../../utils/utils.dart';
 
 /// A widget that displays the list of studio search results.
 class StudioResultsList extends StatelessWidget {
@@ -71,14 +71,11 @@ class StudioResultsList extends StatelessWidget {
 
     final List<Widget> bars = [];
     for (final studio in studioResults) {
-      final String formattedFavourites = StringUtils.formatCompactNumber(
-        studio.favourites ?? 0,
-      );
-
       bars.add(
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
-          child: InkWell(
+          child: StudioCard(
+            studio: studio,
             onTap: onSelectEntityUrl != null
                 ? () {
                     if (studio.id > 0) {
@@ -97,64 +94,6 @@ class StudioResultsList extends StatelessWidget {
                     );
                   }
                 : () => AppNavigation.toStudio(context, studio.id),
-            borderRadius: BorderRadius.circular(12),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.03),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.white12),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      studio.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        formattedFavourites,
-                        style: const TextStyle(
-                          color: Colors.white70,
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      SizedBox(
-                        width: 24,
-                        height: 24,
-                        child: Center(
-                          child: ShaderMask(
-                            shaderCallback: (bounds) => const LinearGradient(
-                              colors: loveGradient,
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                            ).createShader(bounds),
-                            child: const LucideHeartIcon(
-                              isFilled: false,
-                              color: Colors.white,
-                              size: 20,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
           ),
         ),
       );

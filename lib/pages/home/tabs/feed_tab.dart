@@ -525,77 +525,25 @@ class ActivityFeedTabState extends State<ActivityFeedTab> {
   }
 
   Widget _buildTypePill(ActivityFeedTypeFilter filter) {
-    final isSelected = _selectedFilter == filter;
-    return Material(
-      color: isSelected ? paletteBlue.withValues(alpha: 0.2) : hoverBgColor,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        onTap: () => _selectFilter(filter),
-        borderRadius: BorderRadius.circular(20),
-        splashColor: pressBgColor,
-        highlightColor: pressBgColor,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: isSelected ? borderColor : cardBorderColor,
-            ),
-          ),
-          child: Text(
-            filter.label,
-            style: TextStyle(
-              color: isSelected ? textPrimary : textSecondary,
-              fontSize: 12.5,
-              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-            ),
-          ),
-        ),
-      ),
+    return AppFilterChip(
+      label: filter.label,
+      selected: _selectedFilter == filter,
+      onTap: () => _selectFilter(filter),
     );
   }
 
   Widget _buildHasRepliesPill() {
     final activeIconColor = Color.lerp(paletteGreen, Colors.white, 0.25)!;
-    return Material(
-      color: _hasReplies
-          ? paletteGreen.withValues(alpha: 0.22)
-          : Colors.transparent,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        onTap: _toggleHasReplies,
-        borderRadius: BorderRadius.circular(20),
-        splashColor: pressBgColor,
-        highlightColor: pressBgColor,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: _hasReplies ? paletteGreen : cardBorderColor,
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                LucideIcons.messageSquare,
-                size: 13,
-                color: _hasReplies ? activeIconColor : textSecondary,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                'Has Replies',
-                style: TextStyle(
-                  color: _hasReplies ? textPrimary : textSecondary,
-                  fontSize: 12.5,
-                  fontWeight: _hasReplies ? FontWeight.w600 : FontWeight.w500,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    return AppFilterChip(
+      label: 'Has Replies',
+      selected: _hasReplies,
+      onTap: _toggleHasReplies,
+      icon: LucideIcons.messageSquare,
+      iconSize: 13,
+      iconColor: _hasReplies ? activeIconColor : textSecondary,
+      selectedBackgroundColor: paletteGreen.withValues(alpha: 0.22),
+      unselectedBackgroundColor: Colors.transparent,
+      selectedBorderColor: paletteGreen,
     );
   }
 
@@ -644,25 +592,13 @@ class ActivityFeedTabState extends State<ActivityFeedTab> {
               const SizedBox(height: 56),
             ] else
               const SizedBox(height: 72),
-            Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    LucideIcons.activity,
-                    size: 42,
-                    color: textHint.withValues(alpha: 0.45),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    isDefaultFollowing
-                        ? 'No following activity yet.'
-                        : 'No matching activity.',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: textMuted, fontSize: 14),
-                  ),
-                ],
-              ),
+            AppEmptyState(
+              icon: LucideIcons.activity,
+              iconSize: 42,
+              padding: EdgeInsets.zero,
+              message: isDefaultFollowing
+                  ? 'No following activity yet.'
+                  : 'No matching activity.',
             ),
           ],
         ),

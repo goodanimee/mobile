@@ -10,7 +10,6 @@ import '../../../../services/cache/cache.dart';
 import '../../../../theme/theme.dart';
 import '../../../../utils/anilist_url_parser.dart';
 import '../../../../utils/app_navigation.dart';
-import '../../../../utils/utils.dart';
 
 /// A widget that displays the list of staff search results.
 class StaffResultsList extends StatelessWidget {
@@ -89,24 +88,10 @@ class StaffResultsList extends StatelessWidget {
               format: primaryOccupations,
               subtitle: '',
               trailing: (staff.favourites != null && staff.favourites! > 0)
-                  ? Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          LucideIcons.heart,
-                          color: paletteRed,
-                          size: 14,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          StringUtils.formatCompactNumber(staff.favourites!),
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
+                  ? CompactIconCount(
+                      icon: LucideIcons.heart,
+                      iconColor: paletteRed,
+                      count: staff.favourites!,
                     )
                   : null,
               onTap: onSelectEntityUrl != null
