@@ -8,7 +8,6 @@ mutation SaveTextActivity($id: Int, $text: String) {
     likeCount
     replyCount
     text(asHtml: false)
-    rawText: text(asHtml: false)
     user {
       id
       name

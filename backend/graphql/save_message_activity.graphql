@@ -18,7 +18,6 @@ mutation SaveMessageActivity(
     likeCount
     replyCount
     message(asHtml: false)
-    rawMessage: message(asHtml: false)
     isPrivate
     messenger {
       id

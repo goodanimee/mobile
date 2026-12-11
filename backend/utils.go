@@ -183,10 +183,22 @@ func executeGraphQL[T any](token, query string, variables map[string]any) (*T, e
 				return nil, fmt.Errorf("RATE_LIMITED:%d", retryAfter)
 			}
 		}
-		return nil, fmt.Errorf("%s", apiResp.Errors[0].Message)
+		first := apiResp.Errors[0]
+		if len(first.Validation) > 0 {
+			vBytes, _ := json.Marshal(first.Validation)
+			return nil, fmt.Errorf("%s: %s", first.Message, string(vBytes))
+		}
+		return nil, fmt.Errorf("%s", first.Message)
 	}
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		snippet := strings.TrimSpace(string(respBody))
+		if runes := []rune(snippet); len(runes) > 300 {
+			snippet = string(runes[:300])
+		}
+		if snippet != "" {
+			return nil, fmt.Errorf("HTTP error %d: %s - %s", resp.StatusCode, http.StatusText(resp.StatusCode), snippet)
+		}
 		return nil, fmt.Errorf("HTTP error %d: %s", resp.StatusCode, http.StatusText(resp.StatusCode))
 	}
 

@@ -33,9 +33,7 @@ type UserActivityDTO struct {
 	Status     string               `json:"status"`
 	Progress   string               `json:"progress"`
 	Text       string               `json:"text"`
-	RawText    string               `json:"rawText"`
 	Message    string               `json:"message"`
-	RawMessage string               `json:"rawMessage"`
 	IsPrivate  bool                 `json:"isPrivate"`
 	User       *UserActivityUserDTO `json:"user"`
 	Messenger  *UserActivityUserDTO `json:"messenger"`
@@ -54,11 +52,6 @@ func (a *UserActivityDTO) ToProto() *pb.UserActivity {
 		author = a.Messenger
 	}
 
-	textHTML := a.Text
-	if textHTML == "" {
-		textHTML = a.Message
-	}
-
 	actType := a.Type
 	if actType == "" {
 		switch a.Typename {
@@ -75,9 +68,9 @@ func (a *UserActivityDTO) ToProto() *pb.UserActivity {
 		}
 	}
 
-	textMarkdown := a.RawText
-	if actType == "MESSAGE" || actType == "MESSAGE_ACTIVITY" || (textMarkdown == "" && a.RawMessage != "") {
-		textMarkdown = a.RawMessage
+	textBody := a.Text
+	if actType == "MESSAGE" || actType == "MESSAGE_ACTIVITY" || textBody == "" {
+		textBody = a.Message
 	}
 
 	return &pb.UserActivity{
@@ -89,8 +82,8 @@ func (a *UserActivityDTO) ToProto() *pb.UserActivity {
 		ReplyCount:   a.ReplyCount,
 		Status:       a.Status,
 		Progress:     a.Progress,
-		TextHtml:     textHTML,
-		TextMarkdown: textMarkdown,
+		TextHtml:     textBody,
+		TextMarkdown: textBody,
 		IsPrivate:    a.IsPrivate,
 		User:         author.ToProto(),
 		Recipient:    a.Recipient.ToProto(),

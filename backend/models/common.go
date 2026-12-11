@@ -57,7 +57,8 @@ type GraphQLQuery struct {
 
 // GraphQLError represents an error returned by the GraphQL API
 type GraphQLError struct {
-	Message string `json:"message"`
+	Message    string         `json:"message"`
+	Validation map[string]any `json:"validation,omitempty"`
 }
 
 // GraphQLResponse represents a generic GraphQL response

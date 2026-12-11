@@ -8,7 +8,6 @@ type ActivityReplyDTO struct {
 	UserID     int32                `json:"userId"`
 	ActivityID int32                `json:"activityId"`
 	Text       string               `json:"text"`
-	RawText    string               `json:"rawText"`
 	CreatedAt  int32                `json:"createdAt"`
 	LikeCount  int32                `json:"likeCount"`
 	IsLiked    bool                 `json:"isLiked"`
@@ -25,7 +24,7 @@ func (r *ActivityReplyDTO) ToProto() *pb.ActivityReply {
 		UserId:       r.UserID,
 		ActivityId:   r.ActivityID,
 		Text:         r.Text,
-		TextMarkdown: r.RawText,
+		TextMarkdown: r.Text,
 		CreatedAt:    r.CreatedAt,
 		LikeCount:    r.LikeCount,
 		IsLiked:      r.IsLiked,
