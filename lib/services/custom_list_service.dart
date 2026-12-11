@@ -30,12 +30,16 @@ class CustomListService extends ChangeNotifier {
   List<String> _animeCustomLists = [];
   List<String> _mangaCustomLists = [];
   bool _initialized = false;
+  String? _lastError;
 
   /// Whether the custom list management panel is expanded.
   bool get isPanelOpen => _isPanelOpen;
 
   /// Whether the service has loaded its initial state from cache.
   bool get isInitialized => _initialized;
+
+  /// Last sync error message, if the most recent remote sync failed.
+  String? get lastError => _lastError;
 
   /// Initializes the service by loading cached preferences and lists.
   Future<void> init() async {
@@ -97,6 +101,7 @@ class CustomListService extends ChangeNotifier {
     required bool acceptEmptyServerLists,
     required String errorPrefix,
   }) async {
+    _lastError = null;
     final prefs = await _writeLocalLists(isManga, updatedLists);
 
     try {
@@ -124,7 +129,8 @@ class CustomListService extends ChangeNotifier {
     } catch (e) {
       await _writeLocalLists(isManga, previousLists, prefs: prefs);
       final msg = e.toString().replaceFirst('Exception: ', '');
-      AppNavigation.showSnackBar('$errorPrefix: $msg');
+      _lastError = '$errorPrefix: $msg';
+      AppNavigation.showSnackBar(_lastError!);
       return false;
     }
   }
@@ -212,6 +218,7 @@ class CustomListService extends ChangeNotifier {
     _animeCustomLists = [];
     _mangaCustomLists = [];
     _initialized = false;
+    _lastError = null;
     notifyListeners();
   }
 }

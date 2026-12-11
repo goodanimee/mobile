@@ -390,26 +390,29 @@ class _MediaOptionsSheetState extends State<MediaOptionsSheet> {
     );
   }
 
+  bool get _customListsChanged => !setEquals(
+    _currentEntry.customLists.toSet(),
+    _initialEntry.customLists.toSet(),
+  );
+
+  bool get _hasChanges =>
+      _currentEntry.status != _initialEntry.status ||
+      _currentEntry.progress != _initialEntry.progress ||
+      _currentEntry.score != _initialEntry.score ||
+      _currentEntry.startedAt != _initialEntry.startedAt ||
+      _currentEntry.completedAt != _initialEntry.completedAt ||
+      _currentEntry.progressVolumes != _initialEntry.progressVolumes ||
+      _currentEntry.repeat != _initialEntry.repeat ||
+      _currentEntry.private != _initialEntry.private ||
+      _currentEntry.hiddenFromStatusLists !=
+          _initialEntry.hiddenFromStatusLists ||
+      _customListsChanged ||
+      _currentEntry.notes != _initialEntry.notes;
+
   /// Builds the save and cancel buttons
   Widget _buildActionButtons() {
     final bool hasEntryId = widget.entry.id > 0;
-    final bool customListsChanged = !setEquals(
-      _currentEntry.customLists.toSet(),
-      _initialEntry.customLists.toSet(),
-    );
-    final bool hasChanges =
-        _currentEntry.status != _initialEntry.status ||
-        _currentEntry.progress != _initialEntry.progress ||
-        _currentEntry.score != _initialEntry.score ||
-        _currentEntry.startedAt != _initialEntry.startedAt ||
-        _currentEntry.completedAt != _initialEntry.completedAt ||
-        _currentEntry.progressVolumes != _initialEntry.progressVolumes ||
-        _currentEntry.repeat != _initialEntry.repeat ||
-        _currentEntry.private != _initialEntry.private ||
-        _currentEntry.hiddenFromStatusLists !=
-            _initialEntry.hiddenFromStatusLists ||
-        customListsChanged ||
-        _currentEntry.notes != _initialEntry.notes;
+    final bool hasChanges = _hasChanges;
 
     final screenWidth = MediaQuery.of(context).size.width;
     final bool isSmallScreen = screenWidth < 360.0;
@@ -550,28 +553,12 @@ class _MediaOptionsSheetState extends State<MediaOptionsSheet> {
     final mediaId = widget.entry.media.id;
     if (mediaId <= 0) return;
 
-    final bool customListsChanged = !setEquals(
-      _currentEntry.customLists.toSet(),
-      _initialEntry.customLists.toSet(),
-    );
-    final bool hasChanges =
-        _currentEntry.status != _initialEntry.status ||
-        _currentEntry.progress != _initialEntry.progress ||
-        _currentEntry.score != _initialEntry.score ||
-        _currentEntry.startedAt != _initialEntry.startedAt ||
-        _currentEntry.completedAt != _initialEntry.completedAt ||
-        _currentEntry.progressVolumes != _initialEntry.progressVolumes ||
-        _currentEntry.repeat != _initialEntry.repeat ||
-        _currentEntry.private != _initialEntry.private ||
-        _currentEntry.hiddenFromStatusLists !=
-            _initialEntry.hiddenFromStatusLists ||
-        customListsChanged ||
-        _currentEntry.notes != _initialEntry.notes;
-
-    if (!hasChanges) {
+    if (!_hasChanges) {
       Navigator.of(context).pop();
       return;
     }
+
+    final customListsChanged = _customListsChanged;
 
     setState(() => _isSaving = true);
 

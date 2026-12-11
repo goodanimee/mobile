@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../../theme/theme.dart';
+import 'option_section_card.dart';
 
 /// Editor component for editing start and finish dates of a list entry
 class DateEditor extends StatelessWidget {
@@ -27,51 +28,28 @@ class DateEditor extends StatelessWidget {
   @override
   /// Builds the date editor widget
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: surfaceElevated,
-          border: Border.all(color: cardBorderColor),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'DATES',
-              style: TextStyle(
-                color: textMuted,
-                fontSize: 11,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 0.8,
-              ),
+    return OptionSectionCard(
+      title: 'DATES',
+      child: Row(
+        children: [
+          Expanded(
+            child: _buildDateBox(
+              context,
+              'Start Date',
+              startDate,
+              onStartDateChanged,
             ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: _buildDateBox(
-                    context,
-                    'Start Date',
-                    startDate,
-                    onStartDateChanged,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _buildDateBox(
-                    context,
-                    'Finish Date',
-                    finishDate,
-                    onFinishDateChanged,
-                  ),
-                ),
-              ],
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: _buildDateBox(
+              context,
+              'Finish Date',
+              finishDate,
+              onFinishDateChanged,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
