@@ -14,7 +14,7 @@ query Media($mediaId: Int) {
     meanScore
     favourites
     popularity
-    description(asHtml: true)
+    description(asHtml: false)
     genres
     isFavourite
     isAdult
@@ -185,7 +185,7 @@ query Media($mediaId: Int) {
             medium
           }
         }
-        body(asHtml: true)
+        body(asHtml: false)
       }
     }
   }

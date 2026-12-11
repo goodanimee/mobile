@@ -62,7 +62,7 @@ class ProfileInfoTab extends StatelessWidget {
             topSpacing: 20,
             children: [
               if (hasBio)
-                HtmlDescription(html: profile.about)
+                HtmlDescription(markdown: profile.about)
               else
                 const Text(
                   'No bio available.',

@@ -475,6 +475,28 @@ class _UserActivityCardState extends State<UserActivityCard> {
     );
   }
 
+  Widget? _buildClampedBody(BuildContext context) {
+    final md = widget.activity.textMarkdown;
+    final html = widget.activity.textHtml;
+    final body = md.trim().isNotEmpty ? md : html;
+    if (body.trim().isEmpty) return null;
+
+    return GestureDetector(
+      onTap: widget.isFeedMode ? () => _openPost(context) : null,
+      behavior: HitTestBehavior.opaque,
+      child: ClampedFeedContent(
+        maxHeight: widget.maxContentHeight,
+        enabled: widget.isFeedMode,
+        onOverflowChanged: (val) {
+          if (_isOverflowing != val) {
+            setState(() => _isOverflowing = val);
+          }
+        },
+        child: HtmlDescription(markdown: body),
+      ),
+    );
+  }
+
   Widget _buildTextCard(BuildContext context) {
     final author = widget.activity.user;
     final timeStr = _formatRelativeTime(widget.activity.createdAt);
@@ -523,22 +545,9 @@ class _UserActivityCardState extends State<UserActivityCard> {
                 ),
             ],
           ),
-          if (widget.activity.textHtml.trim().isNotEmpty) ...[
+          if (_buildClampedBody(context) case final clampedBody?) ...[
             const SizedBox(height: 10),
-            GestureDetector(
-              onTap: widget.isFeedMode ? () => _openPost(context) : null,
-              behavior: HitTestBehavior.opaque,
-              child: ClampedFeedContent(
-                maxHeight: widget.maxContentHeight,
-                enabled: widget.isFeedMode,
-                onOverflowChanged: (val) {
-                  if (_isOverflowing != val) {
-                    setState(() => _isOverflowing = val);
-                  }
-                },
-                child: HtmlDescription(html: widget.activity.textHtml),
-              ),
-            ),
+            clampedBody,
           ],
           if (widget.showFooterActions) ...[
             const SizedBox(height: 10),
@@ -656,22 +665,9 @@ class _UserActivityCardState extends State<UserActivityCard> {
               ],
             ],
           ),
-          if (widget.activity.textHtml.trim().isNotEmpty) ...[
+          if (_buildClampedBody(context) case final clampedBody?) ...[
             const SizedBox(height: 10),
-            GestureDetector(
-              onTap: widget.isFeedMode ? () => _openPost(context) : null,
-              behavior: HitTestBehavior.opaque,
-              child: ClampedFeedContent(
-                maxHeight: widget.maxContentHeight,
-                enabled: widget.isFeedMode,
-                onOverflowChanged: (val) {
-                  if (_isOverflowing != val) {
-                    setState(() => _isOverflowing = val);
-                  }
-                },
-                child: HtmlDescription(html: widget.activity.textHtml),
-              ),
-            ),
+            clampedBody,
           ],
           if (widget.showFooterActions) ...[
             const SizedBox(height: 10),

@@ -7,7 +7,7 @@ query Staff($id: Int, $characterMediaPage: Int, $staffMediaPage: Int) {
     image {
       ...StaffImageFields
     }
-    description(asHtml: true)
+    description(asHtml: false)
     favourites
     isFavourite
     age

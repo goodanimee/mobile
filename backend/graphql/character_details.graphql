@@ -5,7 +5,7 @@ query Character($characterId: Int, $mediaPage: Int) {
     dateOfBirth {
       ...FuzzyDateFields
     }
-    description(asHtml: true)
+    description(asHtml: false)
     favourites
     gender
     id

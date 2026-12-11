@@ -83,7 +83,7 @@ class MediaInfoTab extends StatelessWidget {
         if (media.description.isNotEmpty)
           Section(
             title: 'Synopsis',
-            children: [HtmlDescription(html: media.description)],
+            children: [HtmlDescription(markdown: media.description)],
           ),
         if (media.genres.isNotEmpty) ...[
           const SizedBox(height: 12),

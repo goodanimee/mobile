@@ -221,7 +221,7 @@ class StaffInfoTab extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            HtmlDescription(html: descriptionHtml),
+            HtmlDescription(markdown: descriptionHtml),
           ],
         ],
       ),

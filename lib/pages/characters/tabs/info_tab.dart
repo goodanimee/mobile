@@ -278,7 +278,7 @@ class _CharacterInfoTabState extends State<CharacterInfoTab> {
               ),
             ),
             const SizedBox(height: 12),
-            HtmlDescription(html: descriptionHtml),
+            HtmlDescription(markdown: descriptionHtml),
           ],
         ],
       ),

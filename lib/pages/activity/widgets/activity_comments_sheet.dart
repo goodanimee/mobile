@@ -824,7 +824,9 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
                 ),
                 const SizedBox(height: 4),
                 HtmlDescription(
-                  html: reply.text,
+                  markdown: reply.textMarkdown.trim().isNotEmpty
+                      ? reply.textMarkdown
+                      : reply.text,
                   style: const TextStyle(
                     color: textSecondary,
                     fontSize: 13.5,

@@ -276,7 +276,7 @@ class _ReviewSheetState extends State<ReviewSheet> {
                         ],
                       ),
                       const SizedBox(height: 24),
-                      HtmlDescription(html: widget.review.body),
+                      HtmlDescription(markdown: widget.review.body),
                       const SizedBox(height: 40),
                     ],
                   ),

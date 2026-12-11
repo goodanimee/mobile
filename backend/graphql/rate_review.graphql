@@ -12,7 +12,7 @@ mutation RateReview($reviewId: Int, $rating: ReviewRating) {
         medium
       }
     }
-    body(asHtml: true)
+    body(asHtml: false)
     summary
   }
 }

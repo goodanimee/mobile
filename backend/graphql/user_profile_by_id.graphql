@@ -2,7 +2,7 @@ query GetUserProfileById($id: Int!) {
   User(id: $id) {
     id
     name
-    about(asHtml: true)
+    about(asHtml: false)
     avatar {
       large
       medium

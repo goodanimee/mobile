@@ -7,7 +7,7 @@ mutation SaveTextActivity($id: Int, $text: String) {
     isLiked
     likeCount
     replyCount
-    text(asHtml: true)
+    text(asHtml: false)
     rawText: text(asHtml: false)
     user {
       id
