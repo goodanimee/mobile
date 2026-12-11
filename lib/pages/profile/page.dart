@@ -458,7 +458,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  Widget _buildActiveTab(UserProfile profile) {
+  Widget _buildActiveTabSliver(UserProfile profile) {
     return switch (_selectedTabIndex) {
       1 => ProfileActivityTab(
         key: _activityTabKey,
@@ -477,49 +477,57 @@ class _ProfilePageState extends State<ProfilePage> {
           _cachedActivitiesPage = _cachedActivitiesPage?.removeById(id);
         },
       ),
-      2 => ProfileFavouritesTab(
-        userId: profile.id,
-        refreshTrigger: _refreshTrigger,
-        initialFavourites: _cachedFavourites,
-        onFavouritesChanged: (favs) => _cachedFavourites = favs,
+      2 => SliverToBoxAdapter(
+        child: ProfileFavouritesTab(
+          userId: profile.id,
+          refreshTrigger: _refreshTrigger,
+          initialFavourites: _cachedFavourites,
+          onFavouritesChanged: (favs) => _cachedFavourites = favs,
+        ),
       ),
-      3 => ProfileSocialTab(
-        userId: profile.id,
-        viewerId: _viewerId,
-        scrollController: _scrollController,
-        refreshTrigger: _refreshTrigger,
-        initialSegment: _socialSegment,
-        initialFollowingPage: _cachedFollowingPage,
-        initialFollowersPage: _cachedFollowersPage,
-        onSegmentChanged: (segment) => _socialSegment = segment,
-        onFollowingPageChanged: (page) => _cachedFollowingPage = page,
-        onFollowersPageChanged: (page) => _cachedFollowersPage = page,
-        onFollowToggle: (userId, isFollowing) {
-          if (_isSelf && _profile != null) {
-            final counts = SocialMathUtils.computeUpdatedFollowCounts(
-              currentFollowers: _profile!.followersCount,
-              currentFollowing: _profile!.followingCount,
-              nowFollowing: isFollowing,
-              isViewingOwnProfile: true,
-            );
-            setState(() {
-              _profile = _profile!.copyWith(
-                followingCount: counts.followingCount,
+      3 => SliverToBoxAdapter(
+        child: ProfileSocialTab(
+          userId: profile.id,
+          viewerId: _viewerId,
+          scrollController: _scrollController,
+          refreshTrigger: _refreshTrigger,
+          initialSegment: _socialSegment,
+          initialFollowingPage: _cachedFollowingPage,
+          initialFollowersPage: _cachedFollowersPage,
+          onSegmentChanged: (segment) => _socialSegment = segment,
+          onFollowingPageChanged: (page) => _cachedFollowingPage = page,
+          onFollowersPageChanged: (page) => _cachedFollowersPage = page,
+          onFollowToggle: (userId, isFollowing) {
+            if (_isSelf && _profile != null) {
+              final counts = SocialMathUtils.computeUpdatedFollowCounts(
+                currentFollowers: _profile!.followersCount,
+                currentFollowing: _profile!.followingCount,
+                nowFollowing: isFollowing,
+                isViewingOwnProfile: true,
               );
-            });
-          }
-        },
+              setState(() {
+                _profile = _profile!.copyWith(
+                  followingCount: counts.followingCount,
+                );
+              });
+            }
+          },
+        ),
       ),
-      4 => ProfileStatisticsTab(
-        userId: profile.id,
-        refreshTrigger: _refreshTrigger,
-        initialStats: _cachedStatistics,
-        onStatsChanged: (stats) => _cachedStatistics = stats,
+      4 => SliverToBoxAdapter(
+        child: ProfileStatisticsTab(
+          userId: profile.id,
+          refreshTrigger: _refreshTrigger,
+          initialStats: _cachedStatistics,
+          onStatsChanged: (stats) => _cachedStatistics = stats,
+        ),
       ),
-      _ => ProfileInfoTab(
-        profile: profile,
-        onOpenAnimeList: _openAnimeList,
-        onOpenMangaList: _openMangaList,
+      _ => SliverToBoxAdapter(
+        child: ProfileInfoTab(
+          profile: profile,
+          onOpenAnimeList: _openAnimeList,
+          onOpenMangaList: _openMangaList,
+        ),
       ),
     };
   }
@@ -569,7 +577,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     onTapFollowers: _handleToggleFollowers,
                   ),
                 ),
-                SliverToBoxAdapter(child: _buildActiveTab(profile)),
+                _buildActiveTabSliver(profile),
                 const SliverToBoxAdapter(child: SizedBox(height: 128)),
               ],
             ),

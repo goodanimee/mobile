@@ -1,111 +1,191 @@
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Container that measures child content and clamps height if exceeding [maxHeight].
-class ClampedFeedContent extends StatefulWidget {
-  /// Content to display.
-  final Widget child;
+import '../../theme/theme.dart';
 
+/// Container that measures child content once and clamps height if exceeding [maxHeight].
+class ClampedFeedContent extends SingleChildRenderObjectWidget {
   /// Maximum allowed vertical height before clamping.
   final double maxHeight;
 
   /// Whether clamping is enabled.
   final bool enabled;
 
-  /// Callback fired when overflow state is determined.
+  /// Background color used for the bottom fade gradient when clamped.
+  final Color fadeColor;
+
+  /// Callback fired when overflow state transitions.
   final ValueChanged<bool>? onOverflowChanged;
 
   /// Creates a clamped feed content container.
   const ClampedFeedContent({
     super.key,
-    required this.child,
+    required Widget super.child,
     this.maxHeight = 240.0,
     this.enabled = true,
+    this.fadeColor = hoverBgColor,
     this.onOverflowChanged,
   });
 
   @override
-  State<ClampedFeedContent> createState() => _ClampedFeedContentState();
+  RenderObject createRenderObject(BuildContext context) {
+    return _RenderClampedFeedContent(
+      maxHeight: maxHeight,
+      enabled: enabled,
+      fadeColor: fadeColor,
+      onOverflowChanged: onOverflowChanged,
+    );
+  }
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    covariant RenderObject renderObject,
+  ) {
+    final box = renderObject as _RenderClampedFeedContent;
+    box
+      ..maxHeight = maxHeight
+      ..enabled = enabled
+      ..fadeColor = fadeColor
+      ..onOverflowChanged = onOverflowChanged;
+  }
 }
 
-class _ClampedFeedContentState extends State<ClampedFeedContent> {
-  final GlobalKey _measureKey = GlobalKey();
+class _RenderClampedFeedContent extends RenderProxyBox {
+  double _maxHeight;
+  bool _enabled;
+  Color _fadeColor;
+  ValueChanged<bool>? _onOverflowChanged;
   bool _isOverflowing = false;
+  bool? _lastScheduledOverflow;
+  Paint? _fadePaint;
+  Rect? _cachedFadeRect;
+  Color? _cachedFadeColor;
 
-  @override
-  void initState() {
-    super.initState();
-    if (widget.enabled) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _checkOverflow());
-    }
+  _RenderClampedFeedContent({
+    required double maxHeight,
+    required bool enabled,
+    required Color fadeColor,
+    required ValueChanged<bool>? onOverflowChanged,
+  }) : _maxHeight = maxHeight,
+       _enabled = enabled,
+       _fadeColor = fadeColor,
+       _onOverflowChanged = onOverflowChanged;
+
+  set maxHeight(double value) {
+    if (_maxHeight == value) return;
+    _maxHeight = value;
+    markNeedsLayout();
+  }
+
+  set enabled(bool value) {
+    if (_enabled == value) return;
+    _enabled = value;
+    markNeedsLayout();
+  }
+
+  set fadeColor(Color value) {
+    if (_fadeColor == value) return;
+    _fadeColor = value;
+    _fadePaint = null;
+    markNeedsPaint();
+  }
+
+  set onOverflowChanged(ValueChanged<bool>? value) {
+    _onOverflowChanged = value;
   }
 
   @override
-  void didUpdateWidget(covariant ClampedFeedContent oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.enabled) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _checkOverflow());
-    } else if (_isOverflowing) {
-      setState(() => _isOverflowing = false);
-      widget.onOverflowChanged?.call(false);
-    }
-  }
-
-  void _checkOverflow() {
-    if (!mounted || !widget.enabled) return;
-    final renderBox =
-        _measureKey.currentContext?.findRenderObject() as RenderBox?;
-    if (renderBox != null && renderBox.hasSize) {
-      final overflows = renderBox.size.height > widget.maxHeight;
-      if (overflows != _isOverflowing) {
-        setState(() => _isOverflowing = overflows);
-        widget.onOverflowChanged?.call(overflows);
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (!widget.enabled) {
-      return widget.child;
+  void performLayout() {
+    final childNode = child;
+    if (childNode == null) {
+      size = constraints.smallest;
+      _updateOverflow(false);
+      return;
     }
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return Stack(
-          children: [
-            Offstage(
-              child: SizedBox(
-                width: constraints.maxWidth,
-                child: KeyedSubtree(key: _measureKey, child: widget.child),
-              ),
-            ),
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: _isOverflowing ? widget.maxHeight : double.infinity,
-              ),
-              child: ClipRect(
-                child: ShaderMask(
-                  shaderCallback: (bounds) {
-                    if (!_isOverflowing) {
-                      return const LinearGradient(
-                        colors: [Colors.black, Colors.black],
-                      ).createShader(bounds);
-                    }
-                    return const LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      stops: [0.0, 0.75, 1.0],
-                      colors: [Colors.black, Colors.black, Colors.transparent],
-                    ).createShader(bounds);
-                  },
-                  blendMode: BlendMode.dstIn,
-                  child: widget.child,
-                ),
-              ),
-            ),
-          ],
-        );
-      },
+    if (!_enabled) {
+      childNode.layout(constraints, parentUsesSize: true);
+      size = childNode.size;
+      _updateOverflow(false);
+      return;
+    }
+
+    childNode.layout(
+      constraints.copyWith(minHeight: 0, maxHeight: double.infinity),
+      parentUsesSize: true,
     );
+    final overflows = childNode.size.height > _maxHeight;
+    final clampedHeight = overflows ? _maxHeight : childNode.size.height;
+    size = constraints.constrain(Size(childNode.size.width, clampedHeight));
+    _updateOverflow(overflows);
+  }
+
+  void _updateOverflow(bool overflows) {
+    if (_isOverflowing == overflows) return;
+    _isOverflowing = overflows;
+    markNeedsPaint();
+    final callback = _onOverflowChanged;
+    if (callback != null && _lastScheduledOverflow != overflows) {
+      _lastScheduledOverflow = overflows;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (attached) {
+          _onOverflowChanged?.call(overflows);
+        }
+      });
+    }
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final childNode = child;
+    if (childNode == null) return;
+
+    if (!_enabled || !_isOverflowing) {
+      context.paintChild(childNode, offset);
+      return;
+    }
+
+    context.pushClipRect(
+      needsCompositing,
+      offset,
+      Offset.zero & size,
+      (ctx, off) => ctx.paintChild(childNode, off),
+    );
+
+    final fadeHeight = size.height < 56.0 ? size.height : 56.0;
+    if (fadeHeight <= 0) return;
+
+    final fadeRect = Rect.fromLTWH(
+      offset.dx,
+      offset.dy + size.height - fadeHeight,
+      size.width,
+      fadeHeight,
+    );
+
+    if (_fadePaint == null ||
+        _cachedFadeRect != fadeRect ||
+        _cachedFadeColor != _fadeColor) {
+      _cachedFadeRect = fadeRect;
+      _cachedFadeColor = _fadeColor;
+      _fadePaint = Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [_fadeColor.withValues(alpha: 0.0), _fadeColor],
+        ).createShader(fadeRect);
+    }
+
+    context.canvas.drawRect(fadeRect, _fadePaint!);
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    if (_enabled &&
+        _isOverflowing &&
+        !(Offset.zero & size).contains(position)) {
+      return false;
+    }
+    return super.hitTestChildren(result, position: position);
   }
 }

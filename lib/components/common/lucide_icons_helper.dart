@@ -1,110 +1,181 @@
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
-String _toSvgColor(Color color) {
-  final r = (color.r * 255).round();
-  final g = (color.g * 255).round();
-  final b = (color.b * 255).round();
-  final a = color.a;
-  return 'rgba($r, $g, $b, $a)';
+final Path _heartPath = Path()
+  ..moveTo(19, 14)
+  ..relativeCubicTo(1.49, -1.46, 3, -3.21, 3, -5.5)
+  ..arcToPoint(
+    const Offset(16.5, 3),
+    radius: const Radius.circular(5.5),
+    clockwise: false,
+  )
+  ..relativeCubicTo(-1.76, 0, -3, 0.5, -4.5, 2)
+  ..relativeCubicTo(-1.5, -1.5, -2.74, -2, -4.5, -2)
+  ..arcToPoint(
+    const Offset(2, 8.5),
+    radius: const Radius.circular(5.5),
+    clockwise: false,
+  )
+  ..relativeCubicTo(0, 2.3, 1.5, 4.05, 3, 5.5)
+  ..relativeLineTo(7, 7)
+  ..close();
+
+final Path _starPath = Path()
+  ..moveTo(11.525, 2.295)
+  ..relativeArcToPoint(
+    const Offset(0.95, 0),
+    radius: const Radius.circular(0.53),
+  )
+  ..relativeLineTo(2.31, 4.679)
+  ..relativeArcToPoint(
+    const Offset(1.595, 1.16),
+    radius: const Radius.circular(2.123),
+    clockwise: false,
+  )
+  ..relativeLineTo(5.166, 0.756)
+  ..relativeArcToPoint(
+    const Offset(0.294, 0.904),
+    radius: const Radius.circular(0.53),
+  )
+  ..relativeLineTo(-3.736, 3.638)
+  ..relativeArcToPoint(
+    const Offset(-0.611, 1.878),
+    radius: const Radius.circular(2.123),
+    clockwise: false,
+  )
+  ..relativeLineTo(0.882, 5.14)
+  ..relativeArcToPoint(
+    const Offset(-0.771, 0.56),
+    radius: const Radius.circular(0.53),
+  )
+  ..relativeLineTo(-4.618, -2.428)
+  ..relativeArcToPoint(
+    const Offset(-1.973, 0),
+    radius: const Radius.circular(2.122),
+    clockwise: false,
+  )
+  ..lineTo(6.396, 21.01)
+  ..relativeArcToPoint(
+    const Offset(-0.77, -0.56),
+    radius: const Radius.circular(0.53),
+  )
+  ..relativeLineTo(0.881, -5.139)
+  ..relativeArcToPoint(
+    const Offset(-0.611, -1.879),
+    radius: const Radius.circular(2.122),
+    clockwise: false,
+  )
+  ..lineTo(2.16, 9.795)
+  ..relativeArcToPoint(
+    const Offset(0.294, -0.906),
+    radius: const Radius.circular(0.53),
+  )
+  ..relativeLineTo(5.165, -0.755)
+  ..relativeArcToPoint(
+    const Offset(1.597, -1.16),
+    radius: const Radius.circular(2.122),
+    clockwise: false,
+  )
+  ..close();
+
+class _LucidePathPainter extends CustomPainter {
+  final Path path;
+  final bool isFilled;
+  final Color color;
+  final Color strokeColor;
+
+  const _LucidePathPainter({
+    required this.path,
+    required this.isFilled,
+    required this.color,
+    required this.strokeColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 24.0, size.height / 24.0);
+    if (isFilled) {
+      final fillPaint = Paint()
+        ..color = color
+        ..style = PaintingStyle.fill;
+      canvas.drawPath(path, fillPaint);
+    }
+    final strokePaint = Paint()
+      ..color = strokeColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(path, strokePaint);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_LucidePathPainter oldDelegate) =>
+      oldDelegate.path != path ||
+      oldDelegate.isFilled != isFilled ||
+      oldDelegate.color != color ||
+      oldDelegate.strokeColor != strokeColor;
 }
 
-class _LucideFillableSvgIcon extends StatelessWidget {
-  final String pathData;
+abstract class _LucideFillableIcon extends StatelessWidget {
   final bool isFilled;
   final double size;
   final Color color;
   final Color? strokeColor;
 
-  const _LucideFillableSvgIcon({
-    required this.pathData,
+  const _LucideFillableIcon({
+    super.key,
     required this.isFilled,
     required this.color,
-    required this.size,
+    this.size = 24,
     this.strokeColor,
   });
 
+  Path get path;
+
   @override
   Widget build(BuildContext context) {
-    final fillVal = isFilled ? _toSvgColor(color) : 'none';
-    final strokeVal = _toSvgColor(strokeColor ?? color);
-
-    return SvgPicture.string(
-      '<svg xmlns="http://www.w3.org/2000/svg" width="$size" height="$size" viewBox="0 0 24 24" fill="$fillVal" stroke="$strokeVal" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">$pathData</svg>',
-      width: size,
-      height: size,
+    return SizedBox.square(
+      dimension: size,
+      child: CustomPaint(
+        painter: _LucidePathPainter(
+          path: path,
+          isFilled: isFilled,
+          color: color,
+          strokeColor: strokeColor ?? color,
+        ),
+      ),
     );
   }
 }
 
 /// Custom Lucide Heart Icon with dynamic fill support.
-class LucideHeartIcon extends StatelessWidget {
-  /// Whether the heart should be rendered as filled.
-  final bool isFilled;
-
-  /// The size of the heart.
-  final double size;
-
-  /// The fill or main color.
-  final Color color;
-
-  /// The optional stroke outline color.
-  final Color? strokeColor;
-
+class LucideHeartIcon extends _LucideFillableIcon {
   /// Creates a Lucide Heart Icon.
   const LucideHeartIcon({
     super.key,
-    required this.isFilled,
-    required this.color,
-    this.size = 24,
-    this.strokeColor,
+    required super.isFilled,
+    required super.color,
+    super.size = 24,
+    super.strokeColor,
   });
 
   @override
-  Widget build(BuildContext context) {
-    return _LucideFillableSvgIcon(
-      pathData:
-          '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
-      isFilled: isFilled,
-      color: color,
-      size: size,
-      strokeColor: strokeColor,
-    );
-  }
+  Path get path => _heartPath;
 }
 
 /// Custom Lucide Star Icon with dynamic fill support.
-class LucideStarIcon extends StatelessWidget {
-  /// Whether the star should be rendered as filled.
-  final bool isFilled;
-
-  /// The size of the star.
-  final double size;
-
-  /// The fill or main color.
-  final Color color;
-
-  /// The optional stroke outline color.
-  final Color? strokeColor;
-
+class LucideStarIcon extends _LucideFillableIcon {
   /// Creates a Lucide Star Icon.
   const LucideStarIcon({
     super.key,
-    required this.isFilled,
-    required this.color,
-    this.size = 24,
-    this.strokeColor,
+    required super.isFilled,
+    required super.color,
+    super.size = 24,
+    super.strokeColor,
   });
 
   @override
-  Widget build(BuildContext context) {
-    return _LucideFillableSvgIcon(
-      pathData:
-          '<path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/>',
-      isFilled: isFilled,
-      color: color,
-      size: size,
-      strokeColor: strokeColor,
-    );
-  }
+  Path get path => _starPath;
 }

@@ -465,27 +465,40 @@ class ProfileActivityTabState extends State<ProfileActivityTab> {
   Widget build(BuildContext context) {
     final showPrompt = _resolvedViewerId != null;
 
-    return Padding(
+    return SliverPadding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SizedBox(height: 4),
-          _buildFilterBar(),
-          if (showPrompt) ...[
-            const SizedBox(height: 12),
-            ActivityComposerPromptCard(
-              promptText: widget.isSelf
-                  ? "Write what's on your mind..."
-                  : 'Write a message...',
-              icon: widget.isSelf
-                  ? LucideIcons.squarePen
-                  : LucideIcons.messageSquarePlus,
-              onTap: () => unawaited(openComposer()),
+      sliver: SliverMainAxisGroup(
+        slivers: [
+          SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 4),
+                _buildFilterBar(),
+                if (showPrompt) ...[
+                  const SizedBox(height: 12),
+                  ActivityComposerPromptCard(
+                    promptText: widget.isSelf
+                        ? "Write what's on your mind..."
+                        : 'Write a message...',
+                    icon: widget.isSelf
+                        ? LucideIcons.squarePen
+                        : LucideIcons.messageSquarePlus,
+                    onTap: () => unawaited(openComposer()),
+                  ),
+                ],
+                const SizedBox(height: 14),
+              ],
             ),
-          ],
-          const SizedBox(height: 14),
-          _buildBody(),
+          ),
+          _buildBodySliver(),
+          if (_isLoadingMore)
+            const SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: 20),
+                child: AppLoadingIndicator(topPadding: 0),
+              ),
+            ),
         ],
       ),
     );
@@ -513,44 +526,53 @@ class ProfileActivityTabState extends State<ProfileActivityTab> {
     );
   }
 
-  Widget _buildBody() {
+  Widget _buildBodySliver() {
     if (_isLoading) {
-      return const AppLoadingIndicator(topPadding: 48);
+      return const SliverToBoxAdapter(
+        child: AppLoadingIndicator(topPadding: 48),
+      );
     }
 
     if (_error != null) {
-      return AppErrorView(
-        message: _error!,
-        topPadding: 36,
-        onRetry: _loadFirstPage,
+      return SliverToBoxAdapter(
+        child: AppErrorView(
+          message: _error!,
+          topPadding: 36,
+          onRetry: _loadFirstPage,
+        ),
       );
     }
 
     if (_activities.isEmpty) {
-      return const AppEmptyState(
-        icon: LucideIcons.activity,
-        message: 'No recent activity.',
+      return const SliverToBoxAdapter(
+        child: AppEmptyState(
+          icon: LucideIcons.activity,
+          message: 'No recent activity.',
+        ),
       );
     }
 
-    return Column(
-      children: [
-        for (var i = 0; i < _activities.length; i++) ...[
-          if (i > 0) const SizedBox(height: 12),
-          UserActivityCard(
-            activity: _activities[i],
-            isTogglingLike: _togglingIds.contains(_activities[i].id),
-            onToggleLike: () => _handleToggleLike(_activities[i]),
+    return SliverList.separated(
+      itemCount: _activities.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 12),
+      itemBuilder: (context, i) {
+        final activity = _activities[i];
+        return RepaintBoundary(
+          key: ValueKey(activity.id),
+          child: UserActivityCard(
+            activity: activity,
+            isTogglingLike: _togglingIds.contains(activity.id),
+            onToggleLike: () => _handleToggleLike(activity),
             onOpenMedia: widget.onOpenMedia,
             onOpenUser: widget.onOpenUser,
-            onOpenPost: () => _handleOpenPost(_activities[i]),
+            onOpenPost: () => _handleOpenPost(activity),
             onLongPress:
-                (_activities[i].canEdit(_resolvedViewerId) ||
-                    _activities[i].canDelete(_resolvedViewerId))
+                (activity.canEdit(_resolvedViewerId) ||
+                    activity.canDelete(_resolvedViewerId))
                 ? () => unawaited(
                     handleActivityLongPress(
                       context,
-                      activity: _activities[i],
+                      activity: activity,
                       viewerId: _resolvedViewerId,
                       onUpdated: (edited) {
                         _upsertLocal(edited);
@@ -564,13 +586,8 @@ class ProfileActivityTabState extends State<ProfileActivityTab> {
                   )
                 : null,
           ),
-        ],
-        if (_isLoadingMore)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 20),
-            child: AppLoadingIndicator(topPadding: 0),
-          ),
-      ],
+        );
+      },
     );
   }
 }
