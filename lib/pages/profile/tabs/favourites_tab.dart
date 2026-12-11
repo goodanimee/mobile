@@ -332,27 +332,98 @@ class _ProfileFavouritesTabState extends State<ProfileFavouritesTab> {
       trailing: total > 0 ? _buildCountBadge(context, total) : null,
       children: [
         switch (category) {
-          FavouriteCategory.anime => _buildMediaCarousel(
+          FavouriteCategory.anime => _buildPagedCarousel<MediaMin>(
             context,
             category: category,
             slice: _favourites.anime,
+            rowHeight: _mediaRowHeight(context),
+            itemBuilder: (media) => _buildMediaFavouriteCard(context, media),
           ),
-          FavouriteCategory.manga => _buildMediaCarousel(
+          FavouriteCategory.manga => _buildPagedCarousel<MediaMin>(
             context,
             category: category,
             slice: _favourites.manga,
+            rowHeight: _mediaRowHeight(context),
+            itemBuilder: (media) => _buildMediaFavouriteCard(context, media),
           ),
-          FavouriteCategory.characters => _buildCharacterCarousel(
+          FavouriteCategory.characters => _buildPagedCarousel<Character>(
             context,
+            category: FavouriteCategory.characters,
             slice: _favourites.characters,
+            rowHeight: _entityRowHeight(context),
+            itemBuilder: (character) {
+              final favCount = character.favourites ?? 0;
+              final subtitle = favCount > 0
+                  ? '${StringUtils.formatCompactNumber(favCount)} favourites'
+                  : '';
+
+              return EntityCard(
+                imageUrl:
+                    character.image?.large ?? character.image?.medium ?? '',
+                name: character.name?.displayName ?? 'Unknown',
+                nativeName: character.name?.native,
+                subtitle: subtitle,
+                onTap: () {
+                  if ((character.id ?? 0) <= 0) return;
+                  if (widget.onOpenCharacter != null) {
+                    widget.onOpenCharacter!(character);
+                  } else {
+                    AppNavigation.toCharacter(
+                      context,
+                      character: character.toMin(),
+                    );
+                  }
+                },
+              );
+            },
           ),
-          FavouriteCategory.staff => _buildStaffCarousel(
+          FavouriteCategory.staff => _buildPagedCarousel<Staff>(
             context,
+            category: FavouriteCategory.staff,
             slice: _favourites.staff,
+            rowHeight: _entityRowHeight(context),
+            itemBuilder: (staff) {
+              final favCount = staff.favourites ?? 0;
+              final subtitle = staff.primaryOccupations.isNotEmpty
+                  ? staff.primaryOccupations.join(', ')
+                  : (favCount > 0
+                        ? '${StringUtils.formatCompactNumber(favCount)} favourites'
+                        : '');
+
+              return EntityCard(
+                imageUrl: staff.image?.large ?? staff.image?.medium ?? '',
+                name: staff.name?.displayName ?? 'Unknown',
+                nativeName: staff.name?.native,
+                subtitle: subtitle,
+                onTap: () {
+                  if (staff.id <= 0) return;
+                  if (widget.onOpenStaff != null) {
+                    widget.onOpenStaff!(staff);
+                  } else {
+                    AppNavigation.toStaff(context, staff.toMin());
+                  }
+                },
+              );
+            },
           ),
-          FavouriteCategory.studios => _buildStudioCarousel(
+          FavouriteCategory.studios => _buildPagedCarousel<Studio>(
             context,
+            category: FavouriteCategory.studios,
             slice: _favourites.studios,
+            rowHeight: _studioRowHeight(context),
+            loadingTailWidth: 64,
+            itemBuilder: (studio) => StudioCard(
+              studio: studio,
+              compact: true,
+              onTap: () {
+                if (studio.id <= 0) return;
+                if (widget.onOpenStudio != null) {
+                  widget.onOpenStudio!(studio.id);
+                } else {
+                  AppNavigation.toStudio(context, studio.id);
+                }
+              },
+            ),
           ),
         },
       ],
@@ -378,15 +449,37 @@ class _ProfileFavouritesTabState extends State<ProfileFavouritesTab> {
     );
   }
 
-  Widget _buildMediaCarousel(
+  Widget _buildMediaFavouriteCard(BuildContext context, MediaMin media) {
+    return RelationCard.fromMedia(
+      media: media,
+      trailing: media.averageScore > 0
+          ? ScoreBadge.fromAverageScore(media.averageScore)
+          : null,
+      onTap: () {
+        if (media.id <= 0) return;
+        if (widget.onOpenMedia != null) {
+          widget.onOpenMedia!(media.id);
+        } else {
+          AppNavigation.toMedia(context, media.id);
+        }
+      },
+      onLongPress: media.id > 0
+          ? () => unawaited(showMediaOptionsForMedia(context, media))
+          : null,
+    );
+  }
+
+  Widget _buildPagedCarousel<T>(
     BuildContext context, {
     required FavouriteCategory category,
-    required PagedFavourites<MediaMin> slice,
+    required PagedFavourites<T> slice,
+    required double rowHeight,
+    required Widget Function(T item) itemBuilder,
+    double loadingTailWidth = 80,
   }) {
     final isLoadingMore = _loadingCategories.contains(category);
     final items = slice.items;
     final crossAxisCount = items.length == 1 ? 1 : 2;
-    final rowHeight = _mediaRowHeight(context);
     final spacing = getResponsiveSize(context, 12);
     final carouselHeight = crossAxisCount == 1
         ? rowHeight
@@ -420,260 +513,14 @@ class _ProfileFavouritesTabState extends State<ProfileFavouritesTab> {
               itemCount: items.length + (isLoadingMore ? 1 : 0),
               itemBuilder: (context, index) {
                 if (index == items.length) {
-                  return const SizedBox(
-                    width: 80,
-                    child: Center(child: AppLoadingIndicator(topPadding: 0)),
+                  return SizedBox(
+                    width: loadingTailWidth,
+                    child: const Center(
+                      child: AppLoadingIndicator(topPadding: 0),
+                    ),
                   );
                 }
-
-                final media = items[index];
-
-                return RelationCard.fromMedia(
-                  media: media,
-                  trailing: media.averageScore > 0
-                      ? ScoreBadge.fromAverageScore(media.averageScore)
-                      : null,
-                  onTap: () {
-                    if (media.id <= 0) return;
-                    if (widget.onOpenMedia != null) {
-                      widget.onOpenMedia!(media.id);
-                    } else {
-                      AppNavigation.toMedia(context, media.id);
-                    }
-                  },
-                  onLongPress: media.id > 0
-                      ? () =>
-                            unawaited(showMediaOptionsForMedia(context, media))
-                      : null,
-                );
-              },
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildCharacterCarousel(
-    BuildContext context, {
-    required PagedFavourites<Character> slice,
-  }) {
-    const category = FavouriteCategory.characters;
-    final isLoadingMore = _loadingCategories.contains(category);
-    final items = slice.items;
-    final crossAxisCount = items.length == 1 ? 1 : 2;
-    final rowHeight = _entityRowHeight(context);
-    final spacing = getResponsiveSize(context, 12);
-    final carouselHeight = crossAxisCount == 1
-        ? rowHeight
-        : rowHeight * 2 + spacing;
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final cardWidth = _cardWidth(
-          constraints.maxWidth,
-          hasMultiCols: items.length > crossAxisCount,
-        );
-
-        return SizedBox(
-          height: carouselHeight,
-          child: PagedScrollListener(
-            axis: Axis.horizontal,
-            threshold: 200,
-            hasMore: slice.hasNextPage,
-            isLoading: isLoadingMore,
-            onLoadMore: () => _loadMoreCategory(category),
-            child: GridView.builder(
-              key: const ValueKey('favourites_CHARACTERS'),
-              scrollDirection: Axis.horizontal,
-              padding: EdgeInsets.zero,
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: crossAxisCount,
-                childAspectRatio: rowHeight / cardWidth,
-                crossAxisSpacing: spacing,
-                mainAxisSpacing: spacing,
-              ),
-              itemCount: items.length + (isLoadingMore ? 1 : 0),
-              itemBuilder: (context, index) {
-                if (index == items.length) {
-                  return const SizedBox(
-                    width: 80,
-                    child: Center(child: AppLoadingIndicator(topPadding: 0)),
-                  );
-                }
-
-                final character = items[index];
-                final favCount = character.favourites ?? 0;
-                final subtitle = favCount > 0
-                    ? '${StringUtils.formatCompactNumber(favCount)} favourites'
-                    : '';
-
-                return EntityCard(
-                  imageUrl:
-                      character.image?.large ?? character.image?.medium ?? '',
-                  name: character.name?.displayName ?? 'Unknown',
-                  nativeName: character.name?.native,
-                  subtitle: subtitle,
-                  onTap: () {
-                    if ((character.id ?? 0) <= 0) return;
-                    if (widget.onOpenCharacter != null) {
-                      widget.onOpenCharacter!(character);
-                    } else {
-                      AppNavigation.toCharacter(
-                        context,
-                        character: character.toMin(),
-                      );
-                    }
-                  },
-                );
-              },
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildStaffCarousel(
-    BuildContext context, {
-    required PagedFavourites<Staff> slice,
-  }) {
-    const category = FavouriteCategory.staff;
-    final isLoadingMore = _loadingCategories.contains(category);
-    final items = slice.items;
-    final crossAxisCount = items.length == 1 ? 1 : 2;
-    final rowHeight = _entityRowHeight(context);
-    final spacing = getResponsiveSize(context, 12);
-    final carouselHeight = crossAxisCount == 1
-        ? rowHeight
-        : rowHeight * 2 + spacing;
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final cardWidth = _cardWidth(
-          constraints.maxWidth,
-          hasMultiCols: items.length > crossAxisCount,
-        );
-
-        return SizedBox(
-          height: carouselHeight,
-          child: PagedScrollListener(
-            axis: Axis.horizontal,
-            threshold: 200,
-            hasMore: slice.hasNextPage,
-            isLoading: isLoadingMore,
-            onLoadMore: () => _loadMoreCategory(category),
-            child: GridView.builder(
-              key: const ValueKey('favourites_STAFF'),
-              scrollDirection: Axis.horizontal,
-              padding: EdgeInsets.zero,
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: crossAxisCount,
-                childAspectRatio: rowHeight / cardWidth,
-                crossAxisSpacing: spacing,
-                mainAxisSpacing: spacing,
-              ),
-              itemCount: items.length + (isLoadingMore ? 1 : 0),
-              itemBuilder: (context, index) {
-                if (index == items.length) {
-                  return const SizedBox(
-                    width: 80,
-                    child: Center(child: AppLoadingIndicator(topPadding: 0)),
-                  );
-                }
-
-                final staff = items[index];
-                final favCount = staff.favourites ?? 0;
-                final subtitle = staff.primaryOccupations.isNotEmpty
-                    ? staff.primaryOccupations.join(', ')
-                    : (favCount > 0
-                          ? '${StringUtils.formatCompactNumber(favCount)} favourites'
-                          : '');
-
-                return EntityCard(
-                  imageUrl: staff.image?.large ?? staff.image?.medium ?? '',
-                  name: staff.name?.displayName ?? 'Unknown',
-                  nativeName: staff.name?.native,
-                  subtitle: subtitle,
-                  onTap: () {
-                    if (staff.id <= 0) return;
-                    if (widget.onOpenStaff != null) {
-                      widget.onOpenStaff!(staff);
-                    } else {
-                      AppNavigation.toStaff(context, staff.toMin());
-                    }
-                  },
-                );
-              },
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildStudioCarousel(
-    BuildContext context, {
-    required PagedFavourites<Studio> slice,
-  }) {
-    const category = FavouriteCategory.studios;
-    final isLoadingMore = _loadingCategories.contains(category);
-    final items = slice.items;
-    final crossAxisCount = items.length == 1 ? 1 : 2;
-    final rowHeight = _studioRowHeight(context);
-    final spacing = getResponsiveSize(context, 12);
-    final carouselHeight = crossAxisCount == 1
-        ? rowHeight
-        : rowHeight * 2 + spacing;
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final cardWidth = _cardWidth(
-          constraints.maxWidth,
-          hasMultiCols: items.length > crossAxisCount,
-        );
-
-        return SizedBox(
-          height: carouselHeight,
-          child: PagedScrollListener(
-            axis: Axis.horizontal,
-            threshold: 200,
-            hasMore: slice.hasNextPage,
-            isLoading: isLoadingMore,
-            onLoadMore: () => _loadMoreCategory(category),
-            child: GridView.builder(
-              key: const ValueKey('favourites_STUDIOS'),
-              scrollDirection: Axis.horizontal,
-              padding: EdgeInsets.zero,
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: crossAxisCount,
-                childAspectRatio: rowHeight / cardWidth,
-                crossAxisSpacing: spacing,
-                mainAxisSpacing: spacing,
-              ),
-              itemCount: items.length + (isLoadingMore ? 1 : 0),
-              itemBuilder: (context, index) {
-                if (index == items.length) {
-                  return const SizedBox(
-                    width: 64,
-                    child: Center(child: AppLoadingIndicator(topPadding: 0)),
-                  );
-                }
-
-                final studio = items[index];
-
-                return StudioCard(
-                  studio: studio,
-                  compact: true,
-                  onTap: () {
-                    if (studio.id <= 0) return;
-                    if (widget.onOpenStudio != null) {
-                      widget.onOpenStudio!(studio.id);
-                    } else {
-                      AppNavigation.toStudio(context, studio.id);
-                    }
-                  },
-                );
+                return itemBuilder(items[index]);
               },
             ),
           ),

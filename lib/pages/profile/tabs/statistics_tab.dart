@@ -9,10 +9,8 @@ import '../../../api/ffi_core.dart';
 import '../../../services/user_service.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
-import '../widgets/episode_distribution_chart.dart';
+import '../widgets/distribution_bar_chart.dart';
 import '../widgets/quick_metrics_grid.dart';
-import '../widgets/release_year_chart.dart';
-import '../widgets/score_distribution_chart.dart';
 import '../widgets/status_format_breakdown.dart';
 
 /// Tab presenting anime and manga statistics, distributions, and analytics.
@@ -327,8 +325,11 @@ class _ProfileStatisticsTabState extends State<ProfileStatisticsTab> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         QuickMetricsGrid(stats: currentStats, isAnime: _isAnime),
-        ScoreDistributionChart(scores: currentStats.scores, isAnime: _isAnime),
-        EpisodeDistributionChart(
+        DistributionBarChart.score(
+          scores: currentStats.scores,
+          isAnime: _isAnime,
+        ),
+        DistributionBarChart.length(
           lengths: currentStats.lengths,
           isAnime: _isAnime,
         ),
@@ -337,7 +338,7 @@ class _ProfileStatisticsTabState extends State<ProfileStatisticsTab> {
           formats: currentStats.formats,
           isAnime: _isAnime,
         ),
-        ReleaseYearChart(
+        DistributionBarChart.releaseYear(
           releaseYears: currentStats.releaseYears,
           isAnime: _isAnime,
         ),

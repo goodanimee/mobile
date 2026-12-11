@@ -25,74 +25,51 @@ class StatusFormatBreakdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final statusSegments = [
+      for (final s in statuses)
+        if (s.count > 0)
+          _BarSegment(
+            label: _formatStatusLabel(s.status, isAnime),
+            count: s.count,
+            color: _statusColor(s.status),
+          ),
+    ];
+    final formatSegments = [
+      for (final f in formats)
+        if (f.count > 0)
+          _BarSegment(
+            label: _formatName(f.format),
+            count: f.count,
+            color: _formatColor(f.format),
+          ),
+    ];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [_buildStatusSection(), _buildFormatSection()],
-    );
-  }
-
-  Widget _buildStatusSection() {
-    final validStatuses = statuses.where((s) => s.count > 0).toList();
-    final total = validStatuses.fold<int>(0, (sum, s) => sum + s.count);
-    if (total == 0) {
-      return const SizedBox.shrink();
-    }
-
-    return Section(
-      title: 'Status Distribution',
       children: [
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: hoverBgColor,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: cardBorderColor),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildSegmentedBar(
-                segments: validStatuses.map((s) {
-                  return _BarSegment(
-                    label: _formatStatusLabel(s.status, isAnime),
-                    count: s.count,
-                    color: _statusColor(s.status),
-                  );
-                }).toList(),
-                total: total,
-              ),
-              const SizedBox(height: 14),
-              Wrap(
-                spacing: 12,
-                runSpacing: 8,
-                children: validStatuses.map((s) {
-                  final pct = StatisticsMathUtils.calculatePercentage(
-                    s.count,
-                    total,
-                  );
-                  return _buildLegendItem(
-                    color: _statusColor(s.status),
-                    label: _formatStatusLabel(s.status, isAnime),
-                    value: '${s.count} (${pct.toStringAsFixed(0)}%)',
-                  );
-                }).toList(),
-              ),
-            ],
-          ),
+        _buildDistributionSection(
+          title: 'Status Distribution',
+          segments: statusSegments,
+        ),
+        _buildDistributionSection(
+          title: 'Format Distribution',
+          segments: formatSegments,
         ),
       ],
     );
   }
 
-  Widget _buildFormatSection() {
-    final validFormats = formats.where((f) => f.count > 0).toList();
-    final total = validFormats.fold<int>(0, (sum, f) => sum + f.count);
+  Widget _buildDistributionSection({
+    required String title,
+    required List<_BarSegment> segments,
+  }) {
+    final total = segments.fold<int>(0, (sum, seg) => sum + seg.count);
     if (total == 0) {
       return const SizedBox.shrink();
     }
 
     return Section(
-      title: 'Format Distribution',
+      title: title,
       children: [
         Container(
           padding: const EdgeInsets.all(14),
@@ -104,31 +81,20 @@ class StatusFormatBreakdown extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildSegmentedBar(
-                segments: validFormats.map((f) {
-                  return _BarSegment(
-                    label: _formatName(f.format),
-                    count: f.count,
-                    color: _formatColor(f.format),
-                  );
-                }).toList(),
-                total: total,
-              ),
+              _buildSegmentedBar(segments: segments, total: total),
               const SizedBox(height: 14),
               Wrap(
                 spacing: 12,
                 runSpacing: 8,
-                children: validFormats.map((f) {
-                  final pct = StatisticsMathUtils.calculatePercentage(
-                    f.count,
-                    total,
-                  );
-                  return _buildLegendItem(
-                    color: _formatColor(f.format),
-                    label: _formatName(f.format),
-                    value: '${f.count} (${pct.toStringAsFixed(0)}%)',
-                  );
-                }).toList(),
+                children: [
+                  for (final seg in segments)
+                    _buildLegendItem(
+                      color: seg.color,
+                      label: seg.label,
+                      value:
+                          '${seg.count} (${StatisticsMathUtils.calculatePercentage(seg.count, total).toStringAsFixed(0)}%)',
+                    ),
+                ],
               ),
             ],
           ),
