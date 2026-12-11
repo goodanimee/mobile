@@ -9,6 +9,10 @@ class HtmlPreprocessor {
     r'&(#x[0-9a-fA-F]+|#\d+|[a-zA-Z][a-zA-Z0-9]*);',
   );
 
+  static final RegExp _attrRegex = RegExp(
+    r"""([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))""",
+  );
+
   static const Map<String, String> _namedEntities = {
     'amp': '&',
     'lt': '<',
@@ -129,6 +133,17 @@ class HtmlPreprocessor {
 
   static bool _isValidCodePoint(int cp) =>
       cp >= 0 && cp <= 0x10FFFF && (cp < 0xD800 || cp > 0xDFFF);
+
+  /// Parses HTML tag attributes from [raw] into a lowercased key-value map.
+  static Map<String, String> parseAttributes(String raw) {
+    final attrs = <String, String>{};
+    for (final m in _attrRegex.allMatches(raw)) {
+      final key = m.group(1)!.toLowerCase();
+      final val = m.group(2) ?? m.group(3) ?? m.group(4) ?? '';
+      attrs[key] = decodeEntities(val);
+    }
+    return attrs;
+  }
 
   /// Upgrades a leading `http://` image URL to `https://`.
   static String upgradeImageUrl(String url) {

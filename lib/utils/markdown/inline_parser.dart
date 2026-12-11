@@ -118,9 +118,6 @@ class InlineParser {
     r'^<(b|strong|i|em|u|del|s|strike|code|a|span)\b([^>]*)>',
     caseSensitive: false,
   );
-  static final RegExp _attrRegex = RegExp(
-    r"""([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))""",
-  );
 
   /// Parses [input] into pure [MdInline] nodes without block promotions.
   static List<MdInline> parseMarkdownInlines(
@@ -152,6 +149,7 @@ class InlineParser {
     final textBuffer = StringBuffer();
     var i = 0;
     final len = input.length;
+    var justConsumedRawNewline = false;
 
     void flushText() {
       if (textBuffer.isNotEmpty) {
@@ -160,7 +158,30 @@ class InlineParser {
       }
     }
 
+    void emitFormattedSpan(
+      int openLen,
+      int closeIdx,
+      List<MdFormatStyle> styles,
+    ) {
+      flushText();
+      var wrapped = parseMarkdownTokens(
+        input.substring(i + openLen, closeIdx),
+        preserveNewlines: preserveNewlines,
+        allowPromotions: allowPromotions,
+        allowMarkdown: allowMarkdown,
+        allowMentions: allowMentions,
+        allowHtmlTags: allowHtmlTags,
+      );
+      for (final style in styles) {
+        wrapped = _wrapFormattedTokens(style, wrapped);
+      }
+      tokens.addAll(wrapped);
+      i = closeIdx + openLen;
+    }
+
     while (i < len) {
+      final wasRawNewline = justConsumedRawNewline;
+      justConsumedRawNewline = false;
       final ch = input.codeUnitAt(i);
 
       if (ch == 0x0D || ch == 0x0A) {
@@ -172,6 +193,7 @@ class InlineParser {
         if (preserveNewlines) {
           flushText();
           tokens.add(const MdInlineNode(MdLineBreakInline()));
+          justConsumedRawNewline = true;
         } else {
           while (i < len &&
               (input.codeUnitAt(i) == 0x20 || input.codeUnitAt(i) == 0x09)) {
@@ -306,75 +328,43 @@ class InlineParser {
         }
       }
 
-      if (allowMarkdown &&
-          (ch == 0x69 || ch == 0x49) &&
-          (i == 0 || !_isWordChar(input.codeUnitAt(i - 1)))) {
-        final sub = input.substring(i);
-        final prefixMatch = _imgPrefixRegex.firstMatch(sub);
-        if (prefixMatch != null) {
-          final openParen = i + prefixMatch.end - 1;
-          final closeParen = _findMatchingParen(input, openParen);
-          if (closeParen != -1) {
-            final rawSrc = input.substring(openParen + 1, closeParen).trim();
-            if (rawSrc.isNotEmpty && !rawSrc.contains('\n')) {
-              flushText();
-              final upgraded = HtmlPreprocessor.upgradeImageUrl(rawSrc);
-              final widthAttr = prefixMatch.group(1);
-              if (allowPromotions) {
-                tokens.add(
-                  MdImageCandidateNode(src: upgraded, widthAttr: widthAttr),
-                );
-              } else {
-                tokens.add(
-                  MdInlineNode(MdInlineImage(upgraded, widthAttr: widthAttr)),
-                );
-              }
-              i = closeParen + 1;
-              continue;
-            }
+      if (allowMarkdown && (ch == 0x69 || ch == 0x49)) {
+        final callMatch = _tryParseCallArg(input, i, _imgPrefixRegex);
+        if (callMatch != null) {
+          flushText();
+          final upgraded = HtmlPreprocessor.upgradeImageUrl(callMatch.arg);
+          final widthAttr = callMatch.prefixGroup;
+          if (allowPromotions) {
+            tokens.add(
+              MdImageCandidateNode(src: upgraded, widthAttr: widthAttr),
+            );
+          } else {
+            tokens.add(
+              MdInlineNode(MdInlineImage(upgraded, widthAttr: widthAttr)),
+            );
           }
+          i = callMatch.nextIndex;
+          continue;
         }
       }
 
-      if (allowMarkdown &&
-          allowPromotions &&
-          (ch == 0x79 || ch == 0x59) &&
-          (i == 0 || !_isWordChar(input.codeUnitAt(i - 1)))) {
-        final sub = input.substring(i);
-        final prefixMatch = _youtubePrefixRegex.firstMatch(sub);
-        if (prefixMatch != null) {
-          final openParen = i + prefixMatch.end - 1;
-          final closeParen = _findMatchingParen(input, openParen);
-          if (closeParen != -1) {
-            final rawId = input.substring(openParen + 1, closeParen).trim();
-            if (rawId.isNotEmpty && !rawId.contains('\n')) {
-              flushText();
-              tokens.add(MdPromotedBlockNode(MdYoutubeBlock(rawId)));
-              i = closeParen + 1;
-              continue;
-            }
-          }
+      if (allowMarkdown && allowPromotions && (ch == 0x79 || ch == 0x59)) {
+        final callMatch = _tryParseCallArg(input, i, _youtubePrefixRegex);
+        if (callMatch != null) {
+          flushText();
+          tokens.add(MdPromotedBlockNode(MdYoutubeBlock(callMatch.arg)));
+          i = callMatch.nextIndex;
+          continue;
         }
       }
 
-      if (allowMarkdown &&
-          allowPromotions &&
-          (ch == 0x77 || ch == 0x57) &&
-          (i == 0 || !_isWordChar(input.codeUnitAt(i - 1)))) {
-        final sub = input.substring(i);
-        final prefixMatch = _webmPrefixRegex.firstMatch(sub);
-        if (prefixMatch != null) {
-          final openParen = i + prefixMatch.end - 1;
-          final closeParen = _findMatchingParen(input, openParen);
-          if (closeParen != -1) {
-            final rawSrc = input.substring(openParen + 1, closeParen).trim();
-            if (rawSrc.isNotEmpty && !rawSrc.contains('\n')) {
-              flushText();
-              tokens.add(MdPromotedBlockNode(MdVideoBlock(rawSrc)));
-              i = closeParen + 1;
-              continue;
-            }
-          }
+      if (allowMarkdown && allowPromotions && (ch == 0x77 || ch == 0x57)) {
+        final callMatch = _tryParseCallArg(input, i, _webmPrefixRegex);
+        if (callMatch != null) {
+          flushText();
+          tokens.add(MdPromotedBlockNode(MdVideoBlock(callMatch.arg)));
+          i = callMatch.nextIndex;
+          continue;
         }
       }
 
@@ -409,6 +399,7 @@ class InlineParser {
             preserveNewlines: preserveNewlines,
             allowPromotions: allowPromotions,
             allowMentions: allowMentions,
+            skipBrLineBreak: wasRawNewline,
           );
           if (htmlToken != null) {
             flushText();
@@ -466,59 +457,44 @@ class InlineParser {
       if (allowMarkdown && ch == 0x7E && input.startsWith('~~', i)) {
         final closeIdx = _findDoubleDelimiterClose(input, i + 2, '~');
         if (closeIdx != -1) {
-          flushText();
-          final inner = input.substring(i + 2, closeIdx);
-          final innerTokens = parseMarkdownTokens(
-            inner,
-            preserveNewlines: preserveNewlines,
-            allowPromotions: allowPromotions,
-            allowMarkdown: allowMarkdown,
-            allowMentions: allowMentions,
-            allowHtmlTags: allowHtmlTags,
-          );
-          _emitFormattedTokens(
-            tokens,
-            MdFormatStyle.strikethrough,
-            innerTokens,
-          );
-          i = closeIdx + 2;
+          emitFormattedSpan(2, closeIdx, const [MdFormatStyle.strikethrough]);
           continue;
         }
       }
 
       if (allowMarkdown && ch == 0x2A) {
-        if (input.startsWith('**', i)) {
-          final closeIdx = _findStarBoldClose(input, i + 2);
+        if (input.startsWith('***', i)) {
+          final closeIdx = _findTripleDelimiterClose(input, i + 3, 0x2A);
           if (closeIdx != -1) {
-            flushText();
-            final inner = input.substring(i + 2, closeIdx);
-            final innerTokens = parseMarkdownTokens(
-              inner,
-              preserveNewlines: preserveNewlines,
-              allowPromotions: allowPromotions,
-              allowMarkdown: allowMarkdown,
-              allowMentions: allowMentions,
-              allowHtmlTags: allowHtmlTags,
-            );
-            _emitFormattedTokens(tokens, MdFormatStyle.bold, innerTokens);
-            i = closeIdx + 2;
+            emitFormattedSpan(3, closeIdx, const [
+              MdFormatStyle.italic,
+              MdFormatStyle.bold,
+            ]);
             continue;
           }
         }
-        final closeIdx = _findStarItalicClose(input, i + 1);
-        if (closeIdx != -1) {
-          flushText();
-          final inner = input.substring(i + 1, closeIdx);
-          final innerTokens = parseMarkdownTokens(
-            inner,
-            preserveNewlines: preserveNewlines,
-            allowPromotions: allowPromotions,
-            allowMarkdown: allowMarkdown,
-            allowMentions: allowMentions,
-            allowHtmlTags: allowHtmlTags,
+        if (input.startsWith('**', i)) {
+          final closeIdx = _findEmphasisClose(
+            input,
+            i + 2,
+            delimiter: 0x2A,
+            isDouble: true,
+            wordBoundary: false,
           );
-          _emitFormattedTokens(tokens, MdFormatStyle.italic, innerTokens);
-          i = closeIdx + 1;
+          if (closeIdx != -1) {
+            emitFormattedSpan(2, closeIdx, const [MdFormatStyle.bold]);
+            continue;
+          }
+        }
+        final closeIdx = _findEmphasisClose(
+          input,
+          i + 1,
+          delimiter: 0x2A,
+          isDouble: false,
+          wordBoundary: false,
+        );
+        if (closeIdx != -1) {
+          emitFormattedSpan(1, closeIdx, const [MdFormatStyle.italic]);
           continue;
         }
       }
@@ -526,38 +502,43 @@ class InlineParser {
       if (allowMarkdown &&
           ch == 0x5F &&
           (i == 0 || !_isWordChar(input.codeUnitAt(i - 1)))) {
-        if (input.startsWith('__', i)) {
-          final closeIdx = _findUnderscoreBoldClose(input, i + 2);
+        if (input.startsWith('___', i)) {
+          final closeIdx = _findTripleDelimiterClose(
+            input,
+            i + 3,
+            0x5F,
+            requireWordBoundary: true,
+          );
           if (closeIdx != -1) {
-            flushText();
-            final inner = input.substring(i + 2, closeIdx);
-            final innerTokens = parseMarkdownTokens(
-              inner,
-              preserveNewlines: preserveNewlines,
-              allowPromotions: allowPromotions,
-              allowMarkdown: allowMarkdown,
-              allowMentions: allowMentions,
-              allowHtmlTags: allowHtmlTags,
-            );
-            _emitFormattedTokens(tokens, MdFormatStyle.bold, innerTokens);
-            i = closeIdx + 2;
+            emitFormattedSpan(3, closeIdx, const [
+              MdFormatStyle.italic,
+              MdFormatStyle.bold,
+            ]);
             continue;
           }
         }
-        final closeIdx = _findUnderscoreItalicClose(input, i + 1);
-        if (closeIdx != -1) {
-          flushText();
-          final inner = input.substring(i + 1, closeIdx);
-          final innerTokens = parseMarkdownTokens(
-            inner,
-            preserveNewlines: preserveNewlines,
-            allowPromotions: allowPromotions,
-            allowMarkdown: allowMarkdown,
-            allowMentions: allowMentions,
-            allowHtmlTags: allowHtmlTags,
+        if (input.startsWith('__', i)) {
+          final closeIdx = _findEmphasisClose(
+            input,
+            i + 2,
+            delimiter: 0x5F,
+            isDouble: true,
+            wordBoundary: true,
           );
-          _emitFormattedTokens(tokens, MdFormatStyle.italic, innerTokens);
-          i = closeIdx + 1;
+          if (closeIdx != -1) {
+            emitFormattedSpan(2, closeIdx, const [MdFormatStyle.bold]);
+            continue;
+          }
+        }
+        final closeIdx = _findEmphasisClose(
+          input,
+          i + 1,
+          delimiter: 0x5F,
+          isDouble: false,
+          wordBoundary: true,
+        );
+        if (closeIdx != -1) {
+          emitFormattedSpan(1, closeIdx, const [MdFormatStyle.italic]);
           continue;
         }
       }
@@ -771,8 +752,7 @@ class InlineParser {
     return MdInlineNode(MdInlineSpoiler(trimInlineEdgeSpaces(para.inlines)));
   }
 
-  static void _emitFormattedTokens(
-    List<MdInlineToken> out,
+  static List<MdInlineToken> _wrapFormattedTokens(
     MdFormatStyle style,
     List<MdInlineToken> innerTokens,
   ) {
@@ -783,12 +763,12 @@ class InlineParser {
           t is MdImageCandidateNode,
     );
     if (!hasPromotion) {
-      out.add(
+      return [
         MdInlineNode(MdFormattedInline(style, tokensToInlines(innerTokens))),
-      );
-      return;
+      ];
     }
 
+    final out = <MdInlineToken>[];
     final buffer = <MdInline>[];
     void flushBuffer() {
       if (buffer.isEmpty) return;
@@ -824,6 +804,7 @@ class InlineParser {
       }
     }
     flushBuffer();
+    return out;
   }
 
   static ({String content, int nextIndex})? _tryParseInlineCode(
@@ -1073,19 +1054,32 @@ class InlineParser {
     required bool preserveNewlines,
     required bool allowPromotions,
     required bool allowMentions,
+    bool skipBrLineBreak = false,
   }) {
     final slice = input.substring(start);
     final brMatch = _brTagRegex.firstMatch(slice);
     if (brMatch != null) {
+      var nextIdx = start + brMatch.end;
+      if (nextIdx < input.length && input.codeUnitAt(nextIdx) == 0x0D) {
+        nextIdx +=
+            (nextIdx + 1 < input.length &&
+                input.codeUnitAt(nextIdx + 1) == 0x0A)
+            ? 2
+            : 1;
+      } else if (nextIdx < input.length && input.codeUnitAt(nextIdx) == 0x0A) {
+        nextIdx += 1;
+      }
       return (
-        tokens: const [MdInlineNode(MdLineBreakInline())],
-        nextIndex: start + brMatch.end,
+        tokens: skipBrLineBreak
+            ? const []
+            : const [MdInlineNode(MdLineBreakInline())],
+        nextIndex: nextIdx,
       );
     }
 
     final imgMatch = _imgTagRegex.firstMatch(slice);
     if (imgMatch != null) {
-      final attrs = _parseAttributes(imgMatch.group(1) ?? '');
+      final attrs = HtmlPreprocessor.parseAttributes(imgMatch.group(1) ?? '');
       final rawSrc = attrs['src']?.trim();
       if (rawSrc != null && rawSrc.isNotEmpty) {
         final upgraded = HtmlPreprocessor.upgradeImageUrl(rawSrc);
@@ -1117,7 +1111,7 @@ class InlineParser {
     if (closeSpan == null) return null;
 
     final innerRaw = input.substring(contentStart, closeSpan.openIndex);
-    final attrs = _parseAttributes(attrText);
+    final attrs = HtmlPreprocessor.parseAttributes(attrText);
 
     if (tag == 'span') {
       final classes = (attrs['class'] ?? '').split(RegExp(r'\s+'));
@@ -1180,9 +1174,10 @@ class InlineParser {
           allowPromotions: allowPromotions,
           allowMentions: allowMentions,
         );
-        final out = <MdInlineToken>[];
-        _emitFormattedTokens(out, MdFormatStyle.colored, innerTokens);
-        return (tokens: out, nextIndex: closeSpan.endIndex);
+        return (
+          tokens: _wrapFormattedTokens(MdFormatStyle.colored, innerTokens),
+          nextIndex: closeSpan.endIndex,
+        );
       }
 
       final innerTokens = parseMarkdownTokens(
@@ -1245,9 +1240,10 @@ class InlineParser {
       allowPromotions: allowPromotions,
       allowMentions: allowMentions,
     );
-    final out = <MdInlineToken>[];
-    _emitFormattedTokens(out, style, innerTokens);
-    return (tokens: out, nextIndex: closeSpan.endIndex);
+    return (
+      tokens: _wrapFormattedTokens(style, innerTokens),
+      nextIndex: closeSpan.endIndex,
+    );
   }
 
   static String _unwrapSingleSpan(String raw) {
@@ -1293,14 +1289,24 @@ class InlineParser {
     return null;
   }
 
-  static Map<String, String> _parseAttributes(String raw) {
-    final attrs = <String, String>{};
-    for (final m in _attrRegex.allMatches(raw)) {
-      final key = m.group(1)!.toLowerCase();
-      final val = m.group(2) ?? m.group(3) ?? m.group(4) ?? '';
-      attrs[key] = HtmlPreprocessor.decodeEntities(val);
-    }
-    return attrs;
+  static ({String? prefixGroup, String arg, int nextIndex})? _tryParseCallArg(
+    String input,
+    int start,
+    RegExp prefixRegex,
+  ) {
+    if (start > 0 && _isWordChar(input.codeUnitAt(start - 1))) return null;
+    final prefixMatch = prefixRegex.firstMatch(input.substring(start));
+    if (prefixMatch == null) return null;
+    final openParen = start + prefixMatch.end - 1;
+    final closeParen = _findMatchingParen(input, openParen);
+    if (closeParen == -1) return null;
+    final arg = input.substring(openParen + 1, closeParen).trim();
+    if (arg.isEmpty || arg.contains('\n')) return null;
+    return (
+      prefixGroup: prefixMatch.groupCount >= 1 ? prefixMatch.group(1) : null,
+      arg: arg,
+      nextIndex: closeParen + 1,
+    );
   }
 
   static int _findMatchingParen(String input, int openParenIndex) {
@@ -1351,109 +1357,21 @@ class InlineParser {
     return -1;
   }
 
-  static int _findStarBoldClose(String input, int start) {
+  static int _findEmphasisClose(
+    String input,
+    int start, {
+    required int delimiter,
+    required bool isDouble,
+    required bool wordBoundary,
+  }) {
     if (start >= input.length || _isWhitespace(input.codeUnitAt(start))) {
       return -1;
     }
-    var singleOpen = false;
-    var j = start;
-    while (j < input.length) {
-      final c = input.codeUnitAt(j);
-      if (c == 0x5C && j + 1 < input.length) {
-        j += 2;
-        continue;
-      }
-      if (c == 0x60) {
-        final codeMatch = _tryParseInlineCode(input, j);
-        if (codeMatch != null) {
-          j = codeMatch.nextIndex;
-          continue;
-        }
-      }
-      if (c == 0x2A) {
-        if (j + 1 < input.length && input.codeUnitAt(j + 1) == 0x2A) {
-          if (singleOpen &&
-              j + 2 < input.length &&
-              input.codeUnitAt(j + 2) == 0x2A &&
-              !_isWhitespace(input.codeUnitAt(j - 1))) {
-            return j + 1;
-          }
-          if (j > start && !_isWhitespace(input.codeUnitAt(j - 1))) {
-            return j;
-          }
-          j += 2;
-          continue;
-        }
-        if (!singleOpen &&
-            j + 1 < input.length &&
-            !_isWhitespace(input.codeUnitAt(j + 1))) {
-          singleOpen = true;
-        } else if (singleOpen &&
-            j > start &&
-            !_isWhitespace(input.codeUnitAt(j - 1))) {
-          singleOpen = false;
-        }
-      }
-      j++;
-    }
-    return -1;
-  }
-
-  static int _findStarItalicClose(String input, int start) {
-    if (start >= input.length ||
-        _isWhitespace(input.codeUnitAt(start)) ||
-        input.codeUnitAt(start) == 0x2A) {
+    if (!isDouble && input.codeUnitAt(start) == delimiter) {
       return -1;
     }
-    var doubleOpen = false;
-    var j = start;
-    while (j < input.length) {
-      final c = input.codeUnitAt(j);
-      if (c == 0x5C && j + 1 < input.length) {
-        j += 2;
-        continue;
-      }
-      if (c == 0x60) {
-        final codeMatch = _tryParseInlineCode(input, j);
-        if (codeMatch != null) {
-          j = codeMatch.nextIndex;
-          continue;
-        }
-      }
-      if (c == 0x2A) {
-        if (j + 1 < input.length && input.codeUnitAt(j + 1) == 0x2A) {
-          if (doubleOpen &&
-              j + 2 < input.length &&
-              input.codeUnitAt(j + 2) == 0x2A &&
-              !_isWhitespace(input.codeUnitAt(j - 1))) {
-            return j + 2;
-          }
-          if (!doubleOpen &&
-              j + 2 < input.length &&
-              !_isWhitespace(input.codeUnitAt(j + 2))) {
-            doubleOpen = true;
-          } else if (doubleOpen &&
-              j > start &&
-              !_isWhitespace(input.codeUnitAt(j - 1))) {
-            doubleOpen = false;
-          }
-          j += 2;
-          continue;
-        }
-        if (j > start && !_isWhitespace(input.codeUnitAt(j - 1))) {
-          return j;
-        }
-      }
-      j++;
-    }
-    return -1;
-  }
 
-  static int _findUnderscoreBoldClose(String input, int start) {
-    if (start >= input.length || _isWhitespace(input.codeUnitAt(start))) {
-      return -1;
-    }
-    var singleOpen = false;
+    var opposingOpen = false;
     var j = start;
     while (j < input.length) {
       final c = input.codeUnitAt(j);
@@ -1468,33 +1386,66 @@ class InlineParser {
           continue;
         }
       }
-      if (c == 0x5F) {
-        if (j + 1 < input.length && input.codeUnitAt(j + 1) == 0x5F) {
-          if (singleOpen &&
+      if (c == delimiter) {
+        if (j + 1 < input.length && input.codeUnitAt(j + 1) == delimiter) {
+          if (opposingOpen &&
               j + 2 < input.length &&
-              input.codeUnitAt(j + 2) == 0x5F &&
+              input.codeUnitAt(j + 2) == delimiter &&
               !_isWhitespace(input.codeUnitAt(j - 1)) &&
-              (j + 3 >= input.length ||
+              (!wordBoundary ||
+                  j + 3 >= input.length ||
                   !_isWordChar(input.codeUnitAt(j + 3)))) {
-            return j + 1;
+            return isDouble ? j + 1 : j + 2;
           }
+          if (isDouble) {
+            if (j > start &&
+                !_isWhitespace(input.codeUnitAt(j - 1)) &&
+                (!wordBoundary ||
+                    j + 2 >= input.length ||
+                    !_isWordChar(input.codeUnitAt(j + 2)))) {
+              return j;
+            }
+          } else {
+            if (!opposingOpen &&
+                (!wordBoundary || !_isWordChar(input.codeUnitAt(j - 1))) &&
+                j + 2 < input.length &&
+                !_isWhitespace(input.codeUnitAt(j + 2))) {
+              opposingOpen = true;
+            } else if (opposingOpen &&
+                j > start &&
+                !_isWhitespace(input.codeUnitAt(j - 1)) &&
+                (!wordBoundary ||
+                    j + 2 >= input.length ||
+                    !_isWordChar(input.codeUnitAt(j + 2)))) {
+              opposingOpen = false;
+            }
+          }
+          j += 2;
+          continue;
+        }
+
+        if (isDouble) {
+          if (!opposingOpen &&
+              (!wordBoundary || !_isWordChar(input.codeUnitAt(j - 1))) &&
+              j + 1 < input.length &&
+              !_isWhitespace(input.codeUnitAt(j + 1))) {
+            opposingOpen = true;
+          } else if (opposingOpen &&
+              j > start &&
+              !_isWhitespace(input.codeUnitAt(j - 1)) &&
+              (!wordBoundary ||
+                  j + 1 >= input.length ||
+                  !_isWordChar(input.codeUnitAt(j + 1)))) {
+            opposingOpen = false;
+          }
+        } else {
           if (j > start &&
               !_isWhitespace(input.codeUnitAt(j - 1)) &&
-              (j + 2 >= input.length ||
-                  !_isWordChar(input.codeUnitAt(j + 2)))) {
+              (!wordBoundary ||
+                  j + 1 >= input.length ||
+                  !_isWordChar(input.codeUnitAt(j + 1)))) {
             return j;
           }
-          j += 2;
-          continue;
-        }
-        if (!singleOpen &&
-            j + 1 < input.length &&
-            !_isWhitespace(input.codeUnitAt(j + 1))) {
-          singleOpen = true;
-        } else if (singleOpen &&
-            j > start &&
-            !_isWhitespace(input.codeUnitAt(j - 1))) {
-          singleOpen = false;
         }
       }
       j++;
@@ -1502,15 +1453,17 @@ class InlineParser {
     return -1;
   }
 
-  static int _findUnderscoreItalicClose(String input, int start) {
-    if (start >= input.length ||
-        _isWhitespace(input.codeUnitAt(start)) ||
-        input.codeUnitAt(start) == 0x5F) {
+  static int _findTripleDelimiterClose(
+    String input,
+    int start,
+    int code, {
+    bool requireWordBoundary = false,
+  }) {
+    if (start >= input.length || _isWhitespace(input.codeUnitAt(start))) {
       return -1;
     }
-    var doubleOpen = false;
     var j = start;
-    while (j < input.length) {
+    while (j + 2 < input.length) {
       final c = input.codeUnitAt(j);
       if (c == 0x5C && j + 1 < input.length) {
         j += 2;
@@ -1523,33 +1476,15 @@ class InlineParser {
           continue;
         }
       }
-      if (c == 0x5F) {
-        if (j + 1 < input.length && input.codeUnitAt(j + 1) == 0x5F) {
-          if (doubleOpen &&
-              j + 2 < input.length &&
-              input.codeUnitAt(j + 2) == 0x5F &&
-              !_isWhitespace(input.codeUnitAt(j - 1)) &&
-              (j + 3 >= input.length ||
-                  !_isWordChar(input.codeUnitAt(j + 3)))) {
-            return j + 2;
-          }
-          if (!doubleOpen &&
-              j + 2 < input.length &&
-              !_isWhitespace(input.codeUnitAt(j + 2))) {
-            doubleOpen = true;
-          } else if (doubleOpen &&
-              j > start &&
-              !_isWhitespace(input.codeUnitAt(j - 1))) {
-            doubleOpen = false;
-          }
-          j += 2;
-          continue;
-        }
-        if (j > start &&
-            !_isWhitespace(input.codeUnitAt(j - 1)) &&
-            (j + 1 >= input.length || !_isWordChar(input.codeUnitAt(j + 1)))) {
-          return j;
-        }
+      if (c == code &&
+          input.codeUnitAt(j + 1) == code &&
+          input.codeUnitAt(j + 2) == code &&
+          j > start &&
+          !_isWhitespace(input.codeUnitAt(j - 1)) &&
+          (!requireWordBoundary ||
+              j + 3 >= input.length ||
+              !_isWordChar(input.codeUnitAt(j + 3)))) {
+        return j;
       }
       j++;
     }

@@ -348,4 +348,216 @@ void main() {
       );
     });
   });
+
+  group('Real-world AniList Markdown edge cases', () {
+    test(
+      'parses multiline inline-delimited ~~~ blocks and ignores unclosed ~~~',
+      () {
+        final doc = BlockParser.parseMarkdown(
+          '~~~based off personal enjoyment\n'
+          '100 - absolutely my favorites\n'
+          '<=50 Absolutely horrible. ~~~\n\n'
+          '~~~ ~!img600(https://example.com/a.png)\n'
+          '!~ ~~~\n\n'
+          '~~~unclosed\n\n'
+          'Next paragraph',
+        );
+        expect(
+          doc.blocks,
+          equals([
+            const MdAlignBlock(MdTextAlign.center, [
+              MdParagraphBlock([
+                MdTextInline('based off personal enjoyment'),
+                MdLineBreakInline(),
+                MdTextInline('100 - absolutely my favorites'),
+                MdLineBreakInline(),
+                MdTextInline('<=50 Absolutely horrible.'),
+              ]),
+            ]),
+            const MdAlignBlock(MdTextAlign.center, [
+              MdSpoilerBlock([
+                MdImageBlock('https://example.com/a.png', widthAttr: '600'),
+              ]),
+            ]),
+            const MdParagraphBlock([MdTextInline('~~~unclosed')]),
+            const MdParagraphBlock([MdTextInline('Next paragraph')]),
+          ]),
+        );
+      },
+    );
+
+    test('centers ATX headings wrapped in ~~~...~~~', () {
+      final doc = BlockParser.parseMarkdown('# ~~~**Year End Review**~~~');
+      expect(
+        doc.blocks,
+        equals([
+          const MdAlignBlock(MdTextAlign.center, [
+            MdHeadingBlock(1, [
+              MdFormattedInline(MdFormatStyle.bold, [
+                MdTextInline('Year End Review'),
+              ]),
+            ]),
+          ]),
+        ]),
+      );
+    });
+
+    test(
+      'supports no-space ATX headings with delimiters and triple emphasis, while ignoring hashtags',
+      () {
+        final doc = BlockParser.parseMarkdown(
+          '>#####___This review is spoiler-free.___\n\n'
+          '#####*(Note: spoiler-free)*\n\n'
+          '***bold and italic*** ___snake_inside___ ~~***strike both***~~\n\n'
+          '#1 and #anime',
+        );
+        expect(
+          doc.blocks,
+          equals([
+            const MdBlockquoteBlock([
+              MdHeadingBlock(5, [
+                MdFormattedInline(MdFormatStyle.bold, [
+                  MdFormattedInline(MdFormatStyle.italic, [
+                    MdTextInline('This review is spoiler-free.'),
+                  ]),
+                ]),
+              ]),
+            ]),
+            const MdHeadingBlock(5, [
+              MdFormattedInline(MdFormatStyle.italic, [
+                MdTextInline('(Note: spoiler-free)'),
+              ]),
+            ]),
+            const MdParagraphBlock([
+              MdFormattedInline(MdFormatStyle.bold, [
+                MdFormattedInline(MdFormatStyle.italic, [
+                  MdTextInline('bold and italic'),
+                ]),
+              ]),
+              MdTextInline(' '),
+              MdFormattedInline(MdFormatStyle.bold, [
+                MdFormattedInline(MdFormatStyle.italic, [
+                  MdTextInline('snake_inside'),
+                ]),
+              ]),
+              MdTextInline(' '),
+              MdFormattedInline(MdFormatStyle.strikethrough, [
+                MdFormattedInline(MdFormatStyle.bold, [
+                  MdFormattedInline(MdFormatStyle.italic, [
+                    MdTextInline('strike both'),
+                  ]),
+                ]),
+              ]),
+            ]),
+            const MdParagraphBlock([MdTextInline('#1 and #anime')]),
+          ]),
+        );
+      },
+    );
+
+    test(
+      'parses same-line <hr>, mixed HTML blocks, and media/spoiler HTML in Markdown mode',
+      () {
+        final doc = BlockParser.parseMarkdown(
+          '<hr><p align="justify">Have you ever...</p>\n'
+          '~~~<p align="justify"><h1>**Title**</h1></p>~~~\n'
+          '<div class="youtube" id="xyz"></div>\n'
+          '<video src="https://example.com/v.webm"></video>\n'
+          '<span class="markdown_spoiler"><span>https://anilist.co/anime/1</span></span>\n'
+          '<div class="markdown_spoiler">div spoiler</div>\n'
+          '<div rel="spoiler">rel spoiler</div>',
+        );
+        expect(
+          doc.blocks,
+          equals([
+            const MdThematicBreakBlock(),
+            const MdAlignBlock(MdTextAlign.justify, [
+              MdParagraphBlock([MdTextInline('Have you ever...')]),
+            ]),
+            const MdAlignBlock(MdTextAlign.center, [
+              MdAlignBlock(MdTextAlign.justify, [
+                MdHeadingBlock(1, [
+                  MdFormattedInline(MdFormatStyle.bold, [
+                    MdTextInline('Title'),
+                  ]),
+                ]),
+              ]),
+            ]),
+            const MdYoutubeBlock('xyz'),
+            const MdVideoBlock('https://example.com/v.webm'),
+            const MdSpoilerBlock([
+              MdAnilistCardBlock(
+                AnilistRouteTarget(type: AnilistEntityType.anime, id: 1),
+                'https://anilist.co/anime/1',
+              ),
+            ]),
+            const MdSpoilerBlock([
+              MdParagraphBlock([MdTextInline('div spoiler')]),
+            ]),
+            const MdSpoilerBlock([
+              MdParagraphBlock([MdTextInline('rel spoiler')]),
+            ]),
+          ]),
+        );
+      },
+    );
+
+    test('deduplicates newline + <br> combinations in Markdown paragraphs', () {
+      final d1 = BlockParser.parseMarkdown(
+        'Summary text.\n<br><br>\n(Source: Crunchyroll)',
+      );
+      expect(
+        d1.blocks,
+        equals([
+          const MdParagraphBlock([
+            MdTextInline('Summary text.'),
+            MdLineBreakInline(),
+            MdLineBreakInline(),
+            MdTextInline('(Source: Crunchyroll)'),
+          ]),
+        ]),
+      );
+
+      final d2 = BlockParser.parseMarkdown('Line 1<br>Line 2');
+      expect(
+        d2.blocks,
+        equals([
+          const MdParagraphBlock([
+            MdTextInline('Line 1'),
+            MdLineBreakInline(),
+            MdTextInline('Line 2'),
+          ]),
+        ]),
+      );
+
+      final d3 = BlockParser.parseMarkdown('Line 1<br><br>Line 2');
+      expect(
+        d3.blocks,
+        equals([
+          const MdParagraphBlock([
+            MdTextInline('Line 1'),
+            MdLineBreakInline(),
+            MdLineBreakInline(),
+            MdTextInline('Line 2'),
+          ]),
+        ]),
+      );
+    });
+
+    test('recovers mistyped crossing ~~~ and ~!...!~ delimiters', () {
+      final doc = BlockParser.parseMarkdown(
+        '~~~ ~!img600(https://example.com/a.png)~~~!~',
+      );
+      expect(
+        doc.blocks,
+        equals([
+          const MdAlignBlock(MdTextAlign.center, [
+            MdSpoilerBlock([
+              MdImageBlock('https://example.com/a.png', widthAttr: '600'),
+            ]),
+          ]),
+        ]),
+      );
+    });
+  });
 }

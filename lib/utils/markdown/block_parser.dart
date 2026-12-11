@@ -8,13 +8,12 @@ import 'inline_parser.dart';
 /// Parses AniList Markdown and HTML documents into an [MdDocument] AST.
 class BlockParser {
   static final RegExp _fenceOpenRegex = RegExp(r'^\s{0,3}(`{3,})(.*)$');
-  static final RegExp _singleLineAlignRegex = RegExp(r'^\s{0,3}~~~(.+)~~~\s*$');
-  static final RegExp _alignFenceRegex = RegExp(r'^\s{0,3}~~~\s*$');
+  static final RegExp _alignOpenRegex = RegExp(r'^\s{0,3}~~~(?!~)(.*)$');
   static final RegExp _thematicBreakRegex = RegExp(
     r'^\s{0,3}(?:(\*\s*){3,}|(-\s*){3,}|(_\s*){3,})$',
   );
   static final RegExp _atxHeadingRegex = RegExp(
-    r'^\s{0,3}(#{1,6})(?:\s+(.*))?$',
+    r'^\s{0,3}(#{1,6})(?:$|\s+(.*)|(?=[*_~<\[!])(.*))$',
   );
   static final RegExp _setextUnderlineRegex = RegExp(
     r'^\s{0,3}(={2,}|-{2,})\s*$',
@@ -22,16 +21,17 @@ class BlockParser {
   static final RegExp _blockquoteRegex = RegExp(r'^\s{0,3}> ?(.*)$');
   static final RegExp _unorderedListRegex = RegExp(r'^([ ]*)([-*+])\s+(.*)$');
   static final RegExp _orderedListRegex = RegExp(r'^([ ]*)(\d+)\.\s+(.*)$');
-  static final RegExp _hrTagLineRegex = RegExp(
-    r'^\s*<hr\s*/?>\s*$',
+  static final RegExp _hrTagStartRegex = RegExp(
+    r'^\s*<hr\b[^>]*>(.*)$',
+    caseSensitive: false,
+  );
+  static final RegExp _hrTagInlineRegex = RegExp(
+    r'<hr\b[^>]*>',
     caseSensitive: false,
   );
   static final RegExp _blockHtmlOpenRegex = RegExp(
-    r'^\s*<(center|p|div|blockquote|pre)\b([^>]*)>',
+    r'^\s*<(center|p|div|blockquote|pre|ul|ol|video|h[1-6])\b([^>]*)>',
     caseSensitive: false,
-  );
-  static final RegExp _attrRegex = RegExp(
-    r"""([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))""",
   );
   static final RegExp _lonePunctuationRegex = RegExp(r'^[\s.,;:!?]+$');
   static const Set<String> _pureBlockContainers = {
@@ -70,7 +70,7 @@ class BlockParser {
     bool preserveNewlines = true,
   }) {
     final normalized = markdown.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
-    final lines = normalized.split('\n');
+    final lines = normalized.split('\n').toList();
     final blocks = <MdBlock>[];
     var idx = 0;
 
@@ -99,47 +99,30 @@ class BlockParser {
         continue;
       }
 
-      final singleAlignMatch = _singleLineAlignRegex.firstMatch(line);
-      if (singleAlignMatch != null) {
-        final inner = singleAlignMatch.group(1)!;
-        if (!RegExp(r'^~+$').hasMatch(inner.trim())) {
-          final innerBlocks = parseMarkdownBlocks(
-            inner.trim(),
-            preserveNewlines: preserveNewlines,
-          );
-          if (innerBlocks.isNotEmpty) {
-            blocks.add(MdAlignBlock(MdTextAlign.center, innerBlocks));
-          }
-          idx++;
-          continue;
-        }
+      final alignResult = _tryConsumeMarkdownAlignBlock(
+        lines,
+        idx,
+        preserveNewlines: preserveNewlines,
+      );
+      if (alignResult != null) {
+        blocks.addAll(alignResult.blocks);
+        idx = alignResult.nextIndex;
+        continue;
       }
 
-      if (_alignFenceRegex.hasMatch(line)) {
-        var closeIdx = -1;
-        for (var j = idx + 1; j < lines.length; j++) {
-          if (_alignFenceRegex.hasMatch(lines[j])) {
-            closeIdx = j;
-            break;
-          }
-        }
-        if (closeIdx != -1) {
-          final inner = lines.sublist(idx + 1, closeIdx).join('\n');
-          final innerBlocks = parseMarkdownBlocks(
-            inner,
-            preserveNewlines: preserveNewlines,
-          );
-          if (innerBlocks.isNotEmpty) {
-            blocks.add(MdAlignBlock(MdTextAlign.center, innerBlocks));
-          }
-          idx = closeIdx + 1;
-          continue;
-        }
-      }
-
-      if (_hrTagLineRegex.hasMatch(line)) {
+      final hrStartMatch = _hrTagStartRegex.firstMatch(line);
+      if (hrStartMatch != null) {
         blocks.add(const MdThematicBreakBlock());
-        idx++;
+        final rest = hrStartMatch.group(1)!.trimLeft();
+        if (rest.isEmpty) {
+          idx++;
+        } else {
+          lines[idx] = rest;
+        }
+        continue;
+      }
+
+      if (_splitMidLineHrIfPresent(lines, idx)) {
         continue;
       }
 
@@ -163,13 +146,27 @@ class BlockParser {
       final atxMatch = _atxHeadingRegex.firstMatch(line);
       if (atxMatch != null) {
         final level = atxMatch.group(1)!.length;
-        var text = (atxMatch.group(2) ?? '').trimRight();
+        var text = (atxMatch.group(2) ?? atxMatch.group(3) ?? '').trimRight();
         text = text.replaceFirst(RegExp(r'\s+#+\s*$'), '');
-        final inlines = InlineParser.parseMarkdownInlines(
-          text,
-          preserveNewlines: false,
-        );
-        blocks.add(MdHeadingBlock(level, inlines));
+        final centeredMatch = RegExp(
+          r'^~~~([\s\S]*)~~~$',
+        ).firstMatch(text.trim());
+        if (centeredMatch != null) {
+          final innerText = centeredMatch.group(1)!.trim();
+          final inlines = InlineParser.parseMarkdownInlines(
+            innerText,
+            preserveNewlines: false,
+          );
+          blocks.add(
+            MdAlignBlock(MdTextAlign.center, [MdHeadingBlock(level, inlines)]),
+          );
+        } else {
+          final inlines = InlineParser.parseMarkdownInlines(
+            text,
+            preserveNewlines: false,
+          );
+          blocks.add(MdHeadingBlock(level, inlines));
+        }
         idx++;
         continue;
       }
@@ -386,25 +383,7 @@ class BlockParser {
       }
 
       if (tag == 'span' && node.classes.contains('markdown_spoiler')) {
-        final payloadNodes = _extractHtmlSpoilerPayloadNodes(node);
-        final innerBlocks = parseHtmlDomNodes(
-          payloadNodes,
-          preserveNewlines: true,
-        );
-        if (InlineParser.shouldPromoteSpoilerBlocks(innerBlocks)) {
-          currentInlineTokens.add(
-            MdPromotedBlockNode(MdSpoilerBlock(innerBlocks)),
-          );
-        } else if (innerBlocks.isEmpty) {
-          currentInlineTokens.add(const MdInlineNode(MdInlineSpoiler([])));
-        } else {
-          final para = innerBlocks.first as MdParagraphBlock;
-          currentInlineTokens.add(
-            MdInlineNode(
-              MdInlineSpoiler(InlineParser.trimInlineEdgeSpaces(para.inlines)),
-            ),
-          );
-        }
+        currentInlineTokens.add(_buildHtmlSpoilerToken(node));
         continue;
       }
 
@@ -572,25 +551,10 @@ class BlockParser {
     }
 
     if (tag == 'span' && node.classes.contains('markdown_spoiler')) {
-      final payloadNodes = _extractHtmlSpoilerPayloadNodes(node);
       if (allowPromotions) {
-        final innerBlocks = parseHtmlDomNodes(
-          payloadNodes,
-          preserveNewlines: true,
-        );
-        if (InlineParser.shouldPromoteSpoilerBlocks(innerBlocks)) {
-          return [MdPromotedBlockNode(MdSpoilerBlock(innerBlocks))];
-        }
-        if (innerBlocks.isEmpty) {
-          return const [MdInlineNode(MdInlineSpoiler([]))];
-        }
-        final para = innerBlocks.first as MdParagraphBlock;
-        return [
-          MdInlineNode(
-            MdInlineSpoiler(InlineParser.trimInlineEdgeSpaces(para.inlines)),
-          ),
-        ];
+        return [_buildHtmlSpoilerToken(node)];
       }
+      final payloadNodes = _extractHtmlSpoilerPayloadNodes(node);
       final childTokens = <MdInlineToken>[];
       for (final child in payloadNodes) {
         childTokens.addAll(
@@ -1113,11 +1077,8 @@ class BlockParser {
 
     final tag = openMatch.group(1)!.toLowerCase();
     final attrText = openMatch.group(2) ?? '';
-    final attrs = _parseAttributes(attrText);
+    final attrs = HtmlPreprocessor.parseAttributes(attrText);
 
-    if (tag == 'p' && _parseAlignAttr(attrs['align']) == null) {
-      return null;
-    }
     if (tag == 'div') {
       final hasAlign = _parseAlignAttr(attrs['align']) != null;
       final classes = (attrs['class'] ?? '').split(RegExp(r'\s+'));
@@ -1166,14 +1127,27 @@ class BlockParser {
     }
 
     if (endIdx == -1) return null;
-    if (lines[endIdx].substring(closeEndCol).trim().isNotEmpty) {
-      return null;
+    final trailingText = lines[endIdx].substring(closeEndCol).trimLeft();
+    final sliceLines = <String>[
+      for (var k = startIdx; k < endIdx; k++) lines[k],
+      lines[endIdx].substring(0, closeEndCol),
+    ];
+    final rawSlice = sliceLines.join('\n');
+    final nextIndex = trailingText.isEmpty ? endIdx + 1 : endIdx;
+    if (trailingText.isNotEmpty) {
+      lines[endIdx] = trailingText;
     }
 
-    final rawSlice = lines.sublist(startIdx, endIdx + 1).join('\n');
-    if (tag == 'pre') {
-      final doc = parseHtml(rawSlice, preserveNewlines: true);
-      return (blocks: doc.blocks, nextIndex: endIdx + 1);
+    if (tag == 'pre' ||
+        tag == 'ul' ||
+        tag == 'ol' ||
+        tag == 'video' ||
+        (tag.length == 2 && tag.startsWith('h'))) {
+      final doc = parseHtml(
+        rawSlice,
+        preserveNewlines: tag == 'pre' || preserveNewlines,
+      );
+      return (blocks: doc.blocks, nextIndex: nextIndex);
     }
 
     final innerStart = openMatch.end;
@@ -1190,19 +1164,22 @@ class BlockParser {
         blocks: children.isEmpty
             ? const []
             : [MdAlignBlock(MdTextAlign.center, children)],
-        nextIndex: endIdx + 1,
+        nextIndex: nextIndex,
       );
     }
 
     if (tag == 'p') {
-      final align = _parseAlignAttr(attrs['align'])!;
+      final align = _parseAlignAttr(attrs['align']);
       final children = parseMarkdownBlocks(
         inner,
         preserveNewlines: preserveNewlines || align == MdTextAlign.center,
       );
+      if (align == null) {
+        return (blocks: children, nextIndex: nextIndex);
+      }
       return (
         blocks: children.isEmpty ? const [] : [MdAlignBlock(align, children)],
-        nextIndex: endIdx + 1,
+        nextIndex: nextIndex,
       );
     }
 
@@ -1212,13 +1189,13 @@ class BlockParser {
         final rawId = attrs['id']?.trim() ?? '';
         return (
           blocks: rawId.isEmpty ? const [] : [MdYoutubeBlock(rawId)],
-          nextIndex: endIdx + 1,
+          nextIndex: nextIndex,
         );
       }
       if (classes.contains('markdown_spoiler') ||
           attrs['rel']?.toLowerCase() == 'spoiler') {
         final children = parseMarkdownBlocks(inner);
-        return (blocks: [MdSpoilerBlock(children)], nextIndex: endIdx + 1);
+        return (blocks: [MdSpoilerBlock(children)], nextIndex: nextIndex);
       }
       final align = _parseAlignAttr(attrs['align'])!;
       final children = parseMarkdownBlocks(
@@ -1227,7 +1204,7 @@ class BlockParser {
       );
       return (
         blocks: children.isEmpty ? const [] : [MdAlignBlock(align, children)],
-        nextIndex: endIdx + 1,
+        nextIndex: nextIndex,
       );
     }
 
@@ -1236,10 +1213,201 @@ class BlockParser {
         inner,
         preserveNewlines: preserveNewlines,
       );
-      return (blocks: [MdBlockquoteBlock(children)], nextIndex: endIdx + 1);
+      return (blocks: [MdBlockquoteBlock(children)], nextIndex: nextIndex);
     }
 
     return null;
+  }
+
+  static ({List<MdBlock> blocks, int nextIndex})? _tryConsumeMarkdownAlignBlock(
+    List<String> lines,
+    int startIdx, {
+    required bool preserveNewlines,
+  }) {
+    final openMatch = _alignOpenRegex.firstMatch(lines[startIdx]);
+    if (openMatch == null) return null;
+
+    final firstRest = openMatch.group(1)!;
+    final sameLineClose = _findAlignCloseInLine(firstRest);
+    if (sameLineClose != -1) {
+      var innerRaw = firstRest.substring(0, sameLineClose);
+      var afterClose = firstRest.substring(sameLineClose + 3);
+      if (afterClose.trimLeft().startsWith('!~') &&
+          _updateSpoilerDepth(innerRaw, 0) > 0) {
+        innerRaw = '$innerRaw!~';
+        final trimmedAfter = afterClose.trimLeft();
+        afterClose = trimmedAfter.substring(2);
+      }
+      if (innerRaw.trim().isEmpty && afterClose.trim().isEmpty) {
+        return (blocks: const [], nextIndex: startIdx + 1);
+      }
+      final innerBlocks = parseMarkdownBlocks(
+        innerRaw.trim(),
+        preserveNewlines: preserveNewlines,
+      );
+      final emitted = innerBlocks.isEmpty
+          ? const <MdBlock>[]
+          : [MdAlignBlock(MdTextAlign.center, innerBlocks)];
+      final remaining = afterClose.trimLeft();
+      if (remaining.isEmpty) {
+        return (blocks: emitted, nextIndex: startIdx + 1);
+      }
+      lines[startIdx] = remaining;
+      return (blocks: emitted, nextIndex: startIdx);
+    }
+
+    final closeMatch = _findClosingAlignLine(lines, startIdx);
+    if (closeMatch == null) return null;
+
+    final innerLines = <String>[];
+    if (firstRest.trim().isNotEmpty) {
+      innerLines.add(firstRest.trimLeft());
+    }
+    for (var k = startIdx + 1; k < closeMatch.lineIndex; k++) {
+      innerLines.add(lines[k]);
+    }
+    if (closeMatch.beforeClose.trim().isNotEmpty) {
+      innerLines.add(closeMatch.beforeClose.trimRight());
+    }
+    var innerRaw = innerLines.join('\n');
+    if (closeMatch.afterClose.trim() == '!~' &&
+        _updateSpoilerDepth(innerRaw, 0) > 0) {
+      innerRaw = '$innerRaw!~';
+    }
+
+    final innerBlocks = parseMarkdownBlocks(
+      innerRaw,
+      preserveNewlines: preserveNewlines,
+    );
+    final emitted = innerBlocks.isEmpty
+        ? const <MdBlock>[]
+        : [MdAlignBlock(MdTextAlign.center, innerBlocks)];
+    return (blocks: emitted, nextIndex: closeMatch.lineIndex + 1);
+  }
+
+  static ({int lineIndex, int closeCol, String beforeClose, String afterClose})?
+  _findClosingAlignLine(List<String> lines, int startIdx) {
+    var fenceTicks = 0;
+    for (var j = startIdx + 1; j < lines.length; j++) {
+      final candidate = lines[j];
+      final fenceM = _fenceOpenRegex.firstMatch(candidate);
+      if (fenceM != null && !fenceM.group(2)!.contains('`')) {
+        if (fenceTicks == 0) {
+          fenceTicks = fenceM.group(1)!.length;
+          continue;
+        }
+      }
+      if (fenceTicks > 0) {
+        if (RegExp('^\\s{0,3}`{$fenceTicks,}\\s*\$').hasMatch(candidate)) {
+          fenceTicks = 0;
+        }
+        continue;
+      }
+
+      final closeCol = _findAlignCloseInLine(candidate);
+      if (closeCol == -1) continue;
+
+      final afterClose = candidate.substring(closeCol + 3);
+      final trimmedAfter = afterClose.trim();
+      if (trimmedAfter.isNotEmpty && trimmedAfter != '!~') {
+        continue;
+      }
+
+      return (
+        lineIndex: j,
+        closeCol: closeCol,
+        beforeClose: candidate.substring(0, closeCol),
+        afterClose: afterClose,
+      );
+    }
+    return null;
+  }
+
+  static int _findAlignCloseInLine(String line) {
+    var i = 0;
+    while (i + 2 < line.length) {
+      final c = line.codeUnitAt(i);
+      if (c == 0x5C && i + 1 < line.length) {
+        i += 2;
+        continue;
+      }
+      if (c == 0x60) {
+        var run = 0;
+        while (i + run < line.length && line.codeUnitAt(i + run) == 0x60) {
+          run++;
+        }
+        final close = line.indexOf('`' * run, i + run);
+        if (close != -1) {
+          i = close + run;
+          continue;
+        }
+      }
+      if (c == 0x7E &&
+          line.codeUnitAt(i + 1) == 0x7E &&
+          line.codeUnitAt(i + 2) == 0x7E &&
+          (i + 3 >= line.length || line.codeUnitAt(i + 3) != 0x7E)) {
+        return i;
+      }
+      i++;
+    }
+    return -1;
+  }
+
+  static bool _splitMidLineHrIfPresent(List<String> lines, int idx) {
+    final line = lines[idx];
+    if (!line.toLowerCase().contains('<hr')) return false;
+
+    var inTicks = 0;
+    var spoilerDepth = 0;
+    var i = 0;
+    while (i < line.length) {
+      final c = line.codeUnitAt(i);
+      if (c == 0x5C && i + 1 < line.length) {
+        i += 2;
+        continue;
+      }
+      if (c == 0x60) {
+        var run = 0;
+        while (i + run < line.length && line.codeUnitAt(i + run) == 0x60) {
+          run++;
+        }
+        if (inTicks == 0) {
+          inTicks = run;
+        } else if (inTicks == run) {
+          inTicks = 0;
+        }
+        i += run;
+        continue;
+      }
+      if (inTicks == 0) {
+        if (c == 0x7E && line.startsWith('~!', i)) {
+          spoilerDepth++;
+          i += 2;
+          continue;
+        }
+        if (c == 0x21 && line.startsWith('!~', i)) {
+          if (spoilerDepth > 0) spoilerDepth--;
+          i += 2;
+          continue;
+        }
+        if (spoilerDepth == 0 && c == 0x3C) {
+          final match = _hrTagInlineRegex.matchAsPrefix(line.substring(i));
+          if (match != null) {
+            final before = line.substring(0, i).trimRight();
+            final after = line.substring(i + match.end).trimLeft();
+            if (before.isEmpty) return false;
+            lines[idx] = before;
+            lines.insert(idx + 1, '<hr>');
+            if (after.isNotEmpty) {
+              lines.insert(idx + 2, after);
+            }
+            return true;
+          }
+        }
+      }
+      i++;
+    }
+    return false;
   }
 
   static ({MdListBlock block, int nextIndex}) _consumeMarkdownList(
@@ -1376,15 +1544,22 @@ class BlockParser {
     if (_thematicBreakRegex.hasMatch(line)) return true;
     if (_atxHeadingRegex.hasMatch(line)) return true;
     if (_blockquoteRegex.hasMatch(line)) return true;
-    if (_alignFenceRegex.hasMatch(line)) return true;
-    if (_singleLineAlignRegex.hasMatch(line)) return true;
-    if (_hrTagLineRegex.hasMatch(line)) return true;
+    if (_hasClosingAlignAt(lines, idx)) return true;
+    if (_hrTagStartRegex.hasMatch(line)) return true;
     if (_blockHtmlOpenRegex.hasMatch(line)) return true;
     final fence = _fenceOpenRegex.firstMatch(line);
     if (fence != null && !fence.group(2)!.contains('`')) return true;
     final listMatch = _matchListLine(line);
     if (listMatch != null && listMatch.indent < 4) return true;
     return false;
+  }
+
+  static bool _hasClosingAlignAt(List<String> lines, int startIdx) {
+    final openMatch = _alignOpenRegex.firstMatch(lines[startIdx]);
+    if (openMatch == null) return false;
+    final firstRest = openMatch.group(1)!;
+    if (_findAlignCloseInLine(firstRest) != -1) return true;
+    return _findClosingAlignLine(lines, startIdx) != null;
   }
 
   static bool _isIndentedCodeLine(String line) =>
@@ -1436,6 +1611,21 @@ class BlockParser {
       i++;
     }
     return depth;
+  }
+
+  static MdInlineToken _buildHtmlSpoilerToken(dom.Element node) {
+    final payloadNodes = _extractHtmlSpoilerPayloadNodes(node);
+    final innerBlocks = parseHtmlDomNodes(payloadNodes, preserveNewlines: true);
+    if (InlineParser.shouldPromoteSpoilerBlocks(innerBlocks)) {
+      return MdPromotedBlockNode(MdSpoilerBlock(innerBlocks));
+    }
+    if (innerBlocks.isEmpty) {
+      return const MdInlineNode(MdInlineSpoiler([]));
+    }
+    final para = innerBlocks.first as MdParagraphBlock;
+    return MdInlineNode(
+      MdInlineSpoiler(InlineParser.trimInlineEdgeSpaces(para.inlines)),
+    );
   }
 
   static bool _isDivSpoiler(dom.Element node, String tag) {
@@ -1499,16 +1689,6 @@ class BlockParser {
       'justify' => MdTextAlign.justify,
       _ => null,
     };
-  }
-
-  static Map<String, String> _parseAttributes(String raw) {
-    final attrs = <String, String>{};
-    for (final m in _attrRegex.allMatches(raw)) {
-      final key = m.group(1)!.toLowerCase();
-      final val = m.group(2) ?? m.group(3) ?? m.group(4) ?? '';
-      attrs[key] = HtmlPreprocessor.decodeEntities(val);
-    }
-    return attrs;
   }
 
   static String _processHtmlTextNode(
