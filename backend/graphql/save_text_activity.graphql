@@ -1,0 +1,20 @@
+mutation SaveTextActivity($id: Int, $text: String) {
+  SaveTextActivity(id: $id, text: $text) {
+    __typename
+    id
+    type
+    createdAt
+    isLiked
+    likeCount
+    replyCount
+    text(asHtml: false)
+    user {
+      id
+      name
+      avatar {
+        large
+        medium
+      }
+    }
+  }
+}

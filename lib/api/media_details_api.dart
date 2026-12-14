@@ -12,29 +12,28 @@ class MediaApi {
     FetchMediaDetailsRequest request,
     String token,
   ) async {
-    final bytes = await FfiCore.executeProtoCall(
+    final response = await FfiCore.callProto(
       'FetchMediaDetails',
-      request.writeToBuffer(),
+      request,
       token,
+      FetchMediaDetailsResponse.fromBuffer,
+      (r) => r.error,
     );
-    final response = FetchMediaDetailsResponse.fromBuffer(bytes);
-    FfiCore.throwIfError(response.error);
     return Media.fromProto(response.media);
   }
 
-  /// Fetches media characters
   /// Fetches media characters
   static Future<CharacterConnection> fetchMediaCharacters(
     FetchMediaCharactersRequest request,
     String token,
   ) async {
-    final bytes = await FfiCore.executeProtoCall(
+    final response = await FfiCore.callProto(
       'FetchMediaCharacters',
-      request.writeToBuffer(),
+      request,
       token,
+      FetchMediaCharactersResponse.fromBuffer,
+      (r) => r.error,
     );
-    final response = FetchMediaCharactersResponse.fromBuffer(bytes);
-    FfiCore.throwIfError(response.error);
     return CharacterConnection.fromProto(response.media.characters);
   }
 
@@ -43,13 +42,13 @@ class MediaApi {
     FetchMediaStaffRequest request,
     String token,
   ) async {
-    final bytes = await FfiCore.executeProtoCall(
+    final response = await FfiCore.callProto(
       'FetchMediaStaff',
-      request.writeToBuffer(),
+      request,
       token,
+      FetchMediaStaffResponse.fromBuffer,
+      (r) => r.error,
     );
-    final response = FetchMediaStaffResponse.fromBuffer(bytes);
-    FfiCore.throwIfError(response.error);
     return StaffConnection.fromProto(response.media.staff);
   }
 
@@ -58,13 +57,13 @@ class MediaApi {
     FetchMediaRecommendationsRequest request,
     String token,
   ) async {
-    final bytes = await FfiCore.executeProtoCall(
+    final response = await FfiCore.callProto(
       'FetchMediaRecommendations',
-      request.writeToBuffer(),
+      request,
       token,
+      FetchMediaRecommendationsResponse.fromBuffer,
+      (r) => r.error,
     );
-    final response = FetchMediaRecommendationsResponse.fromBuffer(bytes);
-    FfiCore.throwIfError(response.error);
     return RecommendationConnection.fromProto(response.media.recommendations);
   }
 
@@ -73,13 +72,13 @@ class MediaApi {
     FetchMediaReviewsRequest request,
     String token,
   ) async {
-    final bytes = await FfiCore.executeProtoCall(
+    final response = await FfiCore.callProto(
       'FetchMediaReviews',
-      request.writeToBuffer(),
+      request,
       token,
+      FetchMediaReviewsResponse.fromBuffer,
+      (r) => r.error,
     );
-    final response = FetchMediaReviewsResponse.fromBuffer(bytes);
-    FfiCore.throwIfError(response.error);
     return ReviewConnection.fromProto(response.media.reviews);
   }
 
@@ -87,45 +86,42 @@ class MediaApi {
   static Future<ToggleFavouriteAnimeResponse> toggleFavouriteAnime(
     ToggleFavouriteAnimeRequest request,
     String token,
-  ) async {
-    final bytes = await FfiCore.executeProtoCall(
+  ) {
+    return FfiCore.callProto(
       'ToggleFavouriteAnime',
-      request.writeToBuffer(),
+      request,
       token,
+      ToggleFavouriteAnimeResponse.fromBuffer,
+      (r) => r.error,
     );
-    final response = ToggleFavouriteAnimeResponse.fromBuffer(bytes);
-    FfiCore.throwIfError(response.error);
-    return response;
   }
 
   /// Toggles the favourite status of a manga.
   static Future<ToggleFavouriteMangaResponse> toggleFavouriteManga(
     ToggleFavouriteMangaRequest request,
     String token,
-  ) async {
-    final bytes = await FfiCore.executeProtoCall(
+  ) {
+    return FfiCore.callProto(
       'ToggleFavouriteManga',
-      request.writeToBuffer(),
+      request,
       token,
+      ToggleFavouriteMangaResponse.fromBuffer,
+      (r) => r.error,
     );
-    final response = ToggleFavouriteMangaResponse.fromBuffer(bytes);
-    FfiCore.throwIfError(response.error);
-    return response;
   }
 
   /// Toggles the like status of an activity
   static Future<ToggleActivityLikeResponse> toggleActivityLike(
     ToggleActivityLikeRequest request,
     String token,
-  ) async {
-    final bytes = await FfiCore.executeProtoCall(
+  ) {
+    return FfiCore.callProto(
       'ToggleActivityLike',
-      request.writeToBuffer(),
+      request,
       token,
+      ToggleActivityLikeResponse.fromBuffer,
+      (r) => r.error,
     );
-    final response = ToggleActivityLikeResponse.fromBuffer(bytes);
-    FfiCore.throwIfError(response.error);
-    return response;
   }
 
   /// Rates a media review.
@@ -133,13 +129,13 @@ class MediaApi {
     RateReviewRequest request,
     String token,
   ) async {
-    final bytes = await FfiCore.executeProtoCall(
+    final response = await FfiCore.callProto(
       'RateReview',
-      request.writeToBuffer(),
+      request,
       token,
+      RateReviewResponse.fromBuffer,
+      (r) => r.error,
     );
-    final response = RateReviewResponse.fromBuffer(bytes);
-    FfiCore.throwIfError(response.error);
     return ReviewNode.fromProto(response.review);
   }
 
@@ -148,13 +144,13 @@ class MediaApi {
     FetchMediaActivitiesRequest request,
     String token,
   ) async {
-    final bytes = await FfiCore.executeProtoCall(
+    final response = await FfiCore.callProto(
       'FetchMediaActivities',
-      request.writeToBuffer(),
+      request,
       token,
+      FetchMediaActivitiesResponse.fromBuffer,
+      (r) => r.error,
     );
-    final response = FetchMediaActivitiesResponse.fromBuffer(bytes);
-    FfiCore.throwIfError(response.error);
     return ListActivityConnection(
       pageInfo: PageInfo.fromProto(response.pageInfo),
       nodes: response.activities.map(ListActivity.fromProto).toList(),
@@ -166,13 +162,13 @@ class MediaApi {
     FetchStudioDetailsRequest request,
     String token,
   ) async {
-    final bytes = await FfiCore.executeProtoCall(
+    final response = await FfiCore.callProto(
       'FetchStudioDetails',
-      request.writeToBuffer(),
+      request,
       token,
+      FetchStudioDetailsResponse.fromBuffer,
+      (r) => r.error,
     );
-    final response = FetchStudioDetailsResponse.fromBuffer(bytes);
-    FfiCore.throwIfError(response.error);
     return Studio.fromProto(response.studio);
   }
 
@@ -180,15 +176,14 @@ class MediaApi {
   static Future<ToggleFavouriteStudioResponse> toggleFavouriteStudio(
     ToggleFavouriteStudioRequest request,
     String token,
-  ) async {
-    final bytes = await FfiCore.executeProtoCall(
+  ) {
+    return FfiCore.callProto(
       'ToggleFavouriteStudio',
-      request.writeToBuffer(),
+      request,
       token,
+      ToggleFavouriteStudioResponse.fromBuffer,
+      (r) => r.error,
     );
-    final response = ToggleFavouriteStudioResponse.fromBuffer(bytes);
-    FfiCore.throwIfError(response.error);
-    return response;
   }
 
   /// Fetches details of a staff member by its ID.
@@ -196,13 +191,13 @@ class MediaApi {
     FetchStaffDetailsRequest request,
     String token,
   ) async {
-    final bytes = await FfiCore.executeProtoCall(
+    final response = await FfiCore.callProto(
       'FetchStaffDetails',
-      request.writeToBuffer(),
+      request,
       token,
+      FetchStaffDetailsResponse.fromBuffer,
+      (r) => r.error,
     );
-    final response = FetchStaffDetailsResponse.fromBuffer(bytes);
-    FfiCore.throwIfError(response.error);
     return Staff.fromProto(response.staff);
   }
 
@@ -210,14 +205,13 @@ class MediaApi {
   static Future<ToggleFavouriteStaffResponse> toggleFavouriteStaff(
     ToggleFavouriteStaffRequest request,
     String token,
-  ) async {
-    final bytes = await FfiCore.executeProtoCall(
+  ) {
+    return FfiCore.callProto(
       'ToggleFavouriteStaff',
-      request.writeToBuffer(),
+      request,
       token,
+      ToggleFavouriteStaffResponse.fromBuffer,
+      (r) => r.error,
     );
-    final response = ToggleFavouriteStaffResponse.fromBuffer(bytes);
-    FfiCore.throwIfError(response.error);
-    return response;
   }
 }

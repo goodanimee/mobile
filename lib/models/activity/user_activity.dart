@@ -1,5 +1,4 @@
 import '../../proto/api.pb.dart' as pb_api;
-import '../../proto/media_min.pb.dart' as pb_media;
 import '../../proto/user.pb.dart' as pb;
 import '../common/common.dart';
 import '../media/media.dart';
@@ -136,8 +135,38 @@ class UserActivityAuthor {
   }
 }
 
+/// Strips simple HTML markup from activity/reply bodies for legacy edit fallback.
+String stripHtmlToEditableText(String html) {
+  if (html.trim().isEmpty) return '';
+  var text = html
+      .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
+      .replaceAll(
+        RegExp(r'</(p|div|li|blockquote)>', caseSensitive: false),
+        '\n',
+      )
+      .replaceAll(RegExp(r'<[^>]*>'), '');
+  text = text
+      .replaceAll('&nbsp;', ' ')
+      .replaceAll('&amp;', '&')
+      .replaceAll('&lt;', '<')
+      .replaceAll('&gt;', '>')
+      .replaceAll('&quot;', '"')
+      .replaceAll('&#39;', "'")
+      .replaceAll('&#x27;', "'");
+  return text.replaceAll(RegExp(r'\n{3,}'), '\n\n').trim();
+}
+
 /// Unified model representing a user's list update, status post, or message.
 class UserActivity {
+  /// Minimum trimmed character length for a text status post.
+  static const int textActivityMinLength = 5;
+
+  /// Minimum trimmed character length for a profile message.
+  static const int messageActivityMinLength = 2;
+
+  /// Maximum trimmed character length for any status post or message.
+  static const int activityMaxLength = 10000;
+
   /// Activity ID.
   final int id;
 
@@ -165,6 +194,9 @@ class UserActivity {
   /// Rendered HTML body (for `TextActivity` and `MessageActivity`).
   final String textHtml;
 
+  /// Raw Markdown source (for `TextActivity` and `MessageActivity`).
+  final String textMarkdown;
+
   /// Whether a message activity is private.
   final bool isPrivate;
 
@@ -188,11 +220,45 @@ class UserActivity {
     this.status = '',
     this.progress = '',
     this.textHtml = '',
+    this.textMarkdown = '',
     this.isPrivate = false,
     this.user,
     this.recipient,
     this.media,
   });
+
+  static String? _validateLength(
+    String raw, {
+    required int minLength,
+    required String label,
+  }) {
+    final length = raw.trim().runes.length;
+    if (length < minLength) {
+      return '$label must be at least $minLength characters.';
+    }
+    if (length > activityMaxLength) {
+      return '$label must be at most $activityMaxLength characters.';
+    }
+    return null;
+  }
+
+  /// Validates trimmed status text length (`5..10000`), returning an error or `null`.
+  static String? validateStatusText(String raw) {
+    return _validateLength(
+      raw,
+      minLength: textActivityMinLength,
+      label: 'Status',
+    );
+  }
+
+  /// Validates trimmed message text length (`2..10000`), returning an error or `null`.
+  static String? validateMessageText(String raw) {
+    return _validateLength(
+      raw,
+      minLength: messageActivityMinLength,
+      label: 'Message',
+    );
+  }
 
   /// Resolved card kind based on [type].
   UserActivityKind get kind {
@@ -203,15 +269,40 @@ class UserActivity {
     };
   }
 
+  /// Best available editable source text, preferring [textMarkdown] over stripped [textHtml].
+  String get editableText {
+    if (textMarkdown.trim().isNotEmpty) {
+      return textMarkdown;
+    }
+    return stripHtmlToEditableText(textHtml);
+  }
+
+  /// Whether [currentUserId] is allowed to edit this activity.
+  bool canEdit(int? currentUserId) {
+    if (currentUserId == null || currentUserId <= 0) return false;
+    if (kind != UserActivityKind.text && kind != UserActivityKind.message) {
+      return false;
+    }
+    return user?.id == currentUserId;
+  }
+
+  /// Whether [currentUserId] is allowed to delete this activity.
+  bool canDelete(int? currentUserId) {
+    if (currentUserId == null || currentUserId <= 0) return false;
+    if (user?.id == currentUserId) return true;
+    return kind == UserActivityKind.message && recipient?.id == currentUserId;
+  }
+
   /// Best available display title for [media].
   String get mediaDisplayTitle {
     final title = media?.title;
     if (title == null) return '';
-    if (title.userPreferred.isNotEmpty) return title.userPreferred;
-    if (title.english.isNotEmpty) return title.english;
-    if (title.romaji.isNotEmpty) return title.romaji;
-    if (title.native.isNotEmpty) return title.native;
-    return '';
+    if (title.userPreferred.trim().isNotEmpty ||
+        title.romaji.trim().isNotEmpty ||
+        title.english.trim().isNotEmpty) {
+      return title.displayTitle;
+    }
+    return title.native.trim();
   }
 
   /// Capitalized action prefix before the media title for list activities.
@@ -260,6 +351,7 @@ class UserActivity {
       status: pbObj.status,
       progress: pbObj.progress,
       textHtml: pbObj.textHtml,
+      textMarkdown: pbObj.textMarkdown,
       isPrivate: pbObj.isPrivate,
       user: pbObj.hasUser() ? UserActivityAuthor.fromProto(pbObj.user) : null,
       recipient: pbObj.hasRecipient()
@@ -281,6 +373,7 @@ class UserActivity {
       status: status,
       progress: progress,
       textHtml: textHtml,
+      textMarkdown: textMarkdown,
       isPrivate: isPrivate,
     );
     if (user != null) {
@@ -290,7 +383,7 @@ class UserActivity {
       pbObj.recipient = recipient!.toProto();
     }
     if (media != null) {
-      pbObj.media = media!.toProto() as pb_media.MediaMin;
+      pbObj.media = media!.toMinProto();
     }
     return pbObj;
   }
@@ -306,6 +399,7 @@ class UserActivity {
     String? status,
     String? progress,
     String? textHtml,
+    String? textMarkdown,
     bool? isPrivate,
     UserActivityAuthor? user,
     UserActivityAuthor? recipient,
@@ -321,6 +415,7 @@ class UserActivity {
       status: status ?? this.status,
       progress: progress ?? this.progress,
       textHtml: textHtml ?? this.textHtml,
+      textMarkdown: textMarkdown ?? this.textMarkdown,
       isPrivate: isPrivate ?? this.isPrivate,
       user: user ?? this.user,
       recipient: recipient ?? this.recipient,
@@ -340,12 +435,37 @@ class UserActivityPage {
   /// Creates a paginated user activity result.
   const UserActivityPage({required this.pageInfo, required this.activities});
 
+  /// Updates an existing matching item in place, or prepends [item] when [prependIfMissing] is true.
+  UserActivityPage upsertTop(
+    UserActivity item, {
+    bool prependIfMissing = true,
+  }) {
+    final idx = activities.indexWhere((a) => a.id == item.id);
+    if (idx != -1) {
+      final updated = List<UserActivity>.of(activities);
+      updated[idx] = item;
+      return UserActivityPage(pageInfo: pageInfo, activities: updated);
+    }
+    if (!prependIfMissing) return this;
+    return UserActivityPage(
+      pageInfo: pageInfo,
+      activities: <UserActivity>[item, ...activities],
+    );
+  }
+
+  /// Returns a copy with any activity matching [activityId] removed.
+  UserActivityPage removeById(int activityId) {
+    final remaining = activities
+        .where((a) => a.id != activityId)
+        .toList(growable: false);
+    if (remaining.length == activities.length) return this;
+    return UserActivityPage(pageInfo: pageInfo, activities: remaining);
+  }
+
   /// Creates a [UserActivityPage] from a `GetUserActivitiesResponse` protobuf.
   factory UserActivityPage.fromProto(pb_api.GetUserActivitiesResponse pbObj) {
     return UserActivityPage(
-      pageInfo: pbObj.hasPageInfo()
-          ? PageInfo.fromProto(pbObj.pageInfo)
-          : const PageInfo(hasNextPage: false, currentPage: 1),
+      pageInfo: PageInfo.fromProto(pbObj.hasPageInfo() ? pbObj.pageInfo : null),
       activities: pbObj.activities.map(UserActivity.fromProto).toList(),
     );
   }
@@ -361,9 +481,7 @@ class UserActivityPage {
   /// Creates a [UserActivityPage] from a `GetActivityFeedResponse` protobuf.
   factory UserActivityPage.fromFeedProto(pb_api.GetActivityFeedResponse pbObj) {
     return UserActivityPage(
-      pageInfo: pbObj.hasPageInfo()
-          ? PageInfo.fromProto(pbObj.pageInfo)
-          : const PageInfo(hasNextPage: false, currentPage: 1),
+      pageInfo: PageInfo.fromProto(pbObj.hasPageInfo() ? pbObj.pageInfo : null),
       activities: pbObj.activities.map(UserActivity.fromProto).toList(),
     );
   }

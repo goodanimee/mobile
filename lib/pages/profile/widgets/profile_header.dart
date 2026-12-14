@@ -1,4 +1,5 @@
-import 'package:goodanime/components/common/common.dart' hide UserProfile;
+import 'package:goodanime/components/cards/cards.dart';
+import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/models/user/user.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -31,10 +32,6 @@ class ProfileHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final avatarUrl = profile.avatarLarge.isNotEmpty
-        ? profile.avatarLarge
-        : profile.avatarMedium;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -87,7 +84,7 @@ class ProfileHeader extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              _buildAvatar(avatarUrl),
+              _buildAvatar(profile.avatarUrl),
               const SizedBox(width: 14),
               Expanded(child: _buildIdentityDetails()),
             ],
@@ -143,22 +140,7 @@ class ProfileHeader extends StatelessWidget {
             ),
             if (profile.isFollower) ...[
               const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: paletteBlue.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(4),
-                  border: Border.all(color: paletteBlue.withValues(alpha: 0.4)),
-                ),
-                child: const Text(
-                  'Follows you',
-                  style: TextStyle(
-                    fontSize: 10,
-                    color: paletteBlue,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
+              const FollowsYouBadge(),
             ],
           ],
         ),

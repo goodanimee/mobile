@@ -28,161 +28,106 @@ var updateAnimeCustomListsMutation string
 //go:embed graphql/update_manga_custom_lists.graphql
 var updateMangaCustomListsMutation string
 
-// FetchMediaList returns authenticated user's media (ANIME or MANGA) list
+// FetchMediaList returns authenticated user's media (ANIME or MANGA) list.
 //
 //export FetchMediaList
-func FetchMediaList(userId C.int, token *C.char, mediaType *C.char, outLen *C.int) *C.uint8_t {
-	uID := int32(userId)
-	tk := C.GoString(token)
-	mT := C.GoString(mediaType)
-
-	pbResponse := &pb.FetchMediaListResponse{}
-
-	variables := map[string]any{
-		"userId": uID,
-		"type":   mT,
-		"sort":   []string{"SCORE_DESC"},
-	}
-
-	data, err := executeGraphQL[models.MediaListDTO](tk, mediaListQuery, variables)
-	if err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	pbResponse.Collection = data.MediaListCollection.ToProto()
-	return marshalAndReturn(pbResponse, outLen)
+func FetchMediaList(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
+	return handleFFI(reqPtr, reqLen, token, outLen, func(tk string, req *pb.FetchMediaListRequest, resp *pb.FetchMediaListResponse) error {
+		sort := req.Sort
+		if len(sort) == 0 {
+			sort = []string{"SCORE_DESC"}
+		}
+		variables := map[string]any{
+			"userId": req.UserId,
+			"type":   req.Type,
+			"sort":   sort,
+		}
+		data, err := executeGraphQL[models.MediaListDTO](tk, mediaListQuery, variables)
+		if err != nil {
+			return err
+		}
+		resp.Collection = data.MediaListCollection.ToProto()
+		return nil
+	})
 }
 
 // SaveMediaListEntry updates anime list entry on AniList
 //
 //export SaveMediaListEntry
 func SaveMediaListEntry(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
-	tk := C.GoString(token)
-	pbResponse := &pb.SaveMediaListEntryResponse{}
-
-	var req pb.SaveMediaListEntryRequest
-	if err := decodeRequest(reqPtr, reqLen, &req); err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	variables := map[string]any{"mediaId": req.MediaId}
-	if req.Progress != nil {
-		variables["progress"] = *req.Progress
-	}
-	if req.Status != nil {
-		variables["status"] = *req.Status
-	}
-	if req.Score != nil {
-		variables["score"] = *req.Score
-	}
-	if req.StartedAt != nil {
-		variables["startedAt"] = req.StartedAt
-	}
-	if req.CompletedAt != nil {
-		variables["completedAt"] = req.CompletedAt
-	}
-	if req.ProgressVolumes != nil {
-		variables["progressVolumes"] = *req.ProgressVolumes
-	}
-	if req.Repeat != nil {
-		variables["repeat"] = *req.Repeat
-	}
-	if req.Private != nil {
-		variables["private"] = *req.Private
-	}
-	if req.HiddenFromStatusLists != nil {
-		variables["hiddenFromStatusLists"] = *req.HiddenFromStatusLists
-	}
-	if req.Notes != nil {
-		variables["notes"] = *req.Notes
-	}
-	if req.CustomLists != nil {
-		lists := req.CustomLists.CustomLists
-		if lists == nil {
-			lists = []string{}
+	return handleFFI(reqPtr, reqLen, token, outLen, func(tk string, req *pb.SaveMediaListEntryRequest, resp *pb.SaveMediaListEntryResponse) error {
+		variables := map[string]any{"mediaId": req.MediaId}
+		setPtr(variables, "progress", req.Progress)
+		setPtr(variables, "status", req.Status)
+		setPtr(variables, "score", req.Score)
+		setPtr(variables, "startedAt", req.StartedAt)
+		setPtr(variables, "completedAt", req.CompletedAt)
+		setPtr(variables, "progressVolumes", req.ProgressVolumes)
+		setPtr(variables, "repeat", req.Repeat)
+		setPtr(variables, "private", req.Private)
+		setPtr(variables, "hiddenFromStatusLists", req.HiddenFromStatusLists)
+		setPtr(variables, "notes", req.Notes)
+		if req.CustomLists != nil {
+			lists := req.CustomLists.CustomLists
+			if lists == nil {
+				lists = []string{}
+			}
+			variables["customLists"] = lists
 		}
-		variables["customLists"] = lists
-	}
 
-	data, err := executeGraphQL[models.SaveMediaListEntryDTO](tk, saveMediaListEntryMutation, variables)
-	if err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	pbResponse.Entry = data.SaveMediaListEntry.ToProto()
-	return marshalAndReturn(pbResponse, outLen)
+		data, err := executeGraphQL[models.SaveMediaListEntryDTO](tk, saveMediaListEntryMutation, variables)
+		if err != nil {
+			return err
+		}
+		resp.Entry = data.SaveMediaListEntry.ToProto()
+		return nil
+	})
 }
 
 // DeleteMediaListEntry deletes a list entry on AniList
 //
 //export DeleteMediaListEntry
 func DeleteMediaListEntry(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
-	tk := C.GoString(token)
-	pbResponse := &pb.DeleteMediaListEntryResponse{}
-
-	var req pb.DeleteMediaListEntryRequest
-	if err := decodeRequest(reqPtr, reqLen, &req); err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	variables := map[string]any{"mediaListEntryId": req.GetEntryId()}
-
-	data, err := executeGraphQL[models.DeleteMediaListEntryDTO](tk, deleteMediaListEntryMutation, variables)
-	if err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	pbResponse.EntryId = req.GetEntryId()
-	pbResponse.Deleted = data.DeleteMediaListEntry.Deleted
-	return marshalAndReturn(pbResponse, outLen)
+	return handleFFI(reqPtr, reqLen, token, outLen, func(tk string, req *pb.DeleteMediaListEntryRequest, resp *pb.DeleteMediaListEntryResponse) error {
+		variables := map[string]any{"mediaListEntryId": req.GetEntryId()}
+		data, err := executeGraphQL[models.DeleteMediaListEntryDTO](tk, deleteMediaListEntryMutation, variables)
+		if err != nil {
+			return err
+		}
+		resp.EntryId = req.GetEntryId()
+		resp.Deleted = data.DeleteMediaListEntry.Deleted
+		return nil
+	})
 }
 
 // UpdateCustomLists updates custom lists on AniList
 //
 //export UpdateCustomLists
 func UpdateCustomLists(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
-	tk := C.GoString(token)
-	pbResponse := &pb.UpdateCustomListsResponse{}
-
-	var req pb.UpdateCustomListsRequest
-	if err := decodeRequest(reqPtr, reqLen, &req); err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	lists := req.CustomLists
-	if lists == nil {
-		lists = []string{}
-	}
-
-	variables := map[string]any{
-		"customLists": lists,
-	}
-
-	mutation := updateAnimeCustomListsMutation
-	if req.MediaType == "MANGA" {
-		mutation = updateMangaCustomListsMutation
-	}
-
-	data, err := executeGraphQL[models.UpdateUserDTO](tk, mutation, variables)
-	if err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	if data.UpdateUser.MediaListOptions != nil {
-		if data.UpdateUser.MediaListOptions.AnimeList != nil {
-			pbResponse.AnimeCustomLists = data.UpdateUser.MediaListOptions.AnimeList.CustomLists
+	return handleFFI(reqPtr, reqLen, token, outLen, func(tk string, req *pb.UpdateCustomListsRequest, resp *pb.UpdateCustomListsResponse) error {
+		lists := req.CustomLists
+		if lists == nil {
+			lists = []string{}
 		}
-		if data.UpdateUser.MediaListOptions.MangaList != nil {
-			pbResponse.MangaCustomLists = data.UpdateUser.MediaListOptions.MangaList.CustomLists
+		variables := map[string]any{
+			"customLists": lists,
 		}
-	}
-
-	return marshalAndReturn(pbResponse, outLen)
+		mutation := updateAnimeCustomListsMutation
+		if req.MediaType == "MANGA" {
+			mutation = updateMangaCustomListsMutation
+		}
+		data, err := executeGraphQL[models.UpdateUserDTO](tk, mutation, variables)
+		if err != nil {
+			return err
+		}
+		if data.UpdateUser.MediaListOptions != nil {
+			if data.UpdateUser.MediaListOptions.AnimeList != nil {
+				resp.AnimeCustomLists = data.UpdateUser.MediaListOptions.AnimeList.CustomLists
+			}
+			if data.UpdateUser.MediaListOptions.MangaList != nil {
+				resp.MangaCustomLists = data.UpdateUser.MediaListOptions.MangaList.CustomLists
+			}
+		}
+		return nil
+	})
 }

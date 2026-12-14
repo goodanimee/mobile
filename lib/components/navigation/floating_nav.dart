@@ -1,3 +1,4 @@
+import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/components/custom_lists/custom_lists.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -327,27 +328,18 @@ class _FloatingNavState extends State<FloatingNav>
 
   /// Builds the main floating action button
   Widget _buildFab() {
-    final double fabSize = getResponsiveSize(context, _fabSize);
     final double iconSize = getResponsiveSize(context, 22.0);
-    return Container(
-      width: fabSize,
-      height: fabSize,
-      decoration: _boxDecoration,
-      child: GestureDetector(
-        onTap: _toggle,
-        behavior: HitTestBehavior.opaque,
-        child: Center(
-          child: AnimatedSwitcher(
-            duration: kAnimFast,
-            transitionBuilder: (child, anim) =>
-                ScaleTransition(scale: anim, child: child),
-            child: Icon(
-              _expanded ? LucideIcons.x : LucideIcons.menu,
-              key: ValueKey(_expanded),
-              color: Colors.white,
-              size: iconSize,
-            ),
-          ),
+    return AppFab(
+      onTap: _toggle,
+      child: AnimatedSwitcher(
+        duration: kAnimFast,
+        transitionBuilder: (child, anim) =>
+            ScaleTransition(scale: anim, child: child),
+        child: Icon(
+          _expanded ? LucideIcons.x : LucideIcons.menu,
+          key: ValueKey(_expanded),
+          color: Colors.white,
+          size: iconSize,
         ),
       ),
     );
@@ -356,27 +348,18 @@ class _FloatingNavState extends State<FloatingNav>
   /// Builds the view toggle floating action button
   Widget _buildViewToggleFab() {
     final isGrid = widget.isGridMode ?? false;
-    final double fabSize = getResponsiveSize(context, _fabSize);
     final double iconSize = getResponsiveSize(context, 22.0);
-    return Container(
-      width: fabSize,
-      height: fabSize,
-      decoration: _boxDecoration,
-      child: GestureDetector(
-        onTap: widget.onToggleGridMode,
-        behavior: HitTestBehavior.opaque,
-        child: Center(
-          child: AnimatedSwitcher(
-            duration: kAnimFast,
-            transitionBuilder: (child, anim) =>
-                ScaleTransition(scale: anim, child: child),
-            child: Icon(
-              isGrid ? LucideIcons.list : LucideIcons.grid2X2,
-              key: ValueKey(isGrid),
-              color: Colors.white,
-              size: iconSize,
-            ),
-          ),
+    return AppFab(
+      onTap: widget.onToggleGridMode,
+      child: AnimatedSwitcher(
+        duration: kAnimFast,
+        transitionBuilder: (child, anim) =>
+            ScaleTransition(scale: anim, child: child),
+        child: Icon(
+          isGrid ? LucideIcons.list : LucideIcons.grid2X2,
+          key: ValueKey(isGrid),
+          color: Colors.white,
+          size: iconSize,
         ),
       ),
     );

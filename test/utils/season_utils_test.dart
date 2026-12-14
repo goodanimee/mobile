@@ -85,23 +85,5 @@ void main() {
         );
       }
     });
-
-    test('formats labels and exposes AniList API enum values', () {
-      expect(AnimeSeason.winter.apiValue, 'WINTER');
-      expect(AnimeSeason.spring.apiValue, 'SPRING');
-      expect(AnimeSeason.summer.apiValue, 'SUMMER');
-      expect(AnimeSeason.fall.apiValue, 'FALL');
-
-      const fall2026 = SeasonYear(season: AnimeSeason.fall, year: 2026);
-      const winter2027 = SeasonYear(season: AnimeSeason.winter, year: 2027);
-
-      expect(fall2026.label, 'Fall 2026');
-      expect(winter2027.label, 'Winter 2027');
-      expect(
-        fall2026,
-        equals(const SeasonYear(season: AnimeSeason.fall, year: 2026)),
-      );
-      expect(fall2026, isNot(equals(winter2027)));
-    });
   });
 }

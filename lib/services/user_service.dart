@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:goodanime/models/activity/activity.dart';
 import 'package:goodanime/models/user/user.dart';
-import 'package:protobuf/protobuf.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api/ffi_core.dart';
@@ -14,11 +13,21 @@ import '../proto/viewer.pb.dart' as pb_viewer;
 import 'auth_service.dart';
 import 'cache/cache.dart';
 
+typedef _UserActivityMeta = ({int userId, int page, List<String> typeIn});
+
 /// Service for managing user/viewer accounts, profiles, social lists, and stats.
 class UserService {
   static const String _viewerCacheKey = 'v1:viewer';
   static const String _legacyCachedUserKey = 'cached_viewer';
   static const String _legacyCachedAtKey = 'cached_viewer_at';
+  static const int _defaultActivitiesPerPage = 25;
+  static final VoidCallback _clearHook = _clearMemoryCache;
+  static final Map<String, _UserActivityMeta> _activityCacheKeys =
+      <String, _UserActivityMeta>{};
+
+  static void _clearMemoryCache() {
+    _activityCacheKeys.clear();
+  }
 
   /// Optional test override for fetching the authenticated viewer.
   @visibleForTesting
@@ -82,6 +91,7 @@ class UserService {
   /// Restores test overrides to defaults.
   @visibleForTesting
   static void resetForTesting() {
+    _clearMemoryCache();
     fetchViewerOverride = null;
     fetchUserProfileOverride = null;
     toggleFollowOverride = null;
@@ -96,76 +106,6 @@ class UserService {
       return 'v1:id:$userId';
     }
     return 'v1:name:${username!.trim().toLowerCase()}';
-  }
-
-  static Future<TResult>
-  _getOrFetchCached<TProto extends GeneratedMessage, TResult>({
-    required CacheNamespace namespace,
-    required String key,
-    required String singleflightKey,
-    required TProto Function(Uint8List bytes) decoder,
-    required TResult Function(TProto proto) fromProto,
-    required TProto Function(TResult value) toProto,
-    required Future<TResult> Function(String token) fetcher,
-    bool forceRefresh = false,
-    void Function(TResult fresh)? onBackgroundUpdated,
-    void Function(Object error)? onBackgroundError,
-  }) async {
-    if (!forceRefresh) {
-      final cached = await CacheStore.instance.readProto(
-        namespace,
-        key,
-        decoder,
-      );
-      if (cached != null) {
-        final value = fromProto(cached.value);
-        if (!cached.isFresh && RateLimitGuard.canRunBackgroundRefresh()) {
-          unawaited(
-            _fetchAndCache(
-              namespace: namespace,
-              key: key,
-              singleflightKey: singleflightKey,
-              toProto: toProto,
-              fetcher: fetcher,
-            ).then(
-              (fresh) => onBackgroundUpdated?.call(fresh),
-              onError: (Object error) => onBackgroundError?.call(error),
-            ),
-          );
-        }
-        return value;
-      }
-    }
-
-    return _fetchAndCache(
-      namespace: namespace,
-      key: key,
-      singleflightKey: singleflightKey,
-      toProto: toProto,
-      fetcher: fetcher,
-    );
-  }
-
-  static Future<TResult>
-  _fetchAndCache<TProto extends GeneratedMessage, TResult>({
-    required CacheNamespace namespace,
-    required String key,
-    required String singleflightKey,
-    required TProto Function(TResult value) toProto,
-    required Future<TResult> Function(String token) fetcher,
-  }) {
-    return CacheStore.instance.singleflight(singleflightKey, () async {
-      final epoch = CacheStore.instance.clearEpoch;
-      final token = await AuthService.getRawToken() ?? '';
-      final result = await fetcher(token);
-      await CacheStore.instance.writeProto(
-        namespace,
-        key,
-        toProto(result),
-        expectedEpoch: epoch,
-      );
-      return result;
-    });
   }
 
   /// Returns the cached viewer ID from local storage without network calls.
@@ -265,7 +205,7 @@ class UserService {
 
     final key = _profileKey(userId: userId, username: trimmedName);
     try {
-      return await _getOrFetchCached<pb_user.UserProfile, UserProfile>(
+      return await SwrCache.getOrFetchModel<pb_user.UserProfile, UserProfile>(
         namespace: CacheNamespace.userProfile,
         key: key,
         singleflightKey: 'userProfile:$key',
@@ -308,53 +248,72 @@ class UserService {
       res = await UserApi.toggleFollow(userId, token);
     }
 
-    final idKey = _profileKey(userId: userId);
-    final cached = await CacheStore.instance.readProto(
+    final patched = await CacheStore.instance.patchProto(
       CacheNamespace.userProfile,
-      idKey,
+      _profileKey(userId: userId),
       pb_user.UserProfile.fromBuffer,
+      (pbCurrent) => UserProfile.fromProto(
+        pbCurrent,
+      ).copyWith(isFollowing: res.isFollowing).toProto(),
     );
-    if (cached != null) {
-      final updated = UserProfile.fromProto(
-        cached.value,
-      ).copyWith(isFollowing: res.isFollowing);
-      await CacheStore.instance.writeProto(
+    if (patched != null && patched.name.trim().isNotEmpty) {
+      await CacheStore.instance.patchProto(
         CacheNamespace.userProfile,
-        idKey,
-        updated.toProto(),
+        _profileKey(username: patched.name),
+        pb_user.UserProfile.fromBuffer,
+        (_) => patched,
       );
-      if (updated.name.trim().isNotEmpty) {
-        final nameKey = _profileKey(username: updated.name);
-        final cachedByName = await CacheStore.instance.readProto(
-          CacheNamespace.userProfile,
-          nameKey,
-          pb_user.UserProfile.fromBuffer,
-        );
-        if (cachedByName != null) {
-          await CacheStore.instance.writeProto(
-            CacheNamespace.userProfile,
-            nameKey,
-            updated.toProto(),
-          );
-        }
-      }
     }
 
     return res.isFollowing;
+  }
+
+  static String _userActivitiesKey(
+    int userId,
+    int page,
+    int perPage,
+    List<String> typeIn,
+  ) => 'v2:$userId:$page:$perPage:${typeIn.join(",")}';
+
+  static _UserActivityMeta _userActivityMeta(
+    int userId,
+    int page,
+    List<String> typeIn,
+  ) => (userId: userId, page: page, typeIn: List<String>.unmodifiable(typeIn));
+
+  static Map<String, _UserActivityMeta> _canonicalPageOneEntries(
+    int userId,
+    List<List<String>> typeFilters,
+  ) {
+    final entries = <String, _UserActivityMeta>{};
+    for (final typeIn in typeFilters) {
+      final key = _userActivitiesKey(
+        userId,
+        1,
+        _defaultActivitiesPerPage,
+        typeIn,
+      );
+      entries[key] = _userActivityMeta(userId, 1, typeIn);
+    }
+    return entries;
   }
 
   /// Fetches paginated activities for [userId] with 5m caching and SWR.
   static Future<UserActivityPage> getUserActivities({
     required int userId,
     int page = 1,
-    int perPage = 25,
+    int perPage = _defaultActivitiesPerPage,
     List<String> typeIn = const [],
     bool forceRefresh = false,
     void Function(UserActivityPage fresh)? onBackgroundUpdated,
     void Function(Object error)? onBackgroundError,
   }) {
-    final key = 'v1:$userId:$page:$perPage:${typeIn.join(",")}';
-    return _getOrFetchCached<GetUserActivitiesResponse, UserActivityPage>(
+    final key = _userActivitiesKey(userId, page, perPage, typeIn);
+    _activityCacheKeys[key] = _userActivityMeta(userId, page, typeIn);
+    return SwrCache.getOrFetchModel<
+      GetUserActivitiesResponse,
+      UserActivityPage
+    >(
       namespace: CacheNamespace.activities,
       key: key,
       singleflightKey: 'userActivities:$key',
@@ -380,9 +339,108 @@ class UserService {
         );
       },
       forceRefresh: forceRefresh,
+      clearHook: _clearHook,
       onBackgroundUpdated: onBackgroundUpdated,
       onBackgroundError: onBackgroundError,
     );
+  }
+
+  static Future<void> _patchTrackedActivityPages(
+    UserActivityPage Function(
+      _UserActivityMeta meta,
+      UserActivityPage currentPage,
+    )
+    transform, {
+    Map<String, _UserActivityMeta> extraEntries = const {},
+  }) async {
+    final candidates = <String, _UserActivityMeta>{
+      ...extraEntries,
+      ..._activityCacheKeys,
+    };
+    for (final entry in candidates.entries) {
+      final cached = await CacheStore.instance.readProto(
+        CacheNamespace.activities,
+        entry.key,
+        GetUserActivitiesResponse.fromBuffer,
+      );
+      if (cached == null) continue;
+      final currentPage = UserActivityPage.fromProto(cached.value);
+      final updatedPage = transform(entry.value, currentPage);
+      if (identical(updatedPage, currentPage)) continue;
+      await CacheStore.instance.writeProto(
+        CacheNamespace.activities,
+        entry.key,
+        updatedPage.toProto(),
+        now: cached.updatedAt,
+      );
+    }
+  }
+
+  /// Inserts or updates [activity] in tracked and canonical page-1 user activity caches.
+  static Future<void> upsertCachedUserActivity(
+    UserActivity activity, {
+    bool isCreate = true,
+  }) async {
+    final targetUserId = activity.kind == UserActivityKind.message
+        ? (activity.recipient?.id ?? activity.user?.id)
+        : activity.user?.id;
+    if (targetUserId == null || targetUserId <= 0) return;
+
+    final activityType = activity.type.toUpperCase();
+    final extraEntries = _canonicalPageOneEntries(targetUserId, [
+      const <String>[],
+      <String>[activityType],
+      if (activity.kind == UserActivityKind.list)
+        const <String>['ANIME_LIST', 'MANGA_LIST'],
+    ]);
+    await _patchTrackedActivityPages((meta, currentPage) {
+      if (meta.userId != targetUserId) return currentPage;
+      if (meta.page == 1) {
+        final typeMatches =
+            meta.typeIn.isEmpty ||
+            meta.typeIn.any((t) => t.toUpperCase() == activityType);
+        if (!typeMatches) return currentPage;
+        return currentPage.upsertTop(activity, prependIfMissing: isCreate);
+      }
+      return currentPage.upsertTop(activity, prependIfMissing: false);
+    }, extraEntries: extraEntries);
+  }
+
+  /// Removes any cached activity matching [activityId] from tracked and canonical page-1 caches.
+  static Future<void> removeCachedUserActivity(int activityId) async {
+    final viewerId = await getCachedUserId();
+    final extraEntries = (viewerId != null && viewerId > 0)
+        ? _canonicalPageOneEntries(viewerId, [
+            for (final filter in UserActivityTypeFilter.values) filter.apiTypes,
+          ])
+        : const <String, _UserActivityMeta>{};
+    await _patchTrackedActivityPages((_, currentPage) {
+      return currentPage.removeById(activityId);
+    }, extraEntries: extraEntries);
+  }
+
+  /// Adjusts `replyCount` by [delta] for [activityId] across tracked and canonical page-1 caches.
+  static Future<void> patchCachedUserActivityReplyCount(
+    int activityId,
+    int delta,
+  ) async {
+    if (delta == 0) return;
+    final viewerId = await getCachedUserId();
+    final extraEntries = (viewerId != null && viewerId > 0)
+        ? _canonicalPageOneEntries(viewerId, [
+            for (final filter in UserActivityTypeFilter.values) filter.apiTypes,
+          ])
+        : const <String, _UserActivityMeta>{};
+    await _patchTrackedActivityPages((_, currentPage) {
+      final idx = currentPage.activities.indexWhere((a) => a.id == activityId);
+      if (idx == -1) return currentPage;
+      final target = currentPage.activities[idx];
+      final nextCount = (target.replyCount + delta).clamp(0, 1 << 30);
+      return currentPage.upsertTop(
+        target.copyWith(replyCount: nextCount),
+        prependIfMissing: false,
+      );
+    }, extraEntries: extraEntries);
   }
 
   /// Resolves multiple AniList entity previews in bulk.
@@ -405,7 +463,7 @@ class UserService {
   }) {
     final categoryKey = category?.apiKey ?? 'all';
     final key = 'v1:$userId:$categoryKey:$page:$perPage';
-    return _getOrFetchCached<pb_user.UserFavourites, UserFavourites>(
+    return SwrCache.getOrFetchModel<pb_user.UserFavourites, UserFavourites>(
       namespace: CacheNamespace.userFavourites,
       key: key,
       singleflightKey: 'userFavourites:$key',
@@ -448,7 +506,7 @@ class UserService {
   }) {
     final segmentKey = isFollowers ? 'followers' : 'following';
     final key = 'v1:$userId:$segmentKey:$page:$perPage';
-    return _getOrFetchCached<GetUserSocialResponse, SocialUserPage>(
+    return SwrCache.getOrFetchModel<GetUserSocialResponse, SocialUserPage>(
       namespace: CacheNamespace.userSocial,
       key: key,
       singleflightKey: 'userSocial:$key',
@@ -487,7 +545,7 @@ class UserService {
     void Function(Object error)? onBackgroundError,
   }) {
     final key = 'v1:$userId';
-    return _getOrFetchCached<pb_user.UserStatistics, UserStatistics>(
+    return SwrCache.getOrFetchModel<pb_user.UserStatistics, UserStatistics>(
       namespace: CacheNamespace.userStatistics,
       key: key,
       singleflightKey: 'userStatistics:$key',

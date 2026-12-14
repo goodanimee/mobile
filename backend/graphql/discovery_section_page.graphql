@@ -39,7 +39,7 @@ fragment PageInfoFields on PageInfo {
 fragment MediaMinFields on Media {
   id
   type
-  averageScore
+  averageScore: weightedScore
   episodes
   chapters
   volumes
@@ -49,8 +49,6 @@ fragment MediaMinFields on Media {
   siteUrl
   startDate {
     year
-    month
-    day
   }
   coverImage {
     ...CoverImageFields

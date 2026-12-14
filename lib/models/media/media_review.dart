@@ -11,7 +11,32 @@ enum ReviewUserRating {
   upVote,
 
   /// Downvoted review
-  downVote,
+  downVote;
+
+  /// Converts this rating to its protobuf representation.
+  pb.ReviewUserRating toProto() {
+    switch (this) {
+      case ReviewUserRating.upVote:
+        return pb.ReviewUserRating.REVIEW_USER_RATING_UP_VOTE;
+      case ReviewUserRating.downVote:
+        return pb.ReviewUserRating.REVIEW_USER_RATING_DOWN_VOTE;
+      case ReviewUserRating.noVote:
+        return pb.ReviewUserRating.REVIEW_USER_RATING_NO_VOTE_UNSPECIFIED;
+    }
+  }
+
+  /// Parses a [ReviewUserRating] from its protobuf enum value.
+  static ReviewUserRating fromProto(pb.ReviewUserRating rating) {
+    switch (rating) {
+      case pb.ReviewUserRating.REVIEW_USER_RATING_UP_VOTE:
+        return ReviewUserRating.upVote;
+      case pb.ReviewUserRating.REVIEW_USER_RATING_DOWN_VOTE:
+        return ReviewUserRating.downVote;
+      case pb.ReviewUserRating.REVIEW_USER_RATING_NO_VOTE_UNSPECIFIED:
+      default:
+        return ReviewUserRating.noVote;
+    }
+  }
 }
 
 /// Represents a media review
@@ -60,7 +85,7 @@ class ReviewNode {
       rating: pbObj.rating,
       ratingAmount: pbObj.ratingAmount,
       summary: pbObj.summary,
-      userRating: _mapUserRating(pbObj.userRating),
+      userRating: ReviewUserRating.fromProto(pbObj.userRating),
       user: pbObj.hasUser() ? Viewer.fromProto(pbObj.user) : null,
       body: pbObj.body,
     );
@@ -74,7 +99,7 @@ class ReviewNode {
       rating: rating,
       ratingAmount: ratingAmount,
       summary: summary,
-      userRating: _mapUserRatingToProto(userRating),
+      userRating: userRating.toProto(),
       body: body,
     );
     if (user != null) pbObj.user = user!.toProto();
@@ -102,29 +127,6 @@ class ReviewNode {
       user: user ?? this.user,
       body: body ?? this.body,
     );
-  }
-
-  static ReviewUserRating _mapUserRating(pb.ReviewUserRating rating) {
-    switch (rating) {
-      case pb.ReviewUserRating.REVIEW_USER_RATING_UP_VOTE:
-        return ReviewUserRating.upVote;
-      case pb.ReviewUserRating.REVIEW_USER_RATING_DOWN_VOTE:
-        return ReviewUserRating.downVote;
-      case pb.ReviewUserRating.REVIEW_USER_RATING_NO_VOTE_UNSPECIFIED:
-      default:
-        return ReviewUserRating.noVote;
-    }
-  }
-
-  static pb.ReviewUserRating _mapUserRatingToProto(ReviewUserRating rating) {
-    switch (rating) {
-      case ReviewUserRating.upVote:
-        return pb.ReviewUserRating.REVIEW_USER_RATING_UP_VOTE;
-      case ReviewUserRating.downVote:
-        return pb.ReviewUserRating.REVIEW_USER_RATING_DOWN_VOTE;
-      default:
-        return pb.ReviewUserRating.REVIEW_USER_RATING_NO_VOTE_UNSPECIFIED;
-    }
   }
 }
 

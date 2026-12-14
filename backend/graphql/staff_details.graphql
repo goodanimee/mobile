@@ -7,7 +7,7 @@ query Staff($id: Int, $characterMediaPage: Int, $staffMediaPage: Int) {
     image {
       ...StaffImageFields
     }
-    description(asHtml: true)
+    description(asHtml: false)
     favourites
     isFavourite
     age
@@ -88,7 +88,7 @@ fragment PageInfoFields on PageInfo {
 fragment MediaMinFields on Media {
   id
   type
-  averageScore
+  averageScore: weightedScore
   episodes
   chapters
   volumes

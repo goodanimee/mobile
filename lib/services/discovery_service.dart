@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:goodanime/models/activity/activity.dart';
@@ -7,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api/discovery_api.dart';
 import '../proto/api.pb.dart' as pb_api;
+import '../proto/user.pb.dart' as pb_user;
 import '../utils/season_utils.dart';
 import 'auth_service.dart';
 import 'cache/cache.dart';
@@ -140,9 +140,8 @@ class DiscoveryService {
     });
   }
 
-  /// Patches a single story entry in the cached Home Discovery payload.
-  static Future<void> patchCachedStoryActivity(
-    UserActivity updatedActivity, {
+  static Future<void> _patchCachedStories(
+    bool Function(List<pb_user.UserActivity> stories) transform, {
     DateTime? now,
     int? viewerId,
   }) async {
@@ -151,28 +150,81 @@ class DiscoveryService {
       viewerId: viewerId,
       targetNow: targetNow,
     );
-    final cached = await CacheStore.instance.readProto(
+    await CacheStore.instance.patchProto(
       CacheNamespace.discovery,
       key,
       pb_api.GetHomeDiscoveryResponse.fromBuffer,
+      (current) {
+        final next = current.deepCopy();
+        if (!transform(next.stories)) return null;
+        return next;
+      },
     );
-    if (cached == null) return;
+  }
 
-    final response = cached.value;
-    var updated = false;
-    for (var i = 0; i < response.stories.length; i++) {
-      if (response.stories[i].id == updatedActivity.id) {
-        response.stories[i] = updatedActivity.toProto();
-        updated = true;
-      }
-    }
-    if (!updated) return;
+  /// Patches a single story entry in the cached Home Discovery payload.
+  static Future<void> patchCachedStoryActivity(
+    UserActivity updatedActivity, {
+    DateTime? now,
+    int? viewerId,
+  }) {
+    return _patchCachedStories(
+      (stories) {
+        var updated = false;
+        for (var i = 0; i < stories.length; i++) {
+          if (stories[i].id == updatedActivity.id) {
+            stories[i] = updatedActivity.toProto();
+            updated = true;
+          }
+        }
+        return updated;
+      },
+      now: now,
+      viewerId: viewerId,
+    );
+  }
 
-    await CacheStore.instance.writeProto(
-      CacheNamespace.discovery,
-      key,
-      response,
-      now: cached.updatedAt,
+  /// Adjusts `replyCount` by [delta] for any story matching [activityId].
+  static Future<void> patchCachedStoryReplyCount(
+    int activityId,
+    int delta, {
+    DateTime? now,
+    int? viewerId,
+  }) {
+    if (delta == 0) return Future<void>.value();
+    return _patchCachedStories(
+      (stories) {
+        var updated = false;
+        for (var i = 0; i < stories.length; i++) {
+          if (stories[i].id == activityId) {
+            final current = UserActivity.fromProto(stories[i]);
+            final nextCount = (current.replyCount + delta).clamp(0, 1 << 30);
+            stories[i] = current.copyWith(replyCount: nextCount).toProto();
+            updated = true;
+          }
+        }
+        return updated;
+      },
+      now: now,
+      viewerId: viewerId,
+    );
+  }
+
+  /// Removes any story matching [activityId] from the cached Home Discovery payload.
+  static Future<void> patchCachedStoryDelete(
+    int activityId, {
+    DateTime? now,
+    int? viewerId,
+  }) {
+    return _patchCachedStories(
+      (stories) {
+        final hasMatch = stories.any((s) => s.id == activityId);
+        if (!hasMatch) return false;
+        stories.removeWhere((s) => s.id == activityId);
+        return true;
+      },
+      now: now,
+      viewerId: viewerId,
     );
   }
 
@@ -211,57 +263,32 @@ class DiscoveryService {
     };
     final key = '${section.apiValue}:$page:$perPage:$scopeKey';
 
-    Future<DiscoverySectionPageResult> fetchAndCache() {
-      return CacheStore.instance.singleflight(
-        'discoverySection:$key',
-        () async {
-          final epoch = CacheStore.instance.clearEpoch;
-          final token = await AuthService.getRawToken() ?? '';
-          final response = await DiscoveryApi.getDiscoverySectionPageResponse(
-            section: section.apiValue,
-            page: page,
-            perPage: perPage,
-            currentSeason: isCurrentSeason ? currentSeason.season.apiValue : '',
-            currentSeasonYear: isCurrentSeason ? currentSeason.year : 0,
-            nextSeason: isNextSeason ? upcomingSeason.season.apiValue : '',
-            nextSeasonYear: isNextSeason ? upcomingSeason.year : 0,
-            startDateGreater: isNewThisYearManga ? mangaStartDateGreater : 0,
-            startDateLesser: isNewThisYearManga ? mangaStartDateLesser : 0,
-            endDateGreater: isRecentlyFinishedManga ? mangaEndDateGreater : 0,
-            token: token,
-          );
-          await CacheStore.instance.writeProto(
-            CacheNamespace.discoverySection,
-            key,
-            response,
-            expectedEpoch: epoch,
-          );
-          return DiscoverySectionPageResult.fromProto(response);
-        },
-      );
-    }
-
-    if (!forceRefresh) {
-      final cached = await CacheStore.instance.readProto(
-        CacheNamespace.discoverySection,
-        key,
-        pb_api.GetDiscoverySectionPageResponse.fromBuffer,
-      );
-      if (cached != null) {
-        final result = DiscoverySectionPageResult.fromProto(cached.value);
-        if (!cached.isFresh && RateLimitGuard.canRunBackgroundRefresh()) {
-          unawaited(
-            fetchAndCache().then(
-              (fresh) => onBackgroundUpdated?.call(fresh),
-              onError: (Object error) => onBackgroundError?.call(error),
-            ),
-          );
-        }
-        return result;
-      }
-    }
-
-    return fetchAndCache();
+    return SwrCache.getOrFetchProto<
+      pb_api.GetDiscoverySectionPageResponse,
+      DiscoverySectionPageResult
+    >(
+      namespace: CacheNamespace.discoverySection,
+      key: key,
+      singleflightKey: 'discoverySection:$key',
+      decoder: pb_api.GetDiscoverySectionPageResponse.fromBuffer,
+      fromProto: DiscoverySectionPageResult.fromProto,
+      fetcher: (token) => DiscoveryApi.getDiscoverySectionPageResponse(
+        section: section.apiValue,
+        page: page,
+        perPage: perPage,
+        currentSeason: isCurrentSeason ? currentSeason.season.apiValue : '',
+        currentSeasonYear: isCurrentSeason ? currentSeason.year : 0,
+        nextSeason: isNextSeason ? upcomingSeason.season.apiValue : '',
+        nextSeasonYear: isNextSeason ? upcomingSeason.year : 0,
+        startDateGreater: isNewThisYearManga ? mangaStartDateGreater : 0,
+        startDateLesser: isNewThisYearManga ? mangaStartDateLesser : 0,
+        endDateGreater: isRecentlyFinishedManga ? mangaEndDateGreater : 0,
+        token: token,
+      ),
+      forceRefresh: forceRefresh,
+      onBackgroundUpdated: onBackgroundUpdated,
+      onBackgroundError: onBackgroundError,
+    );
   }
 
   /// Loads the persisted map of `userId -> maxSeenActivityId` from local storage.

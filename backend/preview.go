@@ -15,26 +15,17 @@ import (
 //
 //export ResolveAnilistPreviews
 func ResolveAnilistPreviews(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
-	tk := C.GoString(token)
-	pbResponse := &pb.ResolveAnilistPreviewsResponse{}
-
-	var req pb.ResolveAnilistPreviewsRequest
-	if err := decodeRequest(reqPtr, reqLen, &req); err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	batches := models.BuildPreviewBatches(&req)
-	for _, batch := range batches {
-		pages, err := executeGraphQL[map[string]models.PreviewAliasPageDTO](tk, batch.Query, batch.Variables)
-		if err != nil {
-			pbResponse.Error = err.Error()
-			return marshalAndReturn(pbResponse, outLen)
+	return handleFFI(reqPtr, reqLen, token, outLen, func(tk string, req *pb.ResolveAnilistPreviewsRequest, resp *pb.ResolveAnilistPreviewsResponse) error {
+		batches := models.BuildPreviewBatches(req)
+		for _, batch := range batches {
+			pages, err := executeGraphQL[map[string]models.PreviewAliasPageDTO](tk, batch.Query, batch.Variables)
+			if err != nil {
+				return err
+			}
+			if pages != nil {
+				models.MergePreviewBatchData(batch.Aliases, *pages, resp)
+			}
 		}
-		if pages != nil {
-			models.MergePreviewBatchData(batch.Aliases, *pages, pbResponse)
-		}
-	}
-
-	return marshalAndReturn(pbResponse, outLen)
+		return nil
+	})
 }

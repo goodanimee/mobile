@@ -17,10 +17,7 @@ import (
 var mediaSearchQuery string
 
 type mediaSearchDTO struct {
-	Page struct {
-		PageInfo models.PageInfo    `json:"pageInfo"`
-		Media    []*models.MediaMin `json:"media"`
-	} `json:"Page"`
+	Page models.MediaPageDTO `json:"Page"`
 }
 
 func setIntRangeFilter(vars map[string]any, min, max, exact *int32, keyMin, keyMax, keyExact string, multiplier int32) {
@@ -40,110 +37,100 @@ func setIntRangeFilter(vars map[string]any, min, max, exact *int32, keyMin, keyM
 	}
 }
 
+func buildEntitySearchVars(page int32, query *string, isBirthday *bool, sort []string) map[string]any {
+	variables := map[string]any{
+		"page": page,
+	}
+	if query != nil && *query != "" {
+		variables["query"] = *query
+	}
+	setPtr(variables, "isBirthday", isBirthday)
+	if len(sort) > 0 {
+		variables["sort"] = []string{sort[0]}
+	}
+	return variables
+}
+
+func fetchEntitySearch[Req any, Resp any, DTO any, PReq protoPointer[Req], PResp protoPointer[Resp]](
+	reqPtr *C.uint8_t,
+	reqLen C.int,
+	token *C.char,
+	outLen *C.int,
+	query string,
+	varsFn func(PReq) map[string]any,
+	mapResp func(*DTO, PResp),
+) *C.uint8_t {
+	return handleFFI(reqPtr, reqLen, token, outLen, func(tk string, req PReq, resp PResp) error {
+		data, err := executeGraphQL[DTO](tk, query, varsFn(req))
+		if err != nil {
+			return err
+		}
+		mapResp(data, resp)
+		return nil
+	})
+}
+
 // FetchMediaSearch searches for media on AniList.
 //
 //export FetchMediaSearch
 func FetchMediaSearch(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
-	tk := C.GoString(token)
-	pbResponse := &pb.FetchMediaSearchResponse{}
-
-	var req pb.FetchMediaSearchRequest
-	if err := decodeRequest(reqPtr, reqLen, &req); err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	variables := map[string]any{
-		"page": req.Page,
-	}
-	if req.Query != nil && *req.Query != "" {
-		variables["query"] = *req.Query
-	}
-	if req.Type != nil {
-		variables["type"] = *req.Type
-	}
-	if req.Format != nil {
-		variables["format"] = *req.Format
-	}
-	if req.FormatNot != nil {
-		variables["formatNot"] = *req.FormatNot
-	}
-	if len(req.FormatIn) > 0 {
-		variables["formatIn"] = req.FormatIn
-	}
-	if len(req.FormatNotIn) > 0 {
-		variables["formatNotIn"] = req.FormatNotIn
-	}
-	if req.Status != nil {
-		variables["status"] = *req.Status
-	}
-	if req.OnList != nil {
-		variables["onList"] = *req.OnList
-	}
-
-	setIntRangeFilter(variables, req.MinAverageScore, req.MaxAverageScore, req.AverageScore, "minAverageScore", "maxAverageScore", "averageScore", 10)
-
-	if req.Season != nil {
-		variables["season"] = *req.Season
-	}
-	if req.MinStartDate != nil || req.MaxStartDate != nil {
-		if req.MinStartDate != nil {
-			variables["minStartDate"] = (*req.MinStartDate-1)*10000 + 1231
+	return handleFFI(reqPtr, reqLen, token, outLen, func(tk string, req *pb.FetchMediaSearchRequest, resp *pb.FetchMediaSearchResponse) error {
+		variables := map[string]any{
+			"page": req.Page,
 		}
-		if req.MaxStartDate != nil {
-			variables["maxStartDate"] = (*req.MaxStartDate+1)*10000 + 101
+		if req.Query != nil && *req.Query != "" {
+			variables["query"] = *req.Query
 		}
-	} else if req.StartDate != nil {
-		if req.Season != nil {
-			variables["seasonYear"] = *req.StartDate
-		} else {
-			variables["minStartDate"] = (*req.StartDate-1)*10000 + 1231
-			variables["maxStartDate"] = (*req.StartDate+1)*10000 + 101
+		setPtr(variables, "type", req.Type)
+		setPtr(variables, "format", req.Format)
+		setPtr(variables, "formatNot", req.FormatNot)
+		setSlice(variables, "formatIn", req.FormatIn)
+		setSlice(variables, "formatNotIn", req.FormatNotIn)
+		setPtr(variables, "status", req.Status)
+		setPtr(variables, "onList", req.OnList)
+
+		setIntRangeFilter(variables, req.MinAverageScore, req.MaxAverageScore, req.AverageScore, "minAverageScore", "maxAverageScore", "averageScore", 10)
+
+		setPtr(variables, "season", req.Season)
+		if req.MinStartDate != nil || req.MaxStartDate != nil {
+			if req.MinStartDate != nil {
+				variables["minStartDate"] = (*req.MinStartDate-1)*10000 + 1231
+			}
+			if req.MaxStartDate != nil {
+				variables["maxStartDate"] = (*req.MaxStartDate+1)*10000 + 101
+			}
+		} else if req.StartDate != nil {
+			if req.Season != nil {
+				variables["seasonYear"] = *req.StartDate
+			} else {
+				variables["minStartDate"] = (*req.StartDate-1)*10000 + 1231
+				variables["maxStartDate"] = (*req.StartDate+1)*10000 + 101
+			}
 		}
-	}
 
-	setIntRangeFilter(variables, req.MinEpisodes, req.MaxEpisodes, req.Episodes, "minEpisodes", "maxEpisodes", "episodes", 1)
-	setIntRangeFilter(variables, req.MinDuration, req.MaxDuration, req.Duration, "minDuration", "maxDuration", "duration", 1)
-	setIntRangeFilter(variables, req.MinChapters, req.MaxChapters, req.Chapters, "minChapters", "maxChapters", "chapters", 1)
-	setIntRangeFilter(variables, req.MinVolumes, req.MaxVolumes, req.Volumes, "minVolumes", "maxVolumes", "volumes", 1)
+		setIntRangeFilter(variables, req.MinEpisodes, req.MaxEpisodes, req.Episodes, "minEpisodes", "maxEpisodes", "episodes", 1)
+		setIntRangeFilter(variables, req.MinDuration, req.MaxDuration, req.Duration, "minDuration", "maxDuration", "duration", 1)
+		setIntRangeFilter(variables, req.MinChapters, req.MaxChapters, req.Chapters, "minChapters", "maxChapters", "chapters", 1)
+		setIntRangeFilter(variables, req.MinVolumes, req.MaxVolumes, req.Volumes, "minVolumes", "maxVolumes", "volumes", 1)
 
-	if req.IsAdult != nil {
-		variables["isAdult"] = *req.IsAdult
-	}
-	if len(req.GenreIn) > 0 {
-		variables["genreIn"] = req.GenreIn
-	}
-	if len(req.GenreNotIn) > 0 {
-		variables["genreNotIn"] = req.GenreNotIn
-	}
-	if len(req.TagIn) > 0 {
-		variables["tagIn"] = req.TagIn
-	}
-	if len(req.TagNotIn) > 0 {
-		variables["tagNotIn"] = req.TagNotIn
-	}
-	if req.MinimumTagRank != nil && (len(req.TagIn) > 0 || len(req.TagNotIn) > 0) {
-		variables["minimumTagRank"] = *req.MinimumTagRank
-	}
-	if len(req.Sort) > 0 {
-		variables["sort"] = req.Sort
-	}
-
-	data, err := executeGraphQL[mediaSearchDTO](tk, mediaSearchQuery, variables)
-	if err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	var pbMedia []*pb.MediaMin
-	for _, m := range data.Page.Media {
-		if m != nil {
-			pbMedia = append(pbMedia, m.ToProto())
+		setPtr(variables, "isAdult", req.IsAdult)
+		setSlice(variables, "genreIn", req.GenreIn)
+		setSlice(variables, "genreNotIn", req.GenreNotIn)
+		setSlice(variables, "tagIn", req.TagIn)
+		setSlice(variables, "tagNotIn", req.TagNotIn)
+		if req.MinimumTagRank != nil && (len(req.TagIn) > 0 || len(req.TagNotIn) > 0) {
+			variables["minimumTagRank"] = *req.MinimumTagRank
 		}
-	}
-	pbResponse.Media = pbMedia
-	pbResponse.PageInfo = data.Page.PageInfo.ToProto()
-	return marshalAndReturn(pbResponse, outLen)
+		setSlice(variables, "sort", req.Sort)
+
+		data, err := executeGraphQL[mediaSearchDTO](tk, mediaSearchQuery, variables)
+		if err != nil {
+			return err
+		}
+		resp.Media = models.MapProto(data.Page.Media, (*models.MediaMin).ToProto)
+		resp.PageInfo = data.Page.PageInfo.ToProto()
+		return nil
+	})
 }
 
 //go:embed graphql/studio_search.graphql
@@ -153,41 +140,16 @@ var studioSearchQuery string
 //
 //export FetchStudioSearch
 func FetchStudioSearch(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
-	tk := C.GoString(token)
-	pbResponse := &pb.FetchStudioSearchResponse{}
-
-	var req pb.FetchStudioSearchRequest
-	if err := decodeRequest(reqPtr, reqLen, &req); err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	variables := map[string]any{
-		"page": req.Page,
-	}
-	if req.Query != nil && *req.Query != "" {
-		variables["query"] = *req.Query
-	}
-	if len(req.Sort) > 0 {
-		variables["sort"] = []string{req.Sort[0]}
-	}
-
-	data, err := executeGraphQL[models.StudioSearchDTO](tk, studioSearchQuery, variables)
-	if err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	var pbStudios []*pb.Studio
-	for _, s := range data.Page.Studios {
-		if s != nil {
-			pbStudios = append(pbStudios, s.ToProto())
-		}
-	}
-	pbResponse.Studios = pbStudios
-	pbResponse.PageInfo = data.Page.PageInfo.ToProto()
-
-	return marshalAndReturn(pbResponse, outLen)
+	return fetchEntitySearch(
+		reqPtr, reqLen, token, outLen, studioSearchQuery,
+		func(req *pb.FetchStudioSearchRequest) map[string]any {
+			return buildEntitySearchVars(req.Page, req.Query, nil, req.Sort)
+		},
+		func(data *models.StudioSearchDTO, resp *pb.FetchStudioSearchResponse) {
+			resp.Studios = models.MapPtrProto(data.Page.Studios, (*models.Studio).ToProto)
+			resp.PageInfo = data.Page.PageInfo.ToProto()
+		},
+	)
 }
 
 //go:embed graphql/character_search.graphql
@@ -197,44 +159,16 @@ var characterSearchQuery string
 //
 //export FetchCharacterSearch
 func FetchCharacterSearch(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
-	tk := C.GoString(token)
-	pbResponse := &pb.FetchCharacterSearchResponse{}
-
-	var req pb.FetchCharacterSearchRequest
-	if err := decodeRequest(reqPtr, reqLen, &req); err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	variables := map[string]any{
-		"page": req.Page,
-	}
-	if req.Query != nil && *req.Query != "" {
-		variables["query"] = *req.Query
-	}
-	if req.IsBirthday != nil {
-		variables["isBirthday"] = *req.IsBirthday
-	}
-	if len(req.Sort) > 0 {
-		variables["sort"] = []string{req.Sort[0]}
-	}
-
-	data, err := executeGraphQL[models.CharacterSearchDTO](tk, characterSearchQuery, variables)
-	if err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	var pbCharacters []*pb.Character
-	for _, c := range data.Page.Characters {
-		if c != nil {
-			pbCharacters = append(pbCharacters, c.ToProto())
-		}
-	}
-	pbResponse.Characters = pbCharacters
-	pbResponse.PageInfo = data.Page.PageInfo.ToProto()
-
-	return marshalAndReturn(pbResponse, outLen)
+	return fetchEntitySearch(
+		reqPtr, reqLen, token, outLen, characterSearchQuery,
+		func(req *pb.FetchCharacterSearchRequest) map[string]any {
+			return buildEntitySearchVars(req.Page, req.Query, req.IsBirthday, req.Sort)
+		},
+		func(data *models.CharacterSearchDTO, resp *pb.FetchCharacterSearchResponse) {
+			resp.Characters = models.MapPtrProto(data.Page.Characters, (*models.Character).ToProto)
+			resp.PageInfo = data.Page.PageInfo.ToProto()
+		},
+	)
 }
 
 //go:embed graphql/staff_search.graphql
@@ -244,44 +178,16 @@ var staffSearchQuery string
 //
 //export FetchStaffSearch
 func FetchStaffSearch(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
-	tk := C.GoString(token)
-	pbResponse := &pb.FetchStaffSearchResponse{}
-
-	var req pb.FetchStaffSearchRequest
-	if err := decodeRequest(reqPtr, reqLen, &req); err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	variables := map[string]any{
-		"page": req.Page,
-	}
-	if req.Query != nil && *req.Query != "" {
-		variables["query"] = *req.Query
-	}
-	if req.IsBirthday != nil {
-		variables["isBirthday"] = *req.IsBirthday
-	}
-	if len(req.Sort) > 0 {
-		variables["sort"] = []string{req.Sort[0]}
-	}
-
-	data, err := executeGraphQL[models.StaffSearchDTO](tk, staffSearchQuery, variables)
-	if err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	var pbStaff []*pb.Staff
-	for _, s := range data.Page.Staff {
-		if s != nil {
-			pbStaff = append(pbStaff, s.ToProto())
-		}
-	}
-	pbResponse.Staff = pbStaff
-	pbResponse.PageInfo = data.Page.PageInfo.ToProto()
-
-	return marshalAndReturn(pbResponse, outLen)
+	return fetchEntitySearch(
+		reqPtr, reqLen, token, outLen, staffSearchQuery,
+		func(req *pb.FetchStaffSearchRequest) map[string]any {
+			return buildEntitySearchVars(req.Page, req.Query, req.IsBirthday, req.Sort)
+		},
+		func(data *models.StaffSearchDTO, resp *pb.FetchStaffSearchResponse) {
+			resp.Staff = models.MapPtrProto(data.Page.Staff, (*models.Staff).ToProto)
+			resp.PageInfo = data.Page.PageInfo.ToProto()
+		},
+	)
 }
 
 //go:embed graphql/user_search.graphql
@@ -291,39 +197,14 @@ var userSearchQuery string
 //
 //export FetchUserSearch
 func FetchUserSearch(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
-	tk := C.GoString(token)
-	pbResponse := &pb.FetchUserSearchResponse{}
-
-	var req pb.FetchUserSearchRequest
-	if err := decodeRequest(reqPtr, reqLen, &req); err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	variables := map[string]any{
-		"page": req.Page,
-	}
-	if req.Query != nil && *req.Query != "" {
-		variables["query"] = *req.Query
-	}
-	if len(req.Sort) > 0 {
-		variables["sort"] = []string{req.Sort[0]}
-	}
-
-	data, err := executeGraphQL[models.UserSearchDTO](tk, userSearchQuery, variables)
-	if err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	var pbUsers []*pb.SocialUser
-	for _, u := range data.Page.Users {
-		if u != nil {
-			pbUsers = append(pbUsers, u.ToProto())
-		}
-	}
-	pbResponse.Users = pbUsers
-	pbResponse.PageInfo = data.Page.PageInfo.ToProto()
-
-	return marshalAndReturn(pbResponse, outLen)
+	return fetchEntitySearch(
+		reqPtr, reqLen, token, outLen, userSearchQuery,
+		func(req *pb.FetchUserSearchRequest) map[string]any {
+			return buildEntitySearchVars(req.Page, req.Query, nil, req.Sort)
+		},
+		func(data *models.UserSearchDTO, resp *pb.FetchUserSearchResponse) {
+			resp.Users = models.MapPtrProto(data.Page.Users, (*models.SocialUserDTO).ToProto)
+			resp.PageInfo = data.Page.PageInfo.ToProto()
+		},
+	)
 }

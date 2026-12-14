@@ -22,13 +22,10 @@ func (sm *StudioMediaConnection) ToProto() *pb.StudioMediaConnection {
 	if sm == nil {
 		return nil
 	}
-	res := &pb.StudioMediaConnection{
+	return &pb.StudioMediaConnection{
 		PageInfo: sm.PageInfo.ToProto(),
+		Nodes:    MapProto(sm.Nodes, (*MediaMin).ToProto),
 	}
-	for _, node := range sm.Nodes {
-		res.Nodes = append(res.Nodes, node.ToProto())
-	}
-	return res
 }
 
 // ToProto converts Studio to its protobuf representation.
@@ -58,11 +55,9 @@ func (c *StudioConnection) ToProto() *pb.StudioConnection {
 	if c == nil {
 		return nil
 	}
-	res := &pb.StudioConnection{}
-	for _, edge := range c.Edges {
-		res.Edges = append(res.Edges, edge.ToProto())
+	return &pb.StudioConnection{
+		Edges: MapProto(c.Edges, (*StudioEdge).ToProto),
 	}
-	return res
 }
 
 // StudioMin represents a minimal production studio
@@ -97,10 +92,12 @@ type StudioMediaConnection struct {
 	Nodes    []MediaMin `json:"nodes"`
 }
 
+// StudioDTO represents the GraphQL response wrapper for studio details.
 type StudioDTO struct {
 	Studio Studio `json:"Studio"`
 }
 
+// StudioSearchDTO represents the GraphQL Page response for studio search.
 type StudioSearchDTO struct {
 	Page struct {
 		PageInfo PageInfo  `json:"pageInfo"`

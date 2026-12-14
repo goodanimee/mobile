@@ -23,51 +23,29 @@ var toggleFavouriteStaffMutation string
 //
 //export FetchStaffDetails
 func FetchStaffDetails(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
-	tk := C.GoString(token)
-	pbResponse := &pb.FetchStaffDetailsResponse{}
-
-	var req pb.FetchStaffDetailsRequest
-	if err := decodeRequest(reqPtr, reqLen, &req); err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	variables := map[string]any{
-		"id":                 req.StaffId,
-		"characterMediaPage": req.CharacterMediaPage,
-		"staffMediaPage":     req.StaffMediaPage,
-	}
-
-	data, err := executeGraphQL[models.StaffDTO](tk, staffDetailsQuery, variables)
-	if err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	pbResponse.Staff = data.Staff.ToProto()
-	return marshalAndReturn(pbResponse, outLen)
+	return handleFFI(reqPtr, reqLen, token, outLen, func(tk string, req *pb.FetchStaffDetailsRequest, resp *pb.FetchStaffDetailsResponse) error {
+		variables := map[string]any{
+			"id":                 req.StaffId,
+			"characterMediaPage": req.CharacterMediaPage,
+			"staffMediaPage":     req.StaffMediaPage,
+		}
+		data, err := executeGraphQL[models.StaffDTO](tk, staffDetailsQuery, variables)
+		if err != nil {
+			return err
+		}
+		resp.Staff = data.Staff.ToProto()
+		return nil
+	})
 }
 
 // ToggleFavouriteStaff toggles the favourite status of a staff member.
 //
 //export ToggleFavouriteStaff
 func ToggleFavouriteStaff(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
-	tk := C.GoString(token)
-	pbResponse := &pb.ToggleFavouriteStaffResponse{}
-
-	var req pb.ToggleFavouriteStaffRequest
-	if err := decodeRequest(reqPtr, reqLen, &req); err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	variables := map[string]any{"id": req.StaffId}
-
-	if _, err := executeGraphQL[any](tk, toggleFavouriteStaffMutation, variables); err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	pbResponse.StaffId = req.StaffId
-	return marshalAndReturn(pbResponse, outLen)
+	return toggleEntityFavourite(
+		reqPtr, reqLen, token, outLen,
+		toggleFavouriteStaffMutation, "id",
+		func(req *pb.ToggleFavouriteStaffRequest) int32 { return req.StaffId },
+		func(resp *pb.ToggleFavouriteStaffResponse, id int32) { resp.StaffId = id },
+	)
 }

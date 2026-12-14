@@ -144,20 +144,12 @@ class DiscoveryCarouselSection extends StatelessWidget {
           ),
         SizedBox(
           height: cardHeight,
-          child: NotificationListener<ScrollNotification>(
-            onNotification: (notification) {
-              if (notification is ScrollUpdateNotification ||
-                  notification is OverscrollNotification) {
-                if (hasMore &&
-                    !isLoadingMore &&
-                    onLoadMore != null &&
-                    notification.metrics.pixels >=
-                        notification.metrics.maxScrollExtent - 320) {
-                  onLoadMore!();
-                }
-              }
-              return false;
-            },
+          child: PagedScrollListener(
+            axis: Axis.horizontal,
+            threshold: 320,
+            hasMore: hasMore,
+            isLoading: isLoadingMore,
+            onLoadMore: onLoadMore ?? () {},
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -182,10 +174,6 @@ class DiscoveryCarouselSection extends StatelessWidget {
                           colorStr: media.coverImage.color,
                           isFavourite: media.isFavourite,
                           isAdult: media.isAdult,
-                          favouriteBadge: const FavouriteBadge(
-                            hasBackground: true,
-                          ),
-                          adultBadge: const AdultBadge(),
                           onTap: () => _handleTap(context, media.id),
                           onLongPress: () => _handleLongPress(context, media),
                         ),
@@ -251,8 +239,6 @@ class DiscoveryCarouselSection extends StatelessWidget {
                     colorStr: media.coverImage.color,
                     isFavourite: media.isFavourite,
                     isAdult: media.isAdult,
-                    favouriteBadge: const FavouriteBadge(hasBackground: true),
-                    adultBadge: const AdultBadge(),
                     onTap: () => _handleTap(context, media.id),
                     onLongPress: () => _handleLongPress(context, media),
                   ),

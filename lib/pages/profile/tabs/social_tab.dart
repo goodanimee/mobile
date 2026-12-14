@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/components/cards/cards.dart';
+import 'package:goodanime/components/feedback/feedback.dart';
 import 'package:goodanime/models/user/user.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +10,7 @@ import '../../../api/ffi_core.dart';
 import '../../../services/user_service.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
+import '../../../utils/paged_list_controller.dart';
 
 /// Signature for fetching a page of social users.
 typedef FetchUserSocialCallback =
@@ -93,19 +95,17 @@ class ProfileSocialTab extends StatefulWidget {
 
 class _ProfileSocialTabState extends State<ProfileSocialTab> {
   final TextEditingController _searchController = TextEditingController();
-  final Map<SocialSegment, List<SocialUser>> _usersBySegment = {};
-  final Map<SocialSegment, int> _pageBySegment = {};
-  final Map<SocialSegment, bool> _hasNextPageBySegment = {};
+  final Map<SocialSegment, PagedListController<SocialUser>>
+  _controllersBySegment = {};
+  final Set<SocialSegment> _loadedSegments = {};
   final Map<SocialSegment, int> _totalBySegment = {};
   final Set<int> _togglingUserIds = {};
 
-  Timer? _rateLimitRetryTimer;
   late SocialSegment _selectedSegment;
   String _searchQuery = '';
-  bool _isLoading = false;
-  bool _isLoadingMore = false;
-  int _requestToken = 0;
-  String? _error;
+
+  PagedListController<SocialUser> get _activeController =>
+      _controllersBySegment[_selectedSegment]!;
 
   @override
   void initState() {
@@ -113,33 +113,31 @@ class _ProfileSocialTabState extends State<ProfileSocialTab> {
     _selectedSegment = widget.initialSegment;
     widget.scrollController?.addListener(_onScroll);
 
-    if (widget.initialFollowingPage != null) {
-      _usersBySegment[SocialSegment.following] = List.of(
-        widget.initialFollowingPage!.users,
-      );
-      _pageBySegment[SocialSegment.following] =
-          widget.initialFollowingPage!.pageInfo.currentPage;
-      _hasNextPageBySegment[SocialSegment.following] =
-          widget.initialFollowingPage!.pageInfo.hasNextPage;
-      _totalBySegment[SocialSegment.following] =
-          widget.initialFollowingPage!.total;
+    for (final segment in SocialSegment.values) {
+      final initialPage = segment == SocialSegment.following
+          ? widget.initialFollowingPage
+          : widget.initialFollowersPage;
+      final controller = PagedListController<SocialUser>(
+        initialItems: initialPage?.users ?? const [],
+        initialPage: initialPage?.pageInfo.currentPage ?? 1,
+        initialHasNextPage: initialPage?.pageInfo.hasNextPage ?? false,
+        initialIsLoading: false,
+        itemKey: (u) => u.id,
+      )..addListener(_onControllerChanged);
+      _controllersBySegment[segment] = controller;
+      if (initialPage != null) {
+        _loadedSegments.add(segment);
+        _totalBySegment[segment] = initialPage.total;
+      }
     }
 
-    if (widget.initialFollowersPage != null) {
-      _usersBySegment[SocialSegment.followers] = List.of(
-        widget.initialFollowersPage!.users,
-      );
-      _pageBySegment[SocialSegment.followers] =
-          widget.initialFollowersPage!.pageInfo.currentPage;
-      _hasNextPageBySegment[SocialSegment.followers] =
-          widget.initialFollowersPage!.pageInfo.hasNextPage;
-      _totalBySegment[SocialSegment.followers] =
-          widget.initialFollowersPage!.total;
-    }
-
-    if (!_usersBySegment.containsKey(_selectedSegment)) {
+    if (!_loadedSegments.contains(_selectedSegment)) {
       _loadSegment(_selectedSegment);
     }
+  }
+
+  void _onControllerChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
@@ -150,11 +148,11 @@ class _ProfileSocialTabState extends State<ProfileSocialTab> {
       widget.scrollController?.addListener(_onScroll);
     }
     if (oldWidget.userId != widget.userId) {
-      _rateLimitRetryTimer?.cancel();
-      _usersBySegment.clear();
-      _pageBySegment.clear();
-      _hasNextPageBySegment.clear();
+      _loadedSegments.clear();
       _totalBySegment.clear();
+      for (final controller in _controllersBySegment.values) {
+        controller.reset();
+      }
       _loadSegment(_selectedSegment);
     } else if (oldWidget.refreshTrigger != widget.refreshTrigger) {
       _loadSegment(_selectedSegment, forceRefresh: true);
@@ -166,7 +164,10 @@ class _ProfileSocialTabState extends State<ProfileSocialTab> {
 
   @override
   void dispose() {
-    _rateLimitRetryTimer?.cancel();
+    for (final controller in _controllersBySegment.values) {
+      controller.removeListener(_onControllerChanged);
+      controller.dispose();
+    }
     widget.scrollController?.removeListener(_onScroll);
     _searchController.dispose();
     super.dispose();
@@ -177,6 +178,14 @@ class _ProfileSocialTabState extends State<ProfileSocialTab> {
     if (controller == null || !controller.hasClients) return;
     if (controller.position.extentAfter < 300) {
       _loadMore();
+    }
+  }
+
+  void _notifySegmentPageChanged(SocialSegment segment, SocialUserPage page) {
+    if (segment == SocialSegment.following) {
+      widget.onFollowingPageChanged?.call(page);
+    } else {
+      widget.onFollowersPageChanged?.call(page);
     }
   }
 
@@ -194,31 +203,36 @@ class _ProfileSocialTabState extends State<ProfileSocialTab> {
         page: page,
       );
     }
+    final controller = _controllersBySegment[segment]!;
     return UserService.getUserSocial(
       userId: widget.userId,
       isFollowers: segment.isFollowers,
       page: page,
       forceRefresh: forceRefresh,
-      onBackgroundUpdated: page == 1
+      onBackgroundUpdated: page == 1 && requestToken != null
           ? (fresh) {
-              if (!mounted || requestToken != _requestToken) return;
-              setState(() {
-                _usersBySegment[segment] = List.of(fresh.users);
-                _pageBySegment[segment] = fresh.pageInfo.currentPage;
-                _hasNextPageBySegment[segment] = fresh.pageInfo.hasNextPage;
+              if (!mounted) return;
+              final applied = controller.applyBackgroundUpdate(
+                PagedResult(
+                  items: fresh.users,
+                  currentPage: fresh.pageInfo.currentPage,
+                  hasNextPage: fresh.pageInfo.hasNextPage,
+                ),
+                requestToken: requestToken,
+              );
+              if (applied) {
+                _loadedSegments.add(segment);
                 _totalBySegment[segment] = fresh.total;
-                _isLoading = false;
-                _error = null;
-              });
-              if (segment == SocialSegment.following) {
-                widget.onFollowingPageChanged?.call(fresh);
-              } else {
-                widget.onFollowersPageChanged?.call(fresh);
+                _notifySegmentPageChanged(segment, fresh);
               }
             }
           : null,
       onBackgroundError: (error) {
-        if (!mounted || requestToken != _requestToken) return;
+        if (!mounted ||
+            requestToken == null ||
+            !controller.isCurrentToken(requestToken)) {
+          return;
+        }
         if (error is RateLimitException) {
           AppNavigation.showRateLimitToast();
         }
@@ -238,10 +252,9 @@ class _ProfileSocialTabState extends State<ProfileSocialTab> {
     if (_selectedSegment == segment) return;
     setState(() {
       _selectedSegment = segment;
-      _error = null;
     });
     widget.onSegmentChanged?.call(segment);
-    if (!_usersBySegment.containsKey(segment)) {
+    if (!_loadedSegments.contains(segment)) {
       _loadSegment(segment);
     }
   }
@@ -249,120 +262,67 @@ class _ProfileSocialTabState extends State<ProfileSocialTab> {
   Future<void> _loadSegment(
     SocialSegment segment, {
     bool forceRefresh = false,
-  }) async {
-    _rateLimitRetryTimer?.cancel();
-    _rateLimitRetryTimer = null;
-    final token = ++_requestToken;
-    final hasSegmentData = _usersBySegment.containsKey(segment);
-    setState(() {
-      _isLoading = !hasSegmentData;
-      _error = null;
-    });
-
-    try {
-      final page = await _performFetch(
-        segment: segment,
-        page: 1,
-        forceRefresh: forceRefresh,
-        requestToken: token,
-      );
-      if (!mounted || token != _requestToken) return;
-
-      setState(() {
-        _usersBySegment[segment] = List.of(page.users);
-        _pageBySegment[segment] = page.pageInfo.currentPage;
-        _hasNextPageBySegment[segment] = page.pageInfo.hasNextPage;
+  }) {
+    final controller = _controllersBySegment[segment]!;
+    SocialUserPage? fetchedPage;
+    return controller.loadFirstPage(
+      errorFormatter: (_) => 'Failed to load ${segment.label.toLowerCase()}.',
+      fetch: (token) async {
+        final page = await _performFetch(
+          segment: segment,
+          page: 1,
+          forceRefresh: forceRefresh,
+          requestToken: token,
+        );
+        fetchedPage = page;
+        return PagedResult(
+          items: page.users,
+          currentPage: page.pageInfo.currentPage,
+          hasNextPage: page.pageInfo.hasNextPage,
+        );
+      },
+      onSuccess: (_) {
+        final page = fetchedPage;
+        if (page == null) return;
+        _loadedSegments.add(segment);
         _totalBySegment[segment] = page.total;
-        _isLoading = false;
-      });
-
-      if (segment == SocialSegment.following) {
-        widget.onFollowingPageChanged?.call(page);
-      } else {
-        widget.onFollowersPageChanged?.call(page);
-      }
-    } on RateLimitException catch (e) {
-      if (!mounted || token != _requestToken) return;
-      if (_usersBySegment.containsKey(segment)) {
-        setState(() {
-          _isLoading = false;
-          _error = null;
-        });
-        AppNavigation.showRateLimitToast();
-        return;
-      }
-      setState(() {
-        _isLoading = true;
-        _error = null;
-      });
-      AppNavigation.showDelayedLoadToast();
-      final delaySeconds = e.retryAfterSeconds > 0 ? e.retryAfterSeconds : 60;
-      _rateLimitRetryTimer?.cancel();
-      _rateLimitRetryTimer = Timer(
-        Duration(seconds: delaySeconds),
-        () => _loadSegment(segment, forceRefresh: forceRefresh),
-      );
-    } catch (_) {
-      if (!mounted || token != _requestToken) return;
-      if (_usersBySegment.containsKey(segment)) {
-        setState(() => _isLoading = false);
-        return;
-      }
-      setState(() {
-        _error = 'Failed to load ${segment.label.toLowerCase()}.';
-        _isLoading = false;
-      });
-    }
+        _notifySegmentPageChanged(segment, page);
+      },
+    );
   }
 
-  Future<void> _loadMore() async {
-    if (_isLoading || _isLoadingMore) return;
-    final hasNext = _hasNextPageBySegment[_selectedSegment] ?? false;
-    if (!hasNext) return;
-
-    final currentPage = _pageBySegment[_selectedSegment] ?? 1;
-    final nextPage = currentPage + 1;
+  Future<void> _loadMore() {
     final segment = _selectedSegment;
-
-    setState(() => _isLoadingMore = true);
-
-    try {
-      final page = await _performFetch(segment: segment, page: nextPage);
-      if (!mounted || _selectedSegment != segment) return;
-
-      final existing = _usersBySegment[segment] ?? [];
-      final existingIds = existing.map((u) => u.id).toSet();
-      final fresh = page.users.where((u) => !existingIds.contains(u.id));
-      final merged = [...existing, ...fresh];
-
-      setState(() {
-        _usersBySegment[segment] = merged;
-        _pageBySegment[segment] = page.pageInfo.currentPage;
-        _hasNextPageBySegment[segment] = page.pageInfo.hasNextPage;
+    final controller = _controllersBySegment[segment]!;
+    SocialUserPage? fetchedPage;
+    return controller.loadMore(
+      fetch: (nextPage, token) async {
+        final page = await _performFetch(
+          segment: segment,
+          page: nextPage,
+          requestToken: token,
+        );
+        fetchedPage = page;
+        return PagedResult(
+          items: page.users,
+          currentPage: page.pageInfo.currentPage,
+          hasNextPage: page.pageInfo.hasNextPage,
+        );
+      },
+      onSuccess: (_) {
+        final page = fetchedPage;
+        if (page == null) return;
         _totalBySegment[segment] = page.total;
-        _isLoadingMore = false;
-      });
-
-      final fullPage = SocialUserPage(
-        pageInfo: page.pageInfo,
-        total: page.total,
-        users: merged,
-      );
-      if (segment == SocialSegment.following) {
-        widget.onFollowingPageChanged?.call(fullPage);
-      } else {
-        widget.onFollowersPageChanged?.call(fullPage);
-      }
-    } on RateLimitException {
-      if (mounted) {
-        setState(() => _isLoadingMore = false);
-        AppNavigation.showRateLimitToast();
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() => _isLoadingMore = false);
-      }
-    }
+        _notifySegmentPageChanged(
+          segment,
+          SocialUserPage(
+            pageInfo: page.pageInfo,
+            total: page.total,
+            users: List<SocialUser>.of(controller.items),
+          ),
+        );
+      },
+    );
   }
 
   Future<void> _handleToggleFollow(SocialUser user) async {
@@ -402,12 +362,15 @@ class _ProfileSocialTabState extends State<ProfileSocialTab> {
 
   void _updateUserAcrossSegments(SocialUser updated) {
     for (final seg in SocialSegment.values) {
-      final list = _usersBySegment[seg];
-      if (list != null) {
-        final idx = list.indexWhere((u) => u.id == updated.id);
-        if (idx != -1) {
-          list[idx] = updated;
-        }
+      final controller = _controllersBySegment[seg];
+      if (controller != null &&
+          controller.items.any((u) => u.id == updated.id)) {
+        controller.mutateItems((list) {
+          final idx = list.indexWhere((u) => u.id == updated.id);
+          if (idx != -1) {
+            list[idx] = updated;
+          }
+        });
       }
     }
   }
@@ -483,75 +446,39 @@ class _ProfileSocialTabState extends State<ProfileSocialTab> {
   }
 
   Widget _buildBody() {
-    if (_isLoading) {
+    final controller = _activeController;
+    if (controller.isLoading) {
       return const AppLoadingIndicator(topPadding: 48);
     }
 
-    if (_error != null) {
+    if (controller.error != null) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 36),
         child: AppErrorView(
-          message: _error!,
+          message: controller.error!,
           onRetry: () => _loadSegment(_selectedSegment),
         ),
       );
     }
 
-    final users = _usersBySegment[_selectedSegment] ?? const [];
+    final users = controller.items;
     final filtered = SocialMathUtils.filterUsersByQuery(users, _searchQuery);
 
     if (users.isEmpty) {
       final emptyText = _selectedSegment == SocialSegment.following
           ? 'No following yet.'
           : 'No followers yet.';
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 48),
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                LucideIcons.userX,
-                size: 40,
-                color: textHint.withValues(alpha: 0.4),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                emptyText,
-                style: const TextStyle(color: textMuted, fontSize: 14),
-              ),
-            ],
-          ),
-        ),
-      );
+      return AppEmptyState(icon: LucideIcons.userX, message: emptyText);
     }
 
     if (filtered.isEmpty && _searchQuery.trim().isNotEmpty) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 48),
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                LucideIcons.search,
-                size: 40,
-                color: textHint.withValues(alpha: 0.4),
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'No users match your search.',
-                style: TextStyle(color: textMuted, fontSize: 14),
-              ),
-            ],
-          ),
-        ),
+      return const AppEmptyState(
+        icon: LucideIcons.search,
+        message: 'No users match your search.',
       );
     }
 
-    final hasNext =
-        (_hasNextPageBySegment[_selectedSegment] ?? false) &&
-        _searchQuery.trim().isEmpty;
+    final hasNext = controller.hasNextPage && _searchQuery.trim().isEmpty;
 
     return Column(
       children: [
@@ -559,7 +486,7 @@ class _ProfileSocialTabState extends State<ProfileSocialTab> {
           if (i > 0) const SizedBox(height: 10),
           _buildUserCard(filtered[i]),
         ],
-        if (_isLoadingMore)
+        if (controller.isLoadingMore)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 20),
             child: AppLoadingIndicator(topPadding: 0),
@@ -593,127 +520,12 @@ class _ProfileSocialTabState extends State<ProfileSocialTab> {
     final isSelf = widget.viewerId != null && user.id == widget.viewerId;
     final isToggling = _togglingUserIds.contains(user.id);
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
-      decoration: BoxDecoration(
-        color: hoverBgColor,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: cardBorderColor),
-      ),
-      child: Row(
-        children: [
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => _handleOpenProfile(user),
-            child: Container(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: cardBorderColor, width: 1.5),
-              ),
-              child: ClipOval(
-                child: AppNetworkImage(
-                  imageUrl: user.avatarUrl,
-                  width: 44,
-                  height: 44,
-                  fallbackIcon: LucideIcons.user,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => _handleOpenProfile(user),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    user.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: textPrimary,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  if (user.isFollower) ...[
-                    const SizedBox(height: 4),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: paletteBlue.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(4),
-                        border: Border.all(
-                          color: paletteBlue.withValues(alpha: 0.4),
-                        ),
-                      ),
-                      child: const Text(
-                        'Follows you',
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: paletteBlue,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-          if (!isSelf) ...[
-            const SizedBox(width: 10),
-            _buildFollowButton(user, isToggling: isToggling),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFollowButton(SocialUser user, {required bool isToggling}) {
-    final isFollowing = user.isFollowing;
-    final double buttonSize = getResponsiveSize(context, 48.0);
-    final double iconSize = getResponsiveSize(context, 22.0);
-    final iconColor = isFollowing ? paletteBlue : textPrimary;
-    final iconData = isFollowing ? LucideIcons.userCheck : LucideIcons.userPlus;
-
-    return Tooltip(
-      message: isFollowing ? 'Following' : 'Follow',
-      child: Material(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          onTap: isToggling ? null : () => _handleToggleFollow(user),
-          borderRadius: BorderRadius.circular(12),
-          splashColor: pressBgColor,
-          highlightColor: pressBgColor,
-          child: Container(
-            width: buttonSize,
-            height: buttonSize,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: cardBorderColor),
-            ),
-            alignment: Alignment.center,
-            child: isToggling
-                ? SizedBox(
-                    width: iconSize * 0.85,
-                    height: iconSize * 0.85,
-                    child: const CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: paletteBlue,
-                    ),
-                  )
-                : Icon(iconData, color: iconColor, size: iconSize),
-          ),
-        ),
-      ),
+    return SocialUserCard(
+      user: user,
+      isSelf: isSelf,
+      isToggling: isToggling,
+      onTap: () => _handleOpenProfile(user),
+      onToggleFollow: () => _handleToggleFollow(user),
     );
   }
 }

@@ -35,13 +35,10 @@ func (c *ReviewConnection) ToProto() *pb.ReviewConnection {
 	if c == nil {
 		return nil
 	}
-	res := &pb.ReviewConnection{
+	return &pb.ReviewConnection{
 		PageInfo: c.PageInfo.ToProto(),
+		Nodes:    MapProto(c.Nodes, (*ReviewNode).ToProto),
 	}
-	for _, node := range c.Nodes {
-		res.Nodes = append(res.Nodes, node.ToProto())
-	}
-	return res
 }
 
 // ReviewNode represents a review

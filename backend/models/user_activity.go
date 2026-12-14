@@ -4,12 +4,9 @@ import pb "goodanime-backend/proto"
 
 // UserActivityUserDTO represents an activity author, messenger, or recipient.
 type UserActivityUserDTO struct {
-	ID     int32  `json:"id"`
-	Name   string `json:"name"`
-	Avatar struct {
-		Large  string `json:"large"`
-		Medium string `json:"medium"`
-	} `json:"avatar"`
+	ID     int32      `json:"id"`
+	Name   string     `json:"name"`
+	Avatar UserAvatar `json:"avatar"`
 }
 
 // ToProto converts UserActivityUserDTO to its protobuf representation.
@@ -18,12 +15,9 @@ func (u *UserActivityUserDTO) ToProto() *pb.UserActivityUser {
 		return nil
 	}
 	return &pb.UserActivityUser{
-		Id:   u.ID,
-		Name: u.Name,
-		Avatar: &pb.UserAvatar{
-			Large:  u.Avatar.Large,
-			Medium: u.Avatar.Medium,
-		},
+		Id:     u.ID,
+		Name:   u.Name,
+		Avatar: u.Avatar.ToProto(),
 	}
 }
 
@@ -58,11 +52,6 @@ func (a *UserActivityDTO) ToProto() *pb.UserActivity {
 		author = a.Messenger
 	}
 
-	textHTML := a.Text
-	if textHTML == "" {
-		textHTML = a.Message
-	}
-
 	actType := a.Type
 	if actType == "" {
 		switch a.Typename {
@@ -79,20 +68,26 @@ func (a *UserActivityDTO) ToProto() *pb.UserActivity {
 		}
 	}
 
+	textBody := a.Text
+	if actType == "MESSAGE" || actType == "MESSAGE_ACTIVITY" || textBody == "" {
+		textBody = a.Message
+	}
+
 	return &pb.UserActivity{
-		Id:         a.ID,
-		Type:       actType,
-		CreatedAt:  a.CreatedAt,
-		IsLiked:    a.IsLiked,
-		LikeCount:  a.LikeCount,
-		ReplyCount: a.ReplyCount,
-		Status:     a.Status,
-		Progress:   a.Progress,
-		TextHtml:   textHTML,
-		IsPrivate:  a.IsPrivate,
-		User:       author.ToProto(),
-		Recipient:  a.Recipient.ToProto(),
-		Media:      a.Media.ToProto(),
+		Id:           a.ID,
+		Type:         actType,
+		CreatedAt:    a.CreatedAt,
+		IsLiked:      a.IsLiked,
+		LikeCount:    a.LikeCount,
+		ReplyCount:   a.ReplyCount,
+		Status:       a.Status,
+		Progress:     a.Progress,
+		TextHtml:     textBody,
+		TextMarkdown: textBody,
+		IsPrivate:    a.IsPrivate,
+		User:         author.ToProto(),
+		Recipient:    a.Recipient.ToProto(),
+		Media:        a.Media.ToProto(),
 	}
 }
 
@@ -107,4 +102,19 @@ type UserActivitiesPageDTO struct {
 // ActivityDTO represents the single activity GraphQL response.
 type ActivityDTO struct {
 	Activity *UserActivityDTO `json:"Activity"`
+}
+
+// SaveTextActivityDTO represents the GraphQL response for SaveTextActivity mutation.
+type SaveTextActivityDTO struct {
+	SaveTextActivity *UserActivityDTO `json:"SaveTextActivity"`
+}
+
+// SaveMessageActivityDTO represents the GraphQL response for SaveMessageActivity mutation.
+type SaveMessageActivityDTO struct {
+	SaveMessageActivity *UserActivityDTO `json:"SaveMessageActivity"`
+}
+
+// DeleteActivityDTO represents the GraphQL response for DeleteActivity mutation.
+type DeleteActivityDTO struct {
+	DeleteActivity DeletedDTO `json:"DeleteActivity"`
 }

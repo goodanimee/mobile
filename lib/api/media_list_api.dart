@@ -10,11 +10,17 @@ class MediaListApi {
     String token,
     String mediaType,
   ) async {
-    final bytes = await FfiCore.executeMediaListCall(userId, token, mediaType);
-    final response = FetchMediaListResponse.fromBuffer(bytes);
-    FfiCore.throwIfError(
-      response.error,
-      contextPrefix: 'Error fetching media list',
+    final response = await FfiCore.callProto(
+      'FetchMediaList',
+      FetchMediaListRequest(
+        userId: userId,
+        type: mediaType,
+        sort: const ['SCORE_DESC'],
+      ),
+      token,
+      FetchMediaListResponse.fromBuffer,
+      (r) => r.error,
+      errorContextPrefix: 'Error fetching media list',
     );
     return MediaListCollection.fromProto(response.collection);
   }
@@ -24,13 +30,13 @@ class MediaListApi {
     SaveMediaListEntryRequest request,
     String token,
   ) async {
-    final bytes = await FfiCore.executeProtoCall(
+    final response = await FfiCore.callProto(
       'SaveMediaListEntry',
-      request.writeToBuffer(),
+      request,
       token,
+      SaveMediaListEntryResponse.fromBuffer,
+      (r) => r.error,
     );
-    final response = SaveMediaListEntryResponse.fromBuffer(bytes);
-    FfiCore.throwIfError(response.error);
     return MediaListEntry.fromProto(response.entry);
   }
 
@@ -38,29 +44,27 @@ class MediaListApi {
   static Future<DeleteMediaListEntryResponse> deleteMediaListEntry(
     DeleteMediaListEntryRequest request,
     String token,
-  ) async {
-    final bytes = await FfiCore.executeProtoCall(
+  ) {
+    return FfiCore.callProto(
       'DeleteMediaListEntry',
-      request.writeToBuffer(),
+      request,
       token,
+      DeleteMediaListEntryResponse.fromBuffer,
+      (r) => r.error,
     );
-    final response = DeleteMediaListEntryResponse.fromBuffer(bytes);
-    FfiCore.throwIfError(response.error);
-    return response;
   }
 
   /// Updates user custom lists on AniList
   static Future<UpdateCustomListsResponse> updateCustomLists(
     UpdateCustomListsRequest request,
     String token,
-  ) async {
-    final bytes = await FfiCore.executeProtoCall(
+  ) {
+    return FfiCore.callProto(
       'UpdateCustomLists',
-      request.writeToBuffer(),
+      request,
       token,
+      UpdateCustomListsResponse.fromBuffer,
+      (r) => r.error,
     );
-    final response = UpdateCustomListsResponse.fromBuffer(bytes);
-    FfiCore.throwIfError(response.error);
-    return response;
   }
 }

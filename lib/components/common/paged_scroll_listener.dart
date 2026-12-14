@@ -14,8 +14,11 @@ class PagedScrollListener extends StatelessWidget {
   /// Whether a fetch operation is currently in progress.
   final bool isLoading;
 
-  /// Distance in pixels from the bottom extent where loading should trigger.
+  /// Distance in pixels from the end extent where loading should trigger.
   final double threshold;
+
+  /// Scroll axis this listener observes.
+  final Axis axis;
 
   /// Creates a paged scroll listener.
   const PagedScrollListener({
@@ -25,6 +28,7 @@ class PagedScrollListener extends StatelessWidget {
     required this.hasMore,
     required this.isLoading,
     this.threshold = 400.0,
+    this.axis = Axis.vertical,
   });
 
   @override
@@ -33,7 +37,7 @@ class PagedScrollListener extends StatelessWidget {
       onNotification: (notification) {
         if (notification is! ScrollUpdateNotification ||
             notification.depth != 0 ||
-            notification.metrics.axis != Axis.vertical) {
+            notification.metrics.axis != axis) {
           return false;
         }
         if (!hasMore || isLoading) return false;

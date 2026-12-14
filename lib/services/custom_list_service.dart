@@ -30,12 +30,16 @@ class CustomListService extends ChangeNotifier {
   List<String> _animeCustomLists = [];
   List<String> _mangaCustomLists = [];
   bool _initialized = false;
+  String? _lastError;
 
   /// Whether the custom list management panel is expanded.
   bool get isPanelOpen => _isPanelOpen;
 
   /// Whether the service has loaded its initial state from cache.
   bool get isInitialized => _initialized;
+
+  /// Last sync error message, if the most recent remote sync failed.
+  String? get lastError => _lastError;
 
   /// Initializes the service by loading cached preferences and lists.
   Future<void> init() async {
@@ -67,6 +71,70 @@ class CustomListService extends ChangeNotifier {
     } catch (_) {}
   }
 
+  Future<SharedPreferences> _writeLocalLists(
+    bool isManga,
+    List<String> lists, {
+    SharedPreferences? prefs,
+    bool notify = true,
+  }) async {
+    final copy = List<String>.from(lists);
+    if (isManga) {
+      _mangaCustomLists = copy;
+    } else {
+      _animeCustomLists = copy;
+    }
+    final resolvedPrefs = prefs ?? await SharedPreferences.getInstance();
+    await resolvedPrefs.setStringList(
+      isManga ? keyMangaCustomLists : keyAnimeCustomLists,
+      copy,
+    );
+    if (notify) {
+      notifyListeners();
+    }
+    return resolvedPrefs;
+  }
+
+  Future<bool> _commitAndSyncLists({
+    required bool isManga,
+    required List<String> previousLists,
+    required List<String> updatedLists,
+    required bool acceptEmptyServerLists,
+    required String errorPrefix,
+  }) async {
+    _lastError = null;
+    final prefs = await _writeLocalLists(isManga, updatedLists);
+
+    try {
+      final token = await AuthService.getRawToken();
+      if (token != null && token.isNotEmpty) {
+        final req = UpdateCustomListsRequest(
+          mediaType: isManga ? 'MANGA' : 'ANIME',
+          customLists: updatedLists,
+        );
+        final response = await MediaListApi.updateCustomLists(req, token);
+        final remoteLists = isManga
+            ? response.mangaCustomLists
+            : response.animeCustomLists;
+        if (acceptEmptyServerLists || remoteLists.isNotEmpty) {
+          await _writeLocalLists(
+            isManga,
+            remoteLists,
+            prefs: prefs,
+            notify: false,
+          );
+        }
+        await UserService.clearCache();
+      }
+      return true;
+    } catch (e) {
+      await _writeLocalLists(isManga, previousLists, prefs: prefs);
+      final msg = e.toString().replaceFirst('Exception: ', '');
+      _lastError = '$errorPrefix: $msg';
+      AppNavigation.showSnackBar(_lastError!);
+      return false;
+    }
+  }
+
   /// Sets the custom lists for the given [mediaType] and persists them.
   Future<void> setCustomLists(String mediaType, List<String> lists) async {
     final isManga = mediaType.toUpperCase() == 'MANGA';
@@ -75,19 +143,7 @@ class CustomListService extends ChangeNotifier {
         .where((e) => e.isNotEmpty)
         .toSet()
         .toList();
-
-    if (isManga) {
-      _mangaCustomLists = sanitized;
-    } else {
-      _animeCustomLists = sanitized;
-    }
-
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList(
-      isManga ? keyMangaCustomLists : keyAnimeCustomLists,
-      sanitized,
-    );
-    notifyListeners();
+    await _writeLocalLists(isManga, sanitized);
   }
 
   /// Sets whether the custom list management drawer is open and persists the state.
@@ -125,56 +181,13 @@ class CustomListService extends ChangeNotifier {
 
     final previousLists = List<String>.from(currentLists);
     final updated = List<String>.from(currentLists)..add(trimmed);
-    if (isManga) {
-      _mangaCustomLists = updated;
-    } else {
-      _animeCustomLists = updated;
-    }
-
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList(
-      isManga ? keyMangaCustomLists : keyAnimeCustomLists,
-      updated,
+    return _commitAndSyncLists(
+      isManga: isManga,
+      previousLists: previousLists,
+      updatedLists: updated,
+      acceptEmptyServerLists: false,
+      errorPrefix: 'Failed to sync custom list',
     );
-    notifyListeners();
-
-    try {
-      final token = await AuthService.getRawToken();
-      if (token != null && token.isNotEmpty) {
-        final req = UpdateCustomListsRequest(
-          mediaType: isManga ? 'MANGA' : 'ANIME',
-          customLists: updated,
-        );
-        final response = await MediaListApi.updateCustomLists(req, token);
-        if (isManga) {
-          if (response.mangaCustomLists.isNotEmpty) {
-            _mangaCustomLists = List.from(response.mangaCustomLists);
-            await prefs.setStringList(keyMangaCustomLists, _mangaCustomLists);
-          }
-        } else {
-          if (response.animeCustomLists.isNotEmpty) {
-            _animeCustomLists = List.from(response.animeCustomLists);
-            await prefs.setStringList(keyAnimeCustomLists, _animeCustomLists);
-          }
-        }
-        await UserService.clearCache();
-      }
-      return true;
-    } catch (e) {
-      if (isManga) {
-        _mangaCustomLists = previousLists;
-      } else {
-        _animeCustomLists = previousLists;
-      }
-      await prefs.setStringList(
-        isManga ? keyMangaCustomLists : keyAnimeCustomLists,
-        previousLists,
-      );
-      notifyListeners();
-      final msg = e.toString().replaceFirst('Exception: ', '');
-      AppNavigation.showSnackBar('Failed to sync custom list: $msg');
-      return false;
-    }
   }
 
   /// Deletes a custom list by [name] for the specified [mediaType].
@@ -183,60 +196,20 @@ class CustomListService extends ChangeNotifier {
     final isManga = mediaType.toUpperCase() == 'MANGA';
     final currentLists = isManga ? _mangaCustomLists : _animeCustomLists;
 
-    final initialCount = currentLists.length;
     final updated = currentLists
         .where((item) => item.toLowerCase() != trimmed.toLowerCase())
         .toList();
 
-    if (updated.length == initialCount) return false;
+    if (updated.length == currentLists.length) return false;
 
     final previousLists = List<String>.from(currentLists);
-    if (isManga) {
-      _mangaCustomLists = updated;
-    } else {
-      _animeCustomLists = updated;
-    }
-
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList(
-      isManga ? keyMangaCustomLists : keyAnimeCustomLists,
-      updated,
+    return _commitAndSyncLists(
+      isManga: isManga,
+      previousLists: previousLists,
+      updatedLists: updated,
+      acceptEmptyServerLists: true,
+      errorPrefix: 'Failed to sync list deletion',
     );
-    notifyListeners();
-
-    try {
-      final token = await AuthService.getRawToken();
-      if (token != null && token.isNotEmpty) {
-        final req = UpdateCustomListsRequest(
-          mediaType: isManga ? 'MANGA' : 'ANIME',
-          customLists: updated,
-        );
-        final response = await MediaListApi.updateCustomLists(req, token);
-        if (isManga) {
-          _mangaCustomLists = List.from(response.mangaCustomLists);
-          await prefs.setStringList(keyMangaCustomLists, _mangaCustomLists);
-        } else {
-          _animeCustomLists = List.from(response.animeCustomLists);
-          await prefs.setStringList(keyAnimeCustomLists, _animeCustomLists);
-        }
-        await UserService.clearCache();
-      }
-      return true;
-    } catch (e) {
-      if (isManga) {
-        _mangaCustomLists = previousLists;
-      } else {
-        _animeCustomLists = previousLists;
-      }
-      await prefs.setStringList(
-        isManga ? keyMangaCustomLists : keyAnimeCustomLists,
-        previousLists,
-      );
-      notifyListeners();
-      final msg = e.toString().replaceFirst('Exception: ', '');
-      AppNavigation.showSnackBar('Failed to sync list deletion: $msg');
-      return false;
-    }
   }
 
   /// Resets state for logout or testing.
@@ -245,6 +218,7 @@ class CustomListService extends ChangeNotifier {
     _animeCustomLists = [];
     _mangaCustomLists = [];
     _initialized = false;
+    _lastError = null;
     notifyListeners();
   }
 }

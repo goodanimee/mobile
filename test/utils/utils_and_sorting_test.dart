@@ -208,32 +208,19 @@ void main() {
   });
 
   group('StringUtils & ColorUtils', () {
-    test(
-      'StringUtils formats language abbreviations, capitalization, durations, and plurals',
-      () {
-        expect(StringUtils.getLanguageAbbreviation('Japanese'), 'JP');
-        expect(StringUtils.getLanguageAbbreviation('English'), 'EN');
-        expect(StringUtils.getLanguageAbbreviation(null), 'Link');
-        expect(StringUtils.capitalize('SLICE OF LIFE'), 'Slice Of Life');
-        expect(StringUtils.formatAiringDuration(3600 * 48), '2 days');
-        expect(StringUtils.formatAiringDuration(3600 * 5), '5 hours');
-        expect(StringUtils.formatAiringDuration(1200), 'an hour');
-        expect(StringUtils.pluralize(1, 'Episode', 'Episodes'), 'Episode');
-        expect(StringUtils.pluralize(12, 'Episode', 'Episodes'), 'Episodes');
-      },
-    );
+    test('StringUtils formats capitalization and airing durations', () {
+      expect(StringUtils.capitalize('SLICE OF LIFE'), 'Slice Of Life');
+      expect(StringUtils.formatAiringDuration(3600 * 48), '2 days');
+      expect(StringUtils.formatAiringDuration(3600 * 5), '5 hours');
+      expect(StringUtils.formatAiringDuration(1200), 'an hour');
+    });
 
-    test(
-      'ColorUtils.fromHex parses 6-digit and 8-digit hex strings and falls back on invalid input',
-      () {
-        expect(ColorUtils.fromHex('#3B82F6'), const Color(0xFF3B82F6));
-        expect(ColorUtils.fromHex('803B82F6'), const Color(0x803B82F6));
-        expect(
-          ColorUtils.fromHex('invalid', fallback: Colors.transparent),
-          Colors.transparent,
-        );
-        expect(ColorUtils.fromHex(null, fallback: Colors.black), Colors.black);
-      },
-    );
+    test('ColorUtils.tryFromHex returns Color or null on invalid input', () {
+      expect(ColorUtils.tryFromHex('#3B82F6'), const Color(0xFF3B82F6));
+      expect(ColorUtils.tryFromHex('803B82F6'), const Color(0x803B82F6));
+      expect(ColorUtils.tryFromHex('invalid'), isNull);
+      expect(ColorUtils.tryFromHex(''), isNull);
+      expect(ColorUtils.tryFromHex(null), isNull);
+    });
   });
 }

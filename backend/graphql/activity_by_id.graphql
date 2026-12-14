@@ -27,7 +27,7 @@ query GetActivityById($activityId: Int!) {
           romaji
           userPreferred
         }
-        averageScore
+        averageScore: weightedScore
         coverImage {
           medium
           large
@@ -43,8 +43,6 @@ query GetActivityById($activityId: Int!) {
         siteUrl
         startDate {
           year
-          month
-          day
         }
       }
     }
@@ -55,7 +53,7 @@ query GetActivityById($activityId: Int!) {
       isLiked
       likeCount
       replyCount
-      text(asHtml: true)
+      text(asHtml: false)
       user {
         id
         name
@@ -72,7 +70,7 @@ query GetActivityById($activityId: Int!) {
       isLiked
       likeCount
       replyCount
-      message(asHtml: true)
+      message(asHtml: false)
       isPrivate
       messenger {
         id

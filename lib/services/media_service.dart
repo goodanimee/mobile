@@ -1,10 +1,7 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 import 'package:goodanime/models/activity/activity.dart';
 import 'package:goodanime/models/common/common.dart';
 import 'package:goodanime/models/media/media.dart';
-import 'package:protobuf/protobuf.dart';
 
 import '../api/media_details_api.dart';
 import '../proto/api.pb.dart';
@@ -35,76 +32,6 @@ class MediaService {
   static String _staffKey(int staffId, int charPage, int staffPage) =>
       'v1:$staffId:$charPage:$staffPage';
 
-  static Future<TResult>
-  _getOrFetchCached<TProto extends GeneratedMessage, TResult>({
-    required CacheNamespace namespace,
-    required String key,
-    required String singleflightKey,
-    required TProto Function(Uint8List bytes) decoder,
-    required TResult Function(TProto proto) fromProto,
-    required TProto Function(TResult value) toProto,
-    required Future<TResult> Function(String token) fetcher,
-    bool forceRefresh = false,
-    void Function(TResult fresh)? onBackgroundUpdated,
-    void Function(Object error)? onBackgroundError,
-  }) async {
-    if (!forceRefresh) {
-      final cached = await CacheStore.instance.readProto(
-        namespace,
-        key,
-        decoder,
-      );
-      if (cached != null) {
-        final value = fromProto(cached.value);
-        if (!cached.isFresh && RateLimitGuard.canRunBackgroundRefresh()) {
-          unawaited(
-            _fetchAndCache(
-              namespace: namespace,
-              key: key,
-              singleflightKey: singleflightKey,
-              toProto: toProto,
-              fetcher: fetcher,
-            ).then(
-              (fresh) => onBackgroundUpdated?.call(fresh),
-              onError: (Object error) => onBackgroundError?.call(error),
-            ),
-          );
-        }
-        return value;
-      }
-    }
-
-    return _fetchAndCache(
-      namespace: namespace,
-      key: key,
-      singleflightKey: singleflightKey,
-      toProto: toProto,
-      fetcher: fetcher,
-    );
-  }
-
-  static Future<TResult>
-  _fetchAndCache<TProto extends GeneratedMessage, TResult>({
-    required CacheNamespace namespace,
-    required String key,
-    required String singleflightKey,
-    required TProto Function(TResult value) toProto,
-    required Future<TResult> Function(String token) fetcher,
-  }) {
-    return CacheStore.instance.singleflight(singleflightKey, () async {
-      final epoch = CacheStore.instance.clearEpoch;
-      final token = await AuthService.getRawToken() ?? '';
-      final result = await fetcher(token);
-      await CacheStore.instance.writeProto(
-        namespace,
-        key,
-        toProto(result),
-        expectedEpoch: epoch,
-      );
-      return result;
-    });
-  }
-
   /// Fetches media details from cache or network with SWR.
   static Future<Media?> getMediaDetails(
     int mediaId, {
@@ -112,7 +39,7 @@ class MediaService {
     void Function(Media fresh)? onBackgroundUpdated,
     void Function(Object error)? onBackgroundError,
   }) {
-    return _getOrFetchCached<pb_media.Media, Media>(
+    return SwrCache.getOrFetchModel<pb_media.Media, Media>(
       namespace: CacheNamespace.mediaDetails,
       key: _mediaKey(mediaId),
       singleflightKey: 'media:$mediaId',
@@ -142,27 +69,24 @@ class MediaService {
   static Future<void> patchCachedMediaEntry(
     int mediaId,
     MediaOptionsResult result,
-  ) async {
-    final cached = await CacheStore.instance.readProto(
+  ) {
+    return CacheStore.instance.patchProto<pb_media.Media>(
       CacheNamespace.mediaDetails,
       _mediaKey(mediaId),
       pb_media.Media.fromBuffer,
+      (pbCurrent) {
+        final media = Media.fromProto(pbCurrent);
+        if (result.deleted) {
+          return media.copyWith(clearMediaListEntry: true).toProto();
+        }
+        if (result.entry != null) {
+          return media
+              .copyWith(mediaListEntry: result.entry!.toMediaListEntry())
+              .toProto();
+        }
+        return null;
+      },
     );
-    if (cached == null) return;
-
-    final media = Media.fromProto(cached.value);
-    final Media updated;
-    if (result.deleted) {
-      updated = media.copyWith(clearMediaListEntry: true);
-    } else if (result.entry != null) {
-      updated = media.copyWith(
-        mediaListEntry: result.entry!.toMediaListEntry(),
-      );
-    } else {
-      return;
-    }
-
-    await saveCachedMediaDetails(updated);
   }
 
   static Future<void> _updateFavouriteCache(
@@ -230,7 +154,10 @@ class MediaService {
 
   /// Fetches character pagination results for a media.
   static Future<CharacterConnection> getCharacters(int mediaId, int page) {
-    return _getOrFetchCached<pb_char.CharacterConnection, CharacterConnection>(
+    return SwrCache.getOrFetchModel<
+      pb_char.CharacterConnection,
+      CharacterConnection
+    >(
       namespace: CacheNamespace.mediaDetails,
       key: 'v1:chars:$mediaId:$page',
       singleflightKey: 'mediaChars:$mediaId:$page',
@@ -246,7 +173,7 @@ class MediaService {
 
   /// Fetches staff pagination results for a media.
   static Future<StaffConnection> getStaff(int mediaId, int page) {
-    return _getOrFetchCached<pb_staff.StaffConnection, StaffConnection>(
+    return SwrCache.getOrFetchModel<pb_staff.StaffConnection, StaffConnection>(
       namespace: CacheNamespace.mediaDetails,
       key: 'v1:staff:$mediaId:$page',
       singleflightKey: 'mediaStaff:$mediaId:$page',
@@ -265,7 +192,7 @@ class MediaService {
     int mediaId,
     int page,
   ) {
-    return _getOrFetchCached<
+    return SwrCache.getOrFetchModel<
       pb_rec.RecommendationConnection,
       RecommendationConnection
     >(
@@ -292,7 +219,10 @@ class MediaService {
     int page, {
     bool forceRefresh = false,
   }) {
-    return _getOrFetchCached<pb_review.ReviewConnection, ReviewConnection>(
+    return SwrCache.getOrFetchModel<
+      pb_review.ReviewConnection,
+      ReviewConnection
+    >(
       namespace: CacheNamespace.mediaDetails,
       key: 'v1:reviews:$mediaId:$page',
       singleflightKey: 'mediaReviews:$mediaId:$page',
@@ -313,20 +243,7 @@ class MediaService {
     ReviewUserRating rating,
   ) async {
     final token = await AuthService.getRawToken() ?? '';
-    pb_review.ReviewUserRating protoRating;
-    switch (rating) {
-      case ReviewUserRating.upVote:
-        protoRating = pb_review.ReviewUserRating.REVIEW_USER_RATING_UP_VOTE;
-        break;
-      case ReviewUserRating.downVote:
-        protoRating = pb_review.ReviewUserRating.REVIEW_USER_RATING_DOWN_VOTE;
-        break;
-      case ReviewUserRating.noVote:
-        protoRating =
-            pb_review.ReviewUserRating.REVIEW_USER_RATING_NO_VOTE_UNSPECIFIED;
-        break;
-    }
-    final req = RateReviewRequest(reviewId: reviewId, rating: protoRating);
+    final req = RateReviewRequest(reviewId: reviewId, rating: rating.toProto());
     return MediaApi.rateReview(req, token);
   }
 
@@ -336,7 +253,7 @@ class MediaService {
     int page, {
     bool forceRefresh = false,
   }) {
-    return _getOrFetchCached<
+    return SwrCache.getOrFetchModel<
       FetchMediaActivitiesResponse,
       ListActivityConnection
     >(
@@ -368,7 +285,7 @@ class MediaService {
     void Function(Studio fresh)? onBackgroundUpdated,
     void Function(Object error)? onBackgroundError,
   }) {
-    return _getOrFetchCached<pb_studio.Studio, Studio>(
+    return SwrCache.getOrFetchModel<pb_studio.Studio, Studio>(
       namespace: CacheNamespace.studio,
       key: _studioKey(studioId, page),
       singleflightKey: 'studio:$studioId:$page',
@@ -391,24 +308,21 @@ class MediaService {
     final req = ToggleFavouriteStudioRequest()..studioId = studioId;
     await MediaApi.toggleFavouriteStudio(req, token);
 
-    final key = _studioKey(studioId, 1);
-    final cached = await CacheStore.instance.readProto(
+    await CacheStore.instance.patchProto(
       CacheNamespace.studio,
-      key,
+      _studioKey(studioId, 1),
       pb_studio.Studio.fromBuffer,
-    );
-    if (cached == null) return;
-    final current = Studio.fromProto(cached.value);
-    final wasFav = current.isFavourite ?? false;
-    final count = current.favourites ?? 0;
-    final updated = current.copyWith(
-      isFavourite: !wasFav,
-      favourites: !wasFav ? count + 1 : (count > 0 ? count - 1 : 0),
-    );
-    await CacheStore.instance.writeProto(
-      CacheNamespace.studio,
-      key,
-      updated.toProto(),
+      (pbCurrent) {
+        final current = Studio.fromProto(pbCurrent);
+        final wasFav = current.isFavourite ?? false;
+        final count = current.favourites ?? 0;
+        return current
+            .copyWith(
+              isFavourite: !wasFav,
+              favourites: !wasFav ? count + 1 : (count > 0 ? count - 1 : 0),
+            )
+            .toProto();
+      },
     );
   }
 
@@ -421,7 +335,7 @@ class MediaService {
     void Function(Staff fresh)? onBackgroundUpdated,
     void Function(Object error)? onBackgroundError,
   }) {
-    return _getOrFetchCached<pb_staff.Staff, Staff>(
+    return SwrCache.getOrFetchModel<pb_staff.Staff, Staff>(
       namespace: CacheNamespace.staff,
       key: _staffKey(staffId, characterPage, staffPage),
       singleflightKey: 'staff:$staffId:$characterPage:$staffPage',
@@ -448,24 +362,21 @@ class MediaService {
     final req = ToggleFavouriteStaffRequest()..staffId = staffId;
     await MediaApi.toggleFavouriteStaff(req, token);
 
-    final key = _staffKey(staffId, 1, 1);
-    final cached = await CacheStore.instance.readProto(
+    await CacheStore.instance.patchProto(
       CacheNamespace.staff,
-      key,
+      _staffKey(staffId, 1, 1),
       pb_staff.Staff.fromBuffer,
-    );
-    if (cached == null) return;
-    final current = Staff.fromProto(cached.value);
-    final wasFav = current.isFavourite ?? false;
-    final count = current.favourites ?? 0;
-    final updated = current.copyWith(
-      isFavourite: !wasFav,
-      favourites: !wasFav ? count + 1 : (count > 0 ? count - 1 : 0),
-    );
-    await CacheStore.instance.writeProto(
-      CacheNamespace.staff,
-      key,
-      updated.toProto(),
+      (pbCurrent) {
+        final current = Staff.fromProto(pbCurrent);
+        final wasFav = current.isFavourite ?? false;
+        final count = current.favourites ?? 0;
+        return current
+            .copyWith(
+              isFavourite: !wasFav,
+              favourites: !wasFav ? count + 1 : (count > 0 ? count - 1 : 0),
+            )
+            .toProto();
+      },
     );
   }
 }

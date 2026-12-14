@@ -20,22 +20,23 @@ func (r *ActivityReplyDTO) ToProto() *pb.ActivityReply {
 		return nil
 	}
 	return &pb.ActivityReply{
-		Id:         r.ID,
-		UserId:     r.UserID,
-		ActivityId: r.ActivityID,
-		Text:       r.Text,
-		CreatedAt:  r.CreatedAt,
-		LikeCount:  r.LikeCount,
-		IsLiked:    r.IsLiked,
-		User:       r.User.ToProto(),
+		Id:           r.ID,
+		UserId:       r.UserID,
+		ActivityId:   r.ActivityID,
+		Text:         r.Text,
+		TextMarkdown: r.Text,
+		CreatedAt:    r.CreatedAt,
+		LikeCount:    r.LikeCount,
+		IsLiked:      r.IsLiked,
+		User:         r.User.ToProto(),
 	}
 }
 
 // ActivityRepliesPageDTO represents the paginated GraphQL response for activity replies.
 type ActivityRepliesPageDTO struct {
 	Page struct {
-		PageInfo        FavouritePageInfoDTO `json:"pageInfo"`
-		ActivityReplies []ActivityReplyDTO   `json:"activityReplies"`
+		PageInfo        PageInfo           `json:"pageInfo"`
+		ActivityReplies []ActivityReplyDTO `json:"activityReplies"`
 	} `json:"Page"`
 }
 
@@ -44,7 +45,7 @@ type SaveActivityReplyDTO struct {
 	SaveActivityReply *ActivityReplyDTO `json:"SaveActivityReply"`
 }
 
-// ToggleActivityReplyLikeDTO represents the GraphQL response for ToggleLike on an activity reply.
-type ToggleActivityReplyLikeDTO struct {
-	ToggleLike []ToggleActivityLike `json:"ToggleLike"`
+// DeleteActivityReplyDTO represents the GraphQL response for DeleteActivityReply mutation.
+type DeleteActivityReplyDTO struct {
+	DeleteActivityReply DeletedDTO `json:"DeleteActivityReply"`
 }

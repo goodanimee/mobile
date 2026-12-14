@@ -1,5 +1,4 @@
 import '../../proto/media_edge.pb.dart' as pb;
-import '../../proto/media_min.pb.dart' as pbm;
 import 'media_min.dart';
 
 /// Represents a link between two media
@@ -23,10 +22,7 @@ class MediaEdge {
 
   /// Converts the media edge to a protobuf object
   pb.MediaEdge toProto() {
-    return pb.MediaEdge(
-      relationType: relationType,
-      node: node?.toProto() as pbm.MediaMin,
-    );
+    return pb.MediaEdge(relationType: relationType, node: node?.toMinProto());
   }
 }
 

@@ -45,8 +45,8 @@ class MediaCard extends StatelessWidget {
     this.isAdult = false,
     this.onTap,
     this.onLongPress,
-    this.favouriteBadge,
-    this.adultBadge,
+    this.favouriteBadge = const FavouriteBadge(hasBackground: true),
+    this.adultBadge = const AdultBadge(),
   });
 
   @override

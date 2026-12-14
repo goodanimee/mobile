@@ -1,0 +1,39 @@
+mutation SaveMessageActivity(
+  $id: Int
+  $message: String
+  $recipientId: Int
+  $private: Boolean
+) {
+  SaveMessageActivity(
+    id: $id
+    message: $message
+    recipientId: $recipientId
+    private: $private
+  ) {
+    __typename
+    id
+    type
+    createdAt
+    isLiked
+    likeCount
+    replyCount
+    message(asHtml: false)
+    isPrivate
+    messenger {
+      id
+      name
+      avatar {
+        large
+        medium
+      }
+    }
+    recipient {
+      id
+      name
+      avatar {
+        large
+        medium
+      }
+    }
+  }
+}

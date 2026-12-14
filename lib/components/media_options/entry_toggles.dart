@@ -2,6 +2,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/theme.dart';
+import 'option_section_card.dart';
 
 /// Card containing visibility and privacy toggles for a media list entry
 class EntryToggles extends StatelessWidget {
@@ -79,47 +80,30 @@ class EntryToggles extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: const Color(0xFF161616),
-          border: Border.all(color: cardBorderColor),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'VISIBILITY',
-              style: TextStyle(
-                color: textMuted,
-                fontSize: 11,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 0.8,
-              ),
-            ),
-            const SizedBox(height: 8),
-            _buildToggleRow(
-              context: context,
-              icon: LucideIcons.lock,
-              title: 'Private',
-              subtitle: 'Hide entry from your public profile',
-              value: isPrivate,
-              onChanged: onPrivateChanged,
-            ),
-            const Divider(color: cardBorderColor, height: 16),
-            _buildToggleRow(
-              context: context,
-              icon: LucideIcons.eyeOff,
-              title: 'Hide from Status Lists',
-              subtitle: 'Exclude entry from standard status lists',
-              value: isHiddenFromStatusLists,
-              onChanged: onHiddenFromStatusListsChanged,
-            ),
-          ],
-        ),
+    return OptionSectionCard(
+      title: 'VISIBILITY',
+      titleSpacing: 8,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildToggleRow(
+            context: context,
+            icon: LucideIcons.lock,
+            title: 'Private',
+            subtitle: 'Hide entry from your public profile',
+            value: isPrivate,
+            onChanged: onPrivateChanged,
+          ),
+          const Divider(color: cardBorderColor, height: 16),
+          _buildToggleRow(
+            context: context,
+            icon: LucideIcons.eyeOff,
+            title: 'Hide from Status Lists',
+            subtitle: 'Exclude entry from standard status lists',
+            value: isHiddenFromStatusLists,
+            onChanged: onHiddenFromStatusListsChanged,
+          ),
+        ],
       ),
     );
   }

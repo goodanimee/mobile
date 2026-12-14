@@ -80,13 +80,5 @@ void main() {
         expect(persisted, <int, int>{42: 1200, 99: 300});
       },
     );
-
-    test('clearSeenStoryActivityIds removes persisted seen state', () async {
-      await DiscoveryService.markStorySeen(userId: 7, activityId: 888);
-      expect(await DiscoveryService.getSeenStoryActivityIds(), isNotEmpty);
-
-      await DiscoveryService.clearSeenStoryActivityIds();
-      expect(await DiscoveryService.getSeenStoryActivityIds(), isEmpty);
-    });
   });
 }

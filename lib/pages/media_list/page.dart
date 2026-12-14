@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/components/feedback/feedback.dart';
 import 'package:goodanime/components/navigation/navigation.dart';
 import 'package:goodanime/models/common/common.dart';
 import 'package:goodanime/models/media/media.dart';
@@ -23,9 +23,6 @@ class MediaListTab extends StatefulWidget {
   /// Whether to display items in a grid.
   final bool isGridMode;
 
-  /// Callback for signing out.
-  final VoidCallback onSignOut;
-
   /// Callback when the list of categories changes.
   final void Function(
     List<MediaListStatus> statuses,
@@ -39,7 +36,6 @@ class MediaListTab extends StatefulWidget {
     super.key,
     required this.mediaType,
     this.isGridMode = false,
-    required this.onSignOut,
     this.onSectionsChanged,
   });
 
@@ -47,8 +43,7 @@ class MediaListTab extends StatefulWidget {
   State<MediaListTab> createState() => _MediaListTabState();
 }
 
-class _MediaListTabState extends State<MediaListTab>
-    with SingleTickerProviderStateMixin {
+class _MediaListTabState extends State<MediaListTab> {
   final _scrollController = ScrollController();
   late MediaListController _controller;
 
@@ -63,9 +58,10 @@ class _MediaListTabState extends State<MediaListTab>
     'completed_date': false,
   };
 
-  late final AnimationController _sortMenuController;
-  late final Animation<double> _sortMenuAnimation;
-  late final Animation<double> _iconsFade;
+  List<MediaListEntryWithMedia>? _lastSourceEntries;
+  String? _lastSortType;
+  bool? _lastSortAscending;
+  List<MediaListEntryWithMedia> _cachedSortedEntries = const [];
 
   String get _sortTypePrefKey => '${widget.mediaType.toLowerCase()}_sort_type';
   String _sortDirPrefKey(String key) =>
@@ -76,19 +72,6 @@ class _MediaListTabState extends State<MediaListTab>
     super.initState();
     _controller = MediaListController.forType(widget.mediaType);
     _controller.addListener(_onControllerUpdated);
-
-    _sortMenuController = AnimationController(
-      vsync: this,
-      duration: kAnimStandard,
-    );
-    _sortMenuAnimation = CurvedAnimation(
-      parent: _sortMenuController,
-      curve: kCurveSymmetric,
-    );
-    _iconsFade = CurvedAnimation(
-      parent: _sortMenuController,
-      curve: const Interval(0.5, 1.0, curve: Curves.easeIn),
-    );
 
     _loadSortSettings().then((_) {
       if (mounted) {
@@ -129,7 +112,6 @@ class _MediaListTabState extends State<MediaListTab>
   void dispose() {
     _controller.removeListener(_onControllerUpdated);
     _scrollController.dispose();
-    _sortMenuController.dispose();
     super.dispose();
   }
 
@@ -169,20 +151,9 @@ class _MediaListTabState extends State<MediaListTab>
   }
 
   void _toggleSortMenu() {
-    if (_showSortMenu) {
-      _sortMenuController.reverse().then((_) {
-        if (mounted) {
-          setState(() {
-            _showSortMenu = false;
-          });
-        }
-      });
-    } else {
-      setState(() {
-        _showSortMenu = true;
-      });
-      _sortMenuController.forward();
-    }
+    setState(() {
+      _showSortMenu = !_showSortMenu;
+    });
   }
 
   Future<void> _showItemOptions(
@@ -201,19 +172,22 @@ class _MediaListTabState extends State<MediaListTab>
   Future<void> _loadSortSettings() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (!mounted) return;
       final type = prefs.getString(_sortTypePrefKey);
-      if (type != null) {
-        setState(() {
-          _sortType = type;
-        });
-      }
+      final updatedDirections = <String, bool>{};
       for (final key in _sortDirections.keys) {
         final val = prefs.getBool(_sortDirPrefKey(key));
         if (val != null) {
-          setState(() {
-            _sortDirections[key] = val;
-          });
+          updatedDirections[key] = val;
         }
+      }
+      if (type != null || updatedDirections.isNotEmpty) {
+        setState(() {
+          if (type != null) {
+            _sortType = type;
+          }
+          _sortDirections.addAll(updatedDirections);
+        });
       }
     } catch (_) {}
   }
@@ -228,13 +202,26 @@ class _MediaListTabState extends State<MediaListTab>
     } catch (_) {}
   }
 
-  void _sortEntries(List<MediaListEntryWithMedia> entries) {
+  List<MediaListEntryWithMedia> _getSortedEntries(
+    List<MediaListEntryWithMedia> activeEntries,
+  ) {
     final isAscending = _sortDirections[_sortType] ?? false;
+    if (identical(_lastSourceEntries, activeEntries) &&
+        _lastSortType == _sortType &&
+        _lastSortAscending == isAscending) {
+      return _cachedSortedEntries;
+    }
+    final sorted = List<MediaListEntryWithMedia>.from(activeEntries);
     MediaListSortUtils.sortEntries(
-      entries,
+      sorted,
       sortType: _sortType,
       isAscending: isAscending,
     );
+    _lastSourceEntries = activeEntries;
+    _lastSortType = _sortType;
+    _lastSortAscending = isAscending;
+    _cachedSortedEntries = sorted;
+    return sorted;
   }
 
   @override
@@ -268,9 +255,7 @@ class _MediaListTabState extends State<MediaListTab>
             orElse: () => _controller.lists.first,
           );
     final activeName = activeList.name;
-    final activeEntries = activeList.entries;
-    final sortedEntries = List<MediaListEntryWithMedia>.from(activeEntries);
-    _sortEntries(sortedEntries);
+    final sortedEntries = _getSortedEntries(activeList.entries);
 
     return Stack(
       children: [
@@ -351,8 +336,6 @@ class _MediaListTabState extends State<MediaListTab>
           ],
           activeSortType: _sortType,
           sortDirections: _sortDirections,
-          sizeAnimation: _sortMenuAnimation,
-          fadeAnimation: _iconsFade,
           topOffset: 60,
           rightOffset: 16,
           onDismiss: _toggleSortMenu,

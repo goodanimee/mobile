@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:goodanime/components/cards/cards.dart';
 import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/components/detail/detail.dart';
+import 'package:goodanime/components/feedback/feedback.dart';
 import 'package:goodanime/models/activity/activity.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:goodanime/models/user/user.dart';
@@ -7,13 +11,13 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
-import '../../../api/ffi_core.dart';
 import '../../../services/media_service.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
+import '../../../utils/paged_list_controller.dart';
 import '../../../utils/utils.dart';
 import '../../activity/widgets/activity_comments_sheet.dart';
-import '../widgets/social/review_sheet.dart';
+import '../widgets/review_sheet.dart';
 
 /// Tab displaying paginated reviews for a media item
 class MediaReviewsTab extends StatefulWidget {
@@ -28,9 +32,6 @@ class MediaReviewsTab extends StatefulWidget {
 
   /// The media type - ANIME or MANGA.
   final String mediaType;
-
-  /// Whether this tab is nested
-  final bool isNested;
 
   /// Trigger for refreshing tab content
   final int refreshTrigger;
@@ -55,7 +56,6 @@ class MediaReviewsTab extends StatefulWidget {
     this.initialData,
     required this.mediaName,
     required this.mediaType,
-    this.isNested = false,
     this.refreshTrigger = 0,
     this.onUserTap,
     this.fetchActivities,
@@ -68,34 +68,43 @@ class MediaReviewsTab extends StatefulWidget {
 }
 
 class _MediaReviewsTabState extends State<MediaReviewsTab> {
-  final List<ReviewNode> _reviews = [];
-  int _currentPage = 1;
-  bool _hasNextPage = false;
-  bool _isFetchingMore = false;
-
-  final List<ListActivity> _activities = [];
-  bool _isLoadingActivities = true;
-  String? _activitiesError;
-  int _activitiesCurrentPage = 1;
-  bool _activitiesHasNextPage = false;
-  bool _isFetchingMoreActivities = false;
+  late final PagedListController<ReviewNode> _reviewsController;
+  late final PagedListController<ListActivity> _activitiesController;
   final Set<int> _togglingActivities = {};
 
   @override
   void initState() {
     super.initState();
-    if (widget.initialData != null) {
-      _reviews.addAll(widget.initialData!.nodes);
-      _hasNextPage = widget.initialData!.pageInfo.hasNextPage;
-    }
-    _fetchActivities();
+    _reviewsController = PagedListController<ReviewNode>(
+      initialItems: widget.initialData?.nodes ?? const [],
+      initialHasNextPage: widget.initialData?.pageInfo.hasNextPage ?? false,
+      initialIsLoading: false,
+    )..addListener(_onControllerChanged);
+
+    _activitiesController = PagedListController<ListActivity>()
+      ..addListener(_onControllerChanged);
+
+    unawaited(_fetchActivities());
+  }
+
+  void _onControllerChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _reviewsController.removeListener(_onControllerChanged);
+    _activitiesController.removeListener(_onControllerChanged);
+    _reviewsController.dispose();
+    _activitiesController.dispose();
+    super.dispose();
   }
 
   @override
   void didUpdateWidget(MediaReviewsTab oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.refreshTrigger != oldWidget.refreshTrigger) {
-      _fetchActivities(forceRefresh: true);
+      unawaited(_fetchActivities(forceRefresh: true));
     }
   }
 
@@ -113,8 +122,8 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
         await MediaService.toggleActivityLike(activity.id);
       }
       if (mounted) {
-        setState(() {
-          final index = _activities.indexWhere(
+        _activitiesController.mutateItems((items) {
+          final index = items.indexWhere(
             (element) => element.id == activity.id,
           );
           if (index != -1) {
@@ -122,7 +131,7 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
             final nextLikeCount = nextLiked
                 ? activity.likeCount + 1
                 : activity.likeCount - 1;
-            _activities[index] = activity.copyWith(
+            items[index] = activity.copyWith(
               isLiked: nextLiked,
               likeCount: nextLikeCount,
             );
@@ -147,181 +156,85 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
     }
   }
 
-  Future<void> _fetchActivities({bool forceRefresh = false}) async {
-    try {
-      final connection = widget.fetchActivities != null
-          ? await widget.fetchActivities!(widget.mediaId, 1)
-          : await MediaService.getActivities(
-              widget.mediaId,
-              1,
-              forceRefresh: forceRefresh,
-            );
-      if (mounted) {
-        setState(() {
-          _activities.clear();
-          _activities.addAll(connection.nodes);
-          _activitiesCurrentPage = 1;
-          _activitiesHasNextPage = connection.pageInfo.hasNextPage;
-          _isLoadingActivities = false;
-          _activitiesError = null;
-        });
-      }
-    } on RateLimitException {
-      if (mounted) {
-        setState(() {
-          _isLoadingActivities = false;
-          _activitiesError = null;
-        });
-        AppNavigation.showRateLimitToast();
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _isLoadingActivities = false;
-          _activitiesError = 'Failed to load activities: $e';
-        });
-      }
-    }
+  Future<void> _fetchActivities({bool forceRefresh = false}) {
+    return _activitiesController.loadFirstPage(
+      retryOnRateLimit: false,
+      errorFormatter: (e) => 'Failed to load activities: $e',
+      fetch: (_) async {
+        final connection = widget.fetchActivities != null
+            ? await widget.fetchActivities!(widget.mediaId, 1)
+            : await MediaService.getActivities(
+                widget.mediaId,
+                1,
+                forceRefresh: forceRefresh,
+              );
+        return PagedResult(
+          items: connection.nodes,
+          currentPage: 1,
+          hasNextPage: connection.pageInfo.hasNextPage,
+        );
+      },
+    );
   }
 
-  Future<void> _loadMore() async {
-    if (_isFetchingMore || !_hasNextPage) return;
-
-    setState(() => _isFetchingMore = true);
-
-    try {
-      final connection = await MediaService.getReviews(
-        widget.mediaId,
-        _currentPage + 1,
-      );
-
-      if (mounted) {
-        setState(() {
-          _reviews.addAll(connection.nodes);
-          _currentPage++;
-          _hasNextPage = connection.pageInfo.hasNextPage;
-          _isFetchingMore = false;
-        });
-      }
-    } on RateLimitException {
-      if (mounted) {
-        setState(() => _isFetchingMore = false);
-        AppNavigation.showRateLimitToast();
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() => _isFetchingMore = false);
-      }
-    }
+  Future<void> _loadMore() {
+    return _reviewsController.loadMore(
+      fetch: (nextPage, _) async {
+        final connection = await MediaService.getReviews(
+          widget.mediaId,
+          nextPage,
+        );
+        return PagedResult(
+          items: connection.nodes,
+          currentPage: connection.pageInfo.currentPage > 0
+              ? connection.pageInfo.currentPage
+              : nextPage,
+          hasNextPage: connection.pageInfo.hasNextPage,
+        );
+      },
+    );
   }
 
-  Future<void> _loadMoreActivities() async {
-    if (_isFetchingMoreActivities || !_activitiesHasNextPage) return;
-
-    setState(() => _isFetchingMoreActivities = true);
-
-    try {
-      final connection = widget.fetchActivities != null
-          ? await widget.fetchActivities!(
-              widget.mediaId,
-              _activitiesCurrentPage + 1,
-            )
-          : await MediaService.getActivities(
-              widget.mediaId,
-              _activitiesCurrentPage + 1,
-            );
-
-      if (mounted) {
-        setState(() {
-          _activities.addAll(connection.nodes);
-          _activitiesCurrentPage++;
-          _activitiesHasNextPage = connection.pageInfo.hasNextPage;
-          _isFetchingMoreActivities = false;
-        });
-      }
-    } on RateLimitException {
-      if (mounted) {
-        setState(() => _isFetchingMoreActivities = false);
-        AppNavigation.showRateLimitToast();
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() => _isFetchingMoreActivities = false);
-      }
-    }
+  Future<void> _loadMoreActivities() {
+    return _activitiesController.loadMore(
+      fetch: (nextPage, _) async {
+        final connection = widget.fetchActivities != null
+            ? await widget.fetchActivities!(widget.mediaId, nextPage)
+            : await MediaService.getActivities(widget.mediaId, nextPage);
+        return PagedResult(
+          items: connection.nodes,
+          currentPage: connection.pageInfo.currentPage > 0
+              ? connection.pageInfo.currentPage
+              : nextPage,
+          hasNextPage: connection.pageInfo.hasNextPage,
+        );
+      },
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
     final cardWidth = (screenWidth * 0.84).clamp(280.0, 420.0);
-    const carouselHeight = 270.0;
-    const spacing = 12.0;
-    final rowHeight = (carouselHeight - spacing) / 2;
+    final reviews = _reviewsController.items;
 
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (_reviews.isNotEmpty) ...[
+        if (reviews.isNotEmpty) ...[
           Section(
             title: 'Reviews',
             topSpacing: 0,
             children: [
-              SizedBox(
-                height: carouselHeight,
-                child: PagedScrollListener(
-                  onLoadMore: _loadMore,
-                  hasMore: _hasNextPage,
-                  isLoading: _isFetchingMore,
-                  child: ListView.builder(
-                    scrollDirection: Axis.horizontal,
-                    padding: EdgeInsets.zero,
-                    itemCount:
-                        ((_reviews.length / 2).ceil()) +
-                        (_isFetchingMore ? 1 : 0),
-                    itemBuilder: (context, index) {
-                      if (index == (_reviews.length / 2).ceil()) {
-                        return const Padding(
-                          padding: EdgeInsets.only(left: 16, right: 16),
-                          child: Center(
-                            child: AppLoadingIndicator(topPadding: 0),
-                          ),
-                        );
-                      }
-
-                      final firstIdx = index * 2;
-                      final secondIdx = firstIdx + 1;
-
-                      return Padding(
-                        padding: EdgeInsets.only(
-                          right: index == ((_reviews.length / 2).ceil()) - 1
-                              ? 0
-                              : spacing,
-                        ),
-                        child: SizedBox(
-                          width: cardWidth,
-                          child: Column(
-                            children: [
-                              SizedBox(
-                                height: rowHeight,
-                                child: _buildReviewCard(firstIdx),
-                              ),
-                              if (secondIdx < _reviews.length) ...[
-                                const SizedBox(height: spacing),
-                                SizedBox(
-                                  height: rowHeight,
-                                  child: _buildReviewCard(secondIdx),
-                                ),
-                              ] else ...[
-                                const Spacer(),
-                              ],
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
+              TwoRowHorizontalCarousel<ReviewNode>(
+                items: reviews,
+                height: 270.0,
+                cardWidth: cardWidth,
+                hasMore: _reviewsController.hasNextPage,
+                isLoadingMore: _reviewsController.isLoadingMore,
+                onLoadMore: _loadMore,
+                itemBuilder: (context, review, index) =>
+                    _buildReviewCard(review, index),
               ),
             ],
           ),
@@ -329,130 +242,48 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
         ],
         Section(
           title: 'Recent Activity',
-          topSpacing: _reviews.isEmpty ? 0 : 8,
-          children: [_buildActivitiesSection()],
+          topSpacing: reviews.isEmpty ? 0 : 8,
+          children: [_buildActivitiesSection(cardWidth)],
         ),
       ],
     );
 
-    if (widget.isNested) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: content,
-      );
-    }
-
-    return SingleChildScrollView(
-      physics: const AlwaysScrollableScrollPhysics(),
+    return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: content,
     );
   }
 
-  Widget _buildActivitiesSection() {
-    if (_isLoadingActivities) {
+  Widget _buildActivitiesSection(double cardWidth) {
+    if (_activitiesController.isLoading) {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 32),
         child: Center(child: AppLoadingIndicator(topPadding: 0)),
       );
     }
 
-    if (_activitiesError != null) {
+    if (_activitiesController.error != null) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 32),
         child: Center(
           child: Text(
-            _activitiesError!,
+            _activitiesController.error!,
             style: const TextStyle(color: Colors.redAccent, fontSize: 14),
           ),
         ),
       );
     }
 
-    if (_activities.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                LucideIcons.history,
-                size: 40,
-                color: textHint.withValues(alpha: 0.33),
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'No recent activities found',
-                style: TextStyle(color: textMuted, fontSize: 14),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    final screenWidth = MediaQuery.of(context).size.width;
-    final cardWidth = (screenWidth * 0.84).clamp(280.0, 420.0);
-    const carouselHeight = 172.0;
-    const spacing = 12.0;
-    final rowHeight = (carouselHeight - spacing) / 2;
-
-    return SizedBox(
-      height: carouselHeight,
-      child: PagedScrollListener(
-        onLoadMore: _loadMoreActivities,
-        hasMore: _activitiesHasNextPage,
-        isLoading: _isFetchingMoreActivities,
-        child: ListView.builder(
-          scrollDirection: Axis.horizontal,
-          padding: EdgeInsets.zero,
-          itemCount:
-              ((_activities.length / 2).ceil()) +
-              (_isFetchingMoreActivities ? 1 : 0),
-          itemBuilder: (context, index) {
-            if (index == (_activities.length / 2).ceil()) {
-              return const Padding(
-                padding: EdgeInsets.only(left: 16, right: 16),
-                child: Center(child: AppLoadingIndicator(topPadding: 0)),
-              );
-            }
-
-            final firstIdx = index * 2;
-            final secondIdx = firstIdx + 1;
-
-            return Padding(
-              padding: EdgeInsets.only(
-                right: index == ((_activities.length / 2).ceil()) - 1
-                    ? 0
-                    : spacing,
-              ),
-              child: SizedBox(
-                width: cardWidth,
-                child: Column(
-                  children: [
-                    SizedBox(
-                      height: rowHeight,
-                      width: double.infinity,
-                      child: _buildActivityCard(_activities[firstIdx]),
-                    ),
-                    if (secondIdx < _activities.length) ...[
-                      const SizedBox(height: spacing),
-                      SizedBox(
-                        height: rowHeight,
-                        width: double.infinity,
-                        child: _buildActivityCard(_activities[secondIdx]),
-                      ),
-                    ] else ...[
-                      const Spacer(),
-                    ],
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
-      ),
+    return TwoRowHorizontalCarousel<ListActivity>(
+      items: _activitiesController.items,
+      height: 172.0,
+      cardWidth: cardWidth,
+      hasMore: _activitiesController.hasNextPage,
+      isLoadingMore: _activitiesController.isLoadingMore,
+      onLoadMore: _loadMoreActivities,
+      emptyMessage: 'No recent activities found',
+      emptyIcon: LucideIcons.history,
+      itemBuilder: (context, activity, index) => _buildActivityCard(activity),
     );
   }
 
@@ -493,10 +324,10 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
       activityId: activity.id,
     );
     if (updated != null && mounted) {
-      setState(() {
-        final index = _activities.indexWhere((a) => a.id == updated.id);
+      _activitiesController.mutateItems((items) {
+        final index = items.indexWhere((a) => a.id == updated.id);
         if (index != -1) {
-          _activities[index] = _activities[index].copyWith(
+          items[index] = items[index].copyWith(
             isLiked: updated.isLiked,
             likeCount: updated.likeCount,
             replyCount: updated.replyCount,
@@ -516,12 +347,10 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
       activityId: activity.id,
       initialReplyCount: activity.replyCount,
       onReplyCountChanged: (newCount) {
-        setState(() {
-          final index = _activities.indexWhere((a) => a.id == activity.id);
+        _activitiesController.mutateItems((items) {
+          final index = items.indexWhere((a) => a.id == activity.id);
           if (index != -1) {
-            _activities[index] = _activities[index].copyWith(
-              replyCount: newCount,
-            );
+            items[index] = items[index].copyWith(replyCount: newCount);
           }
         });
       },
@@ -550,7 +379,7 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
               StringUtils.formatCompactNumber(count),
               style: TextStyle(
                 color: countColor ?? textMuted,
-                fontSize: getResponsiveFontSize(context, 12.0),
+                fontSize: getResponsiveSize(context, 12.0),
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -639,10 +468,7 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
                                 style: TextStyle(
                                   color: textSecondary,
                                   fontWeight: FontWeight.bold,
-                                  fontSize: getResponsiveFontSize(
-                                    context,
-                                    14.0,
-                                  ),
+                                  fontSize: getResponsiveSize(context, 14.0),
                                 ),
                               ),
                             ),
@@ -656,7 +482,7 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: textHint,
-                              fontSize: getResponsiveFontSize(context, 11.5),
+                              fontSize: getResponsiveSize(context, 11.5),
                             ),
                           ),
                         ),
@@ -669,7 +495,7 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: textMuted,
-                        fontSize: getResponsiveFontSize(context, 13.5),
+                        fontSize: getResponsiveSize(context, 13.5),
                         height: 1.3,
                       ),
                     ),
@@ -716,10 +542,7 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
     );
   }
 
-  Widget _buildReviewCard(int index) {
-    if (index >= _reviews.length) return const SizedBox.shrink();
-
-    final review = _reviews[index];
+  Widget _buildReviewCard(ReviewNode review, int index) {
     return ReviewCard(
       review: review,
       onUserTap: widget.onUserTap,
@@ -733,8 +556,8 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
             mediaTitle: widget.mediaName,
             onUserTap: widget.onUserTap,
             onReviewUpdated: (updatedReview) {
-              setState(() {
-                _reviews[index] = updatedReview;
+              _reviewsController.mutateItems((items) {
+                items[index] = updatedReview;
               });
             },
           ),

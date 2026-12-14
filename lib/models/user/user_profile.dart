@@ -58,6 +58,9 @@ class UserProfile {
     this.mangaCount = 0,
   });
 
+  /// Preferred non-empty avatar URL (`avatarLarge -> avatarMedium`).
+  String get avatarUrl => avatarLarge.isNotEmpty ? avatarLarge : avatarMedium;
+
   /// Creates a user profile from a protobuf object.
   factory UserProfile.fromProto(pb.UserProfile pbObj) {
     return UserProfile(

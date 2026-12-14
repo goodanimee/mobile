@@ -23,50 +23,28 @@ var toggleFavouriteCharacterMutation string
 //
 //export FetchCharacterDetails
 func FetchCharacterDetails(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
-	tk := C.GoString(token)
-	pbResponse := &pb.FetchCharacterDetailsResponse{}
-
-	var req pb.FetchCharacterDetailsRequest
-	if err := decodeRequest(reqPtr, reqLen, &req); err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	variables := map[string]any{
-		"characterId": req.CharacterId,
-		"mediaPage":   req.Page,
-	}
-
-	data, err := executeGraphQL[models.CharacterDTO](tk, characterDetailsQuery, variables)
-	if err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	pbResponse.Character = data.Character.ToProto()
-	return marshalAndReturn(pbResponse, outLen)
+	return handleFFI(reqPtr, reqLen, token, outLen, func(tk string, req *pb.FetchCharacterDetailsRequest, resp *pb.FetchCharacterDetailsResponse) error {
+		variables := map[string]any{
+			"characterId": req.CharacterId,
+			"mediaPage":   req.Page,
+		}
+		data, err := executeGraphQL[models.CharacterDTO](tk, characterDetailsQuery, variables)
+		if err != nil {
+			return err
+		}
+		resp.Character = data.Character.ToProto()
+		return nil
+	})
 }
 
 // ToggleFavouriteCharacter toggles the favourite status of a character.
 //
 //export ToggleFavouriteCharacter
 func ToggleFavouriteCharacter(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
-	tk := C.GoString(token)
-	pbResponse := &pb.ToggleFavouriteCharacterResponse{}
-
-	var req pb.ToggleFavouriteCharacterRequest
-	if err := decodeRequest(reqPtr, reqLen, &req); err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	variables := map[string]any{"id": req.CharacterId}
-
-	if _, err := executeGraphQL[any](tk, toggleFavouriteCharacterMutation, variables); err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	pbResponse.CharacterId = req.CharacterId
-	return marshalAndReturn(pbResponse, outLen)
+	return toggleEntityFavourite(
+		reqPtr, reqLen, token, outLen,
+		toggleFavouriteCharacterMutation, "id",
+		func(req *pb.ToggleFavouriteCharacterRequest) int32 { return req.CharacterId },
+		func(resp *pb.ToggleFavouriteCharacterResponse, id int32) { resp.CharacterId = id },
+	)
 }

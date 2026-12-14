@@ -1,11 +1,10 @@
 import 'dart:async';
 
 import 'package:goodanime/components/cards/cards.dart';
-import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/components/detail/detail.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
 import '../../../utils/app_options.dart';
 import '../../../utils/utils.dart';
@@ -32,80 +31,16 @@ class CharacterMediaTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final edges = character.media?.edges ?? [];
-    if (edges.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 40),
-        child: Center(
-          child: Text(
-            'No media appearances found for this character',
-            style: TextStyle(color: textMuted, fontSize: fontLarge(context)),
-          ),
-        ),
-      );
-    }
+    final grouped = groupCharacterMediaByYear(edges);
 
-    final flatList = flattenCharacterMediaByYear(edges);
-
-    if (flatList.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 40),
-        child: Center(
-          child: Text(
-            'No media appearances found for this character',
-            style: TextStyle(color: textMuted, fontSize: fontLarge(context)),
-          ),
-        ),
-      );
-    }
-
-    final itemCount = flatList.length + (isLoadingMore ? 1 : 0);
-
-    return ListView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-      itemCount: itemCount,
-      itemBuilder: (context, index) {
-        if (index == flatList.length) {
-          return const Padding(
-            padding: EdgeInsets.symmetric(vertical: 20),
-            child: Center(child: AppLoadingIndicator(topPadding: 0)),
-          );
-        }
-
-        final element = flatList[index];
-
-        if (element is String) {
-          return Padding(
-            padding: const EdgeInsets.only(top: 20, bottom: 8),
-            child: Text(
-              element,
-              style: TextStyle(
-                color: textSecondary,
-                fontSize: fontLarge(context),
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          );
-        }
-
-        final edge = element as CharacterMediaEdge;
+    return YearGroupedList<CharacterMediaEdge>(
+      groupedItems: grouped,
+      isLoadingMore: isLoadingMore,
+      emptyMessage: 'No media appearances found for this character',
+      itemBuilder: (context, edge) {
         final media = edge.node!;
-
-        final mediaTitle = media.title.userPreferred.isNotEmpty
-            ? media.title.userPreferred
-            : media.title.romaji.isNotEmpty
-            ? media.title.romaji
-            : 'Unknown';
-
         final role = formatCharacterRole(edge.characterRole);
         final format = media.format.replaceAll('_', ' ');
-
-        final colorHex = media.coverImage.color;
-        final color = ColorUtils.fromHex(
-          colorHex,
-          fallback: Colors.transparent,
-        );
 
         final va = resolveCharacterVoiceActor(
           edge.voiceActors,
@@ -119,33 +54,21 @@ class CharacterMediaTab extends StatelessWidget {
             ? role
             : format;
 
-        final subtitle = hasVa
-            ? (va.name?.userPreferred ?? va.name?.full ?? '')
-            : role;
+        final subtitle = hasVa ? (va.name?.displayName ?? '') : role;
 
-        return Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: SizedBox(
-            height: 110,
-            child: RelationCard(
-              imageUrl: media.coverImage.large,
-              title: mediaTitle,
-              nativeTitle: media.title.native,
-              format: hasVa ? formatText : format,
-              subtitle: subtitle,
-              rightImageUrl: hasVa
-                  ? (va.image?.large ?? va.image?.medium)
-                  : null,
-              rightAlignSubtitle: hasVa,
-              color: color != Colors.transparent ? color : null,
-              onTap: () => AppNavigation.toMedia(context, media.id),
-              onLongPress: () =>
-                  unawaited(showMediaOptionsForMedia(context, media)),
-              onRightTap: hasVa
-                  ? () => AppNavigation.toStaff(context, va)
-                  : null,
-            ),
-          ),
+        return RelationCard(
+          imageUrl: media.coverImage.preferredUrl,
+          title: media.title.displayTitle,
+          nativeTitle: media.title.native,
+          format: hasVa ? formatText : format,
+          subtitle: subtitle,
+          rightImageUrl: hasVa ? (va.image?.large ?? va.image?.medium) : null,
+          rightAlignSubtitle: hasVa,
+          color: ColorUtils.tryFromHex(media.coverImage.color),
+          onTap: () => AppNavigation.toMedia(context, media.id),
+          onLongPress: () =>
+              unawaited(showMediaOptionsForMedia(context, media)),
+          onRightTap: hasVa ? () => AppNavigation.toStaff(context, va) : null,
         );
       },
     );
@@ -156,12 +79,10 @@ class CharacterMediaTab extends StatelessWidget {
 Map<String, List<CharacterMediaEdge>> groupCharacterMediaByYear(
   List<CharacterMediaEdge> edges,
 ) {
-  final grouped = <String, List<CharacterMediaEdge>>{};
-  for (final edge in edges) {
-    if (edge.node == null) continue;
-    final year = edge.node!.startYear?.toString() ?? 'TBA';
-    grouped.putIfAbsent(year, () => []).add(edge);
-  }
+  final grouped = YearGroupedList.groupByYear<CharacterMediaEdge>(
+    edges.where((edge) => edge.node != null),
+    (edge) => edge.node!.startYear,
+  );
 
   for (final entry in grouped.entries) {
     final indexed = entry.value.asMap().entries.toList();
@@ -179,13 +100,7 @@ Map<String, List<CharacterMediaEdge>> groupCharacterMediaByYear(
 
 /// Flattens grouped character media appearances into alternating year headers and edges.
 List<Object> flattenCharacterMediaByYear(List<CharacterMediaEdge> edges) {
-  final grouped = groupCharacterMediaByYear(edges);
-  final flatList = <Object>[];
-  grouped.forEach((year, items) {
-    flatList.add(year);
-    flatList.addAll(items);
-  });
-  return flatList;
+  return YearGroupedList.flattenGroups(groupCharacterMediaByYear(edges));
 }
 
 /// Returns numeric sort priority for a character role (`MAIN` < `SUPPORTING` < `BACKGROUND`).

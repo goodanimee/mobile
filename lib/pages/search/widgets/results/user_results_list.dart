@@ -1,0 +1,126 @@
+import 'package:goodanime/components/cards/cards.dart';
+import 'package:goodanime/models/user/user.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../services/user_service.dart';
+import '../../../../utils/app_navigation.dart';
+import 'search_results_shell.dart';
+
+/// A widget that displays the list of user search results.
+class UserResultsList extends StatefulWidget {
+  /// The list of user results to display.
+  final List<SocialUser> userResults;
+
+  /// Whether a search is currently in progress.
+  final bool isSearching;
+
+  /// Whether a paginated load more search is in progress.
+  final bool isSearchingMore;
+
+  /// Optional error message.
+  final String? searchError;
+
+  /// Callback to retry the search after an error.
+  final VoidCallback onRetry;
+
+  /// Authenticated viewer ID used to suppress follow buttons on self.
+  final int? viewerId;
+
+  /// Custom follow toggle handler for tests or overrides.
+  final Future<bool> Function(int userId)? toggleFollow;
+
+  /// Callback when a user card is tapped.
+  final void Function(SocialUser user)? onUserTap;
+
+  /// Callback invoked when a user follow status is updated.
+  final void Function(SocialUser updatedUser)? onUserUpdated;
+
+  /// Creates a user results list.
+  const UserResultsList({
+    super.key,
+    required this.userResults,
+    required this.isSearching,
+    required this.isSearchingMore,
+    required this.searchError,
+    required this.onRetry,
+    this.viewerId,
+    this.toggleFollow,
+    this.onUserTap,
+    this.onUserUpdated,
+  });
+
+  @override
+  State<UserResultsList> createState() => _UserResultsListState();
+}
+
+class _UserResultsListState extends State<UserResultsList> {
+  final Set<int> _togglingUserIds = {};
+  final Map<int, SocialUser> _localOverrides = {};
+
+  Future<void> _handleToggleFollow(SocialUser user) async {
+    if (_togglingUserIds.contains(user.id)) return;
+
+    final previous = _localOverrides[user.id] ?? user;
+    final optimistic = SocialMathUtils.applyOptimisticFollowToggle(previous);
+
+    setState(() {
+      _togglingUserIds.add(user.id);
+      _localOverrides[user.id] = optimistic;
+    });
+    widget.onUserUpdated?.call(optimistic);
+
+    try {
+      final toggler = widget.toggleFollow ?? UserService.toggleFollow;
+      final serverFollowing = await toggler(user.id);
+      if (!mounted) return;
+      final confirmed = previous.copyWith(isFollowing: serverFollowing);
+      setState(() {
+        _togglingUserIds.remove(user.id);
+        _localOverrides[user.id] = confirmed;
+      });
+      widget.onUserUpdated?.call(confirmed);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _togglingUserIds.remove(user.id);
+        _localOverrides[user.id] = previous;
+      });
+      widget.onUserUpdated?.call(previous);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to update follow status: $e')),
+      );
+    }
+  }
+
+  void _handleOpenProfile(SocialUser user) {
+    if (widget.onUserTap != null) {
+      widget.onUserTap!(user);
+      return;
+    }
+    AppNavigation.toProfile(context, userId: user.id, username: user.name);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SearchResultsShell<SocialUser>(
+      items: widget.userResults,
+      isSearching: widget.isSearching,
+      isSearchingMore: widget.isSearchingMore,
+      searchError: widget.searchError,
+      onRetry: widget.onRetry,
+      itemBuilder: (context, rawUser) {
+        final user = _localOverrides[rawUser.id] ?? rawUser;
+        final isSelf = widget.viewerId != null && user.id == widget.viewerId;
+        final isToggling = _togglingUserIds.contains(user.id);
+
+        return SocialUserCard(
+          user: user,
+          isSelf: isSelf,
+          isToggling: isToggling,
+          onTap: () => _handleOpenProfile(user),
+          onToggleFollow: () => _handleToggleFollow(user),
+        );
+      },
+    );
+  }
+}

@@ -1,13 +1,13 @@
-import 'package:goodanime/components/common/common.dart';
-import 'package:goodanime/components/navigation/navigation.dart';
+import 'package:goodanime/components/detail/detail.dart';
+import 'package:goodanime/components/feedback/feedback.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/ffi_core.dart';
 import '../../services/character_service.dart';
-import '../../theme/theme.dart';
 import '../../utils/app_navigation.dart';
+import '../../utils/detail_page_helpers.dart';
 import 'tabs/info_tab.dart';
 import 'tabs/media_tab.dart';
 import 'widgets/language_fab.dart';
@@ -40,6 +40,7 @@ class CharacterPage extends StatefulWidget {
 
 class _CharacterPageState extends State<CharacterPage> {
   final ScrollController _scrollController = ScrollController();
+  final DetailFetchController _fetchController = DetailFetchController();
   int _selectedTabIndex = 0;
   bool _isFavouriteLoading = false;
   bool _isLoading = true;
@@ -59,6 +60,7 @@ class _CharacterPageState extends State<CharacterPage> {
 
   @override
   void dispose() {
+    _fetchController.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -120,64 +122,54 @@ class _CharacterPageState extends State<CharacterPage> {
       return;
     }
 
-    try {
-      final data = widget.fetchCharacterOverride != null
-          ? await widget.fetchCharacterOverride!(id, 1)
-          : await CharacterService.getCharacterDetails(
-              id,
-              1,
-              onBackgroundUpdated: (fresh) {
-                if (!mounted) return;
-                setState(() {
-                  _character = fresh;
-                  _hasNextMediaPage =
-                      fresh.media?.pageInfo.hasNextPage ?? false;
-                  _isLoading = false;
-                  _error = null;
-                });
-              },
-              onBackgroundError: (error) {
-                if (mounted && error is RateLimitException) {
-                  AppNavigation.showRateLimitToast();
-                }
-              },
-            );
-      if (mounted) {
+    await _fetchController.load<Character>(
+      context: () => context,
+      isMounted: () => mounted,
+      fetch: (onBackgroundUpdated, onBackgroundError) {
+        if (widget.fetchCharacterOverride != null) {
+          return widget.fetchCharacterOverride!(id, 1);
+        }
+        return CharacterService.getCharacterDetails(
+          id,
+          1,
+          onBackgroundUpdated: onBackgroundUpdated,
+          onBackgroundError: onBackgroundError,
+        );
+      },
+      hasData: () => _character != null,
+      onData: (data, {required isBackgroundUpdate}) {
         setState(() {
           _character = data;
           _hasNextMediaPage = data.media?.pageInfo.hasNextPage ?? false;
-          _mediaPage = 1;
+          if (!isBackgroundUpdate) {
+            _mediaPage = 1;
+          }
           _isLoading = false;
           _error = null;
         });
-      }
-    } on RateLimitException {
-      if (!mounted) return;
-      if (_character != null) {
+      },
+      onRateLimitedWithData: () {
         setState(() {
           _isLoading = false;
           _error = null;
         });
-        AppNavigation.showRateLimitToast();
-        return;
-      }
-      setState(() {
-        _isLoading = true;
-        _error = null;
-      });
-      AppNavigation.handleColdRateLimit(context);
-    } catch (e) {
-      if (!mounted) return;
-      if (_character != null) {
-        setState(() => _isLoading = false);
-        return;
-      }
-      setState(() {
-        _error = 'Failed to load character details: $e';
-        _isLoading = false;
-      });
-      AppNavigation.showSnackBar('Failed to load character details.');
-    }
+      },
+      onColdRateLimit: () {
+        setState(() {
+          _isLoading = true;
+          _error = null;
+        });
+      },
+      onErrorWithData: () => setState(() => _isLoading = false),
+      onError: (message) {
+        setState(() {
+          _error = message;
+          _isLoading = false;
+        });
+      },
+      errorPrefix: 'Failed to load character details',
+      errorSnackBarMessage: 'Failed to load character details.',
+    );
   }
 
   Future<void> _loadMoreMedia() async {
@@ -231,37 +223,27 @@ class _CharacterPageState extends State<CharacterPage> {
 
   Future<void> _toggleFavourite() async {
     final id = _character?.id ?? _resolvedId;
-    if (id == null || _isFavouriteLoading) return;
+    if (id == null) return;
 
-    setState(() {
-      _isFavouriteLoading = true;
-    });
-
-    try {
-      await CharacterService.toggleFavouriteCharacter(id);
-      if (mounted) {
-        setState(() {
-          final wasFav = _character?.isFavourite ?? false;
-          final currentCount = _character?.favourites ?? 0;
-          _character = _character?.copyWith(
-            isFavourite: !wasFav,
-            favourites: !wasFav
-                ? currentCount + 1
-                : (currentCount > 0 ? currentCount - 1 : 0),
-          );
-          _isFavouriteLoading = false;
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _isFavouriteLoading = false;
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to update favourite: $e')),
+    await DetailPageHelpers.toggleFavourite<Character>(
+      context: context,
+      isMounted: () => mounted,
+      current: _character,
+      isLoading: _isFavouriteLoading,
+      setLoading: (loading) => setState(() => _isFavouriteLoading = loading),
+      optimisticValue: (previous) {
+        final wasFav = previous.isFavourite ?? false;
+        return previous.copyWith(
+          isFavourite: !wasFav,
+          favourites: DetailPageHelpers.nextFavouriteCount(
+            previous.favourites ?? 0,
+            wasFav,
+          ),
         );
-      }
-    }
+      },
+      applyState: (value) => setState(() => _character = value),
+      performToggle: (_) => CharacterService.toggleFavouriteCharacter(id),
+    );
   }
 
   Widget _buildActiveTab() {
@@ -312,85 +294,32 @@ class _CharacterPageState extends State<CharacterPage> {
   @override
   Widget build(BuildContext context) {
     final characterName =
-        _character?.name?.userPreferred ??
-        _character?.name?.full ??
-        widget.character?.name?.userPreferred ??
-        widget.character?.name?.full ??
+        _character?.name?.displayName ??
+        widget.character?.name?.displayName ??
         'Character';
 
-    final isFav = _character?.isFavourite ?? false;
-    final favouritesCount = _character?.favourites ?? 0;
-
-    final quickNavItems = QuickNavSection.fromTabs(
+    return TabbedDetailScaffold(
+      title: characterName,
+      onBack: () => Navigator.of(context).pop(),
+      isFavourite: _character?.isFavourite ?? false,
+      favouritesCount: _character?.favourites ?? 0,
+      onToggleFavourite: _toggleFavourite,
+      isFavouriteLoading: _isFavouriteLoading,
+      showFavourite: !_isLoading && _character != null,
       tabs: const [
         (icon: LucideIcons.info, label: 'Info'),
         (icon: LucideIcons.film, label: 'Media'),
       ],
-      selectedIndex: _selectedTabIndex,
-      onSelect: (index) => setState(() => _selectedTabIndex = index),
+      selectedTabIndex: _selectedTabIndex,
+      onTabSelected: (index) => setState(() => _selectedTabIndex = index),
       scrollController: _scrollController,
-    );
-
-    final hasMore = _selectedTabIndex == 1 && _hasNextMediaPage;
-    final isFetchingMore = _selectedTabIndex == 1 && _isFetchingMoreMedia;
-
-    return Scaffold(
-      backgroundColor: bgColor,
-      body: Stack(
-        children: [
-          PagedScrollListener(
-            hasMore: hasMore,
-            isLoading: isFetchingMore,
-            onLoadMore: _onLoadMore,
-            child: CustomScrollView(
-              controller: _scrollController,
-              physics: const AlwaysScrollableScrollPhysics(),
-              slivers: [
-                SliverToBoxAdapter(
-                  child: SizedBox(
-                    height: MediaQuery.of(context).padding.top + 56 + 16,
-                  ),
-                ),
-                SliverToBoxAdapter(child: _buildActiveTab()),
-                const SliverToBoxAdapter(child: SizedBox(height: 128)),
-              ],
-            ),
-          ),
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: DetailHeader(
-              title: characterName,
-              onBack: () => Navigator.of(context).pop(),
-              isFavourite: isFav,
-              favouritesCount: favouritesCount,
-              onToggleFavourite: _toggleFavourite,
-              isFavouriteLoading: _isFavouriteLoading,
-              showFavourite: !_isLoading && _character != null,
-            ),
-          ),
-          Positioned(
-            bottom: 24,
-            right: 20,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CharacterLanguageFab(
-                  isVisible:
-                      _selectedTabIndex == 1 && _availableLanguages.isNotEmpty,
-                  onTap: _showLanguageSelector,
-                ),
-                FloatingNav(
-                  selectedIndex: -1,
-                  onTap: (index) => AppNavigation.handleNavTap(context, index),
-                  quickNavSections: quickNavItems,
-                ),
-              ],
-            ),
-          ),
-        ],
+      body: _buildActiveTab(),
+      hasMore: _selectedTabIndex == 1 && _hasNextMediaPage,
+      isFetchingMore: _selectedTabIndex == 1 && _isFetchingMoreMedia,
+      onLoadMore: _onLoadMore,
+      extraFab: CharacterLanguageFab(
+        isVisible: _selectedTabIndex == 1 && _availableLanguages.isNotEmpty,
+        onTap: _showLanguageSelector,
       ),
     );
   }

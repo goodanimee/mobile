@@ -1,0 +1,83 @@
+import 'package:goodanime/components/cards/cards.dart';
+import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/models/media/media.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../services/cache/cache.dart';
+import '../../../../theme/theme.dart';
+import '../../../../utils/anilist_url_parser.dart';
+import '../../../../utils/app_navigation.dart';
+import 'search_results_shell.dart';
+
+/// A widget that displays the list of character search results.
+class CharacterResultsList extends StatelessWidget {
+  /// The list of character results to display.
+  final List<Character> characterResults;
+
+  /// Whether a search is currently in progress.
+  final bool isSearching;
+
+  /// Whether a paginated load more search is in progress.
+  final bool isSearchingMore;
+
+  /// Optional error message.
+  final String? searchError;
+
+  /// Callback to retry the search after an error.
+  final VoidCallback onRetry;
+
+  /// Optional picker callback invoked with the character's AniList URL.
+  final ValueChanged<String>? onSelectEntityUrl;
+
+  /// Creates a character search results list.
+  const CharacterResultsList({
+    super.key,
+    required this.characterResults,
+    required this.isSearching,
+    required this.isSearchingMore,
+    required this.searchError,
+    required this.onRetry,
+    this.onSelectEntityUrl,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SearchResultsShell<Character>(
+      items: characterResults,
+      isSearching: isSearching,
+      isSearchingMore: isSearchingMore,
+      searchError: searchError,
+      onRetry: onRetry,
+      itemBuilder: (context, character) => SizedBox(
+        height: 110,
+        child: RelationCard(
+          imageUrl: character.image?.large ?? '',
+          title: character.name?.displayName ?? 'Unknown',
+          nativeTitle: character.name?.native,
+          subtitle: '',
+          trailing: (character.favourites != null && character.favourites! > 0)
+              ? CompactIconCount(
+                  icon: LucideIcons.heart,
+                  iconColor: paletteRed,
+                  count: character.favourites!,
+                )
+              : null,
+          onTap: onSelectEntityUrl != null
+              ? () => SearchResultsShell.selectEntity(
+                  type: AnilistEntityType.character,
+                  id: character.id,
+                  url: 'https://anilist.co/character/${character.id}',
+                  previewBuilder: () => AnilistCharacterPreview(character),
+                  onSelectEntityUrl: onSelectEntityUrl!,
+                )
+              : () => AppNavigation.toCharacter(
+                  context,
+                  character: character.toMin(),
+                  characterId: character.id,
+                ),
+        ),
+      ),
+    );
+  }
+}

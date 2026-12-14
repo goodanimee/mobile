@@ -130,18 +130,6 @@ class _MediaOptionsSheetState extends State<MediaOptionsSheet> {
     }
   }
 
-  /// Parses a FuzzyDate into a DateTime object
-  DateTime? _parseFuzzyDate(FuzzyDate? fuzzyDate) {
-    if (fuzzyDate == null) return null;
-    final y = fuzzyDate.year;
-    final m = fuzzyDate.month;
-    final d = fuzzyDate.day;
-    if (y != null && m != null && d != null) {
-      return DateTime(y, m, d);
-    }
-    return null;
-  }
-
   void _setStatus(MediaListStatus newStatus) {
     setState(() {
       _currentEntry = _currentEntry.updateStatus(newStatus);
@@ -243,7 +231,7 @@ class _MediaOptionsSheetState extends State<MediaOptionsSheet> {
       child: Container(
         width: double.infinity,
         decoration: BoxDecoration(
-          color: const Color(0xFF161616),
+          color: surfaceElevated,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           border: Border.all(color: cardBorderColor),
         ),
@@ -286,8 +274,8 @@ class _MediaOptionsSheetState extends State<MediaOptionsSheet> {
                     ),
                     _buildCountersSection(),
                     DateEditor(
-                      startDate: _parseFuzzyDate(_currentEntry.startedAt),
-                      finishDate: _parseFuzzyDate(_currentEntry.completedAt),
+                      startDate: _currentEntry.startedAt?.toDateTime(),
+                      finishDate: _currentEntry.completedAt?.toDateTime(),
                       onStartDateChanged: (date) => setState(
                         () => _currentEntry = _currentEntry.copyWith(
                           startedAt: date != null
@@ -402,26 +390,29 @@ class _MediaOptionsSheetState extends State<MediaOptionsSheet> {
     );
   }
 
+  bool get _customListsChanged => !setEquals(
+    _currentEntry.customLists.toSet(),
+    _initialEntry.customLists.toSet(),
+  );
+
+  bool get _hasChanges =>
+      _currentEntry.status != _initialEntry.status ||
+      _currentEntry.progress != _initialEntry.progress ||
+      _currentEntry.score != _initialEntry.score ||
+      _currentEntry.startedAt != _initialEntry.startedAt ||
+      _currentEntry.completedAt != _initialEntry.completedAt ||
+      _currentEntry.progressVolumes != _initialEntry.progressVolumes ||
+      _currentEntry.repeat != _initialEntry.repeat ||
+      _currentEntry.private != _initialEntry.private ||
+      _currentEntry.hiddenFromStatusLists !=
+          _initialEntry.hiddenFromStatusLists ||
+      _customListsChanged ||
+      _currentEntry.notes != _initialEntry.notes;
+
   /// Builds the save and cancel buttons
   Widget _buildActionButtons() {
     final bool hasEntryId = widget.entry.id > 0;
-    final bool customListsChanged = !setEquals(
-      _currentEntry.customLists.toSet(),
-      _initialEntry.customLists.toSet(),
-    );
-    final bool hasChanges =
-        _currentEntry.status != _initialEntry.status ||
-        _currentEntry.progress != _initialEntry.progress ||
-        _currentEntry.score != _initialEntry.score ||
-        _currentEntry.startedAt != _initialEntry.startedAt ||
-        _currentEntry.completedAt != _initialEntry.completedAt ||
-        _currentEntry.progressVolumes != _initialEntry.progressVolumes ||
-        _currentEntry.repeat != _initialEntry.repeat ||
-        _currentEntry.private != _initialEntry.private ||
-        _currentEntry.hiddenFromStatusLists !=
-            _initialEntry.hiddenFromStatusLists ||
-        customListsChanged ||
-        _currentEntry.notes != _initialEntry.notes;
+    final bool hasChanges = _hasChanges;
 
     final screenWidth = MediaQuery.of(context).size.width;
     final bool isSmallScreen = screenWidth < 360.0;
@@ -562,28 +553,12 @@ class _MediaOptionsSheetState extends State<MediaOptionsSheet> {
     final mediaId = widget.entry.media.id;
     if (mediaId <= 0) return;
 
-    final bool customListsChanged = !setEquals(
-      _currentEntry.customLists.toSet(),
-      _initialEntry.customLists.toSet(),
-    );
-    final bool hasChanges =
-        _currentEntry.status != _initialEntry.status ||
-        _currentEntry.progress != _initialEntry.progress ||
-        _currentEntry.score != _initialEntry.score ||
-        _currentEntry.startedAt != _initialEntry.startedAt ||
-        _currentEntry.completedAt != _initialEntry.completedAt ||
-        _currentEntry.progressVolumes != _initialEntry.progressVolumes ||
-        _currentEntry.repeat != _initialEntry.repeat ||
-        _currentEntry.private != _initialEntry.private ||
-        _currentEntry.hiddenFromStatusLists !=
-            _initialEntry.hiddenFromStatusLists ||
-        customListsChanged ||
-        _currentEntry.notes != _initialEntry.notes;
-
-    if (!hasChanges) {
+    if (!_hasChanges) {
       Navigator.of(context).pop();
       return;
     }
+
+    final customListsChanged = _customListsChanged;
 
     setState(() => _isSaving = true);
 
@@ -599,10 +574,10 @@ class _MediaOptionsSheetState extends State<MediaOptionsSheet> {
             ? _currentEntry.score
             : null,
         startDate: _currentEntry.startedAt != _initialEntry.startedAt
-            ? _parseFuzzyDate(_currentEntry.startedAt)
+            ? _currentEntry.startedAt?.toDateTime()
             : null,
         finishDate: _currentEntry.completedAt != _initialEntry.completedAt
-            ? _parseFuzzyDate(_currentEntry.completedAt)
+            ? _currentEntry.completedAt?.toDateTime()
             : null,
         progressVolumes:
             _currentEntry.progressVolumes != _initialEntry.progressVolumes

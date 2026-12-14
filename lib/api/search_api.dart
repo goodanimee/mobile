@@ -7,74 +7,69 @@ class SearchApi {
   static Future<FetchMediaSearchResponse> fetchMediaSearch(
     FetchMediaSearchRequest request,
     String token,
-  ) async {
-    final bytes = await FfiCore.executeProtoCall(
+  ) {
+    return FfiCore.callProto(
       'FetchMediaSearch',
-      request.writeToBuffer(),
+      request,
       token,
+      FetchMediaSearchResponse.fromBuffer,
+      (r) => r.error,
     );
-    final response = FetchMediaSearchResponse.fromBuffer(bytes);
-    FfiCore.throwIfError(response.error);
-    return response;
   }
 
   /// Searches for studios on AniList using native FFI.
   static Future<FetchStudioSearchResponse> fetchStudioSearch(
     FetchStudioSearchRequest request,
     String token,
-  ) async {
-    final bytes = await FfiCore.executeProtoCall(
+  ) {
+    return FfiCore.callProto(
       'FetchStudioSearch',
-      request.writeToBuffer(),
+      request,
       token,
+      FetchStudioSearchResponse.fromBuffer,
+      (r) => r.error,
     );
-    final response = FetchStudioSearchResponse.fromBuffer(bytes);
-    FfiCore.throwIfError(response.error);
-    return response;
   }
 
   /// Searches for characters on AniList using native FFI.
   static Future<FetchCharacterSearchResponse> fetchCharacterSearch(
     FetchCharacterSearchRequest request,
     String token,
-  ) async {
-    final bytes = await FfiCore.executeProtoCall(
+  ) {
+    return FfiCore.callProto(
       'FetchCharacterSearch',
-      request.writeToBuffer(),
+      request,
       token,
+      FetchCharacterSearchResponse.fromBuffer,
+      (r) => r.error,
     );
-    final response = FetchCharacterSearchResponse.fromBuffer(bytes);
-    FfiCore.throwIfError(response.error);
-    return response;
   }
 
   /// Searches for staff on AniList using native FFI.
   static Future<FetchStaffSearchResponse> fetchStaffSearch(
     FetchStaffSearchRequest request,
     String token,
-  ) async {
-    final bytes = await FfiCore.executeProtoCall(
+  ) {
+    return FfiCore.callProto(
       'FetchStaffSearch',
-      request.writeToBuffer(),
+      request,
       token,
+      FetchStaffSearchResponse.fromBuffer,
+      (r) => r.error,
     );
-    final response = FetchStaffSearchResponse.fromBuffer(bytes);
-    FfiCore.throwIfError(response.error);
-    return response;
   }
 
   /// Searches for users on AniList using native FFI.
   static Future<FetchUserSearchResponse> fetchUserSearch(
     FetchUserSearchRequest request,
     String token,
-  ) async {
-    final bytes = await FfiCore.executeProtoCall(
+  ) {
+    return FfiCore.callProto(
       'FetchUserSearch',
-      request.writeToBuffer(),
+      request,
       token,
+      FetchUserSearchResponse.fromBuffer,
+      (r) => r.error,
     );
-    final response = FetchUserSearchResponse.fromBuffer(bytes);
-    FfiCore.throwIfError(response.error);
-    return response;
   }
 }

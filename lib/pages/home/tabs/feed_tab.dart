@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/components/feedback/feedback.dart';
 import 'package:goodanime/models/activity/activity.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,8 +10,12 @@ import '../../../api/ffi_core.dart';
 import '../../../services/activity_service.dart';
 import '../../../services/media_service.dart';
 import '../../../theme/theme.dart';
+import '../../../utils/activity_feed_controller.dart';
 import '../../../utils/app_navigation.dart';
-import '../../profile/widgets/user_activity_card.dart';
+import '../../activity/activity_composer_page.dart';
+import '../../activity/widgets/activity_action_dialogs.dart';
+import '../../activity/widgets/activity_composer_prompt_card.dart';
+import '../../activity/widgets/user_activity_card.dart';
 
 /// Signature for fetching a page of global or following feed activities.
 typedef FetchActivityFeedCallback =
@@ -61,48 +66,57 @@ class ActivityFeedTab extends StatefulWidget {
   });
 
   @override
-  State<ActivityFeedTab> createState() => _ActivityFeedTabState();
+  State<ActivityFeedTab> createState() => ActivityFeedTabState();
 }
 
-class _ActivityFeedTabState extends State<ActivityFeedTab> {
-  final List<UserActivity> _activities = <UserActivity>[];
-  final Set<int> _togglingIds = <int>{};
-
-  Timer? _rateLimitRetryTimer;
+/// Public state for [ActivityFeedTab] exposing composer trigger support.
+class ActivityFeedTabState extends State<ActivityFeedTab> {
+  late final ActivityFeedController _controller;
   ActivityFeedTypeFilter _selectedFilter = ActivityFeedTypeFilter.all;
   bool _hasReplies = false;
-  int _currentPage = 1;
-  bool _hasNextPage = false;
-  bool _isLoading = true;
-  bool _isLoadingMore = false;
-  int _requestToken = 0;
-  String? _error;
 
   @override
   void initState() {
     super.initState();
+    _controller = ActivityFeedController(
+      shouldPrependStreamCreate: (event) =>
+          event.activity.kind != UserActivityKind.message,
+      matchesPrependFilter: (activity) =>
+          !_hasReplies &&
+          _selectedFilter.apiTypes.contains(activity.type.toUpperCase()),
+    )..addListener(_onControllerChanged);
+    unawaited(_controller.loadViewerId());
     unawaited(_loadFirstPage());
+  }
+
+  void _onControllerChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
   void didUpdateWidget(ActivityFeedTab oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.scope != widget.scope) {
-      _rateLimitRetryTimer?.cancel();
-      _rateLimitRetryTimer = null;
-      _activities.clear();
-      _currentPage = 1;
-      _hasNextPage = false;
-      _isLoadingMore = false;
-      _error = null;
-      unawaited(_loadFirstPage());
+      unawaited(_loadFirstPage(clearBeforeLoad: true));
     }
   }
 
   @override
   void dispose() {
-    _rateLimitRetryTimer?.cancel();
+    _controller.removeListener(_onControllerChanged);
+    _controller.dispose();
     super.dispose();
+  }
+
+  /// Opens the status post composer and prepends the published post locally.
+  Future<void> openStatusComposer() async {
+    final created = await AppNavigation.toActivityComposer(
+      context,
+      mode: ActivityComposerMode.status,
+    );
+    if (created != null && mounted) {
+      _controller.upsertLocal(created, prependIfMissing: true);
+    }
   }
 
   Future<UserActivityPage> _performFetch({
@@ -134,27 +148,19 @@ class _ActivityFeedTabState extends State<ActivityFeedTab> {
       onBackgroundUpdated: page == 1
           ? (fresh) {
               if (!mounted ||
-                  requestToken != _requestToken ||
                   widget.scope != activeScope ||
                   _selectedFilter != activeFilter ||
                   _hasReplies != activeHasReplies) {
                 return;
               }
-              setState(() {
-                _activities
-                  ..clear()
-                  ..addAll(fresh.activities);
-                _currentPage = fresh.pageInfo.currentPage > 0
-                    ? fresh.pageInfo.currentPage
-                    : 1;
-                _hasNextPage = fresh.pageInfo.hasNextPage;
-                _isLoading = false;
-                _error = null;
-              });
+              _controller.applyBackgroundUpdate(
+                fresh,
+                requestToken: requestToken,
+              );
             }
           : null,
       onBackgroundError: (error) {
-        if (!mounted || requestToken != _requestToken) return;
+        if (!mounted || !_controller.isCurrentToken(requestToken)) return;
         if (error is RateLimitException) {
           AppNavigation.showRateLimitToast();
         }
@@ -171,176 +177,65 @@ class _ActivityFeedTabState extends State<ActivityFeedTab> {
     await MediaService.toggleActivityLike(activityId);
   }
 
-  Future<void> _loadFirstPage({bool forceRefresh = false}) async {
-    _rateLimitRetryTimer?.cancel();
-    _rateLimitRetryTimer = null;
-    final token = ++_requestToken;
-    setState(() {
-      _isLoading = _activities.isEmpty;
-      _isLoadingMore = false;
-      _error = null;
-    });
-
-    try {
-      final page = await _performFetch(
+  Future<void> _loadFirstPage({
+    bool forceRefresh = false,
+    bool clearBeforeLoad = false,
+  }) {
+    return _controller.loadFirstPage(
+      clearBeforeLoad: clearBeforeLoad,
+      fetch: (token) => _performFetch(
         page: 1,
         forceRefresh: forceRefresh,
         requestToken: token,
-      );
-      if (!mounted || token != _requestToken) return;
-      setState(() {
-        _activities
-          ..clear()
-          ..addAll(page.activities);
-        _currentPage = page.pageInfo.currentPage > 0
-            ? page.pageInfo.currentPage
-            : 1;
-        _hasNextPage = page.pageInfo.hasNextPage;
-        _isLoading = false;
-        _error = null;
-      });
-    } on RateLimitException catch (e) {
-      if (!mounted || token != _requestToken) return;
-      if (_activities.isNotEmpty) {
-        setState(() {
-          _isLoading = false;
-          _error = null;
-        });
-        AppNavigation.showRateLimitToast();
-        return;
-      }
-      setState(() {
-        _isLoading = true;
-        _error = null;
-      });
-      AppNavigation.showDelayedLoadToast();
-      final delaySeconds = e.retryAfterSeconds > 0 ? e.retryAfterSeconds : 60;
-      _rateLimitRetryTimer?.cancel();
-      _rateLimitRetryTimer = Timer(
-        Duration(seconds: delaySeconds),
-        () => unawaited(_loadFirstPage(forceRefresh: forceRefresh)),
-      );
-    } catch (e) {
-      if (!mounted || token != _requestToken) return;
-      if (_activities.isNotEmpty) {
-        setState(() => _isLoading = false);
-        return;
-      }
-      setState(() {
-        _error = e.toString();
-        _isLoading = false;
-      });
-    }
+      ),
+    );
   }
 
-  Future<void> _loadNextPage() async {
-    if (_isLoading || _isLoadingMore || !_hasNextPage) return;
-    final token = _requestToken;
-    setState(() => _isLoadingMore = true);
-
-    try {
-      final nextPageNum = _currentPage + 1;
-      final page = await _performFetch(
-        page: nextPageNum,
+  Future<void> _loadNextPage() {
+    return _controller.loadMore(
+      fetch: (nextPage, token) => _performFetch(
+        page: nextPage,
         forceRefresh: false,
         requestToken: token,
-      );
-      if (!mounted || token != _requestToken) return;
-      final existingIds = _activities.map((a) => a.id).toSet();
-      final newActivities = page.activities
-          .where((a) => existingIds.add(a.id))
-          .toList();
-      setState(() {
-        _activities.addAll(newActivities);
-        _currentPage = page.pageInfo.currentPage > 0
-            ? page.pageInfo.currentPage
-            : nextPageNum;
-        _hasNextPage = page.pageInfo.hasNextPage;
-        _isLoadingMore = false;
-      });
-    } on RateLimitException {
-      if (!mounted || token != _requestToken) return;
-      setState(() => _isLoadingMore = false);
-      AppNavigation.showRateLimitToast();
-    } catch (_) {
-      if (!mounted || token != _requestToken) return;
-      setState(() => _isLoadingMore = false);
-    }
+      ),
+    );
   }
 
   void _selectFilter(ActivityFeedTypeFilter filter) {
     if (_selectedFilter == filter) return;
-    setState(() {
-      _selectedFilter = filter;
-      _activities.clear();
-      _currentPage = 1;
-      _hasNextPage = false;
-    });
-    unawaited(_loadFirstPage());
+    setState(() => _selectedFilter = filter);
+    unawaited(_loadFirstPage(clearBeforeLoad: true));
   }
 
   void _toggleHasReplies() {
-    setState(() {
-      _hasReplies = !_hasReplies;
-      _activities.clear();
-      _currentPage = 1;
-      _hasNextPage = false;
-    });
-    unawaited(_loadFirstPage());
+    setState(() => _hasReplies = !_hasReplies);
+    unawaited(_loadFirstPage(clearBeforeLoad: true));
   }
 
-  void _rollbackToggleLike(int activityId, UserActivity previous) {
-    setState(() {
-      final rollbackIdx = _activities.indexWhere((a) => a.id == activityId);
-      if (rollbackIdx != -1) {
-        _activities[rollbackIdx] = previous;
-      }
-      _togglingIds.remove(activityId);
-    });
-  }
-
-  Future<void> _handleToggleLike(UserActivity activity) async {
-    if (_togglingIds.contains(activity.id)) return;
-
-    final index = _activities.indexWhere((a) => a.id == activity.id);
-    if (index == -1) return;
-
-    final previous = _activities[index];
-    final optimistic = previous.toggleLikeOptimistic();
-
-    setState(() {
-      _togglingIds.add(activity.id);
-      _activities[index] = optimistic;
-    });
-
-    try {
-      await _performToggleLike(activity.id);
-      if (mounted) {
-        setState(() => _togglingIds.remove(activity.id));
-      }
-    } on RateLimitException {
-      if (!mounted) return;
-      _rollbackToggleLike(activity.id, previous);
-      AppNavigation.showRateLimitToast();
-    } catch (e) {
-      if (!mounted) return;
-      _rollbackToggleLike(activity.id, previous);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Failed to update like: $e')));
-    }
+  Future<void> _handleToggleLike(UserActivity activity) {
+    return _controller.toggleLike(
+      activity,
+      performToggle: _performToggleLike,
+      onError: (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Failed to update like: $e')));
+      },
+    );
   }
 
   Future<void> _handleOpenPost(UserActivity activity) async {
     final openOverride = widget.onOpenPost;
     final updated = openOverride != null
         ? await openOverride(activity)
-        : await AppNavigation.toActivity(context, initialActivity: activity);
+        : await AppNavigation.toActivity(
+            context,
+            initialActivity: activity,
+            onDeleted: () => _controller.removeLocalById(activity.id),
+          );
     if (updated != null && mounted) {
-      final index = _activities.indexWhere((a) => a.id == updated.id);
-      if (index != -1 && _activities[index] != updated) {
-        setState(() => _activities[index] = updated);
-      }
+      _controller.upsertLocal(updated);
     }
   }
 
@@ -462,86 +357,37 @@ class _ActivityFeedTabState extends State<ActivityFeedTab> {
   }
 
   Widget _buildTypePill(ActivityFeedTypeFilter filter) {
-    final isSelected = _selectedFilter == filter;
-    return Material(
-      color: isSelected ? paletteBlue.withValues(alpha: 0.2) : hoverBgColor,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        onTap: () => _selectFilter(filter),
-        borderRadius: BorderRadius.circular(20),
-        splashColor: pressBgColor,
-        highlightColor: pressBgColor,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: isSelected ? borderColor : cardBorderColor,
-            ),
-          ),
-          child: Text(
-            filter.label,
-            style: TextStyle(
-              color: isSelected ? textPrimary : textSecondary,
-              fontSize: 12.5,
-              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-            ),
-          ),
-        ),
-      ),
+    return AppFilterChip(
+      label: filter.label,
+      selected: _selectedFilter == filter,
+      onTap: () => _selectFilter(filter),
     );
   }
 
   Widget _buildHasRepliesPill() {
     final activeIconColor = Color.lerp(paletteGreen, Colors.white, 0.25)!;
-    return Material(
-      color: _hasReplies
-          ? paletteGreen.withValues(alpha: 0.22)
-          : Colors.transparent,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        onTap: _toggleHasReplies,
-        borderRadius: BorderRadius.circular(20),
-        splashColor: pressBgColor,
-        highlightColor: pressBgColor,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: _hasReplies ? paletteGreen : cardBorderColor,
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                LucideIcons.messageSquare,
-                size: 13,
-                color: _hasReplies ? activeIconColor : textSecondary,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                'Has Replies',
-                style: TextStyle(
-                  color: _hasReplies ? textPrimary : textSecondary,
-                  fontSize: 12.5,
-                  fontWeight: _hasReplies ? FontWeight.w600 : FontWeight.w500,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    return AppFilterChip(
+      label: 'Has Replies',
+      selected: _hasReplies,
+      onTap: _toggleHasReplies,
+      icon: LucideIcons.messageSquare,
+      iconSize: 13,
+      iconColor: _hasReplies ? activeIconColor : textSecondary,
+      selectedBackgroundColor: paletteGreen.withValues(alpha: 0.22),
+      unselectedBackgroundColor: Colors.transparent,
+      selectedBorderColor: paletteGreen,
     );
   }
 
   Widget _buildBody() {
-    if (_isLoading && _activities.isEmpty) {
+    final activities = _controller.activities;
+    final viewerId = _controller.viewerId;
+
+    if (_controller.isLoading && activities.isEmpty) {
       return _buildLoadingSkeleton();
     }
 
-    if (_error != null && _activities.isEmpty) {
+    if (_controller.error != null && activities.isEmpty) {
       return RefreshIndicator(
         onRefresh: () => _loadFirstPage(forceRefresh: true),
         color: paletteBlue,
@@ -551,7 +397,7 @@ class _ActivityFeedTabState extends State<ActivityFeedTab> {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           children: [
             AppErrorView(
-              message: _error!,
+              message: _controller.error!,
               topPadding: 64,
               onRetry: () => unawaited(_loadFirstPage(forceRefresh: true)),
             ),
@@ -560,7 +406,7 @@ class _ActivityFeedTabState extends State<ActivityFeedTab> {
       );
     }
 
-    if (_activities.isEmpty) {
+    if (activities.isEmpty) {
       final isDefaultFollowing =
           widget.scope == ActivityFeedScope.following &&
           _selectedFilter == ActivityFeedTypeFilter.all &&
@@ -571,63 +417,85 @@ class _ActivityFeedTabState extends State<ActivityFeedTab> {
         backgroundColor: hoverBgColor,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 72, 16, 120),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
           children: [
-            Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    LucideIcons.activity,
-                    size: 42,
-                    color: textHint.withValues(alpha: 0.45),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    isDefaultFollowing
-                        ? 'No following activity yet.'
-                        : 'No matching activity.',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: textMuted, fontSize: 14),
-                  ),
-                ],
+            if (viewerId != null) ...[
+              ActivityComposerPromptCard(
+                promptText: "Write what's on your mind...",
+                onTap: () => unawaited(openStatusComposer()),
               ),
+              const SizedBox(height: 56),
+            ] else
+              const SizedBox(height: 72),
+            AppEmptyState(
+              icon: LucideIcons.activity,
+              iconSize: 42,
+              padding: EdgeInsets.zero,
+              message: isDefaultFollowing
+                  ? 'No following activity yet.'
+                  : 'No matching activity.',
             ),
           ],
         ),
       );
     }
 
+    final showPrompt = viewerId != null;
+    final totalCount =
+        (showPrompt ? 1 : 0) +
+        activities.length +
+        (_controller.isLoadingMore ? 1 : 0);
+
     return RefreshIndicator(
       onRefresh: () => _loadFirstPage(forceRefresh: true),
       color: paletteBlue,
       backgroundColor: hoverBgColor,
       child: PagedScrollListener(
-        hasMore: _hasNextPage && !_isLoading,
-        isLoading: _isLoadingMore,
+        hasMore: _controller.hasNextPage && !_controller.isLoading,
+        isLoading: _controller.isLoadingMore,
         onLoadMore: _loadNextPage,
         child: ListView.separated(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
-          itemCount: _activities.length + (_isLoadingMore ? 1 : 0),
+          itemCount: totalCount,
           separatorBuilder: (_, _) => const SizedBox(height: 12),
           itemBuilder: (context, index) {
-            if (index >= _activities.length) {
+            if (showPrompt && index == 0) {
+              return ActivityComposerPromptCard(
+                promptText: "Write what's on your mind...",
+                onTap: () => unawaited(openStatusComposer()),
+              );
+            }
+            final activityIndex = showPrompt ? index - 1 : index;
+            if (activityIndex >= activities.length) {
               return const Padding(
                 padding: EdgeInsets.symmetric(vertical: 20),
                 child: AppLoadingIndicator(topPadding: 0),
               );
             }
-            final activity = _activities[index];
+            final activity = activities[activityIndex];
+            final canManage =
+                activity.canEdit(viewerId) || activity.canDelete(viewerId);
             return UserActivityCard(
               activity: activity,
               isLargeFeedCard: true,
               maxContentHeight: 300.0,
-              isTogglingLike: _togglingIds.contains(activity.id),
+              isTogglingLike: _controller.isTogglingLike(activity.id),
               onToggleLike: () => unawaited(_handleToggleLike(activity)),
               onOpenMedia: widget.onOpenMedia,
               onOpenUser: widget.onOpenUser,
               onOpenPost: () => unawaited(_handleOpenPost(activity)),
+              onLongPress: canManage
+                  ? () => unawaited(
+                      handleActivityLongPress(
+                        context,
+                        activity: activity,
+                        viewerId: viewerId,
+                        onUpdated: _controller.upsertLocal,
+                        onDeleted: _controller.removeLocalById,
+                      ),
+                    )
+                  : null,
             );
           },
         ),

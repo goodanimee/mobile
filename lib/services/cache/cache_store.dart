@@ -234,6 +234,30 @@ class CacheStore {
     expectedEpoch: expectedEpoch,
   );
 
+  /// Reads, transforms, and writes a cached protobuf entry if modified.
+  Future<TProto?> patchProto<TProto extends GeneratedMessage>(
+    CacheNamespace ns,
+    String key,
+    TProto Function(Uint8List bytes) decoder,
+    TProto? Function(TProto current) patcher, {
+    bool preserveTimestamp = true,
+  }) async {
+    final cached = await readProto(ns, key, decoder);
+    if (cached == null) return null;
+
+    final current = cached.value;
+    final next = patcher(current);
+    if (next == null || identical(next, current)) return null;
+
+    await writeProto(
+      ns,
+      key,
+      next,
+      now: preserveTimestamp ? cached.updatedAt : null,
+    );
+    return next;
+  }
+
   /// Deletes the cached entry for [key] in [ns] from L1 and L2.
   Future<void> delete(CacheNamespace ns, String key) async {
     _l1[ns]?.remove(key);

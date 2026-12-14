@@ -3,26 +3,19 @@ import 'package:goodanime/models/media/media.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../theme/theme.dart';
-import '../widgets/info/ranking_pill.dart';
-import '../widgets/stats/score_histogram.dart';
-import '../widgets/stats/stat_tooltip.dart';
-import '../widgets/stats/status_distribution_bar.dart';
-import '../widgets/stats/trend_line_chart.dart';
+import '../widgets/ranking_pill.dart';
+import '../widgets/score_histogram.dart';
+import '../widgets/stat_tooltip.dart';
+import '../widgets/status_distribution_bar.dart';
+import '../widgets/trend_line_chart.dart';
 
 /// A tab displaying ranking and statistical information for a media item
 class MediaRankingsTab extends StatefulWidget {
   /// The media data
   final Media media;
 
-  /// Whether this tab is nested within another scroll view
-  final bool isNested;
-
   /// Creates a media rankings tab
-  const MediaRankingsTab({
-    super.key,
-    required this.media,
-    this.isNested = false,
-  });
+  const MediaRankingsTab({super.key, required this.media});
 
   @override
   State<MediaRankingsTab> createState() => _MediaRankingsTabState();
@@ -55,17 +48,7 @@ class _MediaRankingsTabState extends State<MediaRankingsTab> {
             ),
           )
         else
-          ...rankings.map(
-            (ranking) => RankingPill(
-              ranking: {
-                'type': ranking.type,
-                'allTime': ranking.allTime,
-                'season': ranking.season.isNotEmpty ? ranking.season : null,
-                'year': ranking.year > 0 ? ranking.year : null,
-                'rank': ranking.rank,
-              },
-            ),
-          ),
+          ...rankings.map((ranking) => RankingPill(ranking: ranking)),
         const SizedBox(height: 16),
         _buildStatsSection(context),
         const SizedBox(height: 8),
@@ -73,14 +56,7 @@ class _MediaRankingsTabState extends State<MediaRankingsTab> {
       ],
     );
 
-    if (widget.isNested) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: content,
-      );
-    }
-
-    return SingleChildScrollView(
+    return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: content,
     );
@@ -118,25 +94,15 @@ class _MediaRankingsTabState extends State<MediaRankingsTab> {
   /// Builds the statistical charts section
   Widget _buildStatsSection(BuildContext context) {
     final stats = widget.media.stats;
-    final scoreDist =
-        stats?.scoreDistribution
-            .map((e) => {'amount': e.amount, 'score': e.score})
-            .toList() ??
-        [];
-    final statusDist =
-        stats?.statusDistribution
-            .map((e) => {'amount': e.amount, 'status': e.status})
-            .toList() ??
-        [];
 
     return Section(
       title: 'Stats',
       children: [
         const SizedBox(height: 16),
-        ScoreHistogram(distribution: scoreDist),
+        ScoreHistogram(distribution: stats?.scoreDistribution ?? const []),
         const SizedBox(height: 16),
         StatusDistributionBar(
-          distribution: statusDist,
+          distribution: stats?.statusDistribution ?? const [],
           isManga: widget.media.type == 'MANGA',
         ),
       ],
@@ -145,18 +111,7 @@ class _MediaRankingsTabState extends State<MediaRankingsTab> {
 
   /// Builds the trend line chart section
   Widget _buildTrendsSection(BuildContext context) {
-    final trendsNodes =
-        widget.media.trends?.nodes
-            .map(
-              (n) => {
-                'date': n.date,
-                'averageScore': n.averageScore,
-                'inProgress': n.inProgress,
-                'popularity': n.popularity,
-              },
-            )
-            .toList() ??
-        [];
+    final trendsNodes = widget.media.trends?.nodes ?? const <MediaTrend>[];
 
     if (trendsNodes.isEmpty) return const SizedBox.shrink();
 

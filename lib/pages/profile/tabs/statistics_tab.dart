@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/components/feedback/feedback.dart';
 import 'package:goodanime/models/user/user.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,10 +9,9 @@ import '../../../api/ffi_core.dart';
 import '../../../services/user_service.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
-import '../widgets/episode_distribution_chart.dart';
+import '../../../utils/paged_list_controller.dart';
+import '../widgets/distribution_bar_chart.dart';
 import '../widgets/quick_metrics_grid.dart';
-import '../widgets/release_year_chart.dart';
-import '../widgets/score_distribution_chart.dart';
 import '../widgets/status_format_breakdown.dart';
 
 /// Tab presenting anime and manga statistics, distributions, and analytics.
@@ -47,7 +46,7 @@ class ProfileStatisticsTab extends StatefulWidget {
 }
 
 class _ProfileStatisticsTabState extends State<ProfileStatisticsTab> {
-  Timer? _rateLimitRetryTimer;
+  final RateLimitRetryRunner _retryRunner = RateLimitRetryRunner();
   UserStatistics _stats = const UserStatistics();
   bool _hasLoadedStats = false;
   bool _isLoading = true;
@@ -100,7 +99,7 @@ class _ProfileStatisticsTabState extends State<ProfileStatisticsTab> {
   void didUpdateWidget(ProfileStatisticsTab oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.userId != widget.userId) {
-      _rateLimitRetryTimer?.cancel();
+      _retryRunner.cancel();
       _stats = const UserStatistics();
       _hasLoadedStats = false;
       _loadStatistics();
@@ -111,13 +110,12 @@ class _ProfileStatisticsTabState extends State<ProfileStatisticsTab> {
 
   @override
   void dispose() {
-    _rateLimitRetryTimer?.cancel();
+    _retryRunner.dispose();
     super.dispose();
   }
 
   Future<void> _loadStatistics({bool forceRefresh = false}) async {
-    _rateLimitRetryTimer?.cancel();
-    _rateLimitRetryTimer = null;
+    _retryRunner.cancel();
     final token = ++_requestToken;
     setState(() {
       _isLoading = !_hasLoadedStats;
@@ -151,11 +149,9 @@ class _ProfileStatisticsTabState extends State<ProfileStatisticsTab> {
         _error = null;
       });
       AppNavigation.showDelayedLoadToast();
-      final delaySeconds = e.retryAfterSeconds > 0 ? e.retryAfterSeconds : 60;
-      _rateLimitRetryTimer?.cancel();
-      _rateLimitRetryTimer = Timer(
-        Duration(seconds: delaySeconds),
-        () => _loadStatistics(forceRefresh: forceRefresh),
+      _retryRunner.schedule(
+        e.retryAfterSeconds,
+        () => unawaited(_loadStatistics(forceRefresh: forceRefresh)),
       );
     } catch (_) {
       if (!mounted || token != _requestToken) return;
@@ -327,8 +323,11 @@ class _ProfileStatisticsTabState extends State<ProfileStatisticsTab> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         QuickMetricsGrid(stats: currentStats, isAnime: _isAnime),
-        ScoreDistributionChart(scores: currentStats.scores, isAnime: _isAnime),
-        EpisodeDistributionChart(
+        DistributionBarChart.score(
+          scores: currentStats.scores,
+          isAnime: _isAnime,
+        ),
+        DistributionBarChart.length(
           lengths: currentStats.lengths,
           isAnime: _isAnime,
         ),
@@ -337,7 +336,7 @@ class _ProfileStatisticsTabState extends State<ProfileStatisticsTab> {
           formats: currentStats.formats,
           isAnime: _isAnime,
         ),
-        ReleaseYearChart(
+        DistributionBarChart.releaseYear(
           releaseYears: currentStats.releaseYears,
           isAnime: _isAnime,
         ),

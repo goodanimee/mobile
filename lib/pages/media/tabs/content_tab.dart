@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/components/feedback/feedback.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,15 +11,8 @@ class MediaContentTab extends StatelessWidget {
   /// The media data
   final Media media;
 
-  /// Whether this tab is mounted within another scroll view
-  final bool isNested;
-
   /// Creates a media tab
-  const MediaContentTab({
-    super.key,
-    required this.media,
-    this.isNested = false,
-  });
+  const MediaContentTab({super.key, required this.media});
 
   @override
   Widget build(BuildContext context) {
@@ -188,15 +182,8 @@ class MediaContentTab extends StatelessWidget {
       ],
     );
 
-    if (isNested) {
-      return Padding(
-        padding: const EdgeInsets.only(left: 20, right: 20, top: 24),
-        child: content,
-      );
-    }
-
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 128),
+    return Padding(
+      padding: const EdgeInsets.only(left: 20, right: 20, top: 24),
       child: content,
     );
   }

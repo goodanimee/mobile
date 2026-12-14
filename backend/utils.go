@@ -22,6 +22,7 @@ import (
 	"goodanime-backend/models"
 
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
 var nowFunc = time.Now
@@ -124,14 +125,6 @@ func currentRateLimitRemaining() int {
 	return rateLimit.remaining
 }
 
-func resetRateLimitState() {
-	rateLimit.mu.Lock()
-	defer rateLimit.mu.Unlock()
-	rateLimit.remaining = -1
-	rateLimit.resetAt = time.Time{}
-	rateLimit.cooldownUntil = time.Time{}
-}
-
 // GetRateLimitRemaining returns the latest known AniList rate-limit remaining count, or -1 if unknown.
 //
 //export GetRateLimitRemaining
@@ -139,8 +132,8 @@ func GetRateLimitRemaining() C.int {
 	return C.int(currentRateLimitRemaining())
 }
 
-// rawGraphqlRequest sends GraphQL query and returns raw body
-func rawGraphqlRequest(token, query string, variables map[string]any) ([]byte, error) {
+// executeGraphQL executes a GraphQL query and parses the response data into T.
+func executeGraphQL[T any](token, query string, variables map[string]any) (*T, error) {
 	if secondsLeft, active := rateLimit.checkCooldown(nowFunc()); active {
 		return nil, fmt.Errorf("RATE_LIMITED:%d", secondsLeft)
 	}
@@ -181,42 +174,36 @@ func rawGraphqlRequest(token, query string, variables map[string]any) ([]byte, e
 		return nil, fmt.Errorf("RATE_LIMITED:%d", retryAfter)
 	}
 
-	var errResp struct {
-		Errors []models.GraphQLError `json:"errors"`
-	}
-	if err := json.Unmarshal(respBody, &errResp); err == nil && len(errResp.Errors) > 0 {
-		for _, gqlErr := range errResp.Errors {
+	var apiResp models.GraphQLResponse[T]
+	unmarshalErr := json.Unmarshal(respBody, &apiResp)
+	if unmarshalErr == nil && len(apiResp.Errors) > 0 {
+		for _, gqlErr := range apiResp.Errors {
 			if strings.Contains(strings.ToLower(gqlErr.Message), "too many requests") {
 				retryAfter := rateLimit.activateCooldown(retryAfterHeader, now)
 				return nil, fmt.Errorf("RATE_LIMITED:%d", retryAfter)
 			}
 		}
-		if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-			return nil, fmt.Errorf("%s", errResp.Errors[0].Message)
+		first := apiResp.Errors[0]
+		if len(first.Validation) > 0 {
+			vBytes, _ := json.Marshal(first.Validation)
+			return nil, fmt.Errorf("%s: %s", first.Message, string(vBytes))
 		}
+		return nil, fmt.Errorf("%s", first.Message)
 	}
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		snippet := strings.TrimSpace(string(respBody))
+		if runes := []rune(snippet); len(runes) > 300 {
+			snippet = string(runes[:300])
+		}
+		if snippet != "" {
+			return nil, fmt.Errorf("HTTP error %d: %s - %s", resp.StatusCode, http.StatusText(resp.StatusCode), snippet)
+		}
 		return nil, fmt.Errorf("HTTP error %d: %s", resp.StatusCode, http.StatusText(resp.StatusCode))
 	}
 
-	return respBody, nil
-}
-
-// executeGraphQL executes a GraphQL query and parses the response data into T.
-func executeGraphQL[T any](token, query string, variables map[string]any) (*T, error) {
-	respBody, err := rawGraphqlRequest(token, query, variables)
-	if err != nil {
-		return nil, err
-	}
-
-	var apiResp models.GraphQLResponse[T]
-	if err := json.Unmarshal(respBody, &apiResp); err != nil {
-		return nil, fmt.Errorf("failed to parse response: %w", err)
-	}
-
-	if len(apiResp.Errors) > 0 {
-		return nil, fmt.Errorf("%s", apiResp.Errors[0].Message)
+	if unmarshalErr != nil {
+		return nil, fmt.Errorf("failed to parse response: %w", unmarshalErr)
 	}
 
 	return &apiResp.Data, nil
@@ -243,4 +230,103 @@ func marshalAndReturn(msg proto.Message, outLen *C.int) *C.uint8_t {
 		return (*C.uint8_t)(C.malloc(1))
 	}
 	return (*C.uint8_t)(C.CBytes(data))
+}
+
+type protoPointer[T any] interface {
+	*T
+	proto.Message
+}
+
+func setProtoError(msg proto.Message, errMsg string) {
+	if errMsg == "" {
+		return
+	}
+	refl := msg.ProtoReflect()
+	if fd := refl.Descriptor().Fields().ByName("error"); fd != nil {
+		refl.Set(fd, protoreflect.ValueOfString(errMsg))
+	}
+}
+
+func handleFFI[Req any, Resp any, PReq protoPointer[Req], PResp protoPointer[Resp]](
+	reqPtr *C.uint8_t,
+	reqLen C.int,
+	token *C.char,
+	outLen *C.int,
+	fn func(tk string, req PReq, resp PResp) error,
+) *C.uint8_t {
+	tk := C.GoString(token)
+	var reqVal Req
+	req := PReq(&reqVal)
+	var respVal Resp
+	resp := PResp(&respVal)
+
+	if err := decodeRequest(reqPtr, reqLen, req); err != nil {
+		setProtoError(resp, err.Error())
+		return marshalAndReturn(resp, outLen)
+	}
+
+	if err := fn(tk, req, resp); err != nil {
+		setProtoError(resp, err.Error())
+	}
+	return marshalAndReturn(resp, outLen)
+}
+
+func handleTokenFFI[Resp any, PResp protoPointer[Resp]](
+	token *C.char,
+	outLen *C.int,
+	fn func(tk string, resp PResp) error,
+) *C.uint8_t {
+	tk := C.GoString(token)
+	var respVal Resp
+	resp := PResp(&respVal)
+
+	if err := fn(tk, resp); err != nil {
+		setProtoError(resp, err.Error())
+	}
+	return marshalAndReturn(resp, outLen)
+}
+
+func normalizePagination(page, perPage, defaultPerPage, maxPerPage int32) (int32, int32) {
+	if page <= 0 {
+		page = 1
+	}
+	if perPage <= 0 {
+		perPage = defaultPerPage
+	}
+	if maxPerPage > 0 && perPage > maxPerPage {
+		perPage = maxPerPage
+	}
+	return page, perPage
+}
+
+func setPtr[T any](vars map[string]any, key string, val *T) {
+	if val != nil {
+		vars[key] = *val
+	}
+}
+
+func setSlice[T any](vars map[string]any, key string, val []T) {
+	if len(val) > 0 {
+		vars[key] = val
+	}
+}
+
+func toggleEntityFavourite[Req any, Resp any, PReq protoPointer[Req], PResp protoPointer[Resp]](
+	reqPtr *C.uint8_t,
+	reqLen C.int,
+	token *C.char,
+	outLen *C.int,
+	mutation string,
+	varKey string,
+	getID func(PReq) int32,
+	setID func(PResp, int32),
+) *C.uint8_t {
+	return handleFFI(reqPtr, reqLen, token, outLen, func(tk string, req PReq, resp PResp) error {
+		id := getID(req)
+		if _, err := executeGraphQL[any](tk, mutation, map[string]any{varKey: id}); err != nil {
+			return err
+		}
+		setID(resp, id)
+		return nil
+	})
 }

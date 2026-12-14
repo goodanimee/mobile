@@ -36,6 +36,53 @@ class FuzzyDate {
       (month != null && month! > 0) ||
       (day != null && day! > 0);
 
+  static const List<String> _monthAbbreviations = [
+    '',
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+
+  /// Converts this fuzzy date to a [DateTime], or `null` if [year] is missing or non-positive.
+  DateTime? toDateTime() {
+    final y = year;
+    if (y == null || y <= 0) return null;
+    final rawMonth = month;
+    final m = (rawMonth == null || rawMonth <= 0) ? 1 : rawMonth.clamp(1, 12);
+    final maxDay = DateTime(y, m + 1, 0).day;
+    final rawDay = day;
+    final d = (rawDay == null || rawDay <= 0) ? 1 : rawDay.clamp(1, maxDay);
+    return DateTime(y, m, d);
+  }
+
+  /// Formats this date for display (`May 15, 2001`, `May 15`, or `2001`), or `null` if unavailable.
+  String? formatDisplayDate() {
+    final d = day;
+    final m = month;
+    final y = year;
+
+    if (d != null && d > 0 && m != null && m > 0 && m <= 12) {
+      final base = '${_monthAbbreviations[m]} $d';
+      if (y != null && y > 0) {
+        return '$base, $y';
+      }
+      return base;
+    }
+    if (y != null && y > 0) {
+      return y.toString();
+    }
+    return null;
+  }
+
   /// Formats the date as a string
   String toFormattedString() {
     if (year == null) return '';
@@ -78,10 +125,13 @@ class PageInfo {
   const PageInfo({required this.hasNextPage, required this.currentPage});
 
   /// Creates a page info from a protobuf object
-  factory PageInfo.fromProto(pb.PageInfo pbObj) {
+  factory PageInfo.fromProto(pb.PageInfo? pbObj) {
+    if (pbObj == null) {
+      return const PageInfo(hasNextPage: false, currentPage: 1);
+    }
     return PageInfo(
       hasNextPage: pbObj.hasNextPage,
-      currentPage: pbObj.currentPage,
+      currentPage: pbObj.currentPage > 0 ? pbObj.currentPage : 1,
     );
   }
 
@@ -140,31 +190,13 @@ enum MediaListStatus {
     return name.toUpperCase();
   }
 
+  /// Canonical status bucket used for list sections (maps repeating to current).
+  MediaListStatus get sectionStatus =>
+      this == MediaListStatus.repeating ? MediaListStatus.current : this;
+
   /// Parse the media list status from the string
-  static MediaListStatus fromString(String status) {
-    switch (status) {
-      case 'current':
-      case 'CURRENT':
-        return MediaListStatus.current;
-      case 'planning':
-      case 'PLANNING':
-        return MediaListStatus.planning;
-      case 'completed':
-      case 'COMPLETED':
-        return MediaListStatus.completed;
-      case 'dropped':
-      case 'DROPPED':
-        return MediaListStatus.dropped;
-      case 'paused':
-      case 'PAUSED':
-        return MediaListStatus.paused;
-      case 'repeating':
-      case 'REPEATING':
-        return MediaListStatus.repeating;
-      default:
-        return MediaListStatus.current;
-    }
-  }
+  static MediaListStatus fromString(String status) =>
+      values.asNameMap()[status.toLowerCase()] ?? MediaListStatus.current;
 
   /// Parses the status from a protobuf enum
   static MediaListStatus? fromProto(pb.MediaListStatus pbStatus) {

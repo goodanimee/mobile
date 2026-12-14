@@ -57,9 +57,7 @@ func (c *Character) ToProto() *pb.Character {
 		SiteUrl:            c.SiteUrl,
 		Favourites:         c.Favourites,
 		IsFavouriteBlocked: c.IsFavouriteBlocked,
-	}
-	if c.Media != nil {
-		res.Media = c.Media.ToProto()
+		Media:              c.Media.ToProto(),
 	}
 	return res
 }
@@ -69,16 +67,11 @@ func (e *CharacterMediaEdge) ToProto() *pb.CharacterMediaEdge {
 	if e == nil {
 		return nil
 	}
-	res := &pb.CharacterMediaEdge{
+	return &pb.CharacterMediaEdge{
 		CharacterRole: e.CharacterRole,
+		Node:          e.Node.ToProto(),
+		VoiceActors:   MapProto(e.VoiceActors, (*StaffMin).ToProto),
 	}
-	if e.Node != nil {
-		res.Node = e.Node.ToProto()
-	}
-	for _, va := range e.VoiceActors {
-		res.VoiceActors = append(res.VoiceActors, va.ToProto())
-	}
-	return res
 }
 
 // ToProto converts CharacterMediaConnection to its protobuf representation.
@@ -86,13 +79,10 @@ func (c *CharacterMediaConnection) ToProto() *pb.CharacterMediaConnection {
 	if c == nil {
 		return nil
 	}
-	res := &pb.CharacterMediaConnection{
+	return &pb.CharacterMediaConnection{
 		PageInfo: c.PageInfo.ToProto(),
+		Edges:    MapProto(c.Edges, (*CharacterMediaEdge).ToProto),
 	}
-	for _, edge := range c.Edges {
-		res.Edges = append(res.Edges, edge.ToProto())
-	}
-	return res
 }
 
 // ToProto converts CharacterEdge to its protobuf representation.
@@ -113,13 +103,10 @@ func (c *CharacterConnection) ToProto() *pb.CharacterConnection {
 	if c == nil {
 		return nil
 	}
-	res := &pb.CharacterConnection{
+	return &pb.CharacterConnection{
 		PageInfo: c.PageInfo.ToProto(),
+		Edges:    MapProto(c.Edges, (*CharacterEdge).ToProto),
 	}
-	for _, edge := range c.Edges {
-		res.Edges = append(res.Edges, edge.ToProto())
-	}
-	return res
 }
 
 // CharacterName represents the names of a character
@@ -191,17 +178,6 @@ type CharacterConnection struct {
 // CharacterDTO represents the root response for character details
 type CharacterDTO struct {
 	Character Character `json:"Character"`
-}
-
-// CharacterToggleFavouriteDTO represents the response for character favorite toggling
-type CharacterToggleFavouriteDTO struct {
-	ToggleFavourite struct {
-		Characters struct {
-			Nodes []struct {
-				ID int32 `json:"id"`
-			} `json:"nodes"`
-		} `json:"characters"`
-	} `json:"ToggleFavourite"`
 }
 
 // CharacterSearchDTO represents the response for character search

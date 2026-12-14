@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:goodanime/components/cards/cards.dart';
 import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/components/feedback/feedback.dart';
 import 'package:goodanime/models/common/common.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:material_ui/material_ui.dart';
@@ -281,8 +282,6 @@ class _CurrentActivitySectionState extends State<CurrentActivitySection> {
                 colorStr: media.coverImage.color,
                 isFavourite: media.isFavourite,
                 isAdult: media.isAdult,
-                favouriteBadge: const FavouriteBadge(hasBackground: true),
-                adultBadge: const AdultBadge(),
                 onTap: () => _handleOpenMedia(media.id),
                 onLongPress: () => _handleLongPress(entry),
               ),

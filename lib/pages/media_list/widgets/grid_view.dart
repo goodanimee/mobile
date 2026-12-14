@@ -1,5 +1,5 @@
 import 'package:goodanime/components/cards/cards.dart';
-import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/components/feedback/feedback.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -77,8 +77,6 @@ class MediaListGridView extends StatelessWidget {
                   colorStr: media.coverImage.color,
                   isAdult: media.isAdult,
                   isFavourite: media.isFavourite,
-                  favouriteBadge: const FavouriteBadge(hasBackground: true),
-                  adultBadge: const AdultBadge(),
                   onTap: () {
                     final mediaId = media.id;
                     if (mediaId != 0) {

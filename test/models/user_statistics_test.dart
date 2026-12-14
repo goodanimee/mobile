@@ -1,82 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goodanime/models/user/user.dart';
-import 'package:goodanime/proto/user.pb.dart' as pb;
 
 void main() {
-  group('UserStatistics models and proto mapping', () {
-    test('converts from protobuf correctly', () {
-      final pbStats = pb.UserStatistics(
-        anime: pb.UserMediaStatistics(
-          count: 50,
-          meanScore: 78.4,
-          standardDeviation: 10.2,
-          minutesWatched: 14400,
-          episodesWatched: 600,
-          scores: [
-            pb.UserScoreStat(
-              score: 8,
-              count: 20,
-              meanScore: 80.0,
-              minutesWatched: 4800,
-            ),
-          ],
-          lengths: [
-            pb.UserLengthStat(
-              length: '12',
-              count: 25,
-              meanScore: 79.0,
-              minutesWatched: 6000,
-            ),
-          ],
-          statuses: [
-            pb.UserStatusStat(status: 'COMPLETED', count: 40, meanScore: 80.0),
-          ],
-          formats: [
-            pb.UserFormatStat(format: 'TV', count: 35, meanScore: 79.5),
-          ],
-          releaseYears: [
-            pb.UserReleaseYearStat(
-              releaseYear: 2022,
-              count: 15,
-              meanScore: 81.0,
-            ),
-          ],
-        ),
-        manga: pb.UserMediaStatistics(
-          count: 10,
-          meanScore: 82.0,
-          chaptersRead: 500,
-          volumesRead: 40,
-        ),
-      );
-
-      final domain = UserStatistics.fromProto(pbStats);
-      expect(domain.anime.count, 50);
-      expect(domain.anime.meanScore, closeTo(7.84, 0.001));
-      expect(domain.anime.standardDeviation, 10.2);
-      expect(domain.anime.minutesWatched, 14400);
-      expect(domain.anime.episodesWatched, 600);
-      expect(domain.anime.scores.length, 1);
-      expect(domain.anime.scores.first.score, 8);
-      expect(domain.anime.scores.first.count, 20);
-      expect(domain.anime.lengths.first.length, '12');
-      expect(domain.anime.statuses.first.status, 'COMPLETED');
-      expect(domain.anime.formats.first.format, 'TV');
-      expect(domain.anime.releaseYears.first.releaseYear, 2022);
-
-      expect(domain.manga.count, 10);
-      expect(domain.manga.chaptersRead, 500);
-      expect(domain.manga.volumesRead, 40);
-    });
-
-    test('handles null proto gracefully', () {
-      final domain = UserStatistics.fromProto(null);
-      expect(domain.anime.count, 0);
-      expect(domain.manga.count, 0);
-      expect(domain.anime.scores, isEmpty);
-    });
-  });
-
   group('StatisticsMathUtils', () {
     test('computeMeanScore computes weighted mean correctly', () {
       final scores = [
@@ -188,12 +113,6 @@ void main() {
         expect(StatisticsMathUtils.computeStandardDeviation(onlyZero), 0.0);
       },
     );
-
-    test('minutesToDays, formatDays, and formatHours format correctly', () {
-      expect(StatisticsMathUtils.minutesToDays(1440), 1.0);
-      expect(StatisticsMathUtils.formatDays(2160), '1.5');
-      expect(StatisticsMathUtils.formatHours(150), '2.5');
-    });
 
     test('computeScoreHistogram pads 1-10 buckets and excludes zero score', () {
       final rawScores = [

@@ -57,7 +57,8 @@ type GraphQLQuery struct {
 
 // GraphQLError represents an error returned by the GraphQL API
 type GraphQLError struct {
-	Message string `json:"message"`
+	Message    string         `json:"message"`
+	Validation map[string]any `json:"validation,omitempty"`
 }
 
 // GraphQLResponse represents a generic GraphQL response
@@ -77,6 +78,63 @@ type FuzzyDate struct {
 type PageInfo struct {
 	HasNextPage bool  `json:"hasNextPage"`
 	CurrentPage int32 `json:"currentPage"`
+	Total       int32 `json:"total"`
+}
+
+// UserAvatar represents a user avatar with large and medium URLs.
+type UserAvatar struct {
+	Large  string `json:"large"`
+	Medium string `json:"medium"`
+}
+
+// ToProto converts UserAvatar to its protobuf representation.
+func (a *UserAvatar) ToProto() *pb.UserAvatar {
+	if a == nil {
+		return nil
+	}
+	return &pb.UserAvatar{
+		Large:  a.Large,
+		Medium: a.Medium,
+	}
+}
+
+// MediaPageDTO represents a paginated GraphQL Page of minimal media items.
+type MediaPageDTO struct {
+	PageInfo PageInfo   `json:"pageInfo"`
+	Media    []MediaMin `json:"media"`
+}
+
+// MapProto converts a slice of value DTOs using fn, skipping nil results.
+func MapProto[T any, P any](items []T, fn func(*T) *P) []*P {
+	if len(items) == 0 {
+		return nil
+	}
+	res := make([]*P, 0, len(items))
+	for i := range items {
+		if p := fn(&items[i]); p != nil {
+			res = append(res, p)
+		}
+	}
+	return res
+}
+
+// MapPtrProto converts a slice of pointer DTOs using fn, skipping nil results.
+func MapPtrProto[T any, P any](items []*T, fn func(*T) *P) []*P {
+	if len(items) == 0 {
+		return nil
+	}
+	res := make([]*P, 0, len(items))
+	for _, item := range items {
+		if p := fn(item); p != nil {
+			res = append(res, p)
+		}
+	}
+	return res
+}
+
+// DeletedDTO represents the GraphQL Deleted response object.
+type DeletedDTO struct {
+	Deleted bool `json:"deleted"`
 }
 
 // MediaListStatus represents the status of a media list entry

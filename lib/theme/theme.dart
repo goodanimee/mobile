@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:mix/mix.dart';
 
 export 'animations.dart';
 export 'typography.dart';
@@ -7,20 +6,14 @@ export 'typography.dart';
 /// Primary brand red
 const paletteRed = Color(0xFF963E3C);
 
-/// Dark variant of brand red
-const paletteRedDark = Color(0xFF702E2D);
-
-/// Primary brand yellow
-const paletteYellow = Color(0xFF9C8C3A);
-
-/// Dark variant of brand yellow
-const paletteYellowDark = Color(0xFF756A2B);
+const _paletteRedDark = Color(0xFF702E2D);
+const _paletteYellow = Color(0xFF9C8C3A);
+const _paletteYellowDark = Color(0xFF756A2B);
 
 /// Primary brand green
 const paletteGreen = Color(0xFF417545);
 
-/// Dark variant of brand green
-const paletteGreenDark = Color(0xFF315434);
+const _paletteGreenDark = Color(0xFF315434);
 
 /// Primary brand blue
 const paletteBlue = Color(0xFF32668C);
@@ -73,14 +66,8 @@ const textHint = Colors.white30;
 /// Title text color
 const textTitle = Colors.white60;
 
-/// Alias for textPrimary
-const textColor = textPrimary;
-
-/// Alias for textSecondary
-const sectionTitleColor = textSecondary;
-
-/// Background color for overlays
-const overlayBackground = Color(0x80000000);
+/// Elevated surface background
+const Color surfaceElevated = Color(0xFF161616);
 
 /// General surface background
 const surfaceBackground = Colors.black38;
@@ -98,19 +85,19 @@ const neutralLight = Color(0xFFEEEEEE);
 const scoreRed = paletteRed;
 
 /// Dark visualization red
-const scoreRedDark = paletteRedDark;
+const scoreRedDark = _paletteRedDark;
 
 /// Visualization yellow
-const scoreYellow = paletteYellow;
+const scoreYellow = _paletteYellow;
 
 /// Dark visualization yellow
-const scoreYellowDark = paletteYellowDark;
+const scoreYellowDark = _paletteYellowDark;
 
 /// Visualization green
 const scoreGreen = paletteGreen;
 
 /// Dark visualization green
-const scoreGreenDark = paletteGreenDark;
+const scoreGreenDark = _paletteGreenDark;
 
 /// Visualization blue
 const scoreBlue = paletteBlue;
@@ -140,7 +127,7 @@ final spoilerColor = Color.lerp(Colors.white, Colors.redAccent, 0.25)!;
 const statusWatching = paletteGreen;
 
 /// Dark variant for watching status
-const statusWatchingDark = paletteGreenDark;
+const statusWatchingDark = _paletteGreenDark;
 
 /// Color for completed status
 const statusCompleted = paletteBlue;
@@ -149,16 +136,16 @@ const statusCompleted = paletteBlue;
 const statusCompletedDark = paletteBlueDark;
 
 /// Color for paused status
-const statusPaused = paletteYellow;
+const statusPaused = _paletteYellow;
 
 /// Dark variant for paused status
-const statusPausedDark = paletteYellowDark;
+const statusPausedDark = _paletteYellowDark;
 
 /// Color for dropped status
 const statusDropped = paletteRed;
 
 /// Dark variant for dropped status
-const statusDroppedDark = paletteRedDark;
+const statusDroppedDark = _paletteRedDark;
 
 /// Color for planning status
 const statusPlanning = palettePurple;
@@ -173,33 +160,10 @@ const statusOther = Color(0xFF4F4F4F);
 const statusOtherDark = Color(0xFF383838);
 
 /// Standard yellow gradient for stars
-const goldGradient = [paletteYellow, paletteYellowDark];
+const goldGradient = [_paletteYellow, _paletteYellowDark];
 
 /// Standard red gradient for hearts
-const loveGradient = [paletteRed, paletteRedDark];
+const loveGradient = [paletteRed, _paletteRedDark];
 
 /// Standard shadow style for cards
 const cardShadow = BoxShadow(color: Color(0x80000000), blurRadius: 4.0);
-
-/// Style for button containers
-final buttonBoxStyle = BoxStyler()
-    .color(bgColor.withValues(alpha: 0.8))
-    .padding(EdgeInsetsMix.symmetric(horizontal: 24, vertical: 12))
-    .borderRadius(BorderRadiusMix.circular(10))
-    .border(BorderMix.all(BorderSideMix(color: borderColor, width: 1.0)))
-    .shadow(
-      BoxShadowMix(
-        color: shadowColor.withValues(alpha: 0.5),
-        blurRadius: 4.0,
-        offset: const Offset(0, 0),
-      ),
-    )
-    .onHovered(BoxStyler().color(hoverBgColor))
-    .onPressed(BoxStyler().color(pressBgColor));
-
-/// Style for button text
-final buttonTextStyle = TextStyler()
-    .color(textColor)
-    .fontSize(15)
-    .fontWeight(FontWeight.w600)
-    .letterSpacing(0.3);

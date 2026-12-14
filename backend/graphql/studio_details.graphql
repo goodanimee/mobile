@@ -19,7 +19,7 @@ query Studio($studioId: Int, $page: Int) {
 fragment MediaMinFields on Media {
   id
   type
-  averageScore
+  averageScore: weightedScore
   episodes
   chapters
   volumes

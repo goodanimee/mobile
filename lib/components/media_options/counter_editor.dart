@@ -2,6 +2,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/theme.dart';
+import 'option_section_card.dart';
+import 'stepper_icon_button.dart';
 
 /// Compact counter editor widget with controls.
 class CounterEditor extends StatefulWidget {
@@ -87,7 +89,6 @@ class _CounterEditorState extends State<CounterEditor> {
   }
 
   @override
-  @override
   Widget build(BuildContext context) {
     final bool canDecrement = widget.value > 0;
 
@@ -113,213 +114,158 @@ class _CounterEditorState extends State<CounterEditor> {
           isCompact ? 16.0 : 20.0,
         );
 
-        final double valueFontSize = getResponsiveFontSize(
+        final double valueFontSize = getResponsiveSize(
           context,
           isCompact ? 14.0 : 16.0,
         );
-        final double maxFontSize = getResponsiveFontSize(
+        final double maxFontSize = getResponsiveSize(
           context,
           isCompact ? 12.0 : 14.0,
         );
-        final double labelFontSize = getResponsiveFontSize(
+        final double labelFontSize = getResponsiveSize(
           context,
           isCompact ? 10.0 : 11.0,
         );
         final double verticalSpacing = isCompact ? 4.0 : 8.0;
 
-        return Container(
-          padding: EdgeInsets.symmetric(
+        return OptionSectionCard(
+          title: widget.label,
+          outerPadding: EdgeInsets.zero,
+          innerPadding: EdgeInsets.symmetric(
             horizontal: horizontalPadding,
             vertical: verticalPadding,
           ),
-          decoration: BoxDecoration(
-            color: const Color(0xFF161616),
-            border: Border.all(color: cardBorderColor),
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
+          titleFontSize: labelFontSize,
+          titleSpacing: verticalSpacing,
+          mainAxisSize: MainAxisSize.min,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                widget.label.toUpperCase(),
-                style: TextStyle(
-                  color: textMuted,
-                  fontSize: labelFontSize,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 0.8,
-                ),
+              StepperIconButton(
+                icon: LucideIcons.chevronLeft,
+                enabled: canDecrement,
+                size: buttonSize,
+                iconSize: buttonIconSize,
+                onTap: () => widget.onChanged(widget.value - 1),
               ),
-              SizedBox(height: verticalSpacing),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  GestureDetector(
-                    onTap: canDecrement
-                        ? () => widget.onChanged(widget.value - 1)
-                        : null,
-                    behavior: HitTestBehavior.opaque,
-                    child: AnimatedContainer(
-                      duration: kAnimFast,
-                      width: buttonSize,
-                      height: buttonSize,
-                      decoration: BoxDecoration(
-                        color: canDecrement
-                            ? Colors.white.withValues(alpha: 0.03)
-                            : Colors.transparent,
-                        border: Border.all(
-                          color: canDecrement
-                              ? Colors.white.withValues(alpha: 0.06)
-                              : Colors.white.withValues(alpha: 0.01),
-                        ),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Center(
-                        child: Icon(
-                          LucideIcons.chevronLeft,
-                          color: canDecrement ? Colors.white : Colors.white24,
-                          size: buttonIconSize,
-                        ),
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: _isEditing
-                          ? null
-                          : () {
-                              setState(() {
-                                _isEditing = true;
-                                _controller.text = widget.value.toString();
-                              });
-                            },
-                      behavior: HitTestBehavior.opaque,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _isEditing
-                              ? SizedBox(
-                                  width: 48,
-                                  child: TextField(
-                                    controller: _controller,
-                                    focusNode: _focusNode,
-                                    keyboardType: TextInputType.number,
-                                    textAlign: TextAlign.center,
-                                    autofocus: true,
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: valueFontSize,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                    decoration: const InputDecoration(
-                                      border: InputBorder.none,
-                                      isDense: true,
-                                      contentPadding: EdgeInsets.symmetric(
-                                        vertical: 4,
-                                      ),
-                                    ),
-                                    onSubmitted: _submitValue,
-                                    onTapOutside: (_) => _focusNode.unfocus(),
-                                  ),
-                                )
-                              : ClipRect(
-                                  child: AnimatedSwitcher(
-                                    duration: kAnimStandard,
-                                    transitionBuilder:
-                                        (
-                                          Widget child,
-                                          Animation<double> animation,
-                                        ) {
-                                          final isIncoming =
-                                              child.key ==
-                                              ValueKey<int>(widget.value);
-                                          final bool isIncreasing =
-                                              widget.value >= _lastValue;
-
-                                          final Offset beginOffset;
-                                          final Offset endOffset = Offset.zero;
-
-                                          if (isIncreasing) {
-                                            beginOffset = isIncoming
-                                                ? const Offset(1.5, 0.0)
-                                                : const Offset(-1.5, 0.0);
-                                          } else {
-                                            beginOffset = isIncoming
-                                                ? const Offset(-1.5, 0.0)
-                                                : const Offset(1.5, 0.0);
-                                          }
-
-                                          final slideAnimation =
-                                              Tween<Offset>(
-                                                begin: beginOffset,
-                                                end: endOffset,
-                                              ).animate(
-                                                CurvedAnimation(
-                                                  parent: animation,
-                                                  curve: kCurveSymmetric,
-                                                ),
-                                              );
-
-                                          return FadeTransition(
-                                            opacity: animation,
-                                            child: SlideTransition(
-                                              position: slideAnimation,
-                                              child: child,
-                                            ),
-                                          );
-                                        },
-                                    child: Text(
-                                      '${widget.value}',
-                                      key: ValueKey<int>(widget.value),
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: valueFontSize,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
+              Expanded(
+                child: GestureDetector(
+                  onTap: _isEditing
+                      ? null
+                      : () {
+                          setState(() {
+                            _isEditing = true;
+                            _controller.text = widget.value.toString();
+                          });
+                        },
+                  behavior: HitTestBehavior.opaque,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _isEditing
+                          ? SizedBox(
+                              width: 48,
+                              child: TextField(
+                                controller: _controller,
+                                focusNode: _focusNode,
+                                keyboardType: TextInputType.number,
+                                textAlign: TextAlign.center,
+                                autofocus: true,
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: valueFontSize,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                                decoration: const InputDecoration(
+                                  border: InputBorder.none,
+                                  isDense: true,
+                                  contentPadding: EdgeInsets.symmetric(
+                                    vertical: 4,
                                   ),
                                 ),
-                          if (widget.showMaxLimit) ...[
-                            Text(
-                              widget.maximum != null
-                                  ? ' / ${widget.maximum}'
-                                  : ' / ?',
-                              style: TextStyle(
-                                color: textMuted,
-                                fontSize: maxFontSize,
-                                fontWeight: FontWeight.w500,
+                                onSubmitted: _submitValue,
+                                onTapOutside: (_) => _focusNode.unfocus(),
+                              ),
+                            )
+                          : ClipRect(
+                              child: AnimatedSwitcher(
+                                duration: kAnimStandard,
+                                transitionBuilder:
+                                    (
+                                      Widget child,
+                                      Animation<double> animation,
+                                    ) {
+                                      final isIncoming =
+                                          child.key ==
+                                          ValueKey<int>(widget.value);
+                                      final bool isIncreasing =
+                                          widget.value >= _lastValue;
+
+                                      final Offset beginOffset;
+                                      const Offset endOffset = Offset.zero;
+
+                                      if (isIncreasing) {
+                                        beginOffset = isIncoming
+                                            ? const Offset(1.5, 0.0)
+                                            : const Offset(-1.5, 0.0);
+                                      } else {
+                                        beginOffset = isIncoming
+                                            ? const Offset(-1.5, 0.0)
+                                            : const Offset(1.5, 0.0);
+                                      }
+
+                                      final slideAnimation =
+                                          Tween<Offset>(
+                                            begin: beginOffset,
+                                            end: endOffset,
+                                          ).animate(
+                                            CurvedAnimation(
+                                              parent: animation,
+                                              curve: kCurveSymmetric,
+                                            ),
+                                          );
+
+                                      return FadeTransition(
+                                        opacity: animation,
+                                        child: SlideTransition(
+                                          position: slideAnimation,
+                                          child: child,
+                                        ),
+                                      );
+                                    },
+                                child: Text(
+                                  '${widget.value}',
+                                  key: ValueKey<int>(widget.value),
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: valueFontSize,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
                               ),
                             ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                  GestureDetector(
-                    onTap: () => widget.onChanged(widget.value + 1),
-                    behavior: HitTestBehavior.opaque,
-                    child: AnimatedContainer(
-                      duration: kAnimFast,
-                      width: buttonSize,
-                      height: buttonSize,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.03),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.06),
+                      if (widget.showMaxLimit) ...[
+                        Text(
+                          widget.maximum != null
+                              ? ' / ${widget.maximum}'
+                              : ' / ?',
+                          style: TextStyle(
+                            color: textMuted,
+                            fontSize: maxFontSize,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Center(
-                        child: Icon(
-                          LucideIcons.chevronRight,
-                          color: Colors.white,
-                          size: buttonIconSize,
-                        ),
-                      ),
-                    ),
+                      ],
+                    ],
                   ),
-                ],
+                ),
+              ),
+              StepperIconButton(
+                icon: LucideIcons.chevronRight,
+                size: buttonSize,
+                iconSize: buttonIconSize,
+                onTap: () => widget.onChanged(widget.value + 1),
               ),
             ],
           ),

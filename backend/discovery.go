@@ -24,25 +24,14 @@ var discoverySectionPageQuery string
 //
 //export GetHomeDiscovery
 func GetHomeDiscovery(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
-	tk := C.GoString(token)
-	pbResponse := &pb.GetHomeDiscoveryResponse{}
-
-	var req pb.GetHomeDiscoveryRequest
-	if err := decodeRequest(reqPtr, reqLen, &req); err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	variables := buildHomeDiscoveryVariables(&req)
-
-	data, err := executeGraphQL[models.HomeDiscoveryDTO](tk, homeDiscoveryQuery, variables)
-	if err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	pbResponse = data.ToProto(req.IsAdult)
-	return marshalAndReturn(pbResponse, outLen)
+	return handleFFI(reqPtr, reqLen, token, outLen, func(tk string, req *pb.GetHomeDiscoveryRequest, resp *pb.GetHomeDiscoveryResponse) error {
+		data, err := executeGraphQL[models.HomeDiscoveryDTO](tk, homeDiscoveryQuery, buildHomeDiscoveryVariables(req))
+		if err != nil {
+			return err
+		}
+		data.WriteProto(resp, req.IsAdult)
+		return nil
+	})
 }
 
 func buildHomeDiscoveryVariables(req *pb.GetHomeDiscoveryRequest) map[string]any {
@@ -64,9 +53,7 @@ func buildHomeDiscoveryVariables(req *pb.GetHomeDiscoveryRequest) map[string]any
 	if req.AiringAtLesser > 0 {
 		variables["airingAtLesser"] = req.AiringAtLesser
 	}
-	if len(req.AiringMediaIds) > 0 {
-		variables["airingMediaIds"] = req.AiringMediaIds
-	}
+	setSlice(variables, "airingMediaIds", req.AiringMediaIds)
 	if req.CurrentSeason != "" {
 		variables["currentSeason"] = req.CurrentSeason
 	}
@@ -98,29 +85,18 @@ func buildHomeDiscoveryVariables(req *pb.GetHomeDiscoveryRequest) map[string]any
 //
 //export GetDiscoverySectionPage
 func GetDiscoverySectionPage(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
-	tk := C.GoString(token)
-	pbResponse := &pb.GetDiscoverySectionPageResponse{}
-
-	var req pb.GetDiscoverySectionPageRequest
-	if err := decodeRequest(reqPtr, reqLen, &req); err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	variables, err := buildDiscoverySectionPageVariables(&req)
-	if err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	data, err := executeGraphQL[models.DiscoverySectionPageDTO](tk, discoverySectionPageQuery, variables)
-	if err != nil {
-		pbResponse.Error = err.Error()
-		return marshalAndReturn(pbResponse, outLen)
-	}
-
-	pbResponse = data.ToProto()
-	return marshalAndReturn(pbResponse, outLen)
+	return handleFFI(reqPtr, reqLen, token, outLen, func(tk string, req *pb.GetDiscoverySectionPageRequest, resp *pb.GetDiscoverySectionPageResponse) error {
+		variables, err := buildDiscoverySectionPageVariables(req)
+		if err != nil {
+			return err
+		}
+		data, err := executeGraphQL[models.DiscoverySectionPageDTO](tk, discoverySectionPageQuery, variables)
+		if err != nil {
+			return err
+		}
+		data.WriteProto(resp)
+		return nil
+	})
 }
 
 func buildDiscoverySectionPageVariables(req *pb.GetDiscoverySectionPageRequest) (map[string]any, error) {
@@ -128,15 +104,7 @@ func buildDiscoverySectionPageVariables(req *pb.GetDiscoverySectionPageRequest) 
 		req = &pb.GetDiscoverySectionPageRequest{}
 	}
 
-	page := req.Page
-	if page <= 0 {
-		page = 1
-	}
-	perPage := req.PerPage
-	if perPage <= 0 {
-		perPage = 15
-	}
-
+	page, perPage := normalizePagination(req.Page, req.PerPage, 15, 0)
 	variables := map[string]any{
 		"page":    page,
 		"perPage": perPage,

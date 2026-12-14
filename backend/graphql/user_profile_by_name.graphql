@@ -2,7 +2,7 @@ query GetUserProfileByName($name: String!) {
   User(name: $name) {
     id
     name
-    about(asHtml: true)
+    about(asHtml: false)
     avatar {
       large
       medium

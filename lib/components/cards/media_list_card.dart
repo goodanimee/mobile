@@ -9,6 +9,7 @@ import '../../theme/theme.dart';
 import '../../utils/app_options.dart';
 import '../../utils/media_list_mutations.dart';
 import '../../utils/utils.dart';
+import 'relation_card.dart';
 
 /// Builds a badge showing repeat count
 Widget _buildRepeatBadge(int repeat) {
@@ -92,28 +93,6 @@ Widget _buildProgressBadge(
         Text('$progress / $maximum', style: labelStyle),
       ],
     ),
-  );
-}
-
-/// Builds a badge showing the score
-Widget _buildScoreBadge(num score) {
-  final display = score % 1 == 0
-      ? score.toInt().toString()
-      : score.toStringAsFixed(1);
-  return Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      const LucideStarIcon(isFilled: true, size: 14, color: scoreStar),
-      const SizedBox(width: 4),
-      Text(
-        display,
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 13,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-    ],
   );
 }
 
@@ -216,24 +195,13 @@ class _MediaListCardState extends State<MediaListCard> {
       _isUpdating = true;
     });
 
-    DateTime? parseFuzzyDate(FuzzyDate? fuzzyDate) {
-      if (fuzzyDate == null) return null;
-      final y = fuzzyDate.year;
-      final m = fuzzyDate.month;
-      final d = fuzzyDate.day;
-      if (y != null && m != null && d != null) {
-        return DateTime(y, m, d);
-      }
-      return null;
-    }
-
     try {
       await MediaListService.saveEntry(
         mediaId: mediaId,
         progress: updatedEntry.progress,
         status: updatedEntry.status,
-        startDate: parseFuzzyDate(updatedEntry.startedAt),
-        finishDate: parseFuzzyDate(updatedEntry.completedAt),
+        startDate: updatedEntry.startedAt?.toDateTime(),
+        finishDate: updatedEntry.completedAt?.toDateTime(),
         progressVolumes: updatedEntry.progressVolumes,
         repeat: updatedEntry.repeat,
       );
@@ -258,12 +226,10 @@ class _MediaListCardState extends State<MediaListCard> {
 
   @override
   Widget build(BuildContext context) {
-    final title = widget.entry.media.title.userPreferred;
-    final coverImage = widget.entry.media.coverImage.large;
+    final title = widget.entry.media.title.displayTitle;
+    final coverImage = widget.entry.media.coverImage.preferredUrl;
     final imageColorHex = widget.entry.media.coverImage.color;
-    final color = imageColorHex.isNotEmpty
-        ? Color(int.parse(imageColorHex.replaceAll('#', '0xFF')))
-        : borderColor;
+    final color = ColorUtils.tryFromHex(imageColorHex) ?? borderColor;
     final labelColor = Color.lerp(neutralLight, color, 0.35)!;
 
     final format = widget.entry.media.format.replaceAll('_', ' ');
@@ -291,16 +257,7 @@ class _MediaListCardState extends State<MediaListCard> {
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         height: 110,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              color.withValues(alpha: 0.15),
-              Color.lerp(color.withValues(alpha: 0.15), hoverBgColor, 0.75)!,
-            ],
-          ),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: color.withValues(alpha: 0.2)),
-        ),
+        decoration: tintedCardDecoration(color),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(12),
           child: Row(
@@ -356,26 +313,19 @@ class _MediaListCardState extends State<MediaListCard> {
                                   ),
                                   if (averageScore > 0) ...[
                                     Text(
-                                      ' Ã‚Â· ',
+                                      ' \u00B7 ',
                                       style: TextStyle(
                                         color: labelColor,
                                         fontSize: 11,
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
-                                    const LucideStarIcon(
-                                      isFilled: true,
-                                      size: 12,
-                                      color: scoreStar,
-                                    ),
-                                    const SizedBox(width: 3),
-                                    Text(
-                                      (averageScore / 10).toStringAsFixed(1),
-                                      style: TextStyle(
-                                        color: labelColor,
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w700,
-                                      ),
+                                    ScoreBadge.fromAverageScore(
+                                      averageScore,
+                                      iconSize: 12,
+                                      fontSize: 11,
+                                      spacing: 3,
+                                      textColor: labelColor,
                                     ),
                                   ],
                                 ],
@@ -410,7 +360,13 @@ class _MediaListCardState extends State<MediaListCard> {
                                 if ((_status == MediaListStatus.completed ||
                                         _status == MediaListStatus.dropped) &&
                                     score > 0)
-                                  _buildScoreBadge(score),
+                                  ScoreBadge(
+                                    label: score % 1 == 0
+                                        ? score.toInt().toString()
+                                        : score.toStringAsFixed(1),
+                                    fontSize: 13,
+                                    textColor: Colors.white,
+                                  ),
                               ],
                             ),
                           ],

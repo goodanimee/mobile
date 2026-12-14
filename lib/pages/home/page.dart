@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/components/feedback/feedback.dart';
 import 'package:goodanime/components/navigation/navigation.dart';
 import 'package:goodanime/models/activity/activity.dart';
 import 'package:goodanime/models/common/common.dart';
@@ -70,6 +71,7 @@ class _HomePageState extends State<HomePage> {
   List<QuickNavSection> _animeQuickNavSections = [];
   List<QuickNavSection> _mangaQuickNavSections = [];
   List<QuickNavSection> _profileQuickNavSections = [];
+  Widget? _profileComposeFab;
 
   static bool _isPrimaryTab(int tabIndex) =>
       tabIndex == 0 || tabIndex == 1 || tabIndex == 2;
@@ -183,6 +185,7 @@ class _HomePageState extends State<HomePage> {
         _animeQuickNavSections = [];
         _mangaQuickNavSections = [];
         _profileQuickNavSections = [];
+        _profileComposeFab = null;
       });
     }
   }
@@ -241,6 +244,11 @@ class _HomePageState extends State<HomePage> {
     setState(() => _profileQuickNavSections = sections);
   }
 
+  void _handleProfileComposeFabChanged(Widget? fab) {
+    if (!mounted) return;
+    setState(() => _profileComposeFab = fab);
+  }
+
   Widget _buildTab(int index) {
     final override = widget.tabBuilderOverride;
     if (override != null) return override(index);
@@ -254,7 +262,6 @@ class _HomePageState extends State<HomePage> {
         key: const ValueKey('anime_tab'),
         mediaType: 'ANIME',
         isGridMode: _isGridMode,
-        onSignOut: _handleSignOut,
         onSectionsChanged: (statuses, activeStatus, scrollTo) =>
             _handleSectionsChanged('ANIME', statuses, activeStatus, scrollTo),
       ),
@@ -262,7 +269,6 @@ class _HomePageState extends State<HomePage> {
         key: const ValueKey('manga_tab'),
         mediaType: 'MANGA',
         isGridMode: _isGridMode,
-        onSignOut: _handleSignOut,
         onSectionsChanged: (statuses, activeStatus, scrollTo) =>
             _handleSectionsChanged('MANGA', statuses, activeStatus, scrollTo),
       ),
@@ -270,9 +276,10 @@ class _HomePageState extends State<HomePage> {
       4 => ProfilePage(
         onSignOut: _handleSignOut,
         onQuickNavChanged: _handleProfileQuickNavChanged,
+        onComposeFabChanged: _handleProfileComposeFabChanged,
       ),
       _ => Center(
-        child: Text('Tab $index', style: const TextStyle(color: textColor)),
+        child: Text('Tab $index', style: const TextStyle(color: textPrimary)),
       ),
     };
   }
@@ -299,7 +306,7 @@ class _HomePageState extends State<HomePage> {
     }
 
     if (_token == null) {
-      return LoginPage(onAuthenticated: _handleAuthenticated);
+      return const LoginPage();
     }
 
     final canHandleFeedBack = _navIndex == 0 && _isFeedSubTabActive;
@@ -326,16 +333,32 @@ class _HomePageState extends State<HomePage> {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (_navIndex == 0 &&
-                        _isFeedSubTabActive &&
-                        _onToggleFeedScope != null) ...[
-                      FeedScopeFab(
-                        scope: _feedScope,
-                        onToggle: _onToggleFeedScope!,
+                    if (_navIndex == 0 && _isFeedSubTabActive) ...[
+                      AppFab(
+                        onTap: () => unawaited(
+                          _homeHubKey.currentState?.openStatusComposer(),
+                        ),
+                        tooltip: 'Create Status Post',
+                        child: Icon(
+                          LucideIcons.squarePen,
+                          color: textPrimary,
+                          size: getResponsiveSize(context, 20.0),
+                        ),
                       ),
                       const SizedBox(height: 8),
+                      if (_onToggleFeedScope != null) ...[
+                        FeedScopeFab(
+                          scope: _feedScope,
+                          onToggle: _onToggleFeedScope!,
+                        ),
+                        const SizedBox(height: 8),
+                      ],
                     ],
                     if (_navIndex == 4) ...[
+                      if (_profileComposeFab != null) ...[
+                        _profileComposeFab!,
+                        const SizedBox(height: 8),
+                      ],
                       ProfileFab(isSelf: true, onSignOut: _handleSignOut),
                       const SizedBox(height: 8),
                     ],

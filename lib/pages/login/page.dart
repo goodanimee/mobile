@@ -1,8 +1,6 @@
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:goodanime/components/common/common.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mix/mix.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../theme/theme.dart';
@@ -10,11 +8,8 @@ import '../../utils/app_navigation.dart';
 
 /// A page for user authentication via AniList
 class LoginPage extends StatelessWidget {
-  /// Callback when authentication is successful
-  final void Function(String token) onAuthenticated;
-
   /// Creates a login page
-  const LoginPage({super.key, required this.onAuthenticated});
+  const LoginPage({super.key});
 
   /// Launches the AniList OAuth authorization page
   Future<void> _launchAnilistAuth() async {
@@ -33,8 +28,30 @@ class LoginPage extends StatelessWidget {
     return Scaffold(
       body: SafeArea(
         child: Center(
-          child: Button(
-            onPress: _launchAnilistAuth,
+          child: OutlinedButton(
+            onPressed: _launchAnilistAuth,
+            style:
+                OutlinedButton.styleFrom(
+                  foregroundColor: textPrimary,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 12,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  side: const BorderSide(color: borderColor),
+                ).copyWith(
+                  backgroundColor: WidgetStateProperty.resolveWith((states) {
+                    if (states.contains(WidgetState.pressed)) {
+                      return pressBgColor;
+                    }
+                    if (states.contains(WidgetState.hovered)) {
+                      return hoverBgColor;
+                    }
+                    return bgColor.withValues(alpha: 0.8);
+                  }),
+                ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -42,12 +59,20 @@ class LoginPage extends StatelessWidget {
                   'assets/anilist-svgrepo-com.svg',
                   height: 20,
                   colorFilter: const ColorFilter.mode(
-                    textColor,
+                    textPrimary,
                     BlendMode.srcIn,
                   ),
                 ),
                 const SizedBox(width: 10),
-                StyledText('Log in with AniList', style: buttonTextStyle),
+                const Text(
+                  'Log in with AniList',
+                  style: TextStyle(
+                    color: textPrimary,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.3,
+                  ),
+                ),
               ],
             ),
           ),

@@ -254,12 +254,7 @@ class MediaListController extends ChangeNotifier {
         return entry;
       }).toList();
       if (!sectionChanged) return section;
-      return MediaList(
-        name: section.name,
-        isCustomList: section.isCustomList,
-        status: section.status,
-        entries: updatedEntries,
-      );
+      return section.copyWith(entries: updatedEntries);
     }).toList();
     if (changed) {
       unawaited(MediaListService.saveListsToCache(_lists, mediaType));

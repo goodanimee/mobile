@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:goodanime/models/user/user.dart';
 import '../../proto/api.pb.dart';
-import '../../proto/media_min.pb.dart' as pb_media;
 import '../../utils/anilist_url_parser.dart';
 import '../user_service.dart';
 import 'cache_policy.dart';
@@ -110,6 +109,24 @@ class PreviewCacheService {
   static AnilistLinkPreview? getCachedMemory(AnilistRouteTarget target) {
     if (debugResolverOverride != null) return null;
     return _cache[target];
+  }
+
+  /// Seeds L1 and L2 preview caches for [target] with [preview].
+  static Future<void> seedPreview(
+    AnilistRouteTarget target,
+    AnilistLinkPreview preview,
+  ) async {
+    CacheStore.instance.registerClearHook(_clearHook);
+    _notFoundCache.remove(target);
+    _cache[target] = preview;
+    final key = cacheKeyForTarget(target);
+    if (key == null) return;
+    await CacheStore.instance.writeProto(
+      CacheNamespace.linkPreview,
+      key,
+      _toProtoResponse(preview),
+      expectedEpoch: CacheStore.instance.clearEpoch,
+    );
   }
 
   /// Returns true if [target] is cached as missing in L1 memory.
@@ -267,7 +284,7 @@ class PreviewCacheService {
   ) {
     return switch (preview) {
       AnilistMediaPreview(:final media) => ResolveAnilistPreviewsResponse(
-        media: <pb_media.MediaMin>[media.toProto() as pb_media.MediaMin],
+        media: [media.toMinProto()],
       ),
       AnilistCharacterPreview(:final character) =>
         ResolveAnilistPreviewsResponse(characters: [character.toProto()]),

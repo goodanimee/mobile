@@ -5,10 +5,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
 import '../../../utils/utils.dart';
-import '../widgets/info/airing_countdown.dart';
+import '../widgets/airing_countdown.dart';
 
 /// A tab displaying general information and synopsis for a media item
 class MediaInfoTab extends StatelessWidget {
@@ -21,16 +20,12 @@ class MediaInfoTab extends StatelessWidget {
   /// Callback when the spoiler visibility is toggled
   final VoidCallback onToggleSpoilers;
 
-  /// Whether this tab is nested within another scroll view
-  final bool isNested;
-
   /// Creates an info tab
   const MediaInfoTab({
     super.key,
     required this.media,
     required this.showSpoilers,
     required this.onToggleSpoilers,
-    this.isNested = false,
   });
 
   @override
@@ -88,7 +83,7 @@ class MediaInfoTab extends StatelessWidget {
         if (media.description.isNotEmpty)
           Section(
             title: 'Synopsis',
-            children: [HtmlDescription(html: media.description)],
+            children: [HtmlDescription(markdown: media.description)],
           ),
         if (media.genres.isNotEmpty) ...[
           const SizedBox(height: 12),
@@ -119,40 +114,12 @@ class MediaInfoTab extends StatelessWidget {
           Section(
             title: 'Community Tags',
             trailing: hasSpoilers
-                ? GestureDetector(
+                ? HtmlSpoilerButton(
+                    isRevealed: showSpoilers,
                     onTap: onToggleSpoilers,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: spoilerColor.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(4),
-                        border: Border.all(
-                          color: spoilerColor.withValues(alpha: 0.3),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            showSpoilers ? LucideIcons.eyeOff : LucideIcons.eye,
-                            size: 14,
-                            color: spoilerColor,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            showSpoilers ? 'Hide spoilers' : 'Show spoilers',
-                            style: TextStyle(
-                              color: spoilerColor,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    style: const TextStyle(fontSize: 12),
+                    isInline: true,
+                    label: showSpoilers ? 'Hide spoilers' : 'Show spoilers',
                   )
                 : null,
             children: [
@@ -220,14 +187,7 @@ class MediaInfoTab extends StatelessWidget {
       ],
     );
 
-    if (isNested) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: content,
-      );
-    }
-
-    return SingleChildScrollView(
+    return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: content,
     );

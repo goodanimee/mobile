@@ -2,13 +2,12 @@ import 'package:goodanime/models/common/common.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 /// Utilities for working with colors
 class ColorUtils {
-  /// Parse hex color string to Color
-  static Color fromHex(String? hexString, {Color fallback = Colors.grey}) {
-    if (hexString == null || hexString.isEmpty) return fallback;
+  /// Parses [hexString] to a [Color], returning `null` when missing or invalid.
+  static Color? tryFromHex(String? hexString) {
+    if (hexString == null || hexString.isEmpty) return null;
 
     try {
       final hex = hexString.replaceAll('#', '');
@@ -19,8 +18,12 @@ class ColorUtils {
       }
     } catch (_) {}
 
-    return fallback;
+    return null;
   }
+
+  /// Parse hex color string to Color
+  static Color fromHex(String? hexString, {Color fallback = Colors.grey}) =>
+      tryFromHex(hexString) ?? fallback;
 }
 
 /// Utilities for working with strings
@@ -126,12 +129,11 @@ class MediaListSortUtils {
         break;
       case 'release_date':
         entries.sort((a, b) {
-          final yA = (a.media.startYear == 0) ? null : a.media.startYear;
-          final yB = (b.media.startYear == 0) ? null : b.media.startYear;
-          if (yA == null && yB == null) return 0;
-          if (yA == null) return 1;
-          if (yB == null) return -1;
-          return isAscending ? yA.compareTo(yB) : yB.compareTo(yA);
+          return _compareNullablePositive(
+            a.media.startYear,
+            b.media.startYear,
+            ascending: isAscending,
+          );
         });
         break;
       case 'started_date':
@@ -155,6 +157,19 @@ class MediaListSortUtils {
     }
   }
 
+  static int _compareNullablePositive(
+    int? a,
+    int? b, {
+    required bool ascending,
+  }) {
+    final normA = (a != null && a > 0) ? a : null;
+    final normB = (b != null && b > 0) ? b : null;
+    if (normA == null && normB == null) return 0;
+    if (normA == null) return 1;
+    if (normB == null) return -1;
+    return ascending ? normA.compareTo(normB) : normB.compareTo(normA);
+  }
+
   /// Compares two [FuzzyDate] instances with null/zero components sorted last.
   static int compareFuzzyDates(
     FuzzyDate? a,
@@ -165,49 +180,22 @@ class MediaListSortUtils {
     if (a == null) return 1;
     if (b == null) return -1;
 
-    final yA = (a.year == 0) ? null : a.year;
-    final yB = (b.year == 0) ? null : b.year;
-    if (yA == null && yB == null) return 0;
-    if (yA == null) return 1;
-    if (yB == null) return -1;
-    if (yA != yB) {
-      return ascending ? yA.compareTo(yB) : yB.compareTo(yA);
-    }
+    final yearCmp = _compareNullablePositive(
+      a.year,
+      b.year,
+      ascending: ascending,
+    );
+    if (yearCmp != 0) return yearCmp;
+    if (a.year == null || a.year! <= 0) return 0;
 
-    final mA = (a.month == 0) ? null : a.month;
-    final mB = (b.month == 0) ? null : b.month;
-    if (mA == null && mB == null) return 0;
-    if (mA == null) return 1;
-    if (mB == null) return -1;
-    if (mA != mB) {
-      return ascending ? mA.compareTo(mB) : mB.compareTo(mA);
-    }
+    final monthCmp = _compareNullablePositive(
+      a.month,
+      b.month,
+      ascending: ascending,
+    );
+    if (monthCmp != 0) return monthCmp;
+    if (a.month == null || a.month! <= 0) return 0;
 
-    final dA = (a.day == 0) ? null : a.day;
-    final dB = (b.day == 0) ? null : b.day;
-    if (dA == null && dB == null) return 0;
-    if (dA == null) return 1;
-    if (dB == null) return -1;
-    return ascending ? dA.compareTo(dB) : dB.compareTo(dA);
-  }
-}
-
-/// Utilities for cache management
-class CacheUtils {
-  static const String _cachePrefix = 'media_cache_';
-  static const String _cacheKeysPref = 'media_cache_keys';
-
-  /// Remove media entry from disk cache
-  static Future<void> invalidateMedia(int mediaId) async {
-    final prefs = await SharedPreferences.getInstance();
-    final idStr = mediaId.toString();
-
-    await prefs.remove('$_cachePrefix$idStr');
-
-    final List<String> keys = prefs.getStringList(_cacheKeysPref) ?? [];
-    if (keys.contains(idStr)) {
-      keys.remove(idStr);
-      await prefs.setStringList(_cacheKeysPref, keys);
-    }
+    return _compareNullablePositive(a.day, b.day, ascending: ascending);
   }
 }

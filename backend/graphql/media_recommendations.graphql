@@ -12,7 +12,7 @@ query Media($mediaId: Int, $page: Int, $perPage: Int) {
           mediaRecommendation {
             id
             type
-            averageScore
+            averageScore: weightedScore
             episodes
             chapters
             volumes

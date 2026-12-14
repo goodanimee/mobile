@@ -51,7 +51,7 @@ FetchMediaSearchRequest _buildDefaultMediaRequest({
   );
 }
 
-/// Unit tests for search request builders across media, characters, staff, studios, and users.
+/// Unit tests for search request builders across media, characters, and users.
 void main() {
   group('buildSearchRequest (Media)', () {
     test(
@@ -174,27 +174,6 @@ void main() {
       expect(req.hasMinimumTagRank(), isFalse);
     });
 
-    test('maps title and trending sorts correctly', () {
-      expect(_buildDefaultMediaRequest(sortBy: 'title_romaji').sort, [
-        'TITLE_ROMAJI',
-      ]);
-      expect(_buildDefaultMediaRequest(sortBy: 'title_romaji_desc').sort, [
-        'TITLE_ROMAJI_DESC',
-      ]);
-      expect(_buildDefaultMediaRequest(sortBy: 'episodes_desc').sort, [
-        'EPISODES_DESC',
-      ]);
-      expect(_buildDefaultMediaRequest(sortBy: 'chapters_desc').sort, [
-        'CHAPTERS_DESC',
-      ]);
-      expect(_buildDefaultMediaRequest(sortBy: 'popularity_desc').sort, [
-        'POPULARITY_DESC',
-      ]);
-      expect(_buildDefaultMediaRequest(sortBy: 'trending_desc').sort, [
-        'TRENDING_DESC',
-      ]);
-    });
-
     test('ignores tag entries when tag is missing in allTags', () {
       final req = _buildDefaultMediaRequest(tags: {999: true});
 
@@ -228,7 +207,7 @@ void main() {
     );
   });
 
-  group('Character, Staff & Studio Search Builders', () {
+  group('Character Search Builder', () {
     test(
       'buildCharacterSearchRequest maps query, birthday filter, and sort options',
       () {
@@ -254,48 +233,10 @@ void main() {
         expect(querySearchReq.sort, ['SEARCH_MATCH']);
       },
     );
-
-    test(
-      'buildStaffSearchRequest maps query, birthday filter, and favourites sort',
-      () {
-        final staffReq = buildStaffSearchRequest(
-          page: 4,
-          query: 'Mamoru Miyano',
-          sortBy: 'favourites_desc',
-          isBirthday: false,
-        );
-
-        expect(staffReq.page, 4);
-        expect(staffReq.query, 'Mamoru Miyano');
-        expect(staffReq.isBirthday, isFalse);
-        expect(staffReq.sort, ['FAVOURITES_DESC']);
-      },
-    );
-
-    test('buildStudioSearchRequest maps studio sort options and query', () {
-      final studioSearchMatch = buildStudioSearchRequest(
-        page: 1,
-        query: 'Kyoto Animation',
-        sortBy: 'search_match',
-      );
-      expect(studioSearchMatch.query, 'Kyoto Animation');
-      expect(studioSearchMatch.sort, isEmpty);
-
-      final studioFavDesc = buildStudioSearchRequest(
-        page: 2,
-        query: '',
-        sortBy: 'favourites_desc',
-      );
-      expect(studioFavDesc.hasQuery(), isFalse);
-      expect(studioFavDesc.sort, ['FAVOURITES_DESC']);
-      expect(mapStudioSortOption('name'), 'NAME');
-      expect(mapStudioSortOption('name_desc'), 'NAME_DESC');
-      expect(mapStudioSortOption('favourites'), 'FAVOURITES');
-    });
   });
 
   group('User Search Builder', () {
-    test('buildUserSearchRequest maps query, page, and sort options', () {
+    test('buildUserSearchRequest maps query, page, and search_match sort', () {
       final browseReq = buildUserSearchRequest(
         page: 1,
         query: '',
@@ -320,25 +261,6 @@ void main() {
         sortBy: 'watched_time_desc',
       );
       expect(watchedTimeReq.sort, ['WATCHED_TIME_DESC']);
-
-      expect(mapUserSortOption('username', hasQuery: false), 'USERNAME');
-      expect(
-        mapUserSortOption('username_desc', hasQuery: false),
-        'USERNAME_DESC',
-      );
-      expect(
-        mapUserSortOption('watched_time', hasQuery: false),
-        'WATCHED_TIME',
-      );
-      expect(
-        mapUserSortOption('chapters_read_desc', hasQuery: false),
-        'CHAPTERS_READ_DESC',
-      );
-      expect(
-        mapUserSortOption('chapters_read', hasQuery: false),
-        'CHAPTERS_READ',
-      );
-      expect(mapUserSortOption('unknown', hasQuery: false), isNull);
     });
   });
 }

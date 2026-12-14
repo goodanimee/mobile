@@ -1,21 +1,21 @@
+import 'dart:async';
+
 import 'package:goodanime/components/cards/cards.dart';
 import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/components/detail/detail.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../api/ffi_core.dart';
 import '../../../services/media_service.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
+import '../../../utils/paged_list_controller.dart';
 
 /// Tab combining characters and production staff carousels
 class MediaPeopleTab extends StatefulWidget {
   /// The ID of the media
   final int mediaId;
-
-  /// Whether this tab is nested
-  final bool isNested;
 
   /// Initial characters data
   final CharacterConnection? initialCharacters;
@@ -27,7 +27,6 @@ class MediaPeopleTab extends StatefulWidget {
   const MediaPeopleTab({
     super.key,
     required this.mediaId,
-    this.isNested = false,
     this.initialCharacters,
     this.initialStaff,
   });
@@ -37,141 +36,124 @@ class MediaPeopleTab extends StatefulWidget {
 }
 
 class _MediaPeopleTabState extends State<MediaPeopleTab> {
-  final List<CharacterEdge> _characters = [];
-  int _characterPage = 1;
-  bool _hasNextCharacterPage = false;
-  bool _isFetchingMoreCharacters = false;
-
-  final List<StaffEdge> _staff = [];
-  int _staffPage = 1;
-  bool _hasNextStaffPage = false;
-  bool _isFetchingMoreStaff = false;
+  late final PagedListController<CharacterEdge> _charactersController;
+  late final PagedListController<StaffEdge> _staffController;
 
   @override
   void initState() {
     super.initState();
+    _charactersController = PagedListController<CharacterEdge>(
+      initialItems: widget.initialCharacters?.edges ?? const [],
+      initialHasNextPage:
+          widget.initialCharacters?.pageInfo.hasNextPage ?? false,
+      initialIsLoading: widget.initialCharacters == null,
+    )..addListener(_onControllerChanged);
 
-    if (widget.initialCharacters != null) {
-      _characters.addAll(widget.initialCharacters!.edges);
-      _hasNextCharacterPage = widget.initialCharacters!.pageInfo.hasNextPage;
-    } else {
-      _fetchCharacters();
+    _staffController = PagedListController<StaffEdge>(
+      initialItems: widget.initialStaff?.edges ?? const [],
+      initialHasNextPage: widget.initialStaff?.pageInfo.hasNextPage ?? false,
+      initialIsLoading: widget.initialStaff == null,
+    )..addListener(_onControllerChanged);
+
+    if (widget.initialCharacters == null) {
+      unawaited(_fetchCharacters());
     }
-
-    if (widget.initialStaff != null) {
-      _staff.addAll(widget.initialStaff!.edges);
-      _hasNextStaffPage = widget.initialStaff!.pageInfo.hasNextPage;
-    } else {
-      _fetchStaff();
-    }
-  }
-
-  Future<void> _fetchCharacters() async {
-    setState(() => _isFetchingMoreCharacters = true);
-    try {
-      final connection = await MediaService.getCharacters(widget.mediaId, 1);
-      if (mounted) {
-        setState(() {
-          _characters.addAll(connection.edges);
-          _characterPage = 1;
-          _hasNextCharacterPage = connection.pageInfo.hasNextPage;
-          _isFetchingMoreCharacters = false;
-        });
-      }
-    } on RateLimitException {
-      if (mounted) {
-        setState(() => _isFetchingMoreCharacters = false);
-        AppNavigation.showRateLimitToast();
-      }
-    } catch (_) {
-      if (mounted) setState(() => _isFetchingMoreCharacters = false);
+    if (widget.initialStaff == null) {
+      unawaited(_fetchStaff());
     }
   }
 
-  Future<void> _loadMoreCharacters() async {
-    if (_isFetchingMoreCharacters || !_hasNextCharacterPage) return;
-    setState(() => _isFetchingMoreCharacters = true);
-    try {
-      final connection = await MediaService.getCharacters(
-        widget.mediaId,
-        _characterPage + 1,
-      );
-      if (mounted) {
-        setState(() {
-          _characters.addAll(connection.edges);
-          _characterPage++;
-          _hasNextCharacterPage = connection.pageInfo.hasNextPage;
-          _isFetchingMoreCharacters = false;
-        });
-      }
-    } on RateLimitException {
-      if (mounted) {
-        setState(() => _isFetchingMoreCharacters = false);
-        AppNavigation.showRateLimitToast();
-      }
-    } catch (_) {
-      if (mounted) setState(() => _isFetchingMoreCharacters = false);
-    }
+  void _onControllerChanged() {
+    if (mounted) setState(() {});
   }
 
-  Future<void> _fetchStaff() async {
-    setState(() => _isFetchingMoreStaff = true);
-    try {
-      final connection = await MediaService.getStaff(widget.mediaId, 1);
-      if (mounted) {
-        setState(() {
-          _staff.addAll(connection.edges);
-          _staffPage = 1;
-          _hasNextStaffPage = connection.pageInfo.hasNextPage;
-          _isFetchingMoreStaff = false;
-        });
-      }
-    } on RateLimitException {
-      if (mounted) {
-        setState(() => _isFetchingMoreStaff = false);
-        AppNavigation.showRateLimitToast();
-      }
-    } catch (_) {
-      if (mounted) setState(() => _isFetchingMoreStaff = false);
-    }
+  @override
+  void dispose() {
+    _charactersController.removeListener(_onControllerChanged);
+    _staffController.removeListener(_onControllerChanged);
+    _charactersController.dispose();
+    _staffController.dispose();
+    super.dispose();
   }
 
-  Future<void> _loadMoreStaff() async {
-    if (_isFetchingMoreStaff || !_hasNextStaffPage) return;
-    setState(() => _isFetchingMoreStaff = true);
-    try {
-      final connection = await MediaService.getStaff(
-        widget.mediaId,
-        _staffPage + 1,
-      );
-      if (mounted) {
-        setState(() {
-          _staff.addAll(connection.edges);
-          _staffPage++;
-          _hasNextStaffPage = connection.pageInfo.hasNextPage;
-          _isFetchingMoreStaff = false;
-        });
-      }
-    } on RateLimitException {
-      if (mounted) {
-        setState(() => _isFetchingMoreStaff = false);
-        AppNavigation.showRateLimitToast();
-      }
-    } catch (_) {
-      if (mounted) setState(() => _isFetchingMoreStaff = false);
-    }
+  Future<void> _fetchCharacters() {
+    return _charactersController.loadFirstPage(
+      retryOnRateLimit: false,
+      fetch: (_) async {
+        final connection = await MediaService.getCharacters(widget.mediaId, 1);
+        return PagedResult(
+          items: connection.edges,
+          currentPage: 1,
+          hasNextPage: connection.pageInfo.hasNextPage,
+        );
+      },
+    );
+  }
+
+  Future<void> _loadMoreCharacters() {
+    return _charactersController.loadMore(
+      fetch: (nextPage, _) async {
+        final connection = await MediaService.getCharacters(
+          widget.mediaId,
+          nextPage,
+        );
+        return PagedResult(
+          items: connection.edges,
+          currentPage: connection.pageInfo.currentPage > 0
+              ? connection.pageInfo.currentPage
+              : nextPage,
+          hasNextPage: connection.pageInfo.hasNextPage,
+        );
+      },
+    );
+  }
+
+  Future<void> _fetchStaff() {
+    return _staffController.loadFirstPage(
+      retryOnRateLimit: false,
+      fetch: (_) async {
+        final connection = await MediaService.getStaff(widget.mediaId, 1);
+        return PagedResult(
+          items: connection.edges,
+          currentPage: 1,
+          hasNextPage: connection.pageInfo.hasNextPage,
+        );
+      },
+    );
+  }
+
+  Future<void> _loadMoreStaff() {
+    return _staffController.loadMore(
+      fetch: (nextPage, _) async {
+        final connection = await MediaService.getStaff(
+          widget.mediaId,
+          nextPage,
+        );
+        return PagedResult(
+          items: connection.edges,
+          currentPage: connection.pageInfo.currentPage > 0
+              ? connection.pageInfo.currentPage
+              : nextPage,
+          hasNextPage: connection.pageInfo.hasNextPage,
+        );
+      },
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final hasCharacters = _characters.isNotEmpty;
-    final hasStaff = _staff.isNotEmpty;
+    final characters = _charactersController.items;
+    final staff = _staffController.items;
+    final hasCharacters = characters.isNotEmpty;
+    final hasStaff = staff.isNotEmpty;
+    final isFetchingAny =
+        _charactersController.isLoading ||
+        _charactersController.isLoadingMore ||
+        _staffController.isLoading ||
+        _staffController.isLoadingMore;
 
-    if (!hasCharacters &&
-        !hasStaff &&
-        !_isFetchingMoreCharacters &&
-        !_isFetchingMoreStaff) {
-      final emptyContent = Center(
+    if (!hasCharacters && !hasStaff && !isFetchingAny) {
+      return Center(
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 64),
           child: Column(
@@ -191,19 +173,10 @@ class _MediaPeopleTabState extends State<MediaPeopleTab> {
           ),
         ),
       );
-
-      if (widget.isNested) return emptyContent;
-      return SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        child: emptyContent,
-      );
     }
 
     const cardWidth = 256.0;
     const carouselHeight = 184.0;
-    const spacing = 12.0;
-    final rowHeight = (carouselHeight - spacing) / 2;
-    final childAspectRatio = rowHeight / cardWidth;
 
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -213,56 +186,33 @@ class _MediaPeopleTabState extends State<MediaPeopleTab> {
             title: 'Characters & Cast',
             topSpacing: 0,
             children: [
-              SizedBox(
+              TwoRowHorizontalCarousel<CharacterEdge>(
+                items: characters,
                 height: carouselHeight,
-                child: PagedScrollListener(
-                  onLoadMore: _loadMoreCharacters,
-                  hasMore: _hasNextCharacterPage,
-                  isLoading: _isFetchingMoreCharacters,
-                  child: GridView.builder(
-                    scrollDirection: Axis.horizontal,
-                    padding: EdgeInsets.zero,
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      childAspectRatio: childAspectRatio,
-                      crossAxisSpacing: spacing,
-                      mainAxisSpacing: spacing,
-                    ),
-                    itemCount:
-                        _characters.length +
-                        (_isFetchingMoreCharacters ? 1 : 0),
-                    itemBuilder: (context, index) {
-                      if (index == _characters.length) {
-                        return const SizedBox(
-                          width: 80,
-                          child: Center(
-                            child: AppLoadingIndicator(topPadding: 0),
-                          ),
-                        );
-                      }
+                cardWidth: cardWidth,
+                hasMore: _charactersController.hasNextPage,
+                isLoadingMore: _charactersController.isLoadingMore,
+                onLoadMore: _loadMoreCharacters,
+                itemBuilder: (context, edge, index) {
+                  final node = edge.node;
+                  final fullName = node?.name?.full ?? edge.name;
+                  final nativeName = node?.name?.native ?? '';
+                  final role = edge.role;
+                  final charImageUrl = node?.image?.large ?? '';
 
-                      final edge = _characters[index];
-                      final node = edge.node;
-                      final fullName = node?.name?.full ?? edge.name;
-                      final nativeName = node?.name?.native ?? '';
-                      final role = edge.role;
-                      final charImageUrl = node?.image?.large ?? '';
-
-                      return EntityCard(
-                        imageUrl: charImageUrl,
-                        name: fullName,
-                        nativeName: nativeName,
-                        subtitle: role,
-                        onTap: node != null
-                            ? () => AppNavigation.toCharacter(
-                                context,
-                                character: node,
-                              )
-                            : null,
-                      );
-                    },
-                  ),
-                ),
+                  return EntityCard(
+                    imageUrl: charImageUrl,
+                    name: fullName,
+                    nativeName: nativeName,
+                    subtitle: role,
+                    onTap: node != null
+                        ? () => AppNavigation.toCharacter(
+                            context,
+                            character: node,
+                          )
+                        : null,
+                  );
+                },
               ),
             ],
           ),
@@ -273,53 +223,32 @@ class _MediaPeopleTabState extends State<MediaPeopleTab> {
             title: 'Production Staff',
             topSpacing: hasCharacters ? 8 : 0,
             children: [
-              SizedBox(
+              TwoRowHorizontalCarousel<StaffEdge>(
+                items: staff,
                 height: carouselHeight,
-                child: PagedScrollListener(
-                  onLoadMore: _loadMoreStaff,
-                  hasMore: _hasNextStaffPage,
-                  isLoading: _isFetchingMoreStaff,
-                  child: GridView.builder(
-                    scrollDirection: Axis.horizontal,
-                    padding: EdgeInsets.zero,
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      childAspectRatio: childAspectRatio,
-                      crossAxisSpacing: spacing,
-                      mainAxisSpacing: spacing,
-                    ),
-                    itemCount: _staff.length + (_isFetchingMoreStaff ? 1 : 0),
-                    itemBuilder: (context, index) {
-                      if (index == _staff.length) {
-                        return const SizedBox(
-                          width: 80,
-                          child: Center(
-                            child: AppLoadingIndicator(topPadding: 0),
-                          ),
-                        );
-                      }
+                cardWidth: cardWidth,
+                hasMore: _staffController.hasNextPage,
+                isLoadingMore: _staffController.isLoadingMore,
+                onLoadMore: _loadMoreStaff,
+                itemBuilder: (context, edge, index) {
+                  final node = edge.node;
+                  final fullName = node?.name?.full ?? '';
+                  final nativeName = node?.name?.native ?? '';
+                  final role = edge.role.isNotEmpty
+                      ? edge.role
+                      : 'Unknown Role';
+                  final imageUrl = node?.image?.large ?? '';
 
-                      final edge = _staff[index];
-                      final node = edge.node;
-                      final fullName = node?.name?.full ?? '';
-                      final nativeName = node?.name?.native ?? '';
-                      final role = edge.role.isNotEmpty
-                          ? edge.role
-                          : 'Unknown Role';
-                      final imageUrl = node?.image?.large ?? '';
-
-                      return EntityCard(
-                        imageUrl: imageUrl,
-                        name: fullName,
-                        nativeName: nativeName,
-                        subtitle: role,
-                        onTap: node != null
-                            ? () => AppNavigation.toStaff(context, node)
-                            : null,
-                      );
-                    },
-                  ),
-                ),
+                  return EntityCard(
+                    imageUrl: imageUrl,
+                    name: fullName,
+                    nativeName: nativeName,
+                    subtitle: role,
+                    onTap: node != null
+                        ? () => AppNavigation.toStaff(context, node)
+                        : null,
+                  );
+                },
               ),
             ],
           ),
@@ -327,15 +256,7 @@ class _MediaPeopleTabState extends State<MediaPeopleTab> {
       ],
     );
 
-    if (widget.isNested) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: content,
-      );
-    }
-
-    return SingleChildScrollView(
-      physics: const AlwaysScrollableScrollPhysics(),
+    return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: content,
     );

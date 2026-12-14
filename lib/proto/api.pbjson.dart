@@ -772,41 +772,6 @@ final $typed_data.Uint8List toggleFavouriteStaffResponseDescriptor =
         'ChxUb2dnbGVGYXZvdXJpdGVTdGFmZlJlc3BvbnNlEhkKCHN0YWZmX2lkGAEgASgFUgdzdGFmZk'
         'lkEhQKBWVycm9yGAIgASgJUgVlcnJvcg==');
 
-@$core.Deprecated('Use fetchGenresResponseDescriptor instead')
-const FetchGenresResponse$json = {
-  '1': 'FetchGenresResponse',
-  '2': [
-    {'1': 'genres', '3': 1, '4': 3, '5': 9, '10': 'genres'},
-    {'1': 'error', '3': 2, '4': 1, '5': 9, '10': 'error'},
-  ],
-};
-
-/// Descriptor for `FetchGenresResponse`. Decode as a `google.protobuf.DescriptorProto`.
-final $typed_data.Uint8List fetchGenresResponseDescriptor = $convert.base64Decode(
-    'ChNGZXRjaEdlbnJlc1Jlc3BvbnNlEhYKBmdlbnJlcxgBIAMoCVIGZ2VucmVzEhQKBWVycm9yGA'
-    'IgASgJUgVlcnJvcg==');
-
-@$core.Deprecated('Use fetchTagsResponseDescriptor instead')
-const FetchTagsResponse$json = {
-  '1': 'FetchTagsResponse',
-  '2': [
-    {
-      '1': 'tags',
-      '3': 1,
-      '4': 3,
-      '5': 11,
-      '6': '.goodanime.MediaTag',
-      '10': 'tags'
-    },
-    {'1': 'error', '3': 2, '4': 1, '5': 9, '10': 'error'},
-  ],
-};
-
-/// Descriptor for `FetchTagsResponse`. Decode as a `google.protobuf.DescriptorProto`.
-final $typed_data.Uint8List fetchTagsResponseDescriptor = $convert.base64Decode(
-    'ChFGZXRjaFRhZ3NSZXNwb25zZRInCgR0YWdzGAEgAygLMhMuZ29vZGFuaW1lLk1lZGlhVGFnUg'
-    'R0YWdzEhQKBWVycm9yGAIgASgJUgVlcnJvcg==');
-
 @$core.Deprecated('Use fetchTaxonomyResponseDescriptor instead')
 const FetchTaxonomyResponse$json = {
   '1': 'FetchTaxonomyResponse',
@@ -1947,6 +1912,138 @@ final $typed_data.Uint8List toggleActivityReplyLikeResponseDescriptor =
         'Ch9Ub2dnbGVBY3Rpdml0eVJlcGx5TGlrZVJlc3BvbnNlEhkKCHJlcGx5X2lkGAEgASgFUgdyZX'
         'BseUlkEiQKDmxpa2VkX3VzZXJfaWRzGAIgAygFUgxsaWtlZFVzZXJJZHMSFAoFZXJyb3IYAyAB'
         'KAlSBWVycm9y');
+
+@$core.Deprecated('Use saveTextActivityRequestDescriptor instead')
+const SaveTextActivityRequest$json = {
+  '1': 'SaveTextActivityRequest',
+  '2': [
+    {'1': 'id', '3': 1, '4': 1, '5': 5, '10': 'id'},
+    {'1': 'text', '3': 2, '4': 1, '5': 9, '10': 'text'},
+  ],
+};
+
+/// Descriptor for `SaveTextActivityRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List saveTextActivityRequestDescriptor =
+    $convert.base64Decode(
+        'ChdTYXZlVGV4dEFjdGl2aXR5UmVxdWVzdBIOCgJpZBgBIAEoBVICaWQSEgoEdGV4dBgCIAEoCV'
+        'IEdGV4dA==');
+
+@$core.Deprecated('Use saveTextActivityResponseDescriptor instead')
+const SaveTextActivityResponse$json = {
+  '1': 'SaveTextActivityResponse',
+  '2': [
+    {
+      '1': 'activity',
+      '3': 1,
+      '4': 1,
+      '5': 11,
+      '6': '.goodanime.UserActivity',
+      '10': 'activity'
+    },
+    {'1': 'error', '3': 2, '4': 1, '5': 9, '10': 'error'},
+  ],
+};
+
+/// Descriptor for `SaveTextActivityResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List saveTextActivityResponseDescriptor =
+    $convert.base64Decode(
+        'ChhTYXZlVGV4dEFjdGl2aXR5UmVzcG9uc2USMwoIYWN0aXZpdHkYASABKAsyFy5nb29kYW5pbW'
+        'UuVXNlckFjdGl2aXR5UghhY3Rpdml0eRIUCgVlcnJvchgCIAEoCVIFZXJyb3I=');
+
+@$core.Deprecated('Use saveMessageActivityRequestDescriptor instead')
+const SaveMessageActivityRequest$json = {
+  '1': 'SaveMessageActivityRequest',
+  '2': [
+    {'1': 'id', '3': 1, '4': 1, '5': 5, '10': 'id'},
+    {'1': 'recipient_id', '3': 2, '4': 1, '5': 5, '10': 'recipientId'},
+    {'1': 'message', '3': 3, '4': 1, '5': 9, '10': 'message'},
+    {'1': 'is_private', '3': 4, '4': 1, '5': 8, '10': 'isPrivate'},
+  ],
+};
+
+/// Descriptor for `SaveMessageActivityRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List saveMessageActivityRequestDescriptor =
+    $convert.base64Decode(
+        'ChpTYXZlTWVzc2FnZUFjdGl2aXR5UmVxdWVzdBIOCgJpZBgBIAEoBVICaWQSIQoMcmVjaXBpZW'
+        '50X2lkGAIgASgFUgtyZWNpcGllbnRJZBIYCgdtZXNzYWdlGAMgASgJUgdtZXNzYWdlEh0KCmlz'
+        'X3ByaXZhdGUYBCABKAhSCWlzUHJpdmF0ZQ==');
+
+@$core.Deprecated('Use saveMessageActivityResponseDescriptor instead')
+const SaveMessageActivityResponse$json = {
+  '1': 'SaveMessageActivityResponse',
+  '2': [
+    {
+      '1': 'activity',
+      '3': 1,
+      '4': 1,
+      '5': 11,
+      '6': '.goodanime.UserActivity',
+      '10': 'activity'
+    },
+    {'1': 'error', '3': 2, '4': 1, '5': 9, '10': 'error'},
+  ],
+};
+
+/// Descriptor for `SaveMessageActivityResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List saveMessageActivityResponseDescriptor =
+    $convert.base64Decode(
+        'ChtTYXZlTWVzc2FnZUFjdGl2aXR5UmVzcG9uc2USMwoIYWN0aXZpdHkYASABKAsyFy5nb29kYW'
+        '5pbWUuVXNlckFjdGl2aXR5UghhY3Rpdml0eRIUCgVlcnJvchgCIAEoCVIFZXJyb3I=');
+
+@$core.Deprecated('Use deleteActivityRequestDescriptor instead')
+const DeleteActivityRequest$json = {
+  '1': 'DeleteActivityRequest',
+  '2': [
+    {'1': 'id', '3': 1, '4': 1, '5': 5, '10': 'id'},
+  ],
+};
+
+/// Descriptor for `DeleteActivityRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List deleteActivityRequestDescriptor = $convert
+    .base64Decode('ChVEZWxldGVBY3Rpdml0eVJlcXVlc3QSDgoCaWQYASABKAVSAmlk');
+
+@$core.Deprecated('Use deleteActivityResponseDescriptor instead')
+const DeleteActivityResponse$json = {
+  '1': 'DeleteActivityResponse',
+  '2': [
+    {'1': 'deleted', '3': 1, '4': 1, '5': 8, '10': 'deleted'},
+    {'1': 'error', '3': 2, '4': 1, '5': 9, '10': 'error'},
+  ],
+};
+
+/// Descriptor for `DeleteActivityResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List deleteActivityResponseDescriptor =
+    $convert.base64Decode(
+        'ChZEZWxldGVBY3Rpdml0eVJlc3BvbnNlEhgKB2RlbGV0ZWQYASABKAhSB2RlbGV0ZWQSFAoFZX'
+        'Jyb3IYAiABKAlSBWVycm9y');
+
+@$core.Deprecated('Use deleteActivityReplyRequestDescriptor instead')
+const DeleteActivityReplyRequest$json = {
+  '1': 'DeleteActivityReplyRequest',
+  '2': [
+    {'1': 'id', '3': 1, '4': 1, '5': 5, '10': 'id'},
+  ],
+};
+
+/// Descriptor for `DeleteActivityReplyRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List deleteActivityReplyRequestDescriptor =
+    $convert.base64Decode(
+        'ChpEZWxldGVBY3Rpdml0eVJlcGx5UmVxdWVzdBIOCgJpZBgBIAEoBVICaWQ=');
+
+@$core.Deprecated('Use deleteActivityReplyResponseDescriptor instead')
+const DeleteActivityReplyResponse$json = {
+  '1': 'DeleteActivityReplyResponse',
+  '2': [
+    {'1': 'deleted', '3': 1, '4': 1, '5': 8, '10': 'deleted'},
+    {'1': 'error', '3': 2, '4': 1, '5': 9, '10': 'error'},
+  ],
+};
+
+/// Descriptor for `DeleteActivityReplyResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List deleteActivityReplyResponseDescriptor =
+    $convert.base64Decode(
+        'ChtEZWxldGVBY3Rpdml0eVJlcGx5UmVzcG9uc2USGAoHZGVsZXRlZBgBIAEoCFIHZGVsZXRlZB'
+        'IUCgVlcnJvchgCIAEoCVIFZXJyb3I=');
 
 @$core.Deprecated('Use airingScheduleItemDescriptor instead')
 const AiringScheduleItem$json = {

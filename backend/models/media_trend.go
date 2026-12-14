@@ -20,11 +20,9 @@ func (c *MediaTrendConnection) ToProto() *pb.MediaTrendConnection {
 	if c == nil {
 		return nil
 	}
-	res := &pb.MediaTrendConnection{}
-	for _, node := range c.Nodes {
-		res.Nodes = append(res.Nodes, node.ToProto())
+	return &pb.MediaTrendConnection{
+		Nodes: MapProto(c.Nodes, (*MediaTrend).ToProto),
 	}
-	return res
 }
 
 // MediaTrend represents a trend data point

@@ -1,4 +1,4 @@
-import 'package:goodanime/components/common/common.dart' hide UserProfile;
+import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/components/html/html.dart';
 import 'package:goodanime/models/user/user.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -62,7 +62,7 @@ class ProfileInfoTab extends StatelessWidget {
             topSpacing: 20,
             children: [
               if (hasBio)
-                HtmlDescription(html: profile.about)
+                HtmlDescription(markdown: profile.about)
               else
                 const Text(
                   'No bio available.',

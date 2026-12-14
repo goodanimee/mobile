@@ -125,24 +125,6 @@ class AnilistUrlParser {
     return null;
   }
 
-  static AnilistEntityType? _parseEntityType(String segment) {
-    switch (segment.toLowerCase()) {
-      case 'anime':
-        return AnilistEntityType.anime;
-      case 'manga':
-        return AnilistEntityType.manga;
-      case 'character':
-        return AnilistEntityType.character;
-      case 'staff':
-        return AnilistEntityType.staff;
-      case 'studio':
-        return AnilistEntityType.studio;
-      case 'user':
-        return AnilistEntityType.user;
-      case 'activity':
-        return AnilistEntityType.activity;
-      default:
-        return null;
-    }
-  }
+  static AnilistEntityType? _parseEntityType(String segment) =>
+      AnilistEntityType.values.asNameMap()[segment.toLowerCase()];
 }

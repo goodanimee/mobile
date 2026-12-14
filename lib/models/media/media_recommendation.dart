@@ -1,4 +1,3 @@
-import '../../proto/media_min.pb.dart' as pbm;
 import '../../proto/media_recommendation.pb.dart' as pb;
 import '../common/common.dart';
 import 'media_min.dart';
@@ -28,8 +27,7 @@ class Recommendation {
   pb.Recommendation toProto() {
     final pbObj = pb.Recommendation(rating: rating);
     if (mediaRecommendation != null) {
-      pbObj.mediaRecommendation =
-          mediaRecommendation!.toProto() as pbm.MediaMin;
+      pbObj.mediaRecommendation = mediaRecommendation!.toMinProto();
     }
     return pbObj;
   }

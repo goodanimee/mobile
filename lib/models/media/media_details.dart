@@ -1,6 +1,4 @@
 import '../../proto/media.pb.dart' as pb;
-import '../../proto/media_list_entry.pb.dart' as pb_list_entry;
-import '../../proto/media_min.pb.dart' as pbm;
 import '../../proto/media_studio.pb.dart' as pbs;
 import 'media_character.dart';
 import 'media_edge.dart';
@@ -196,7 +194,7 @@ class Media extends MediaMin {
   @override
   pb.Media toProto() {
     final pbObj = pb.Media(
-      base: super.toProto() as pbm.MediaMin,
+      base: toMinProto(),
       bannerImage: bannerImage,
       status: status,
       season: season,
@@ -216,8 +214,7 @@ class Media extends MediaMin {
     if (favourites != null) pbObj.favourites = favourites!;
     if (trailer != null) pbObj.trailer = trailer!.toProto();
     if (mediaListEntry != null) {
-      pbObj.mediaListEntry =
-          mediaListEntry!.toProto() as pb_list_entry.MediaListEntry;
+      pbObj.mediaListEntry = mediaListEntry!.toEntryProto();
     }
     if (staff != null) pbObj.staff = staff!.toProto();
     if (nextAiringEpisode != null) {

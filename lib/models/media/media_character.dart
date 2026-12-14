@@ -1,5 +1,4 @@
 import '../../proto/media_character.pb.dart' as pb;
-import '../../proto/media_min.pb.dart' as pbm;
 import '../common/common.dart';
 import 'media_min.dart';
 import 'media_staff.dart';
@@ -29,6 +28,14 @@ class CharacterName {
     required this.alternative,
     required this.alternativeSpoiler,
   });
+
+  /// Returns the preferred non-empty name (`userPreferred -> full -> 'Unknown'`).
+  String get displayName {
+    final preferred = userPreferred?.trim() ?? '';
+    if (preferred.isNotEmpty) return preferred;
+    if (full.trim().isNotEmpty) return full.trim();
+    return 'Unknown';
+  }
 
   /// Creates a character name from a protobuf object
   factory CharacterName.fromProto(pb.CharacterName pbObj) {
@@ -147,7 +154,7 @@ class CharacterMediaEdge {
       voiceActors: voiceActors.map((v) => v.toProto()),
     );
     if (characterRole != null) pbObj.characterRole = characterRole!;
-    if (node != null) pbObj.node = node!.toProto() as pbm.MediaMin;
+    if (node != null) pbObj.node = node!.toMinProto();
     return pbObj;
   }
 }

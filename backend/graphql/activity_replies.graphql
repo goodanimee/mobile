@@ -9,7 +9,7 @@ query GetActivityReplies($activityId: Int!, $page: Int, $perPage: Int) {
       id
       userId
       activityId
-      text(asHtml: true)
+      text(asHtml: false)
       likeCount
       isLiked
       createdAt
