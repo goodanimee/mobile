@@ -1,11 +1,11 @@
 import 'package:goodanime/components/common/common.dart';
-import 'package:goodanime/components/feedback/feedback.dart';
+import 'package:goodanime/components/settings/settings.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../theme/theme.dart';
 
-/// Floating action button for user profile actions such as follow and sign out.
+/// Floating action button for user profile actions such as follow and settings.
 class ProfileFab extends StatelessWidget {
   /// Whether the profile belongs to the viewer.
   final bool isSelf;
@@ -32,21 +32,6 @@ class ProfileFab extends StatelessWidget {
     this.onSignOut,
   });
 
-  Future<void> _handleSignOutTap(BuildContext context) async {
-    if (onSignOut == null) return;
-
-    final confirmed = await showAppConfirmationDialog(
-      context,
-      title: 'Sign Out',
-      message: 'Are you sure you want to sign out?',
-      confirmLabel: 'Sign Out',
-    );
-
-    if (confirmed && onSignOut != null) {
-      onSignOut!();
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     if (isSelf && onSignOut == null) {
@@ -60,13 +45,9 @@ class ProfileFab extends StatelessWidget {
 
     if (isSelf) {
       return AppFab(
-        onTap: () => _handleSignOutTap(context),
-        tooltip: 'Sign Out',
-        child: Icon(
-          LucideIcons.logOut,
-          color: Colors.redAccent,
-          size: iconSize,
-        ),
+        onTap: () => SettingsBottomSheet.show(context, onSignOut: onSignOut!),
+        tooltip: 'Settings',
+        child: Icon(LucideIcons.settings, color: textPrimary, size: iconSize),
       );
     }
 
