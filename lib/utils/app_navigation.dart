@@ -7,6 +7,7 @@ import '../pages/activity/activity_composer_page.dart';
 import '../pages/activity/page.dart';
 import '../pages/characters/page.dart';
 import '../pages/media/page.dart';
+import '../pages/notifications/page.dart';
 import '../pages/profile/page.dart';
 import '../pages/profile/user_media_list_page.dart';
 import '../pages/staff/page.dart';
@@ -232,6 +233,14 @@ class AppNavigation {
       _buildPageRoute(
         ProfilePage(userId: userId, username: username, onSignOut: onSignOut),
       ),
+    );
+  }
+
+  /// Navigates to the user notifications page.
+  static Future<void> toNotifications(BuildContext context) async {
+    await Navigator.push<void>(
+      context,
+      _buildPageRoute(const NotificationsPage()),
     );
   }
 

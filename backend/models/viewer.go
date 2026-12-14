@@ -18,10 +18,11 @@ func (v *Viewer) ToProto() *pb.Viewer {
 		return nil
 	}
 	res := &pb.Viewer{
-		Id:        v.ID,
-		Name:      v.Name,
-		CreatedAt: v.CreatedAt,
-		Avatar:    v.Avatar.ToProto(),
+		Id:                      v.ID,
+		Name:                    v.Name,
+		CreatedAt:               v.CreatedAt,
+		Avatar:                  v.Avatar.ToProto(),
+		UnreadNotificationCount: v.UnreadNotificationCount,
 	}
 	if v.MediaListOptions != nil {
 		if v.MediaListOptions.AnimeList != nil {
@@ -53,11 +54,12 @@ type ViewerAvatar struct {
 
 // Viewer represents a user on the platform
 type Viewer struct {
-	ID               int32             `json:"id"`
-	Name             string            `json:"name"`
-	CreatedAt        int32             `json:"createdAt"`
-	Avatar           ViewerAvatar      `json:"avatar"`
-	MediaListOptions *MediaListOptions `json:"mediaListOptions"`
+	ID                      int32             `json:"id"`
+	Name                    string            `json:"name"`
+	CreatedAt               int32             `json:"createdAt"`
+	UnreadNotificationCount int32             `json:"unreadNotificationCount"`
+	Avatar                  ViewerAvatar      `json:"avatar"`
+	MediaListOptions        *MediaListOptions `json:"mediaListOptions"`
 }
 
 // ViewerDTO represents the DTO for a viewer query

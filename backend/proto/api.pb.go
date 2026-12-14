@@ -5777,11 +5777,303 @@ func (x *GetActivityFeedResponse) GetError() string {
 	return ""
 }
 
+type GetNotificationsRequest struct {
+	state                  protoimpl.MessageState `protogen:"open.v1"`
+	Page                   int32                  `protobuf:"varint,1,opt,name=page,proto3" json:"page,omitempty"`
+	PerPage                int32                  `protobuf:"varint,2,opt,name=per_page,json=perPage,proto3" json:"per_page,omitempty"`
+	TypeIn                 []string               `protobuf:"bytes,3,rep,name=type_in,json=typeIn,proto3" json:"type_in,omitempty"`
+	ResetNotificationCount bool                   `protobuf:"varint,4,opt,name=reset_notification_count,json=resetNotificationCount,proto3" json:"reset_notification_count,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *GetNotificationsRequest) Reset() {
+	*x = GetNotificationsRequest{}
+	mi := &file_api_proto_msgTypes[91]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetNotificationsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetNotificationsRequest) ProtoMessage() {}
+
+func (x *GetNotificationsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_api_proto_msgTypes[91]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetNotificationsRequest.ProtoReflect.Descriptor instead.
+func (*GetNotificationsRequest) Descriptor() ([]byte, []int) {
+	return file_api_proto_rawDescGZIP(), []int{91}
+}
+
+func (x *GetNotificationsRequest) GetPage() int32 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+func (x *GetNotificationsRequest) GetPerPage() int32 {
+	if x != nil {
+		return x.PerPage
+	}
+	return 0
+}
+
+func (x *GetNotificationsRequest) GetTypeIn() []string {
+	if x != nil {
+		return x.TypeIn
+	}
+	return nil
+}
+
+func (x *GetNotificationsRequest) GetResetNotificationCount() bool {
+	if x != nil {
+		return x.ResetNotificationCount
+	}
+	return false
+}
+
+type GetNotificationsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PageInfo      *PageInfo              `protobuf:"bytes,1,opt,name=page_info,json=pageInfo,proto3" json:"page_info,omitempty"`
+	Notifications []*NotificationItem    `protobuf:"bytes,2,rep,name=notifications,proto3" json:"notifications,omitempty"`
+	Error         string                 `protobuf:"bytes,3,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetNotificationsResponse) Reset() {
+	*x = GetNotificationsResponse{}
+	mi := &file_api_proto_msgTypes[92]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetNotificationsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetNotificationsResponse) ProtoMessage() {}
+
+func (x *GetNotificationsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_api_proto_msgTypes[92]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetNotificationsResponse.ProtoReflect.Descriptor instead.
+func (*GetNotificationsResponse) Descriptor() ([]byte, []int) {
+	return file_api_proto_rawDescGZIP(), []int{92}
+}
+
+func (x *GetNotificationsResponse) GetPageInfo() *PageInfo {
+	if x != nil {
+		return x.PageInfo
+	}
+	return nil
+}
+
+func (x *GetNotificationsResponse) GetNotifications() []*NotificationItem {
+	if x != nil {
+		return x.Notifications
+	}
+	return nil
+}
+
+func (x *GetNotificationsResponse) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
+type GetUnreadNotificationCountResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UnreadCount   int32                  `protobuf:"varint,1,opt,name=unread_count,json=unreadCount,proto3" json:"unread_count,omitempty"`
+	Error         string                 `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetUnreadNotificationCountResponse) Reset() {
+	*x = GetUnreadNotificationCountResponse{}
+	mi := &file_api_proto_msgTypes[93]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetUnreadNotificationCountResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetUnreadNotificationCountResponse) ProtoMessage() {}
+
+func (x *GetUnreadNotificationCountResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_api_proto_msgTypes[93]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetUnreadNotificationCountResponse.ProtoReflect.Descriptor instead.
+func (*GetUnreadNotificationCountResponse) Descriptor() ([]byte, []int) {
+	return file_api_proto_rawDescGZIP(), []int{93}
+}
+
+func (x *GetUnreadNotificationCountResponse) GetUnreadCount() int32 {
+	if x != nil {
+		return x.UnreadCount
+	}
+	return 0
+}
+
+func (x *GetUnreadNotificationCountResponse) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
+type RespondFollowRequestRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        int32                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Approve       bool                   `protobuf:"varint,2,opt,name=approve,proto3" json:"approve,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RespondFollowRequestRequest) Reset() {
+	*x = RespondFollowRequestRequest{}
+	mi := &file_api_proto_msgTypes[94]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RespondFollowRequestRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RespondFollowRequestRequest) ProtoMessage() {}
+
+func (x *RespondFollowRequestRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_api_proto_msgTypes[94]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RespondFollowRequestRequest.ProtoReflect.Descriptor instead.
+func (*RespondFollowRequestRequest) Descriptor() ([]byte, []int) {
+	return file_api_proto_rawDescGZIP(), []int{94}
+}
+
+func (x *RespondFollowRequestRequest) GetUserId() int32 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *RespondFollowRequestRequest) GetApprove() bool {
+	if x != nil {
+		return x.Approve
+	}
+	return false
+}
+
+type RespondFollowRequestResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        int32                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	IsFollower    bool                   `protobuf:"varint,2,opt,name=is_follower,json=isFollower,proto3" json:"is_follower,omitempty"`
+	Error         string                 `protobuf:"bytes,3,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RespondFollowRequestResponse) Reset() {
+	*x = RespondFollowRequestResponse{}
+	mi := &file_api_proto_msgTypes[95]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RespondFollowRequestResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RespondFollowRequestResponse) ProtoMessage() {}
+
+func (x *RespondFollowRequestResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_api_proto_msgTypes[95]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RespondFollowRequestResponse.ProtoReflect.Descriptor instead.
+func (*RespondFollowRequestResponse) Descriptor() ([]byte, []int) {
+	return file_api_proto_rawDescGZIP(), []int{95}
+}
+
+func (x *RespondFollowRequestResponse) GetUserId() int32 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *RespondFollowRequestResponse) GetIsFollower() bool {
+	if x != nil {
+		return x.IsFollower
+	}
+	return false
+}
+
+func (x *RespondFollowRequestResponse) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
 var File_api_proto protoreflect.FileDescriptor
 
 const file_api_proto_rawDesc = "" +
 	"\n" +
-	"\tapi.proto\x12\tgoodanime\x1a\fcommon.proto\x1a\vmedia.proto\x1a\x14media_activity.proto\x1a\x15media_character.proto\x1a\x10media_list.proto\x1a\x16media_list_entry.proto\x1a\x0fmedia_min.proto\x1a\x10media_misc.proto\x1a\x12media_review.proto\x1a\x11media_staff.proto\x1a\x12media_studio.proto\x1a\fviewer.proto\x1a\n" +
+	"\tapi.proto\x12\tgoodanime\x1a\fcommon.proto\x1a\vmedia.proto\x1a\x14media_activity.proto\x1a\x15media_character.proto\x1a\x10media_list.proto\x1a\x16media_list_entry.proto\x1a\x0fmedia_min.proto\x1a\x10media_misc.proto\x1a\x12media_review.proto\x1a\x11media_staff.proto\x1a\x12media_studio.proto\x1a\x12notification.proto\x1a\fviewer.proto\x1a\n" +
 	"user.proto\"X\n" +
 	"\x15FetchMediaListRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\x05R\x06userId\x12\x12\n" +
@@ -6280,6 +6572,26 @@ const file_api_proto_rawDesc = "" +
 	"\n" +
 	"activities\x18\x02 \x03(\v2\x17.goodanime.UserActivityR\n" +
 	"activities\x12\x14\n" +
+	"\x05error\x18\x03 \x01(\tR\x05error\"\x9b\x01\n" +
+	"\x17GetNotificationsRequest\x12\x12\n" +
+	"\x04page\x18\x01 \x01(\x05R\x04page\x12\x19\n" +
+	"\bper_page\x18\x02 \x01(\x05R\aperPage\x12\x17\n" +
+	"\atype_in\x18\x03 \x03(\tR\x06typeIn\x128\n" +
+	"\x18reset_notification_count\x18\x04 \x01(\bR\x16resetNotificationCount\"\xa5\x01\n" +
+	"\x18GetNotificationsResponse\x120\n" +
+	"\tpage_info\x18\x01 \x01(\v2\x13.goodanime.PageInfoR\bpageInfo\x12A\n" +
+	"\rnotifications\x18\x02 \x03(\v2\x1b.goodanime.NotificationItemR\rnotifications\x12\x14\n" +
+	"\x05error\x18\x03 \x01(\tR\x05error\"]\n" +
+	"\"GetUnreadNotificationCountResponse\x12!\n" +
+	"\funread_count\x18\x01 \x01(\x05R\vunreadCount\x12\x14\n" +
+	"\x05error\x18\x02 \x01(\tR\x05error\"P\n" +
+	"\x1bRespondFollowRequestRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x05R\x06userId\x12\x18\n" +
+	"\aapprove\x18\x02 \x01(\bR\aapprove\"n\n" +
+	"\x1cRespondFollowRequestResponse\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x05R\x06userId\x12\x1f\n" +
+	"\vis_follower\x18\x02 \x01(\bR\n" +
+	"isFollower\x12\x14\n" +
 	"\x05error\x18\x03 \x01(\tR\x05errorB\x19Z\x17goodanime/backend/protob\x06proto3"
 
 var (
@@ -6294,189 +6606,197 @@ func file_api_proto_rawDescGZIP() []byte {
 	return file_api_proto_rawDescData
 }
 
-var file_api_proto_msgTypes = make([]protoimpl.MessageInfo, 91)
+var file_api_proto_msgTypes = make([]protoimpl.MessageInfo, 96)
 var file_api_proto_goTypes = []any{
-	(*FetchMediaListRequest)(nil),             // 0: goodanime.FetchMediaListRequest
-	(*FetchMediaListResponse)(nil),            // 1: goodanime.FetchMediaListResponse
-	(*FetchViewerResponse)(nil),               // 2: goodanime.FetchViewerResponse
-	(*FuzzyDateInput)(nil),                    // 3: goodanime.FuzzyDateInput
-	(*CustomListsInput)(nil),                  // 4: goodanime.CustomListsInput
-	(*SaveMediaListEntryRequest)(nil),         // 5: goodanime.SaveMediaListEntryRequest
-	(*SaveMediaListEntryResponse)(nil),        // 6: goodanime.SaveMediaListEntryResponse
-	(*FetchMediaDetailsRequest)(nil),          // 7: goodanime.FetchMediaDetailsRequest
-	(*FetchMediaDetailsResponse)(nil),         // 8: goodanime.FetchMediaDetailsResponse
-	(*FetchMediaStaffRequest)(nil),            // 9: goodanime.FetchMediaStaffRequest
-	(*FetchMediaStaffResponse)(nil),           // 10: goodanime.FetchMediaStaffResponse
-	(*FetchMediaCharactersRequest)(nil),       // 11: goodanime.FetchMediaCharactersRequest
-	(*FetchMediaCharactersResponse)(nil),      // 12: goodanime.FetchMediaCharactersResponse
-	(*FetchMediaRecommendationsRequest)(nil),  // 13: goodanime.FetchMediaRecommendationsRequest
-	(*FetchMediaRecommendationsResponse)(nil), // 14: goodanime.FetchMediaRecommendationsResponse
-	(*ToggleFavouriteAnimeRequest)(nil),       // 15: goodanime.ToggleFavouriteAnimeRequest
-	(*ToggleFavouriteAnimeResponse)(nil),      // 16: goodanime.ToggleFavouriteAnimeResponse
-	(*ToggleFavouriteMangaRequest)(nil),       // 17: goodanime.ToggleFavouriteMangaRequest
-	(*ToggleFavouriteMangaResponse)(nil),      // 18: goodanime.ToggleFavouriteMangaResponse
-	(*ToggleActivityLikeRequest)(nil),         // 19: goodanime.ToggleActivityLikeRequest
-	(*ToggleActivityLikeResponse)(nil),        // 20: goodanime.ToggleActivityLikeResponse
-	(*DeleteMediaListEntryRequest)(nil),       // 21: goodanime.DeleteMediaListEntryRequest
-	(*DeleteMediaListEntryResponse)(nil),      // 22: goodanime.DeleteMediaListEntryResponse
-	(*FetchMediaReviewsRequest)(nil),          // 23: goodanime.FetchMediaReviewsRequest
-	(*FetchMediaReviewsResponse)(nil),         // 24: goodanime.FetchMediaReviewsResponse
-	(*RateReviewRequest)(nil),                 // 25: goodanime.RateReviewRequest
-	(*RateReviewResponse)(nil),                // 26: goodanime.RateReviewResponse
-	(*FetchMediaActivitiesRequest)(nil),       // 27: goodanime.FetchMediaActivitiesRequest
-	(*FetchMediaActivitiesResponse)(nil),      // 28: goodanime.FetchMediaActivitiesResponse
-	(*FetchStudioDetailsRequest)(nil),         // 29: goodanime.FetchStudioDetailsRequest
-	(*FetchStudioDetailsResponse)(nil),        // 30: goodanime.FetchStudioDetailsResponse
-	(*ToggleFavouriteStudioRequest)(nil),      // 31: goodanime.ToggleFavouriteStudioRequest
-	(*ToggleFavouriteStudioResponse)(nil),     // 32: goodanime.ToggleFavouriteStudioResponse
-	(*FetchStaffDetailsRequest)(nil),          // 33: goodanime.FetchStaffDetailsRequest
-	(*FetchStaffDetailsResponse)(nil),         // 34: goodanime.FetchStaffDetailsResponse
-	(*ToggleFavouriteStaffRequest)(nil),       // 35: goodanime.ToggleFavouriteStaffRequest
-	(*ToggleFavouriteStaffResponse)(nil),      // 36: goodanime.ToggleFavouriteStaffResponse
-	(*FetchTaxonomyResponse)(nil),             // 37: goodanime.FetchTaxonomyResponse
-	(*FetchMediaSearchRequest)(nil),           // 38: goodanime.FetchMediaSearchRequest
-	(*FetchMediaSearchResponse)(nil),          // 39: goodanime.FetchMediaSearchResponse
-	(*FetchStudioSearchRequest)(nil),          // 40: goodanime.FetchStudioSearchRequest
-	(*FetchStudioSearchResponse)(nil),         // 41: goodanime.FetchStudioSearchResponse
-	(*FetchCharacterDetailsRequest)(nil),      // 42: goodanime.FetchCharacterDetailsRequest
-	(*FetchCharacterDetailsResponse)(nil),     // 43: goodanime.FetchCharacterDetailsResponse
-	(*ToggleFavouriteCharacterRequest)(nil),   // 44: goodanime.ToggleFavouriteCharacterRequest
-	(*ToggleFavouriteCharacterResponse)(nil),  // 45: goodanime.ToggleFavouriteCharacterResponse
-	(*FetchCharacterSearchRequest)(nil),       // 46: goodanime.FetchCharacterSearchRequest
-	(*FetchCharacterSearchResponse)(nil),      // 47: goodanime.FetchCharacterSearchResponse
-	(*FetchStaffSearchRequest)(nil),           // 48: goodanime.FetchStaffSearchRequest
-	(*FetchStaffSearchResponse)(nil),          // 49: goodanime.FetchStaffSearchResponse
-	(*FetchUserSearchRequest)(nil),            // 50: goodanime.FetchUserSearchRequest
-	(*FetchUserSearchResponse)(nil),           // 51: goodanime.FetchUserSearchResponse
-	(*UpdateCustomListsRequest)(nil),          // 52: goodanime.UpdateCustomListsRequest
-	(*UpdateCustomListsResponse)(nil),         // 53: goodanime.UpdateCustomListsResponse
-	(*GetUserProfileRequest)(nil),             // 54: goodanime.GetUserProfileRequest
-	(*GetUserProfileResponse)(nil),            // 55: goodanime.GetUserProfileResponse
-	(*ToggleFollowRequest)(nil),               // 56: goodanime.ToggleFollowRequest
-	(*ToggleFollowResponse)(nil),              // 57: goodanime.ToggleFollowResponse
-	(*GetUserActivitiesRequest)(nil),          // 58: goodanime.GetUserActivitiesRequest
-	(*GetUserActivitiesResponse)(nil),         // 59: goodanime.GetUserActivitiesResponse
-	(*ResolveAnilistPreviewsRequest)(nil),     // 60: goodanime.ResolveAnilistPreviewsRequest
-	(*ResolveAnilistPreviewsResponse)(nil),    // 61: goodanime.ResolveAnilistPreviewsResponse
-	(*GetUserFavouritesRequest)(nil),          // 62: goodanime.GetUserFavouritesRequest
-	(*GetUserFavouritesResponse)(nil),         // 63: goodanime.GetUserFavouritesResponse
-	(*GetUserSocialRequest)(nil),              // 64: goodanime.GetUserSocialRequest
-	(*GetUserSocialResponse)(nil),             // 65: goodanime.GetUserSocialResponse
-	(*GetUserStatisticsRequest)(nil),          // 66: goodanime.GetUserStatisticsRequest
-	(*GetUserStatisticsResponse)(nil),         // 67: goodanime.GetUserStatisticsResponse
-	(*GetActivityByIdRequest)(nil),            // 68: goodanime.GetActivityByIdRequest
-	(*GetActivityByIdResponse)(nil),           // 69: goodanime.GetActivityByIdResponse
-	(*GetActivityRepliesRequest)(nil),         // 70: goodanime.GetActivityRepliesRequest
-	(*GetActivityRepliesResponse)(nil),        // 71: goodanime.GetActivityRepliesResponse
-	(*SaveActivityReplyRequest)(nil),          // 72: goodanime.SaveActivityReplyRequest
-	(*SaveActivityReplyResponse)(nil),         // 73: goodanime.SaveActivityReplyResponse
-	(*ToggleActivityReplyLikeRequest)(nil),    // 74: goodanime.ToggleActivityReplyLikeRequest
-	(*ToggleActivityReplyLikeResponse)(nil),   // 75: goodanime.ToggleActivityReplyLikeResponse
-	(*SaveTextActivityRequest)(nil),           // 76: goodanime.SaveTextActivityRequest
-	(*SaveTextActivityResponse)(nil),          // 77: goodanime.SaveTextActivityResponse
-	(*SaveMessageActivityRequest)(nil),        // 78: goodanime.SaveMessageActivityRequest
-	(*SaveMessageActivityResponse)(nil),       // 79: goodanime.SaveMessageActivityResponse
-	(*DeleteActivityRequest)(nil),             // 80: goodanime.DeleteActivityRequest
-	(*DeleteActivityResponse)(nil),            // 81: goodanime.DeleteActivityResponse
-	(*DeleteActivityReplyRequest)(nil),        // 82: goodanime.DeleteActivityReplyRequest
-	(*DeleteActivityReplyResponse)(nil),       // 83: goodanime.DeleteActivityReplyResponse
-	(*AiringScheduleItem)(nil),                // 84: goodanime.AiringScheduleItem
-	(*GetHomeDiscoveryRequest)(nil),           // 85: goodanime.GetHomeDiscoveryRequest
-	(*GetHomeDiscoveryResponse)(nil),          // 86: goodanime.GetHomeDiscoveryResponse
-	(*GetDiscoverySectionPageRequest)(nil),    // 87: goodanime.GetDiscoverySectionPageRequest
-	(*GetDiscoverySectionPageResponse)(nil),   // 88: goodanime.GetDiscoverySectionPageResponse
-	(*GetActivityFeedRequest)(nil),            // 89: goodanime.GetActivityFeedRequest
-	(*GetActivityFeedResponse)(nil),           // 90: goodanime.GetActivityFeedResponse
-	(*MediaListCollection)(nil),               // 91: goodanime.MediaListCollection
-	(*Viewer)(nil),                            // 92: goodanime.Viewer
-	(*MediaListEntry)(nil),                    // 93: goodanime.MediaListEntry
-	(*Media)(nil),                             // 94: goodanime.Media
-	(ReviewUserRating)(0),                     // 95: goodanime.ReviewUserRating
-	(*ReviewNode)(nil),                        // 96: goodanime.ReviewNode
-	(*PageInfo)(nil),                          // 97: goodanime.PageInfo
-	(*ListActivity)(nil),                      // 98: goodanime.ListActivity
-	(*Studio)(nil),                            // 99: goodanime.Studio
-	(*Staff)(nil),                             // 100: goodanime.Staff
-	(*MediaTag)(nil),                          // 101: goodanime.MediaTag
-	(*MediaMin)(nil),                          // 102: goodanime.MediaMin
-	(*Character)(nil),                         // 103: goodanime.Character
-	(*SocialUser)(nil),                        // 104: goodanime.SocialUser
-	(*UserProfile)(nil),                       // 105: goodanime.UserProfile
-	(*UserActivity)(nil),                      // 106: goodanime.UserActivity
-	(*UserFavourites)(nil),                    // 107: goodanime.UserFavourites
-	(*UserStatistics)(nil),                    // 108: goodanime.UserStatistics
-	(*ActivityReply)(nil),                     // 109: goodanime.ActivityReply
+	(*FetchMediaListRequest)(nil),              // 0: goodanime.FetchMediaListRequest
+	(*FetchMediaListResponse)(nil),             // 1: goodanime.FetchMediaListResponse
+	(*FetchViewerResponse)(nil),                // 2: goodanime.FetchViewerResponse
+	(*FuzzyDateInput)(nil),                     // 3: goodanime.FuzzyDateInput
+	(*CustomListsInput)(nil),                   // 4: goodanime.CustomListsInput
+	(*SaveMediaListEntryRequest)(nil),          // 5: goodanime.SaveMediaListEntryRequest
+	(*SaveMediaListEntryResponse)(nil),         // 6: goodanime.SaveMediaListEntryResponse
+	(*FetchMediaDetailsRequest)(nil),           // 7: goodanime.FetchMediaDetailsRequest
+	(*FetchMediaDetailsResponse)(nil),          // 8: goodanime.FetchMediaDetailsResponse
+	(*FetchMediaStaffRequest)(nil),             // 9: goodanime.FetchMediaStaffRequest
+	(*FetchMediaStaffResponse)(nil),            // 10: goodanime.FetchMediaStaffResponse
+	(*FetchMediaCharactersRequest)(nil),        // 11: goodanime.FetchMediaCharactersRequest
+	(*FetchMediaCharactersResponse)(nil),       // 12: goodanime.FetchMediaCharactersResponse
+	(*FetchMediaRecommendationsRequest)(nil),   // 13: goodanime.FetchMediaRecommendationsRequest
+	(*FetchMediaRecommendationsResponse)(nil),  // 14: goodanime.FetchMediaRecommendationsResponse
+	(*ToggleFavouriteAnimeRequest)(nil),        // 15: goodanime.ToggleFavouriteAnimeRequest
+	(*ToggleFavouriteAnimeResponse)(nil),       // 16: goodanime.ToggleFavouriteAnimeResponse
+	(*ToggleFavouriteMangaRequest)(nil),        // 17: goodanime.ToggleFavouriteMangaRequest
+	(*ToggleFavouriteMangaResponse)(nil),       // 18: goodanime.ToggleFavouriteMangaResponse
+	(*ToggleActivityLikeRequest)(nil),          // 19: goodanime.ToggleActivityLikeRequest
+	(*ToggleActivityLikeResponse)(nil),         // 20: goodanime.ToggleActivityLikeResponse
+	(*DeleteMediaListEntryRequest)(nil),        // 21: goodanime.DeleteMediaListEntryRequest
+	(*DeleteMediaListEntryResponse)(nil),       // 22: goodanime.DeleteMediaListEntryResponse
+	(*FetchMediaReviewsRequest)(nil),           // 23: goodanime.FetchMediaReviewsRequest
+	(*FetchMediaReviewsResponse)(nil),          // 24: goodanime.FetchMediaReviewsResponse
+	(*RateReviewRequest)(nil),                  // 25: goodanime.RateReviewRequest
+	(*RateReviewResponse)(nil),                 // 26: goodanime.RateReviewResponse
+	(*FetchMediaActivitiesRequest)(nil),        // 27: goodanime.FetchMediaActivitiesRequest
+	(*FetchMediaActivitiesResponse)(nil),       // 28: goodanime.FetchMediaActivitiesResponse
+	(*FetchStudioDetailsRequest)(nil),          // 29: goodanime.FetchStudioDetailsRequest
+	(*FetchStudioDetailsResponse)(nil),         // 30: goodanime.FetchStudioDetailsResponse
+	(*ToggleFavouriteStudioRequest)(nil),       // 31: goodanime.ToggleFavouriteStudioRequest
+	(*ToggleFavouriteStudioResponse)(nil),      // 32: goodanime.ToggleFavouriteStudioResponse
+	(*FetchStaffDetailsRequest)(nil),           // 33: goodanime.FetchStaffDetailsRequest
+	(*FetchStaffDetailsResponse)(nil),          // 34: goodanime.FetchStaffDetailsResponse
+	(*ToggleFavouriteStaffRequest)(nil),        // 35: goodanime.ToggleFavouriteStaffRequest
+	(*ToggleFavouriteStaffResponse)(nil),       // 36: goodanime.ToggleFavouriteStaffResponse
+	(*FetchTaxonomyResponse)(nil),              // 37: goodanime.FetchTaxonomyResponse
+	(*FetchMediaSearchRequest)(nil),            // 38: goodanime.FetchMediaSearchRequest
+	(*FetchMediaSearchResponse)(nil),           // 39: goodanime.FetchMediaSearchResponse
+	(*FetchStudioSearchRequest)(nil),           // 40: goodanime.FetchStudioSearchRequest
+	(*FetchStudioSearchResponse)(nil),          // 41: goodanime.FetchStudioSearchResponse
+	(*FetchCharacterDetailsRequest)(nil),       // 42: goodanime.FetchCharacterDetailsRequest
+	(*FetchCharacterDetailsResponse)(nil),      // 43: goodanime.FetchCharacterDetailsResponse
+	(*ToggleFavouriteCharacterRequest)(nil),    // 44: goodanime.ToggleFavouriteCharacterRequest
+	(*ToggleFavouriteCharacterResponse)(nil),   // 45: goodanime.ToggleFavouriteCharacterResponse
+	(*FetchCharacterSearchRequest)(nil),        // 46: goodanime.FetchCharacterSearchRequest
+	(*FetchCharacterSearchResponse)(nil),       // 47: goodanime.FetchCharacterSearchResponse
+	(*FetchStaffSearchRequest)(nil),            // 48: goodanime.FetchStaffSearchRequest
+	(*FetchStaffSearchResponse)(nil),           // 49: goodanime.FetchStaffSearchResponse
+	(*FetchUserSearchRequest)(nil),             // 50: goodanime.FetchUserSearchRequest
+	(*FetchUserSearchResponse)(nil),            // 51: goodanime.FetchUserSearchResponse
+	(*UpdateCustomListsRequest)(nil),           // 52: goodanime.UpdateCustomListsRequest
+	(*UpdateCustomListsResponse)(nil),          // 53: goodanime.UpdateCustomListsResponse
+	(*GetUserProfileRequest)(nil),              // 54: goodanime.GetUserProfileRequest
+	(*GetUserProfileResponse)(nil),             // 55: goodanime.GetUserProfileResponse
+	(*ToggleFollowRequest)(nil),                // 56: goodanime.ToggleFollowRequest
+	(*ToggleFollowResponse)(nil),               // 57: goodanime.ToggleFollowResponse
+	(*GetUserActivitiesRequest)(nil),           // 58: goodanime.GetUserActivitiesRequest
+	(*GetUserActivitiesResponse)(nil),          // 59: goodanime.GetUserActivitiesResponse
+	(*ResolveAnilistPreviewsRequest)(nil),      // 60: goodanime.ResolveAnilistPreviewsRequest
+	(*ResolveAnilistPreviewsResponse)(nil),     // 61: goodanime.ResolveAnilistPreviewsResponse
+	(*GetUserFavouritesRequest)(nil),           // 62: goodanime.GetUserFavouritesRequest
+	(*GetUserFavouritesResponse)(nil),          // 63: goodanime.GetUserFavouritesResponse
+	(*GetUserSocialRequest)(nil),               // 64: goodanime.GetUserSocialRequest
+	(*GetUserSocialResponse)(nil),              // 65: goodanime.GetUserSocialResponse
+	(*GetUserStatisticsRequest)(nil),           // 66: goodanime.GetUserStatisticsRequest
+	(*GetUserStatisticsResponse)(nil),          // 67: goodanime.GetUserStatisticsResponse
+	(*GetActivityByIdRequest)(nil),             // 68: goodanime.GetActivityByIdRequest
+	(*GetActivityByIdResponse)(nil),            // 69: goodanime.GetActivityByIdResponse
+	(*GetActivityRepliesRequest)(nil),          // 70: goodanime.GetActivityRepliesRequest
+	(*GetActivityRepliesResponse)(nil),         // 71: goodanime.GetActivityRepliesResponse
+	(*SaveActivityReplyRequest)(nil),           // 72: goodanime.SaveActivityReplyRequest
+	(*SaveActivityReplyResponse)(nil),          // 73: goodanime.SaveActivityReplyResponse
+	(*ToggleActivityReplyLikeRequest)(nil),     // 74: goodanime.ToggleActivityReplyLikeRequest
+	(*ToggleActivityReplyLikeResponse)(nil),    // 75: goodanime.ToggleActivityReplyLikeResponse
+	(*SaveTextActivityRequest)(nil),            // 76: goodanime.SaveTextActivityRequest
+	(*SaveTextActivityResponse)(nil),           // 77: goodanime.SaveTextActivityResponse
+	(*SaveMessageActivityRequest)(nil),         // 78: goodanime.SaveMessageActivityRequest
+	(*SaveMessageActivityResponse)(nil),        // 79: goodanime.SaveMessageActivityResponse
+	(*DeleteActivityRequest)(nil),              // 80: goodanime.DeleteActivityRequest
+	(*DeleteActivityResponse)(nil),             // 81: goodanime.DeleteActivityResponse
+	(*DeleteActivityReplyRequest)(nil),         // 82: goodanime.DeleteActivityReplyRequest
+	(*DeleteActivityReplyResponse)(nil),        // 83: goodanime.DeleteActivityReplyResponse
+	(*AiringScheduleItem)(nil),                 // 84: goodanime.AiringScheduleItem
+	(*GetHomeDiscoveryRequest)(nil),            // 85: goodanime.GetHomeDiscoveryRequest
+	(*GetHomeDiscoveryResponse)(nil),           // 86: goodanime.GetHomeDiscoveryResponse
+	(*GetDiscoverySectionPageRequest)(nil),     // 87: goodanime.GetDiscoverySectionPageRequest
+	(*GetDiscoverySectionPageResponse)(nil),    // 88: goodanime.GetDiscoverySectionPageResponse
+	(*GetActivityFeedRequest)(nil),             // 89: goodanime.GetActivityFeedRequest
+	(*GetActivityFeedResponse)(nil),            // 90: goodanime.GetActivityFeedResponse
+	(*GetNotificationsRequest)(nil),            // 91: goodanime.GetNotificationsRequest
+	(*GetNotificationsResponse)(nil),           // 92: goodanime.GetNotificationsResponse
+	(*GetUnreadNotificationCountResponse)(nil), // 93: goodanime.GetUnreadNotificationCountResponse
+	(*RespondFollowRequestRequest)(nil),        // 94: goodanime.RespondFollowRequestRequest
+	(*RespondFollowRequestResponse)(nil),       // 95: goodanime.RespondFollowRequestResponse
+	(*MediaListCollection)(nil),                // 96: goodanime.MediaListCollection
+	(*Viewer)(nil),                             // 97: goodanime.Viewer
+	(*MediaListEntry)(nil),                     // 98: goodanime.MediaListEntry
+	(*Media)(nil),                              // 99: goodanime.Media
+	(ReviewUserRating)(0),                      // 100: goodanime.ReviewUserRating
+	(*ReviewNode)(nil),                         // 101: goodanime.ReviewNode
+	(*PageInfo)(nil),                           // 102: goodanime.PageInfo
+	(*ListActivity)(nil),                       // 103: goodanime.ListActivity
+	(*Studio)(nil),                             // 104: goodanime.Studio
+	(*Staff)(nil),                              // 105: goodanime.Staff
+	(*MediaTag)(nil),                           // 106: goodanime.MediaTag
+	(*MediaMin)(nil),                           // 107: goodanime.MediaMin
+	(*Character)(nil),                          // 108: goodanime.Character
+	(*SocialUser)(nil),                         // 109: goodanime.SocialUser
+	(*UserProfile)(nil),                        // 110: goodanime.UserProfile
+	(*UserActivity)(nil),                       // 111: goodanime.UserActivity
+	(*UserFavourites)(nil),                     // 112: goodanime.UserFavourites
+	(*UserStatistics)(nil),                     // 113: goodanime.UserStatistics
+	(*ActivityReply)(nil),                      // 114: goodanime.ActivityReply
+	(*NotificationItem)(nil),                   // 115: goodanime.NotificationItem
 }
 var file_api_proto_depIdxs = []int32{
-	91,  // 0: goodanime.FetchMediaListResponse.collection:type_name -> goodanime.MediaListCollection
-	92,  // 1: goodanime.FetchViewerResponse.viewer:type_name -> goodanime.Viewer
+	96,  // 0: goodanime.FetchMediaListResponse.collection:type_name -> goodanime.MediaListCollection
+	97,  // 1: goodanime.FetchViewerResponse.viewer:type_name -> goodanime.Viewer
 	3,   // 2: goodanime.SaveMediaListEntryRequest.started_at:type_name -> goodanime.FuzzyDateInput
 	3,   // 3: goodanime.SaveMediaListEntryRequest.completed_at:type_name -> goodanime.FuzzyDateInput
 	4,   // 4: goodanime.SaveMediaListEntryRequest.custom_lists:type_name -> goodanime.CustomListsInput
-	93,  // 5: goodanime.SaveMediaListEntryResponse.entry:type_name -> goodanime.MediaListEntry
-	94,  // 6: goodanime.FetchMediaDetailsResponse.media:type_name -> goodanime.Media
-	94,  // 7: goodanime.FetchMediaStaffResponse.media:type_name -> goodanime.Media
-	94,  // 8: goodanime.FetchMediaCharactersResponse.media:type_name -> goodanime.Media
-	94,  // 9: goodanime.FetchMediaRecommendationsResponse.media:type_name -> goodanime.Media
-	94,  // 10: goodanime.FetchMediaReviewsResponse.media:type_name -> goodanime.Media
-	95,  // 11: goodanime.RateReviewRequest.rating:type_name -> goodanime.ReviewUserRating
-	96,  // 12: goodanime.RateReviewResponse.review:type_name -> goodanime.ReviewNode
-	97,  // 13: goodanime.FetchMediaActivitiesResponse.page_info:type_name -> goodanime.PageInfo
-	98,  // 14: goodanime.FetchMediaActivitiesResponse.activities:type_name -> goodanime.ListActivity
-	99,  // 15: goodanime.FetchStudioDetailsResponse.studio:type_name -> goodanime.Studio
-	100, // 16: goodanime.FetchStaffDetailsResponse.staff:type_name -> goodanime.Staff
-	101, // 17: goodanime.FetchTaxonomyResponse.tags:type_name -> goodanime.MediaTag
-	102, // 18: goodanime.FetchMediaSearchResponse.media:type_name -> goodanime.MediaMin
-	97,  // 19: goodanime.FetchMediaSearchResponse.page_info:type_name -> goodanime.PageInfo
-	99,  // 20: goodanime.FetchStudioSearchResponse.studios:type_name -> goodanime.Studio
-	97,  // 21: goodanime.FetchStudioSearchResponse.page_info:type_name -> goodanime.PageInfo
-	103, // 22: goodanime.FetchCharacterDetailsResponse.character:type_name -> goodanime.Character
-	103, // 23: goodanime.FetchCharacterSearchResponse.characters:type_name -> goodanime.Character
-	97,  // 24: goodanime.FetchCharacterSearchResponse.page_info:type_name -> goodanime.PageInfo
-	100, // 25: goodanime.FetchStaffSearchResponse.staff:type_name -> goodanime.Staff
-	97,  // 26: goodanime.FetchStaffSearchResponse.page_info:type_name -> goodanime.PageInfo
-	104, // 27: goodanime.FetchUserSearchResponse.users:type_name -> goodanime.SocialUser
-	97,  // 28: goodanime.FetchUserSearchResponse.page_info:type_name -> goodanime.PageInfo
-	105, // 29: goodanime.GetUserProfileResponse.profile:type_name -> goodanime.UserProfile
-	97,  // 30: goodanime.GetUserActivitiesResponse.page_info:type_name -> goodanime.PageInfo
-	106, // 31: goodanime.GetUserActivitiesResponse.activities:type_name -> goodanime.UserActivity
-	102, // 32: goodanime.ResolveAnilistPreviewsResponse.media:type_name -> goodanime.MediaMin
-	103, // 33: goodanime.ResolveAnilistPreviewsResponse.characters:type_name -> goodanime.Character
-	100, // 34: goodanime.ResolveAnilistPreviewsResponse.staff:type_name -> goodanime.Staff
-	99,  // 35: goodanime.ResolveAnilistPreviewsResponse.studios:type_name -> goodanime.Studio
-	105, // 36: goodanime.ResolveAnilistPreviewsResponse.users:type_name -> goodanime.UserProfile
-	107, // 37: goodanime.GetUserFavouritesResponse.favourites:type_name -> goodanime.UserFavourites
-	97,  // 38: goodanime.GetUserSocialResponse.page_info:type_name -> goodanime.PageInfo
-	104, // 39: goodanime.GetUserSocialResponse.users:type_name -> goodanime.SocialUser
-	108, // 40: goodanime.GetUserStatisticsResponse.statistics:type_name -> goodanime.UserStatistics
-	106, // 41: goodanime.GetActivityByIdResponse.activity:type_name -> goodanime.UserActivity
-	97,  // 42: goodanime.GetActivityRepliesResponse.page_info:type_name -> goodanime.PageInfo
-	109, // 43: goodanime.GetActivityRepliesResponse.replies:type_name -> goodanime.ActivityReply
-	109, // 44: goodanime.SaveActivityReplyResponse.reply:type_name -> goodanime.ActivityReply
-	106, // 45: goodanime.SaveTextActivityResponse.activity:type_name -> goodanime.UserActivity
-	106, // 46: goodanime.SaveMessageActivityResponse.activity:type_name -> goodanime.UserActivity
-	102, // 47: goodanime.AiringScheduleItem.media:type_name -> goodanime.MediaMin
-	106, // 48: goodanime.GetHomeDiscoveryResponse.stories:type_name -> goodanime.UserActivity
+	98,  // 5: goodanime.SaveMediaListEntryResponse.entry:type_name -> goodanime.MediaListEntry
+	99,  // 6: goodanime.FetchMediaDetailsResponse.media:type_name -> goodanime.Media
+	99,  // 7: goodanime.FetchMediaStaffResponse.media:type_name -> goodanime.Media
+	99,  // 8: goodanime.FetchMediaCharactersResponse.media:type_name -> goodanime.Media
+	99,  // 9: goodanime.FetchMediaRecommendationsResponse.media:type_name -> goodanime.Media
+	99,  // 10: goodanime.FetchMediaReviewsResponse.media:type_name -> goodanime.Media
+	100, // 11: goodanime.RateReviewRequest.rating:type_name -> goodanime.ReviewUserRating
+	101, // 12: goodanime.RateReviewResponse.review:type_name -> goodanime.ReviewNode
+	102, // 13: goodanime.FetchMediaActivitiesResponse.page_info:type_name -> goodanime.PageInfo
+	103, // 14: goodanime.FetchMediaActivitiesResponse.activities:type_name -> goodanime.ListActivity
+	104, // 15: goodanime.FetchStudioDetailsResponse.studio:type_name -> goodanime.Studio
+	105, // 16: goodanime.FetchStaffDetailsResponse.staff:type_name -> goodanime.Staff
+	106, // 17: goodanime.FetchTaxonomyResponse.tags:type_name -> goodanime.MediaTag
+	107, // 18: goodanime.FetchMediaSearchResponse.media:type_name -> goodanime.MediaMin
+	102, // 19: goodanime.FetchMediaSearchResponse.page_info:type_name -> goodanime.PageInfo
+	104, // 20: goodanime.FetchStudioSearchResponse.studios:type_name -> goodanime.Studio
+	102, // 21: goodanime.FetchStudioSearchResponse.page_info:type_name -> goodanime.PageInfo
+	108, // 22: goodanime.FetchCharacterDetailsResponse.character:type_name -> goodanime.Character
+	108, // 23: goodanime.FetchCharacterSearchResponse.characters:type_name -> goodanime.Character
+	102, // 24: goodanime.FetchCharacterSearchResponse.page_info:type_name -> goodanime.PageInfo
+	105, // 25: goodanime.FetchStaffSearchResponse.staff:type_name -> goodanime.Staff
+	102, // 26: goodanime.FetchStaffSearchResponse.page_info:type_name -> goodanime.PageInfo
+	109, // 27: goodanime.FetchUserSearchResponse.users:type_name -> goodanime.SocialUser
+	102, // 28: goodanime.FetchUserSearchResponse.page_info:type_name -> goodanime.PageInfo
+	110, // 29: goodanime.GetUserProfileResponse.profile:type_name -> goodanime.UserProfile
+	102, // 30: goodanime.GetUserActivitiesResponse.page_info:type_name -> goodanime.PageInfo
+	111, // 31: goodanime.GetUserActivitiesResponse.activities:type_name -> goodanime.UserActivity
+	107, // 32: goodanime.ResolveAnilistPreviewsResponse.media:type_name -> goodanime.MediaMin
+	108, // 33: goodanime.ResolveAnilistPreviewsResponse.characters:type_name -> goodanime.Character
+	105, // 34: goodanime.ResolveAnilistPreviewsResponse.staff:type_name -> goodanime.Staff
+	104, // 35: goodanime.ResolveAnilistPreviewsResponse.studios:type_name -> goodanime.Studio
+	110, // 36: goodanime.ResolveAnilistPreviewsResponse.users:type_name -> goodanime.UserProfile
+	112, // 37: goodanime.GetUserFavouritesResponse.favourites:type_name -> goodanime.UserFavourites
+	102, // 38: goodanime.GetUserSocialResponse.page_info:type_name -> goodanime.PageInfo
+	109, // 39: goodanime.GetUserSocialResponse.users:type_name -> goodanime.SocialUser
+	113, // 40: goodanime.GetUserStatisticsResponse.statistics:type_name -> goodanime.UserStatistics
+	111, // 41: goodanime.GetActivityByIdResponse.activity:type_name -> goodanime.UserActivity
+	102, // 42: goodanime.GetActivityRepliesResponse.page_info:type_name -> goodanime.PageInfo
+	114, // 43: goodanime.GetActivityRepliesResponse.replies:type_name -> goodanime.ActivityReply
+	114, // 44: goodanime.SaveActivityReplyResponse.reply:type_name -> goodanime.ActivityReply
+	111, // 45: goodanime.SaveTextActivityResponse.activity:type_name -> goodanime.UserActivity
+	111, // 46: goodanime.SaveMessageActivityResponse.activity:type_name -> goodanime.UserActivity
+	107, // 47: goodanime.AiringScheduleItem.media:type_name -> goodanime.MediaMin
+	111, // 48: goodanime.GetHomeDiscoveryResponse.stories:type_name -> goodanime.UserActivity
 	84,  // 49: goodanime.GetHomeDiscoveryResponse.airing_soon:type_name -> goodanime.AiringScheduleItem
-	102, // 50: goodanime.GetHomeDiscoveryResponse.trending_anime:type_name -> goodanime.MediaMin
-	102, // 51: goodanime.GetHomeDiscoveryResponse.trending_manga:type_name -> goodanime.MediaMin
-	102, // 52: goodanime.GetHomeDiscoveryResponse.next_season_anime:type_name -> goodanime.MediaMin
-	102, // 53: goodanime.GetHomeDiscoveryResponse.newly_added_anime:type_name -> goodanime.MediaMin
-	102, // 54: goodanime.GetHomeDiscoveryResponse.newly_added_manga:type_name -> goodanime.MediaMin
-	102, // 55: goodanime.GetHomeDiscoveryResponse.current_season_anime:type_name -> goodanime.MediaMin
-	102, // 56: goodanime.GetHomeDiscoveryResponse.new_this_year_manga:type_name -> goodanime.MediaMin
-	102, // 57: goodanime.GetHomeDiscoveryResponse.recently_finished_manga:type_name -> goodanime.MediaMin
-	102, // 58: goodanime.GetHomeDiscoveryResponse.recommended_anime:type_name -> goodanime.MediaMin
-	102, // 59: goodanime.GetHomeDiscoveryResponse.recommended_manga:type_name -> goodanime.MediaMin
-	102, // 60: goodanime.GetDiscoverySectionPageResponse.media:type_name -> goodanime.MediaMin
-	97,  // 61: goodanime.GetDiscoverySectionPageResponse.page_info:type_name -> goodanime.PageInfo
-	97,  // 62: goodanime.GetActivityFeedResponse.page_info:type_name -> goodanime.PageInfo
-	106, // 63: goodanime.GetActivityFeedResponse.activities:type_name -> goodanime.UserActivity
-	64,  // [64:64] is the sub-list for method output_type
-	64,  // [64:64] is the sub-list for method input_type
-	64,  // [64:64] is the sub-list for extension type_name
-	64,  // [64:64] is the sub-list for extension extendee
-	0,   // [0:64] is the sub-list for field type_name
+	107, // 50: goodanime.GetHomeDiscoveryResponse.trending_anime:type_name -> goodanime.MediaMin
+	107, // 51: goodanime.GetHomeDiscoveryResponse.trending_manga:type_name -> goodanime.MediaMin
+	107, // 52: goodanime.GetHomeDiscoveryResponse.next_season_anime:type_name -> goodanime.MediaMin
+	107, // 53: goodanime.GetHomeDiscoveryResponse.newly_added_anime:type_name -> goodanime.MediaMin
+	107, // 54: goodanime.GetHomeDiscoveryResponse.newly_added_manga:type_name -> goodanime.MediaMin
+	107, // 55: goodanime.GetHomeDiscoveryResponse.current_season_anime:type_name -> goodanime.MediaMin
+	107, // 56: goodanime.GetHomeDiscoveryResponse.new_this_year_manga:type_name -> goodanime.MediaMin
+	107, // 57: goodanime.GetHomeDiscoveryResponse.recently_finished_manga:type_name -> goodanime.MediaMin
+	107, // 58: goodanime.GetHomeDiscoveryResponse.recommended_anime:type_name -> goodanime.MediaMin
+	107, // 59: goodanime.GetHomeDiscoveryResponse.recommended_manga:type_name -> goodanime.MediaMin
+	107, // 60: goodanime.GetDiscoverySectionPageResponse.media:type_name -> goodanime.MediaMin
+	102, // 61: goodanime.GetDiscoverySectionPageResponse.page_info:type_name -> goodanime.PageInfo
+	102, // 62: goodanime.GetActivityFeedResponse.page_info:type_name -> goodanime.PageInfo
+	111, // 63: goodanime.GetActivityFeedResponse.activities:type_name -> goodanime.UserActivity
+	102, // 64: goodanime.GetNotificationsResponse.page_info:type_name -> goodanime.PageInfo
+	115, // 65: goodanime.GetNotificationsResponse.notifications:type_name -> goodanime.NotificationItem
+	66,  // [66:66] is the sub-list for method output_type
+	66,  // [66:66] is the sub-list for method input_type
+	66,  // [66:66] is the sub-list for extension type_name
+	66,  // [66:66] is the sub-list for extension extendee
+	0,   // [0:66] is the sub-list for field type_name
 }
 
 func init() { file_api_proto_init() }
@@ -6495,6 +6815,7 @@ func file_api_proto_init() {
 	file_media_review_proto_init()
 	file_media_staff_proto_init()
 	file_media_studio_proto_init()
+	file_notification_proto_init()
 	file_viewer_proto_init()
 	file_user_proto_init()
 	file_api_proto_msgTypes[3].OneofWrappers = []any{}
@@ -6511,7 +6832,7 @@ func file_api_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_api_proto_rawDesc), len(file_api_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   91,
+			NumMessages:   96,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

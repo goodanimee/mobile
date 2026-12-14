@@ -57,7 +57,10 @@ enum CacheNamespace {
   activityDetail(Duration(minutes: 5), 40),
 
   /// Activity comment replies pages.
-  activityReplies(Duration(minutes: 5), 40);
+  activityReplies(Duration(minutes: 5), 40),
+
+  /// User notification feed pages.
+  notifications(Duration(minutes: 2), 20);
 
   /// Freshness duration before background revalidation is required.
   final Duration ttl;

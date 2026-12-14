@@ -2455,3 +2455,102 @@ final $typed_data.Uint8List getActivityFeedResponseDescriptor = $convert.base64D
     'ChdHZXRBY3Rpdml0eUZlZWRSZXNwb25zZRIwCglwYWdlX2luZm8YASABKAsyEy5nb29kYW5pbW'
     'UuUGFnZUluZm9SCHBhZ2VJbmZvEjcKCmFjdGl2aXRpZXMYAiADKAsyFy5nb29kYW5pbWUuVXNl'
     'ckFjdGl2aXR5UgphY3Rpdml0aWVzEhQKBWVycm9yGAMgASgJUgVlcnJvcg==');
+
+@$core.Deprecated('Use getNotificationsRequestDescriptor instead')
+const GetNotificationsRequest$json = {
+  '1': 'GetNotificationsRequest',
+  '2': [
+    {'1': 'page', '3': 1, '4': 1, '5': 5, '10': 'page'},
+    {'1': 'per_page', '3': 2, '4': 1, '5': 5, '10': 'perPage'},
+    {'1': 'type_in', '3': 3, '4': 3, '5': 9, '10': 'typeIn'},
+    {
+      '1': 'reset_notification_count',
+      '3': 4,
+      '4': 1,
+      '5': 8,
+      '10': 'resetNotificationCount'
+    },
+  ],
+};
+
+/// Descriptor for `GetNotificationsRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List getNotificationsRequestDescriptor = $convert.base64Decode(
+    'ChdHZXROb3RpZmljYXRpb25zUmVxdWVzdBISCgRwYWdlGAEgASgFUgRwYWdlEhkKCHBlcl9wYW'
+    'dlGAIgASgFUgdwZXJQYWdlEhcKB3R5cGVfaW4YAyADKAlSBnR5cGVJbhI4ChhyZXNldF9ub3Rp'
+    'ZmljYXRpb25fY291bnQYBCABKAhSFnJlc2V0Tm90aWZpY2F0aW9uQ291bnQ=');
+
+@$core.Deprecated('Use getNotificationsResponseDescriptor instead')
+const GetNotificationsResponse$json = {
+  '1': 'GetNotificationsResponse',
+  '2': [
+    {
+      '1': 'page_info',
+      '3': 1,
+      '4': 1,
+      '5': 11,
+      '6': '.goodanime.PageInfo',
+      '10': 'pageInfo'
+    },
+    {
+      '1': 'notifications',
+      '3': 2,
+      '4': 3,
+      '5': 11,
+      '6': '.goodanime.NotificationItem',
+      '10': 'notifications'
+    },
+    {'1': 'error', '3': 3, '4': 1, '5': 9, '10': 'error'},
+  ],
+};
+
+/// Descriptor for `GetNotificationsResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List getNotificationsResponseDescriptor = $convert.base64Decode(
+    'ChhHZXROb3RpZmljYXRpb25zUmVzcG9uc2USMAoJcGFnZV9pbmZvGAEgASgLMhMuZ29vZGFuaW'
+    '1lLlBhZ2VJbmZvUghwYWdlSW5mbxJBCg1ub3RpZmljYXRpb25zGAIgAygLMhsuZ29vZGFuaW1l'
+    'Lk5vdGlmaWNhdGlvbkl0ZW1SDW5vdGlmaWNhdGlvbnMSFAoFZXJyb3IYAyABKAlSBWVycm9y');
+
+@$core.Deprecated('Use getUnreadNotificationCountResponseDescriptor instead')
+const GetUnreadNotificationCountResponse$json = {
+  '1': 'GetUnreadNotificationCountResponse',
+  '2': [
+    {'1': 'unread_count', '3': 1, '4': 1, '5': 5, '10': 'unreadCount'},
+    {'1': 'error', '3': 2, '4': 1, '5': 9, '10': 'error'},
+  ],
+};
+
+/// Descriptor for `GetUnreadNotificationCountResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List getUnreadNotificationCountResponseDescriptor =
+    $convert.base64Decode(
+        'CiJHZXRVbnJlYWROb3RpZmljYXRpb25Db3VudFJlc3BvbnNlEiEKDHVucmVhZF9jb3VudBgBIA'
+        'EoBVILdW5yZWFkQ291bnQSFAoFZXJyb3IYAiABKAlSBWVycm9y');
+
+@$core.Deprecated('Use respondFollowRequestRequestDescriptor instead')
+const RespondFollowRequestRequest$json = {
+  '1': 'RespondFollowRequestRequest',
+  '2': [
+    {'1': 'user_id', '3': 1, '4': 1, '5': 5, '10': 'userId'},
+    {'1': 'approve', '3': 2, '4': 1, '5': 8, '10': 'approve'},
+  ],
+};
+
+/// Descriptor for `RespondFollowRequestRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List respondFollowRequestRequestDescriptor =
+    $convert.base64Decode(
+        'ChtSZXNwb25kRm9sbG93UmVxdWVzdFJlcXVlc3QSFwoHdXNlcl9pZBgBIAEoBVIGdXNlcklkEh'
+        'gKB2FwcHJvdmUYAiABKAhSB2FwcHJvdmU=');
+
+@$core.Deprecated('Use respondFollowRequestResponseDescriptor instead')
+const RespondFollowRequestResponse$json = {
+  '1': 'RespondFollowRequestResponse',
+  '2': [
+    {'1': 'user_id', '3': 1, '4': 1, '5': 5, '10': 'userId'},
+    {'1': 'is_follower', '3': 2, '4': 1, '5': 8, '10': 'isFollower'},
+    {'1': 'error', '3': 3, '4': 1, '5': 9, '10': 'error'},
+  ],
+};
+
+/// Descriptor for `RespondFollowRequestResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List respondFollowRequestResponseDescriptor =
+    $convert.base64Decode(
+        'ChxSZXNwb25kRm9sbG93UmVxdWVzdFJlc3BvbnNlEhcKB3VzZXJfaWQYASABKAVSBnVzZXJJZB'
+        'IfCgtpc19mb2xsb3dlchgCIAEoCFIKaXNGb2xsb3dlchIUCgVlcnJvchgDIAEoCVIFZXJyb3I=');

@@ -81,6 +81,7 @@ class Viewer extends $pb.GeneratedMessage {
     ViewerAvatar? avatar,
     $core.Iterable<$core.String>? animeCustomLists,
     $core.Iterable<$core.String>? mangaCustomLists,
+    $core.int? unreadNotificationCount,
   }) {
     final result = Viewer._();
     if (id != null) result.id = id;
@@ -91,6 +92,8 @@ class Viewer extends $pb.GeneratedMessage {
       result.animeCustomLists.addAll(animeCustomLists);
     if (mangaCustomLists != null)
       result.mangaCustomLists.addAll(mangaCustomLists);
+    if (unreadNotificationCount != null)
+      result.unreadNotificationCount = unreadNotificationCount;
     return result;
   }
 
@@ -114,6 +117,7 @@ class Viewer extends $pb.GeneratedMessage {
         subBuilder: ViewerAvatar.$_createMessage)
     ..pPS(5, _omitFieldNames ? '' : 'animeCustomLists')
     ..pPS(6, _omitFieldNames ? '' : 'mangaCustomLists')
+    ..aI(7, _omitFieldNames ? '' : 'unreadNotificationCount')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -179,6 +183,15 @@ class Viewer extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(6)
   $pb.PbList<$core.String> get mangaCustomLists => $_getList(5);
+
+  @$pb.TagNumber(7)
+  $core.int get unreadNotificationCount => $_getIZ(6);
+  @$pb.TagNumber(7)
+  set unreadNotificationCount($core.int value) => $_setSignedInt32(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasUnreadNotificationCount() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearUnreadNotificationCount() => $_clearField(7);
 }
 
 const $core.bool _omitFieldNames =

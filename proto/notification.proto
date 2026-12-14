@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+package goodanime;
+
+import "media_character.proto";
+import "media_min.proto";
+import "media_staff.proto";
+import "user.proto";
+
+option go_package = "goodanime/backend/proto";
+
+message NotificationThread {
+  int32 id = 1;
+  string title = 2;
+  string site_url = 3;
+}
+
+message NotificationItem {
+  int32 id = 1;
+  string type = 2;
+  int32 created_at = 3;
+  string context = 4;
+  repeated string contexts = 5;
+  string reason = 6;
+  string status = 7;
+  string notes = 8;
+  int32 episode = 9;
+  bool pending = 10;
+  int32 user_id = 11;
+  int32 activity_id = 12;
+  int32 comment_id = 13;
+  int32 thread_id = 14;
+  int32 media_id = 15;
+  int32 anime_id = 16;
+  string submitted_title = 17;
+  string deleted_media_title = 18;
+  repeated string deleted_media_titles = 19;
+  UserActivityUser user = 20;
+  MediaMin media = 21;
+  StaffMin staff = 22;
+  CharacterMin character = 23;
+  NotificationThread thread = 24;
+  string comment_site_url = 25;
+}

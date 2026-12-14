@@ -13,6 +13,7 @@ import "media_misc.proto";
 import "media_review.proto";
 import "media_staff.proto";
 import "media_studio.proto";
+import "notification.proto";
 import "viewer.proto";
 import "user.proto";
 
@@ -604,4 +605,32 @@ message GetActivityFeedResponse {
   string error = 3;
 }
 
+message GetNotificationsRequest {
+  int32 page = 1;
+  int32 per_page = 2;
+  repeated string type_in = 3;
+  bool reset_notification_count = 4;
+}
+
+message GetNotificationsResponse {
+  PageInfo page_info = 1;
+  repeated NotificationItem notifications = 2;
+  string error = 3;
+}
+
+message GetUnreadNotificationCountResponse {
+  int32 unread_count = 1;
+  string error = 2;
+}
+
+message RespondFollowRequestRequest {
+  int32 user_id = 1;
+  bool approve = 2;
+}
+
+message RespondFollowRequestResponse {
+  int32 user_id = 1;
+  bool is_follower = 2;
+  string error = 3;
+}
 
