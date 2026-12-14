@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:goodanime/components/cards/cards.dart';
 import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/components/feedback/feedback.dart';
 import 'package:goodanime/models/common/common.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:material_ui/material_ui.dart';

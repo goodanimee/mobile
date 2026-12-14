@@ -1,4 +1,4 @@
-import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/components/feedback/feedback.dart';
 import 'package:goodanime/components/navigation/navigation.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:goodanime/utils/app_navigation.dart';
@@ -16,9 +16,9 @@ import 'tabs/people_tab.dart';
 import 'tabs/rankings_tab.dart';
 import 'tabs/relations_tab.dart';
 import 'tabs/reviews_tab.dart';
-import 'widgets/layout/edit_entry_fab.dart';
-import 'widgets/layout/header.dart';
-import 'widgets/layout/sticky_header.dart';
+import 'widgets/edit_entry_fab.dart';
+import 'widgets/header.dart';
+import 'widgets/sticky_header.dart';
 
 /// A page displaying detailed information about a media item
 class MediaPage extends StatefulWidget {

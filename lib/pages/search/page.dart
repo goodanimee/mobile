@@ -16,16 +16,16 @@ import '../../utils/anilist_url_parser.dart';
 import '../../utils/app_navigation.dart';
 import 'utils/search_filter_state.dart';
 import 'utils/search_sort_options.dart';
-import 'widgets/common/active_dropdown.dart';
-import 'widgets/layout/character_results_list.dart';
-import 'widgets/layout/search_filters_panel.dart';
-import 'widgets/layout/search_results_list.dart';
-import 'widgets/layout/search_sort_button.dart';
-import 'widgets/layout/search_top_bar.dart';
-import 'widgets/layout/staff_results_list.dart';
-import 'widgets/layout/studio_results_list.dart';
-import 'widgets/layout/user_results_list.dart';
-import 'widgets/panels/tri_state_filter_sheet.dart';
+import 'widgets/controls/active_dropdown.dart';
+import 'widgets/controls/search_sort_button.dart';
+import 'widgets/controls/search_top_bar.dart';
+import 'widgets/filters/search_filters_panel.dart';
+import 'widgets/filters/tri_state_filter_sheet.dart';
+import 'widgets/results/character_results_list.dart';
+import 'widgets/results/search_results_list.dart';
+import 'widgets/results/staff_results_list.dart';
+import 'widgets/results/studio_results_list.dart';
+import 'widgets/results/user_results_list.dart';
 
 /// A page that allows users to search for media and filter results.
 class SearchPage extends StatefulWidget {

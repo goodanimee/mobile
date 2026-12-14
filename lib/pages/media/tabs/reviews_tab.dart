@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:goodanime/components/cards/cards.dart';
 import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/components/detail/detail.dart';
+import 'package:goodanime/components/feedback/feedback.dart';
 import 'package:goodanime/models/activity/activity.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:goodanime/models/user/user.dart';
@@ -15,7 +17,7 @@ import '../../../utils/app_navigation.dart';
 import '../../../utils/paged_list_controller.dart';
 import '../../../utils/utils.dart';
 import '../../activity/widgets/activity_comments_sheet.dart';
-import '../widgets/social/review_sheet.dart';
+import '../widgets/review_sheet.dart';
 
 /// Tab displaying paginated reviews for a media item
 class MediaReviewsTab extends StatefulWidget {

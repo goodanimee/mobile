@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../widgets/common/active_dropdown.dart';
+import '../widgets/controls/active_dropdown.dart';
 
 /// Mutable holder for active search filters, sort selection, and dropdown anchors.
 class SearchFilterState {

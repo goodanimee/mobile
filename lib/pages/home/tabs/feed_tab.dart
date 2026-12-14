@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/components/feedback/feedback.dart';
 import 'package:goodanime/models/activity/activity.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,12 +10,12 @@ import '../../../api/ffi_core.dart';
 import '../../../services/activity_service.dart';
 import '../../../services/media_service.dart';
 import '../../../theme/theme.dart';
+import '../../../utils/activity_feed_controller.dart';
 import '../../../utils/app_navigation.dart';
 import '../../activity/activity_composer_page.dart';
-import '../../activity/utils/activity_feed_controller.dart';
 import '../../activity/widgets/activity_action_dialogs.dart';
 import '../../activity/widgets/activity_composer_prompt_card.dart';
-import '../../profile/widgets/user_activity_card.dart';
+import '../../activity/widgets/user_activity_card.dart';
 
 /// Signature for fetching a page of global or following feed activities.
 typedef FetchActivityFeedCallback =

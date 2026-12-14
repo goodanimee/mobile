@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/scheduler.dart';
-import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/components/feedback/feedback.dart';
 import 'package:goodanime/models/activity/activity.dart';
 import 'package:goodanime/models/common/common.dart';
 import 'package:goodanime/models/discovery/discovery.dart';
@@ -19,11 +19,11 @@ import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
 import '../../../utils/paged_list_controller.dart';
 import '../../../utils/season_utils.dart';
+import '../story_viewer_page.dart';
 import '../widgets/current_activity_section.dart';
 import '../widgets/discovery_carousel_section.dart';
 import '../widgets/season_badge.dart';
 import '../widgets/stories_bar.dart';
-import '../widgets/story_viewer_page.dart';
 
 /// Main FYP Discovery & Stories tab.
 class DiscoverTab extends StatefulWidget {

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/components/feedback/feedback.dart';
 import 'package:goodanime/components/navigation/navigation.dart';
 import 'package:goodanime/models/activity/activity.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -11,9 +12,9 @@ import '../../services/activity_service.dart';
 import '../../services/media_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_navigation.dart';
-import '../profile/widgets/user_activity_card.dart';
 import 'widgets/activity_action_dialogs.dart';
 import 'widgets/activity_comments_sheet.dart';
+import 'widgets/user_activity_card.dart';
 
 /// Full screen view for displaying a single activity post and its interactions.
 class ActivityPage extends StatefulWidget {

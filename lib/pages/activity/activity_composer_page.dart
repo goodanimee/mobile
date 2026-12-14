@@ -9,7 +9,7 @@ import '../../api/ffi_core.dart';
 import '../../services/activity_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_navigation.dart';
-import '../../utils/markdown_editor_helper.dart';
+import '../../utils/markdown/markdown_editor_helper.dart';
 import 'widgets/attach_media_sheet.dart';
 import 'widgets/markdown_selection_toolbar.dart';
 

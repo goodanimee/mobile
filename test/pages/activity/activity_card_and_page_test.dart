@@ -3,7 +3,7 @@ import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/models/activity/activity.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:goodanime/pages/activity/page.dart';
-import 'package:goodanime/pages/profile/widgets/user_activity_card.dart';
+import 'package:goodanime/pages/activity/widgets/user_activity_card.dart';
 import 'package:material_ui/material_ui.dart' hide Title;
 
 void main() {

@@ -5,7 +5,7 @@ import 'package:goodanime/models/common/common.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:goodanime/pages/search/page.dart';
 import 'package:goodanime/pages/search/utils/search_filter_state.dart';
-import 'package:goodanime/pages/search/widgets/common/active_dropdown.dart';
+import 'package:goodanime/pages/search/widgets/controls/active_dropdown.dart';
 import 'package:goodanime/proto/api.pb.dart';
 import 'package:goodanime/proto/media_min.pb.dart' as pb_media;
 import 'package:goodanime/services/search_service.dart';
