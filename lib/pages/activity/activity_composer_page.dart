@@ -1,6 +1,7 @@
 import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/components/html/html.dart';
 import 'package:goodanime/models/activity/activity.dart';
+import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -49,6 +50,8 @@ class ActivityComposerPage extends StatefulWidget {
 }
 
 class _ActivityComposerPageState extends State<ActivityComposerPage> {
+  static final NumberFormat _countFormat = NumberFormat.decimalPattern();
+
   late final TextEditingController _controller;
   final FocusNode _focusNode = FocusNode();
 
@@ -88,19 +91,6 @@ class _ActivityComposerPageState extends State<ActivityComposerPage> {
 
   void _onTextChanged() {
     setState(() {});
-  }
-
-  String _formatCount(int count) {
-    final raw = count.toString();
-    if (raw.length <= 3) return raw;
-    final buf = StringBuffer();
-    for (var i = 0; i < raw.length; i++) {
-      if (i > 0 && (raw.length - i) % 3 == 0) {
-        buf.write(',');
-      }
-      buf.write(raw[i]);
-    }
-    return buf.toString();
   }
 
   void _showMessage(String message) {
@@ -259,7 +249,7 @@ class _ActivityComposerPageState extends State<ActivityComposerPage> {
           Padding(
             padding: const EdgeInsets.only(right: 14),
             child: Text(
-              '${_formatCount(trimmedLength)} / 10,000',
+              '${_countFormat.format(trimmedLength)} / ${_countFormat.format(UserActivity.activityMaxLength)}',
               style: TextStyle(
                 color: isOverLimit ? paletteRed : textMuted,
                 fontSize: 12,

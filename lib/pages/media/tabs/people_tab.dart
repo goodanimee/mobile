@@ -1,13 +1,15 @@
+import 'dart:async';
+
 import 'package:goodanime/components/cards/cards.dart';
 import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../api/ffi_core.dart';
 import '../../../services/media_service.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
+import '../../../utils/paged_list_controller.dart';
 
 /// Tab combining characters and production staff carousels
 class MediaPeopleTab extends StatefulWidget {
@@ -33,140 +35,123 @@ class MediaPeopleTab extends StatefulWidget {
 }
 
 class _MediaPeopleTabState extends State<MediaPeopleTab> {
-  final List<CharacterEdge> _characters = [];
-  int _characterPage = 1;
-  bool _hasNextCharacterPage = false;
-  bool _isFetchingMoreCharacters = false;
-
-  final List<StaffEdge> _staff = [];
-  int _staffPage = 1;
-  bool _hasNextStaffPage = false;
-  bool _isFetchingMoreStaff = false;
+  late final PagedListController<CharacterEdge> _charactersController;
+  late final PagedListController<StaffEdge> _staffController;
 
   @override
   void initState() {
     super.initState();
+    _charactersController = PagedListController<CharacterEdge>(
+      initialItems: widget.initialCharacters?.edges ?? const [],
+      initialHasNextPage:
+          widget.initialCharacters?.pageInfo.hasNextPage ?? false,
+      initialIsLoading: widget.initialCharacters == null,
+    )..addListener(_onControllerChanged);
 
-    if (widget.initialCharacters != null) {
-      _characters.addAll(widget.initialCharacters!.edges);
-      _hasNextCharacterPage = widget.initialCharacters!.pageInfo.hasNextPage;
-    } else {
-      _fetchCharacters();
+    _staffController = PagedListController<StaffEdge>(
+      initialItems: widget.initialStaff?.edges ?? const [],
+      initialHasNextPage: widget.initialStaff?.pageInfo.hasNextPage ?? false,
+      initialIsLoading: widget.initialStaff == null,
+    )..addListener(_onControllerChanged);
+
+    if (widget.initialCharacters == null) {
+      unawaited(_fetchCharacters());
     }
-
-    if (widget.initialStaff != null) {
-      _staff.addAll(widget.initialStaff!.edges);
-      _hasNextStaffPage = widget.initialStaff!.pageInfo.hasNextPage;
-    } else {
-      _fetchStaff();
-    }
-  }
-
-  Future<void> _fetchCharacters() async {
-    setState(() => _isFetchingMoreCharacters = true);
-    try {
-      final connection = await MediaService.getCharacters(widget.mediaId, 1);
-      if (mounted) {
-        setState(() {
-          _characters.addAll(connection.edges);
-          _characterPage = 1;
-          _hasNextCharacterPage = connection.pageInfo.hasNextPage;
-          _isFetchingMoreCharacters = false;
-        });
-      }
-    } on RateLimitException {
-      if (mounted) {
-        setState(() => _isFetchingMoreCharacters = false);
-        AppNavigation.showRateLimitToast();
-      }
-    } catch (_) {
-      if (mounted) setState(() => _isFetchingMoreCharacters = false);
+    if (widget.initialStaff == null) {
+      unawaited(_fetchStaff());
     }
   }
 
-  Future<void> _loadMoreCharacters() async {
-    if (_isFetchingMoreCharacters || !_hasNextCharacterPage) return;
-    setState(() => _isFetchingMoreCharacters = true);
-    try {
-      final connection = await MediaService.getCharacters(
-        widget.mediaId,
-        _characterPage + 1,
-      );
-      if (mounted) {
-        setState(() {
-          _characters.addAll(connection.edges);
-          _characterPage++;
-          _hasNextCharacterPage = connection.pageInfo.hasNextPage;
-          _isFetchingMoreCharacters = false;
-        });
-      }
-    } on RateLimitException {
-      if (mounted) {
-        setState(() => _isFetchingMoreCharacters = false);
-        AppNavigation.showRateLimitToast();
-      }
-    } catch (_) {
-      if (mounted) setState(() => _isFetchingMoreCharacters = false);
-    }
+  void _onControllerChanged() {
+    if (mounted) setState(() {});
   }
 
-  Future<void> _fetchStaff() async {
-    setState(() => _isFetchingMoreStaff = true);
-    try {
-      final connection = await MediaService.getStaff(widget.mediaId, 1);
-      if (mounted) {
-        setState(() {
-          _staff.addAll(connection.edges);
-          _staffPage = 1;
-          _hasNextStaffPage = connection.pageInfo.hasNextPage;
-          _isFetchingMoreStaff = false;
-        });
-      }
-    } on RateLimitException {
-      if (mounted) {
-        setState(() => _isFetchingMoreStaff = false);
-        AppNavigation.showRateLimitToast();
-      }
-    } catch (_) {
-      if (mounted) setState(() => _isFetchingMoreStaff = false);
-    }
+  @override
+  void dispose() {
+    _charactersController.removeListener(_onControllerChanged);
+    _staffController.removeListener(_onControllerChanged);
+    _charactersController.dispose();
+    _staffController.dispose();
+    super.dispose();
   }
 
-  Future<void> _loadMoreStaff() async {
-    if (_isFetchingMoreStaff || !_hasNextStaffPage) return;
-    setState(() => _isFetchingMoreStaff = true);
-    try {
-      final connection = await MediaService.getStaff(
-        widget.mediaId,
-        _staffPage + 1,
-      );
-      if (mounted) {
-        setState(() {
-          _staff.addAll(connection.edges);
-          _staffPage++;
-          _hasNextStaffPage = connection.pageInfo.hasNextPage;
-          _isFetchingMoreStaff = false;
-        });
-      }
-    } on RateLimitException {
-      if (mounted) {
-        setState(() => _isFetchingMoreStaff = false);
-        AppNavigation.showRateLimitToast();
-      }
-    } catch (_) {
-      if (mounted) setState(() => _isFetchingMoreStaff = false);
-    }
+  Future<void> _fetchCharacters() {
+    return _charactersController.loadFirstPage(
+      retryOnRateLimit: false,
+      fetch: (_) async {
+        final connection = await MediaService.getCharacters(widget.mediaId, 1);
+        return PagedResult(
+          items: connection.edges,
+          currentPage: 1,
+          hasNextPage: connection.pageInfo.hasNextPage,
+        );
+      },
+    );
+  }
+
+  Future<void> _loadMoreCharacters() {
+    return _charactersController.loadMore(
+      fetch: (nextPage, _) async {
+        final connection = await MediaService.getCharacters(
+          widget.mediaId,
+          nextPage,
+        );
+        return PagedResult(
+          items: connection.edges,
+          currentPage: connection.pageInfo.currentPage > 0
+              ? connection.pageInfo.currentPage
+              : nextPage,
+          hasNextPage: connection.pageInfo.hasNextPage,
+        );
+      },
+    );
+  }
+
+  Future<void> _fetchStaff() {
+    return _staffController.loadFirstPage(
+      retryOnRateLimit: false,
+      fetch: (_) async {
+        final connection = await MediaService.getStaff(widget.mediaId, 1);
+        return PagedResult(
+          items: connection.edges,
+          currentPage: 1,
+          hasNextPage: connection.pageInfo.hasNextPage,
+        );
+      },
+    );
+  }
+
+  Future<void> _loadMoreStaff() {
+    return _staffController.loadMore(
+      fetch: (nextPage, _) async {
+        final connection = await MediaService.getStaff(
+          widget.mediaId,
+          nextPage,
+        );
+        return PagedResult(
+          items: connection.edges,
+          currentPage: connection.pageInfo.currentPage > 0
+              ? connection.pageInfo.currentPage
+              : nextPage,
+          hasNextPage: connection.pageInfo.hasNextPage,
+        );
+      },
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final hasCharacters = _characters.isNotEmpty;
-    final hasStaff = _staff.isNotEmpty;
+    final characters = _charactersController.items;
+    final staff = _staffController.items;
+    final hasCharacters = characters.isNotEmpty;
+    final hasStaff = staff.isNotEmpty;
+    final isFetchingAny =
+        _charactersController.isLoading ||
+        _charactersController.isLoadingMore ||
+        _staffController.isLoading ||
+        _staffController.isLoadingMore;
 
-    if (!hasCharacters &&
-        !hasStaff &&
-        !_isFetchingMoreCharacters &&
-        !_isFetchingMoreStaff) {
+    if (!hasCharacters && !hasStaff && !isFetchingAny) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 64),
@@ -201,11 +186,11 @@ class _MediaPeopleTabState extends State<MediaPeopleTab> {
             topSpacing: 0,
             children: [
               TwoRowHorizontalCarousel<CharacterEdge>(
-                items: _characters,
+                items: characters,
                 height: carouselHeight,
                 cardWidth: cardWidth,
-                hasMore: _hasNextCharacterPage,
-                isLoadingMore: _isFetchingMoreCharacters,
+                hasMore: _charactersController.hasNextPage,
+                isLoadingMore: _charactersController.isLoadingMore,
                 onLoadMore: _loadMoreCharacters,
                 itemBuilder: (context, edge, index) {
                   final node = edge.node;
@@ -238,11 +223,11 @@ class _MediaPeopleTabState extends State<MediaPeopleTab> {
             topSpacing: hasCharacters ? 8 : 0,
             children: [
               TwoRowHorizontalCarousel<StaffEdge>(
-                items: _staff,
+                items: staff,
                 height: carouselHeight,
                 cardWidth: cardWidth,
-                hasMore: _hasNextStaffPage,
-                isLoadingMore: _isFetchingMoreStaff,
+                hasMore: _staffController.hasNextPage,
+                isLoadingMore: _staffController.isLoadingMore,
                 onLoadMore: _loadMoreStaff,
                 itemBuilder: (context, edge, index) {
                   final node = edge.node;

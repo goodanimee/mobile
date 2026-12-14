@@ -13,6 +13,7 @@ import '../../../services/user_service.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
 import '../../../utils/app_options.dart';
+import '../../../utils/paged_list_controller.dart';
 import '../../../utils/utils.dart';
 
 /// Signature for fetching initial or single-category paginated favourites.
@@ -72,8 +73,8 @@ class ProfileFavouritesTab extends StatefulWidget {
 
 class _ProfileFavouritesTabState extends State<ProfileFavouritesTab> {
   final Set<FavouriteCategory> _loadingCategories = {};
+  final RateLimitRetryRunner _retryRunner = RateLimitRetryRunner();
 
-  Timer? _rateLimitRetryTimer;
   UserFavourites _favourites = const UserFavourites();
   bool _hasLoadedData = false;
   bool _isLoading = true;
@@ -135,7 +136,7 @@ class _ProfileFavouritesTabState extends State<ProfileFavouritesTab> {
   void didUpdateWidget(ProfileFavouritesTab oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.userId != widget.userId) {
-      _rateLimitRetryTimer?.cancel();
+      _retryRunner.cancel();
       _favourites = const UserFavourites();
       _hasLoadedData = false;
       _loadInitial();
@@ -146,13 +147,12 @@ class _ProfileFavouritesTabState extends State<ProfileFavouritesTab> {
 
   @override
   void dispose() {
-    _rateLimitRetryTimer?.cancel();
+    _retryRunner.dispose();
     super.dispose();
   }
 
   Future<void> _loadInitial({bool forceRefresh = false}) async {
-    _rateLimitRetryTimer?.cancel();
-    _rateLimitRetryTimer = null;
+    _retryRunner.cancel();
     final token = ++_requestToken;
     setState(() {
       _isLoading = !_hasLoadedData;
@@ -187,11 +187,9 @@ class _ProfileFavouritesTabState extends State<ProfileFavouritesTab> {
         _error = null;
       });
       AppNavigation.showDelayedLoadToast();
-      final delaySeconds = e.retryAfterSeconds > 0 ? e.retryAfterSeconds : 60;
-      _rateLimitRetryTimer?.cancel();
-      _rateLimitRetryTimer = Timer(
-        Duration(seconds: delaySeconds),
-        () => _loadInitial(forceRefresh: forceRefresh),
+      _retryRunner.schedule(
+        e.retryAfterSeconds,
+        () => unawaited(_loadInitial(forceRefresh: forceRefresh)),
       );
     } catch (_) {
       if (!mounted || token != _requestToken) return;

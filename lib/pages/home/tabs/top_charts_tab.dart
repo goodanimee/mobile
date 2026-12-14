@@ -13,6 +13,7 @@ import '../../../services/search_service.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
 import '../../../utils/app_options.dart';
+import '../../../utils/paged_list_controller.dart';
 
 /// Top Charts tab ranking top-scored Anime and Manga with format/period filters.
 class TopChartsTab extends StatefulWidget {
@@ -30,24 +31,18 @@ class TopChartsTab extends StatefulWidget {
 
 class _TopChartsTabState extends State<TopChartsTab>
     with SingleTickerProviderStateMixin {
-  final List<MediaMin> _entries = <MediaMin>[];
-
+  late final PagedListController<MediaMin> _controller;
   late final AnimationController _optionsController;
   late final Animation<double> _optionsAnimation;
 
-  Timer? _rateLimitRetryTimer;
   TopChartsFilter _filter = const TopChartsFilter();
   bool _showMoreOptions = false;
-  int _currentPage = 1;
-  bool _hasNextPage = false;
-  bool _isLoading = true;
-  bool _isLoadingMore = false;
-  int _requestToken = 0;
-  String? _error;
 
   @override
   void initState() {
     super.initState();
+    _controller = PagedListController<MediaMin>(itemKey: (m) => m.id)
+      ..addListener(_onControllerChanged);
     _optionsController = AnimationController(
       vsync: this,
       duration: kAnimStandard,
@@ -60,168 +55,90 @@ class _TopChartsTabState extends State<TopChartsTab>
     unawaited(_loadFirstPage());
   }
 
+  void _onControllerChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
-    _rateLimitRetryTimer?.cancel();
+    _controller.removeListener(_onControllerChanged);
+    _controller.dispose();
     _optionsController.dispose();
     super.dispose();
   }
 
-  Future<SearchResult> _performFetch({
+  Future<PagedResult<MediaMin>> _performFetch({
     required int page,
     required TopChartsFilter activeFilter,
     required bool forceRefresh,
     required int requestToken,
-  }) {
+  }) async {
     final request = activeFilter.toSearchRequest(page: page);
     final fetcher = widget.fetchPage;
-    if (fetcher != null) {
-      return fetcher(request);
-    }
-
-    return SearchService.searchMedia(
-      request,
-      forceRefresh: forceRefresh,
-      onBackgroundUpdated: page == 1
-          ? (fresh) {
-              if (!mounted ||
-                  requestToken != _requestToken ||
-                  _filter != activeFilter) {
-                return;
+    final result = fetcher != null
+        ? await fetcher(request)
+        : await SearchService.searchMedia(
+            request,
+            forceRefresh: forceRefresh,
+            onBackgroundUpdated: page == 1
+                ? (fresh) {
+                    if (!mounted || _filter != activeFilter) return;
+                    _controller.applyBackgroundUpdate(
+                      PagedResult(
+                        items: fresh.media,
+                        currentPage: fresh.pageInfo.currentPage,
+                        hasNextPage: fresh.pageInfo.hasNextPage,
+                      ),
+                      requestToken: requestToken,
+                    );
+                  }
+                : null,
+            onBackgroundError: (error) {
+              if (!mounted || !_controller.isCurrentToken(requestToken)) return;
+              if (error is RateLimitException) {
+                AppNavigation.showRateLimitToast();
               }
-              setState(() {
-                _entries
-                  ..clear()
-                  ..addAll(fresh.media);
-                _currentPage = fresh.pageInfo.currentPage > 0
-                    ? fresh.pageInfo.currentPage
-                    : 1;
-                _hasNextPage = fresh.pageInfo.hasNextPage;
-                _isLoading = false;
-                _error = null;
-              });
-            }
-          : null,
-      onBackgroundError: (error) {
-        if (!mounted || requestToken != _requestToken) return;
-        if (error is RateLimitException) {
-          AppNavigation.showRateLimitToast();
-        }
-      },
+            },
+          );
+    return PagedResult(
+      items: result.media,
+      currentPage: result.pageInfo.currentPage,
+      hasNextPage: result.pageInfo.hasNextPage,
     );
   }
 
-  Future<void> _loadFirstPage({bool forceRefresh = false}) async {
-    _rateLimitRetryTimer?.cancel();
-    _rateLimitRetryTimer = null;
-    final token = ++_requestToken;
+  Future<void> _loadFirstPage({
+    bool forceRefresh = false,
+    bool clearBeforeLoad = false,
+  }) {
     final activeFilter = _filter;
-
-    setState(() {
-      _isLoading = _entries.isEmpty;
-      _isLoadingMore = false;
-      _error = null;
-    });
-
-    try {
-      final result = await _performFetch(
+    return _controller.loadFirstPage(
+      clearBeforeLoad: clearBeforeLoad,
+      fetch: (token) => _performFetch(
         page: 1,
         activeFilter: activeFilter,
         forceRefresh: forceRefresh,
         requestToken: token,
-      );
-      if (!mounted || token != _requestToken) return;
-      setState(() {
-        _entries
-          ..clear()
-          ..addAll(result.media);
-        _currentPage = result.pageInfo.currentPage > 0
-            ? result.pageInfo.currentPage
-            : 1;
-        _hasNextPage = result.pageInfo.hasNextPage;
-        _isLoading = false;
-        _error = null;
-      });
-    } on RateLimitException catch (e) {
-      if (!mounted || token != _requestToken) return;
-      if (_entries.isNotEmpty) {
-        setState(() {
-          _isLoading = false;
-          _error = null;
-        });
-        AppNavigation.showRateLimitToast();
-        return;
-      }
-      setState(() {
-        _isLoading = true;
-        _error = null;
-      });
-      AppNavigation.showDelayedLoadToast();
-      final delaySeconds = e.retryAfterSeconds > 0 ? e.retryAfterSeconds : 60;
-      _rateLimitRetryTimer?.cancel();
-      _rateLimitRetryTimer = Timer(
-        Duration(seconds: delaySeconds),
-        () => unawaited(_loadFirstPage(forceRefresh: forceRefresh)),
-      );
-    } catch (e) {
-      if (!mounted || token != _requestToken) return;
-      if (_entries.isNotEmpty) {
-        setState(() => _isLoading = false);
-        return;
-      }
-      setState(() {
-        _error = e.toString();
-        _isLoading = false;
-      });
-    }
+      ),
+    );
   }
 
-  Future<void> _loadNextPage() async {
-    if (_isLoading || _isLoadingMore || !_hasNextPage) return;
-    final token = _requestToken;
+  Future<void> _loadNextPage() {
     final activeFilter = _filter;
-    setState(() => _isLoadingMore = true);
-
-    try {
-      final nextPageNum = _currentPage + 1;
-      final result = await _performFetch(
-        page: nextPageNum,
+    return _controller.loadMore(
+      fetch: (nextPage, token) => _performFetch(
+        page: nextPage,
         activeFilter: activeFilter,
         forceRefresh: false,
         requestToken: token,
-      );
-      if (!mounted || token != _requestToken) return;
-      final existingIds = _entries.map((m) => m.id).toSet();
-      final newEntries = result.media
-          .where((m) => existingIds.add(m.id))
-          .toList();
-      setState(() {
-        _entries.addAll(newEntries);
-        _currentPage = result.pageInfo.currentPage > 0
-            ? result.pageInfo.currentPage
-            : nextPageNum;
-        _hasNextPage = result.pageInfo.hasNextPage;
-        _isLoadingMore = false;
-      });
-    } on RateLimitException {
-      if (!mounted || token != _requestToken) return;
-      setState(() => _isLoadingMore = false);
-      AppNavigation.showRateLimitToast();
-    } catch (_) {
-      if (!mounted || token != _requestToken) return;
-      setState(() => _isLoadingMore = false);
-    }
+      ),
+    );
   }
 
   void _updateFilter(TopChartsFilter next) {
     if (_filter == next) return;
-    setState(() {
-      _filter = next;
-      _entries.clear();
-      _currentPage = 1;
-      _hasNextPage = false;
-    });
-    unawaited(_loadFirstPage());
+    setState(() => _filter = next);
+    unawaited(_loadFirstPage(clearBeforeLoad: true));
   }
 
   void _toggleMoreOptions() {
@@ -254,8 +171,8 @@ class _TopChartsTabState extends State<TopChartsTab>
             color: paletteBlue,
             backgroundColor: hoverBgColor,
             child: PagedScrollListener(
-              hasMore: _hasNextPage && !_isLoading,
-              isLoading: _isLoadingMore,
+              hasMore: _controller.hasNextPage && !_controller.isLoading,
+              isLoading: _controller.isLoadingMore,
               onLoadMore: _loadNextPage,
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -503,23 +420,25 @@ class _TopChartsTabState extends State<TopChartsTab>
   }
 
   Widget _buildChartResults(BuildContext context) {
-    if (_isLoading && _entries.isEmpty) {
+    final entries = _controller.items;
+
+    if (_controller.isLoading && entries.isEmpty) {
       return Skeleton.list(padding: EdgeInsets.zero);
     }
 
-    if (_error != null && _entries.isEmpty) {
+    if (_controller.error != null && entries.isEmpty) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 40),
           child: AppErrorView(
-            message: _error!,
+            message: _controller.error!,
             onRetry: () => unawaited(_loadFirstPage(forceRefresh: true)),
           ),
         ),
       );
     }
 
-    if (_entries.isEmpty) {
+    if (entries.isEmpty) {
       return AppEmptyState(
         message: 'No chart entries found',
         padding: const EdgeInsets.symmetric(vertical: 40),
@@ -529,8 +448,9 @@ class _TopChartsTabState extends State<TopChartsTab>
 
     return Column(
       children: [
-        for (var i = 0; i < _entries.length; i++) _buildChartCard(context, i),
-        if (_isLoadingMore)
+        for (var i = 0; i < entries.length; i++)
+          _buildChartCard(context, entries[i], i),
+        if (_controller.isLoadingMore)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 16),
             child: AppLoadingIndicator(topPadding: 0),
@@ -539,8 +459,7 @@ class _TopChartsTabState extends State<TopChartsTab>
     );
   }
 
-  Widget _buildChartCard(BuildContext context, int index) {
-    final media = _entries[index];
+  Widget _buildChartCard(BuildContext context, MediaMin media, int index) {
     final rank = index + 1;
 
     return Padding(

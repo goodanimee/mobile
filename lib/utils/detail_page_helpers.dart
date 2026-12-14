@@ -4,16 +4,16 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/ffi_core.dart';
 import 'app_navigation.dart';
+import 'paged_list_controller.dart';
 
 /// Coordinates detail-page loading, stale-while-revalidate updates, and rate-limit retries.
 class DetailFetchController {
   int _requestToken = 0;
-  Timer? _rateLimitRetryTimer;
+  final RateLimitRetryRunner _retryRunner = RateLimitRetryRunner();
 
   /// Cancels any pending retry timer and invalidates in-flight requests.
   void dispose() {
-    _rateLimitRetryTimer?.cancel();
-    _rateLimitRetryTimer = null;
+    _retryRunner.dispose();
     _requestToken++;
   }
 
@@ -35,8 +35,7 @@ class DetailFetchController {
     String errorPrefix = 'Failed to load details',
     String? errorSnackBarMessage,
   }) async {
-    _rateLimitRetryTimer?.cancel();
-    _rateLimitRetryTimer = null;
+    _retryRunner.cancel();
     final token = ++_requestToken;
 
     bool isActive() => isMounted() && token == _requestToken;
@@ -71,10 +70,8 @@ class DetailFetchController {
         AppNavigation.handleColdRateLimit(currentContext);
       } else {
         AppNavigation.showDelayedLoadToast();
-        final delaySeconds = e.retryAfterSeconds > 0 ? e.retryAfterSeconds : 60;
-        _rateLimitRetryTimer?.cancel();
-        _rateLimitRetryTimer = Timer(
-          Duration(seconds: delaySeconds),
+        _retryRunner.schedule(
+          e.retryAfterSeconds,
           () => unawaited(
             load<T>(
               context: context,

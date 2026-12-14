@@ -2,11 +2,9 @@ import 'dart:async';
 import 'dart:ui';
 
 import 'package:goodanime/components/common/common.dart';
-import 'package:goodanime/components/html/html.dart';
 import 'package:goodanime/models/activity/activity.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:timeago/timeago.dart' as timeago;
 
 import '../../../api/ffi_core.dart';
 import '../../../proto/api.pb.dart';
@@ -14,8 +12,9 @@ import '../../../services/activity_service.dart';
 import '../../../services/auth_service.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
-import '../../../utils/utils.dart';
 import 'activity_action_dialogs.dart';
+import 'activity_reply_composer_bar.dart';
+import 'activity_reply_tile.dart';
 
 /// Modal bottom sheet displaying paginated comments and reply composer for an activity.
 class ActivityCommentsSheet extends StatefulWidget {
@@ -496,6 +495,30 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
     AppNavigation.toProfile(context, userId: author.id, username: author.name);
   }
 
+  Widget _buildComposerBar() {
+    final String? statusLabel;
+    final VoidCallback? onCancelStatus;
+    if (_editingReply != null) {
+      statusLabel = 'Editing reply';
+      onCancelStatus = _cancelEditing;
+    } else if (_replyingToAuthor != null) {
+      statusLabel = 'Replying to @$_replyingToAuthor';
+      onCancelStatus = _cancelReplying;
+    } else {
+      statusLabel = null;
+      onCancelStatus = null;
+    }
+
+    return ActivityReplyComposerBar(
+      controller: _textController,
+      focusNode: _focusNode,
+      isSubmitting: _isSubmitting,
+      onSubmit: _submitReply,
+      statusLabel: statusLabel,
+      onCancelStatus: onCancelStatus,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final keyboardBottom = MediaQuery.of(context).viewInsets.bottom;
@@ -603,17 +626,7 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
                       ),
                     ),
                     Expanded(child: _buildContent(sheetScrollController)),
-                    if (_editingReply != null)
-                      _buildStatusBanner(
-                        label: 'Editing reply',
-                        onCancel: _cancelEditing,
-                      )
-                    else if (_replyingToAuthor != null)
-                      _buildStatusBanner(
-                        label: 'Replying to @$_replyingToAuthor',
-                        onCancel: _cancelReplying,
-                      ),
-                    _buildComposer(),
+                    _buildComposerBar(),
                   ],
                 ),
               ),
@@ -624,104 +637,94 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
     );
   }
 
+  Widget _buildScrollablePlaceholder(
+    ScrollController sheetScrollController,
+    Widget child,
+  ) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return SingleChildScrollView(
+          controller: sheetScrollController,
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Center(child: child),
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildContent(ScrollController sheetScrollController) {
     if (_isLoading) {
-      return LayoutBuilder(
-        builder: (context, constraints) {
-          return SingleChildScrollView(
-            controller: sheetScrollController,
-            physics: const AlwaysScrollableScrollPhysics(),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight),
-              child: const Center(child: AppLoadingIndicator(topPadding: 0)),
-            ),
-          );
-        },
+      return _buildScrollablePlaceholder(
+        sheetScrollController,
+        const AppLoadingIndicator(topPadding: 0),
       );
     }
 
     if (_error != null) {
-      return LayoutBuilder(
-        builder: (context, constraints) {
-          return SingleChildScrollView(
-            controller: sheetScrollController,
-            physics: const AlwaysScrollableScrollPhysics(),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight),
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24.0),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Text(
-                        'Failed to load comments',
-                        style: TextStyle(
-                          color: textPrimary,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        _error!,
-                        style: const TextStyle(color: textMuted, fontSize: 12),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 16),
-                      ElevatedButton(
-                        onPressed: _loadReplies,
-                        child: const Text('Retry'),
-                      ),
-                    ],
-                  ),
+      return _buildScrollablePlaceholder(
+        sheetScrollController,
+        Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Failed to load comments',
+                style: TextStyle(
+                  color: textPrimary,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
-            ),
-          );
-        },
+              const SizedBox(height: 8),
+              Text(
+                _error!,
+                style: const TextStyle(color: textMuted, fontSize: 12),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: _loadReplies,
+                child: const Text('Retry'),
+              ),
+            ],
+          ),
+        ),
       );
     }
 
     if (_replies.isEmpty) {
-      return LayoutBuilder(
-        builder: (context, constraints) {
-          return SingleChildScrollView(
-            controller: sheetScrollController,
-            physics: const AlwaysScrollableScrollPhysics(),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight),
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(32.0),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        LucideIcons.messageSquareDashed,
-                        size: 40,
-                        color: textMuted.withValues(alpha: 0.5),
-                      ),
-                      const SizedBox(height: 12),
-                      const Text(
-                        'No comments yet',
-                        style: TextStyle(
-                          color: textPrimary,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        'Be the first to share your thoughts!',
-                        style: TextStyle(color: textMuted, fontSize: 13),
-                      ),
-                    ],
-                  ),
+      return _buildScrollablePlaceholder(
+        sheetScrollController,
+        Padding(
+          padding: const EdgeInsets.all(32.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                LucideIcons.messageSquareDashed,
+                size: 40,
+                color: textMuted.withValues(alpha: 0.5),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'No comments yet',
+                style: TextStyle(
+                  color: textPrimary,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-            ),
-          );
-        },
+              const SizedBox(height: 4),
+              const Text(
+                'Be the first to share your thoughts!',
+                style: TextStyle(color: textMuted, fontSize: 13),
+              ),
+            ],
+          ),
+        ),
       );
     }
 
@@ -742,258 +745,19 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
               child: Center(child: AppLoadingIndicator(topPadding: 0)),
             );
           }
-          return _buildReplyItem(_replies[index]);
+          final reply = _replies[index];
+          final canManage =
+              reply.canEdit(_viewerId) || reply.canDelete(_viewerId);
+          return ActivityReplyTile(
+            reply: reply,
+            onTapAuthor: () => _openAuthor(reply.user),
+            onReply: () => _startReplying(reply),
+            onToggleLike: () => _toggleReplyLike(reply),
+            onLongPress: canManage
+                ? () => unawaited(_handleReplyLongPress(reply))
+                : null,
+          );
         },
-      ),
-    );
-  }
-
-  Widget _buildReplyItem(ActivityReply reply) {
-    final author = reply.user;
-    final username = author?.name ?? 'Anonymous';
-    final avatarUrl = author?.avatarUrl ?? '';
-    final timeStr = reply.createdAt > 0
-        ? timeago.format(
-            DateTime.fromMillisecondsSinceEpoch(reply.createdAt * 1000),
-          )
-        : '';
-
-    final canManage = reply.canEdit(_viewerId) || reply.canDelete(_viewerId);
-
-    return GestureDetector(
-      onLongPress: canManage
-          ? () => unawaited(_handleReplyLongPress(reply))
-          : null,
-      behavior: HitTestBehavior.opaque,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          MouseRegion(
-            cursor: author != null
-                ? SystemMouseCursors.click
-                : SystemMouseCursors.basic,
-            child: GestureDetector(
-              onTap: () => _openAuthor(author),
-              behavior: HitTestBehavior.opaque,
-              child: AppNetworkImage(
-                imageUrl: avatarUrl,
-                width: 34,
-                height: 34,
-                borderRadius: BorderRadius.circular(17),
-                fallbackIcon: LucideIcons.user,
-                checkDefault: true,
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: MouseRegion(
-                        cursor: author != null
-                            ? SystemMouseCursors.click
-                            : SystemMouseCursors.basic,
-                        child: GestureDetector(
-                          onTap: () => _openAuthor(author),
-                          behavior: HitTestBehavior.opaque,
-                          child: Text(
-                            username,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: textPrimary,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 13.5,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    if (timeStr.isNotEmpty) ...[
-                      const SizedBox(width: 6),
-                      Text(
-                        timeStr,
-                        style: const TextStyle(color: textHint, fontSize: 11.5),
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 4),
-                HtmlDescription(
-                  markdown: reply.textMarkdown.trim().isNotEmpty
-                      ? reply.textMarkdown
-                      : reply.text,
-                  style: const TextStyle(
-                    color: textSecondary,
-                    fontSize: 13.5,
-                    height: 1.35,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                GestureDetector(
-                  onTap: () => _startReplying(reply),
-                  behavior: HitTestBehavior.opaque,
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 2),
-                    child: Text(
-                      'Reply',
-                      style: TextStyle(
-                        color: textMuted,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          GestureDetector(
-            onTap: () => _toggleReplyLike(reply),
-            behavior: HitTestBehavior.opaque,
-            child: SizedBox(
-              width: 36,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  LucideHeartIcon(
-                    isFilled: reply.isLiked,
-                    color: reply.isLiked ? paletteRed : textMuted,
-                    size: 16,
-                  ),
-                  if (reply.likeCount > 0) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      StringUtils.formatCompactNumber(reply.likeCount),
-                      style: TextStyle(
-                        color: reply.isLiked ? paletteRed : textMuted,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStatusBanner({
-    required String label,
-    required VoidCallback onCancel,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      color: paletteBlue.withValues(alpha: 0.12),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: const TextStyle(
-                color: paletteBlue,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          GestureDetector(
-            onTap: onCancel,
-            behavior: HitTestBehavior.opaque,
-            child: const Icon(LucideIcons.x, size: 14, color: textMuted),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildComposer() {
-    final hasText = _textController.text.trim().isNotEmpty;
-    final canSubmit = hasText && !_isSubmitting;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: const Color(0xEB16181E),
-        border: Border(
-          top: BorderSide(color: cardBorderColor.withValues(alpha: 0.8)),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Expanded(
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 2,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.06),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: cardBorderColor.withValues(alpha: 0.8),
-                  ),
-                ),
-                child: TextField(
-                  controller: _textController,
-                  focusNode: _focusNode,
-                  style: const TextStyle(color: textPrimary, fontSize: 13.5),
-                  minLines: 1,
-                  maxLines: 4,
-                  textInputAction: TextInputAction.send,
-                  onSubmitted: (_) => _submitReply(),
-                  decoration: const InputDecoration(
-                    hintText: 'Add a comment...',
-                    hintStyle: TextStyle(color: textMuted, fontSize: 13.5),
-                    border: InputBorder.none,
-                    isDense: true,
-                    contentPadding: EdgeInsets.symmetric(vertical: 8),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            GestureDetector(
-              onTap: canSubmit ? _submitReply : null,
-              behavior: HitTestBehavior.opaque,
-              child: Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: canSubmit ? paletteBlue : Colors.white12,
-                  shape: BoxShape.circle,
-                ),
-                child: Center(
-                  child: _isSubmitting
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : Icon(
-                          LucideIcons.send,
-                          size: 16,
-                          color: canSubmit ? Colors.white : textMuted,
-                        ),
-                ),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

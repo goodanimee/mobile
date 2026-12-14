@@ -6,11 +6,11 @@ import 'package:goodanime/models/media/media.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../api/ffi_core.dart';
 import '../../../services/media_service.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
 import '../../../utils/app_options.dart';
+import '../../../utils/paged_list_controller.dart';
 import '../../../utils/utils.dart';
 
 /// Tab displaying related and recommended media
@@ -37,56 +37,54 @@ class MediaRelationsTab extends StatefulWidget {
 }
 
 class _MediaRelationsTabState extends State<MediaRelationsTab> {
-  final List<RecommendationEdge> _recommendations = [];
-  int _recommendationPage = 1;
-  bool _hasNextRecommendationPage = false;
-  bool _isFetchingMore = false;
+  late final PagedListController<RecommendationEdge> _recommendationsController;
 
   @override
   void initState() {
     super.initState();
-    if (widget.initialRecommendations != null) {
-      _recommendations.addAll(widget.initialRecommendations!.edges);
-      _hasNextRecommendationPage =
-          widget.initialRecommendations!.pageInfo.hasNextPage;
-    }
+    _recommendationsController = PagedListController<RecommendationEdge>(
+      initialItems: widget.initialRecommendations?.edges ?? const [],
+      initialHasNextPage:
+          widget.initialRecommendations?.pageInfo.hasNextPage ?? false,
+      initialIsLoading: false,
+    )..addListener(_onControllerChanged);
   }
 
-  /// Loads more recommendations from the backend
-  Future<void> _loadMoreRecommendations() async {
-    if (_isFetchingMore || !_hasNextRecommendationPage) return;
+  void _onControllerChanged() {
+    if (mounted) setState(() {});
+  }
 
-    setState(() => _isFetchingMore = true);
+  @override
+  void dispose() {
+    _recommendationsController.removeListener(_onControllerChanged);
+    _recommendationsController.dispose();
+    super.dispose();
+  }
 
-    try {
-      final connection = await MediaService.getRecommendations(
-        widget.mediaId,
-        _recommendationPage + 1,
-      );
-
-      if (mounted) {
-        setState(() {
-          _recommendations.addAll(connection.edges);
-          _recommendationPage++;
-          _hasNextRecommendationPage = connection.pageInfo.hasNextPage;
-          _isFetchingMore = false;
-        });
-      }
-    } on RateLimitException {
-      if (mounted) {
-        setState(() => _isFetchingMore = false);
-        AppNavigation.showRateLimitToast();
-      }
-    } catch (e) {
-      if (mounted) setState(() => _isFetchingMore = false);
-    }
+  Future<void> _loadMoreRecommendations() {
+    return _recommendationsController.loadMore(
+      fetch: (nextPage, _) async {
+        final connection = await MediaService.getRecommendations(
+          widget.mediaId,
+          nextPage,
+        );
+        return PagedResult(
+          items: connection.edges,
+          currentPage: connection.pageInfo.currentPage > 0
+              ? connection.pageInfo.currentPage
+              : nextPage,
+          hasNextPage: connection.pageInfo.hasNextPage,
+        );
+      },
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final relationEdges = widget.relationsData?.edges ?? [];
+    final recommendations = _recommendationsController.items;
     final hasRelations = relationEdges.isNotEmpty;
-    final hasRecommendations = _recommendations.isNotEmpty;
+    final hasRecommendations = recommendations.isNotEmpty;
 
     if (!hasRelations && !hasRecommendations) {
       return Center(
@@ -165,11 +163,11 @@ class _MediaRelationsTabState extends State<MediaRelationsTab> {
             topSpacing: hasRelations ? 8 : 0,
             children: [
               TwoRowHorizontalCarousel<RecommendationEdge>(
-                items: _recommendations,
+                items: recommendations,
                 height: carouselHeight,
                 cardWidth: cardWidth,
-                hasMore: _hasNextRecommendationPage,
-                isLoadingMore: _isFetchingMore,
+                hasMore: _recommendationsController.hasNextPage,
+                isLoadingMore: _recommendationsController.isLoadingMore,
                 onLoadMore: _loadMoreRecommendations,
                 itemBuilder: (context, edge, index) =>
                     _buildRecommendationCard(edge),

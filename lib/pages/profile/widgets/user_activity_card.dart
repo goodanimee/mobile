@@ -239,18 +239,7 @@ class _UserActivityCardState extends State<UserActivityCard> {
                           Row(
                             children: [
                               if (author != null) ...[
-                                GestureDetector(
-                                  onTap: () => _openUser(context, author),
-                                  behavior: HitTestBehavior.opaque,
-                                  child: AppNetworkImage(
-                                    imageUrl: author.avatarUrl,
-                                    width: 28,
-                                    height: 28,
-                                    borderRadius: BorderRadius.circular(14),
-                                    fallbackIcon: LucideIcons.user,
-                                    checkDefault: true,
-                                  ),
-                                ),
+                                _buildAuthorAvatar(context, author, size: 28),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: GestureDetector(
@@ -497,8 +486,30 @@ class _UserActivityCardState extends State<UserActivityCard> {
     );
   }
 
-  Widget _buildTextCard(BuildContext context) {
-    final author = widget.activity.user;
+  Widget _buildAuthorAvatar(
+    BuildContext context,
+    UserActivityAuthor author, {
+    double size = 34,
+  }) {
+    return GestureDetector(
+      onTap: () => _openUser(context, author),
+      behavior: HitTestBehavior.opaque,
+      child: AppNetworkImage(
+        imageUrl: author.avatarUrl,
+        width: size,
+        height: size,
+        borderRadius: BorderRadius.circular(size / 2),
+        fallbackIcon: LucideIcons.user,
+        checkDefault: true,
+      ),
+    );
+  }
+
+  Widget _buildContentCard(
+    BuildContext context, {
+    required UserActivityAuthor? author,
+    required Widget headerContent,
+  }) {
     final timeStr = _formatRelativeTime(widget.activity.createdAt);
 
     return Padding(
@@ -509,153 +520,10 @@ class _UserActivityCardState extends State<UserActivityCard> {
           Row(
             children: [
               if (author != null) ...[
-                GestureDetector(
-                  onTap: () => _openUser(context, author),
-                  child: AppNetworkImage(
-                    imageUrl: author.avatarUrl,
-                    width: 34,
-                    height: 34,
-                    borderRadius: BorderRadius.circular(17),
-                    fallbackIcon: LucideIcons.user,
-                    checkDefault: true,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: GestureDetector(
-                    onTap: () => _openUser(context, author),
-                    child: Text(
-                      author.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: textPrimary,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 14,
-                      ),
-                    ),
-                  ),
-                ),
-              ] else
-                const Spacer(),
-              if (timeStr.isNotEmpty)
-                Text(
-                  timeStr,
-                  style: const TextStyle(color: textMuted, fontSize: 11.5),
-                ),
-            ],
-          ),
-          if (_buildClampedBody(context) case final clampedBody?) ...[
-            const SizedBox(height: 10),
-            clampedBody,
-          ],
-          if (widget.showFooterActions) ...[
-            const SizedBox(height: 10),
-            _buildFooterRow(context),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMessageCard(BuildContext context) {
-    final messenger = widget.activity.user;
-    final recipient = widget.activity.recipient;
-    final timeStr = _formatRelativeTime(widget.activity.createdAt);
-
-    return Padding(
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              if (messenger != null) ...[
-                GestureDetector(
-                  onTap: () => _openUser(context, messenger),
-                  child: AppNetworkImage(
-                    imageUrl: messenger.avatarUrl,
-                    width: 34,
-                    height: 34,
-                    borderRadius: BorderRadius.circular(17),
-                    fallbackIcon: LucideIcons.user,
-                    checkDefault: true,
-                  ),
-                ),
+                _buildAuthorAvatar(context, author),
                 const SizedBox(width: 10),
               ],
-              Expanded(
-                child: Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 6,
-                  runSpacing: 2,
-                  children: [
-                    if (messenger != null)
-                      GestureDetector(
-                        onTap: () => _openUser(context, messenger),
-                        child: Text(
-                          messenger.name,
-                          style: const TextStyle(
-                            color: textPrimary,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 13.5,
-                          ),
-                        ),
-                      ),
-                    if (recipient != null && recipient.name.isNotEmpty) ...[
-                      const Icon(
-                        LucideIcons.arrowRight,
-                        size: 13,
-                        color: textMuted,
-                      ),
-                      GestureDetector(
-                        onTap: () => _openUser(context, recipient),
-                        child: Text(
-                          recipient.name,
-                          style: const TextStyle(
-                            color: textSecondary,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 13.5,
-                          ),
-                        ),
-                      ),
-                    ],
-                    if (widget.activity.isPrivate)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: palettePurple.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(4),
-                          border: Border.all(
-                            color: palettePurple.withValues(alpha: 0.45),
-                          ),
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              LucideIcons.lock,
-                              size: 10,
-                              color: textSecondary,
-                            ),
-                            SizedBox(width: 4),
-                            Text(
-                              'Private',
-                              style: TextStyle(
-                                color: textSecondary,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-              ),
+              Expanded(child: headerContent),
               if (timeStr.isNotEmpty) ...[
                 const SizedBox(width: 8),
                 Text(
@@ -673,6 +541,98 @@ class _UserActivityCardState extends State<UserActivityCard> {
             const SizedBox(height: 10),
             _buildFooterRow(context),
           ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTextCard(BuildContext context) {
+    final author = widget.activity.user;
+    return _buildContentCard(
+      context,
+      author: author,
+      headerContent: author != null
+          ? GestureDetector(
+              onTap: () => _openUser(context, author),
+              child: Text(
+                author.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: textPrimary,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
+                ),
+              ),
+            )
+          : const SizedBox.shrink(),
+    );
+  }
+
+  Widget _buildMessageCard(BuildContext context) {
+    final messenger = widget.activity.user;
+    final recipient = widget.activity.recipient;
+
+    return _buildContentCard(
+      context,
+      author: messenger,
+      headerContent: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 6,
+        runSpacing: 2,
+        children: [
+          if (messenger != null)
+            GestureDetector(
+              onTap: () => _openUser(context, messenger),
+              child: Text(
+                messenger.name,
+                style: const TextStyle(
+                  color: textPrimary,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13.5,
+                ),
+              ),
+            ),
+          if (recipient != null && recipient.name.isNotEmpty) ...[
+            const Icon(LucideIcons.arrowRight, size: 13, color: textMuted),
+            GestureDetector(
+              onTap: () => _openUser(context, recipient),
+              child: Text(
+                recipient.name,
+                style: const TextStyle(
+                  color: textSecondary,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13.5,
+                ),
+              ),
+            ),
+          ],
+          if (widget.activity.isPrivate)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: palettePurple.withValues(alpha: 0.2),
+                borderRadius: BorderRadius.circular(4),
+                border: Border.all(
+                  color: palettePurple.withValues(alpha: 0.45),
+                ),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(LucideIcons.lock, size: 10, color: textSecondary),
+                  SizedBox(width: 4),
+                  Text(
+                    'Private',
+                    style: TextStyle(
+                      color: textSecondary,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );

@@ -13,6 +13,7 @@ import '../../services/cache/cache.dart';
 import '../../services/user_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_navigation.dart';
+import '../../utils/paged_list_controller.dart';
 import 'tabs/activity_tab.dart';
 import 'tabs/favourites_tab.dart';
 import 'tabs/info_tab.dart';
@@ -72,18 +73,30 @@ class ProfilePage extends StatefulWidget {
   State<ProfilePage> createState() => _ProfilePageState();
 }
 
+class _ProfileTabCache {
+  UserActivityPage? activitiesPage;
+  UserFavourites? favourites;
+  SocialUserPage? followingPage;
+  SocialUserPage? followersPage;
+  UserStatistics? statistics;
+
+  void clear() {
+    activitiesPage = null;
+    favourites = null;
+    followingPage = null;
+    followersPage = null;
+    statistics = null;
+  }
+}
+
 class _ProfilePageState extends State<ProfilePage> {
   final _scrollController = ScrollController();
   final GlobalKey<ProfileActivityTabState> _activityTabKey =
       GlobalKey<ProfileActivityTabState>();
+  final RateLimitRetryRunner _retryRunner = RateLimitRetryRunner();
+  final _ProfileTabCache _tabCache = _ProfileTabCache();
 
-  Timer? _rateLimitRetryTimer;
   UserProfile? _profile;
-  UserActivityPage? _cachedActivitiesPage;
-  UserFavourites? _cachedFavourites;
-  SocialUserPage? _cachedFollowingPage;
-  SocialUserPage? _cachedFollowersPage;
-  UserStatistics? _cachedStatistics;
   int? _viewerId;
   SocialSegment _socialSegment = SocialSegment.following;
   bool _isLoading = true;
@@ -104,7 +117,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   @override
   void dispose() {
-    _rateLimitRetryTimer?.cancel();
+    _retryRunner.dispose();
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     super.dispose();
@@ -123,13 +136,9 @@ class _ProfilePageState extends State<ProfilePage> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.userId != widget.userId ||
         oldWidget.username != widget.username) {
-      _rateLimitRetryTimer?.cancel();
+      _retryRunner.cancel();
       _profile = null;
-      _cachedActivitiesPage = null;
-      _cachedFavourites = null;
-      _cachedFollowingPage = null;
-      _cachedFollowersPage = null;
-      _cachedStatistics = null;
+      _tabCache.clear();
       _socialSegment = SocialSegment.following;
       _selectedTabIndex = 0;
       _previousTabIndex = 0;
@@ -173,8 +182,7 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _loadProfile({bool forceRefresh = false}) async {
-    _rateLimitRetryTimer?.cancel();
-    _rateLimitRetryTimer = null;
+    _retryRunner.cancel();
 
     if (_profile == null) {
       setState(() {
@@ -230,11 +238,7 @@ class _ProfilePageState extends State<ProfilePage> {
           _isLoading = false;
           _error = null;
           if (forceRefresh) {
-            _cachedActivitiesPage = null;
-            _cachedFavourites = null;
-            _cachedFollowingPage = null;
-            _cachedFollowersPage = null;
-            _cachedStatistics = null;
+            _tabCache.clear();
             _refreshTrigger++;
           }
         });
@@ -267,11 +271,9 @@ class _ProfilePageState extends State<ProfilePage> {
         AppNavigation.handleColdRateLimit(context);
       } else {
         AppNavigation.showDelayedLoadToast();
-        final retrySeconds = e.retryAfterSeconds > 0 ? e.retryAfterSeconds : 60;
-        _rateLimitRetryTimer?.cancel();
-        _rateLimitRetryTimer = Timer(
-          Duration(seconds: retrySeconds),
-          () => _loadProfile(forceRefresh: forceRefresh),
+        _retryRunner.schedule(
+          e.retryAfterSeconds,
+          () => unawaited(_loadProfile(forceRefresh: forceRefresh)),
         );
       }
     } catch (_) {
@@ -405,8 +407,8 @@ class _ProfilePageState extends State<ProfilePage> {
     });
   }
 
-  void _handleToggleFollowing() {
-    if (_selectedTabIndex == 3 && _socialSegment == SocialSegment.following) {
+  void _toggleSocialSegment(SocialSegment segment) {
+    if (_selectedTabIndex == 3 && _socialSegment == segment) {
       setState(() {
         _selectedTabIndex = _previousTabIndex;
       });
@@ -415,24 +417,7 @@ class _ProfilePageState extends State<ProfilePage> {
         _previousTabIndex = _selectedTabIndex;
       }
       setState(() {
-        _socialSegment = SocialSegment.following;
-        _selectedTabIndex = 3;
-      });
-    }
-    _notifyQuickNav();
-  }
-
-  void _handleToggleFollowers() {
-    if (_selectedTabIndex == 3 && _socialSegment == SocialSegment.followers) {
-      setState(() {
-        _selectedTabIndex = _previousTabIndex;
-      });
-    } else {
-      if (_selectedTabIndex != 3) {
-        _previousTabIndex = _selectedTabIndex;
-      }
-      setState(() {
-        _socialSegment = SocialSegment.followers;
+        _socialSegment = segment;
         _selectedTabIndex = 3;
       });
     }
@@ -465,24 +450,24 @@ class _ProfilePageState extends State<ProfilePage> {
         userId: profile.id,
         scrollController: _scrollController,
         refreshTrigger: _refreshTrigger,
-        initialPage: _cachedActivitiesPage,
-        onInitialPageLoaded: (page) => _cachedActivitiesPage = page,
+        initialPage: _tabCache.activitiesPage,
+        onInitialPageLoaded: (page) => _tabCache.activitiesPage = page,
         isSelf: _isSelf,
         viewerId: _viewerId,
         profileUsername: profile.name,
         onActivityUpserted: (act) {
-          _cachedActivitiesPage = _cachedActivitiesPage?.upsertTop(act);
+          _tabCache.activitiesPage = _tabCache.activitiesPage?.upsertTop(act);
         },
         onActivityDeleted: (id) {
-          _cachedActivitiesPage = _cachedActivitiesPage?.removeById(id);
+          _tabCache.activitiesPage = _tabCache.activitiesPage?.removeById(id);
         },
       ),
       2 => SliverToBoxAdapter(
         child: ProfileFavouritesTab(
           userId: profile.id,
           refreshTrigger: _refreshTrigger,
-          initialFavourites: _cachedFavourites,
-          onFavouritesChanged: (favs) => _cachedFavourites = favs,
+          initialFavourites: _tabCache.favourites,
+          onFavouritesChanged: (favs) => _tabCache.favourites = favs,
         ),
       ),
       3 => SliverToBoxAdapter(
@@ -492,11 +477,11 @@ class _ProfilePageState extends State<ProfilePage> {
           scrollController: _scrollController,
           refreshTrigger: _refreshTrigger,
           initialSegment: _socialSegment,
-          initialFollowingPage: _cachedFollowingPage,
-          initialFollowersPage: _cachedFollowersPage,
+          initialFollowingPage: _tabCache.followingPage,
+          initialFollowersPage: _tabCache.followersPage,
           onSegmentChanged: (segment) => _socialSegment = segment,
-          onFollowingPageChanged: (page) => _cachedFollowingPage = page,
-          onFollowersPageChanged: (page) => _cachedFollowersPage = page,
+          onFollowingPageChanged: (page) => _tabCache.followingPage = page,
+          onFollowersPageChanged: (page) => _tabCache.followersPage = page,
           onFollowToggle: (userId, isFollowing) {
             if (_isSelf && _profile != null) {
               final counts = SocialMathUtils.computeUpdatedFollowCounts(
@@ -518,8 +503,8 @@ class _ProfilePageState extends State<ProfilePage> {
         child: ProfileStatisticsTab(
           userId: profile.id,
           refreshTrigger: _refreshTrigger,
-          initialStats: _cachedStatistics,
-          onStatsChanged: (stats) => _cachedStatistics = stats,
+          initialStats: _tabCache.statistics,
+          onStatsChanged: (stats) => _tabCache.statistics = stats,
         ),
       ),
       _ => SliverToBoxAdapter(
@@ -573,8 +558,10 @@ class _ProfilePageState extends State<ProfilePage> {
                     activeSocialSegment: _selectedTabIndex == 3
                         ? _socialSegment
                         : null,
-                    onTapFollowing: _handleToggleFollowing,
-                    onTapFollowers: _handleToggleFollowers,
+                    onTapFollowing: () =>
+                        _toggleSocialSegment(SocialSegment.following),
+                    onTapFollowers: () =>
+                        _toggleSocialSegment(SocialSegment.followers),
                   ),
                 ),
                 _buildActiveTabSliver(profile),

@@ -11,6 +11,7 @@ import '../../../services/media_service.dart';
 import '../../../services/user_service.dart';
 import '../../../utils/app_navigation.dart';
 import '../../activity/activity_composer_page.dart';
+import '../../activity/utils/activity_feed_controller.dart';
 import '../../activity/widgets/activity_action_dialogs.dart';
 import '../../activity/widgets/activity_composer_prompt_card.dart';
 import '../widgets/user_activity_card.dart';
@@ -95,57 +96,47 @@ class ProfileActivityTab extends StatefulWidget {
 
 /// Public state for [ProfileActivityTab] exposing composer trigger support.
 class ProfileActivityTabState extends State<ProfileActivityTab> {
-  final List<UserActivity> _activities = [];
-  final Set<int> _togglingIds = {};
-
-  Timer? _rateLimitRetryTimer;
-  StreamSubscription<int>? _deletedSub;
-  StreamSubscription<ActivityUpdateEvent>? _updatedSub;
-  int? _resolvedViewerId;
+  late final ActivityFeedController _controller;
   UserActivityTypeFilter _selectedFilter = UserActivityTypeFilter.all;
-  int _currentPage = 1;
-  bool _hasNextPage = false;
-  bool _isLoading = true;
-  bool _isLoadingMore = false;
-  int _requestToken = 0;
-  String? _error;
 
   @override
   void initState() {
     super.initState();
-    _resolvedViewerId = widget.viewerId;
-    if (_resolvedViewerId == null) {
-      unawaited(_loadViewerId());
+    _controller = ActivityFeedController(
+      initialViewerId: widget.viewerId,
+      initialPage: widget.initialPage,
+      shouldAcceptStreamUpdate: _shouldAcceptStreamUpdate,
+      matchesPrependFilter: (activity) =>
+          _selectedFilter == UserActivityTypeFilter.all ||
+          _selectedFilter.apiTypes.contains(activity.type.toUpperCase()),
+      onItemsMutated: _syncCachedAllPage,
+    )..addListener(_onControllerChanged);
+
+    if (widget.viewerId == null) {
+      unawaited(_controller.loadViewerId());
     }
-    _deletedSub = ActivityService.deletedActivityStream.listen(
-      _removeLocalById,
-    );
-    _updatedSub = ActivityService.updatedActivityStream.listen(
-      _handleStreamUpdate,
-    );
     widget.scrollController?.addListener(_onScroll);
-    if (widget.initialPage != null) {
-      _activities.addAll(widget.initialPage!.activities);
-      _currentPage = widget.initialPage!.pageInfo.currentPage;
-      _hasNextPage = widget.initialPage!.pageInfo.hasNextPage;
-      _isLoading = false;
-    } else {
+    if (widget.initialPage == null) {
       _loadFirstPage();
     }
   }
 
-  Future<void> _loadViewerId() async {
-    final id = await resolveViewerIdSafely();
-    if (mounted && id != null) {
-      setState(() => _resolvedViewerId = id);
-    }
+  void _onControllerChanged() {
+    if (mounted) setState(() {});
+  }
+
+  bool _shouldAcceptStreamUpdate(ActivityUpdateEvent event) {
+    final activity = event.activity;
+    return activity.kind == UserActivityKind.message
+        ? (activity.recipient?.id ?? activity.user?.id) == widget.userId
+        : activity.user?.id == widget.userId;
   }
 
   @override
   void didUpdateWidget(ProfileActivityTab oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.viewerId != null && widget.viewerId != _resolvedViewerId) {
-      _resolvedViewerId = widget.viewerId;
+    if (widget.viewerId != null) {
+      _controller.setViewerId(widget.viewerId);
     }
     if (oldWidget.scrollController != widget.scrollController) {
       oldWidget.scrollController?.removeListener(_onScroll);
@@ -158,57 +149,15 @@ class ProfileActivityTabState extends State<ProfileActivityTab> {
 
   @override
   void dispose() {
-    _rateLimitRetryTimer?.cancel();
-    _deletedSub?.cancel();
-    _updatedSub?.cancel();
+    _controller.removeListener(_onControllerChanged);
+    _controller.dispose();
     widget.scrollController?.removeListener(_onScroll);
     super.dispose();
   }
 
-  void _handleStreamUpdate(ActivityUpdateEvent event) {
-    if (!mounted) return;
-    final activity = event.activity;
-    final belongsHere = activity.kind == UserActivityKind.message
-        ? (activity.recipient?.id ?? activity.user?.id) == widget.userId
-        : activity.user?.id == widget.userId;
-    if (belongsHere) {
-      _upsertLocal(activity, prependIfMissing: event.isCreate);
-    }
-  }
-
-  void _removeLocalById(int activityId) {
-    if (!mounted) return;
-    if (!_activities.any((a) => a.id == activityId)) return;
-    setState(() {
-      _activities.removeWhere((a) => a.id == activityId);
-    });
-    _syncCachedAllPage();
-  }
-
-  void _upsertLocal(UserActivity activity, {bool prependIfMissing = false}) {
-    if (!mounted) return;
-    final idx = _activities.indexWhere((a) => a.id == activity.id);
-    if (idx != -1) {
-      setState(() {
-        _activities[idx] = activity;
-      });
-      _syncCachedAllPage();
-      return;
-    }
-    if (!prependIfMissing) return;
-    final matchesFilter =
-        _selectedFilter == UserActivityTypeFilter.all ||
-        _selectedFilter.apiTypes.contains(activity.type.toUpperCase());
-    if (!matchesFilter) return;
-    setState(() {
-      _activities.insert(0, activity);
-    });
-    _syncCachedAllPage();
-  }
-
   /// Opens the status or message composer for this profile and prepends on success.
   Future<void> openComposer() async {
-    if (_resolvedViewerId == null) return;
+    if (_controller.viewerId == null) return;
     final saved = await AppNavigation.toActivityComposer(
       context,
       mode: widget.isSelf
@@ -218,7 +167,7 @@ class ProfileActivityTabState extends State<ProfileActivityTab> {
       recipientName: widget.isSelf ? null : widget.profileUsername,
     );
     if (saved != null && mounted) {
-      _upsertLocal(saved, prependIfMissing: true);
+      _controller.upsertLocal(saved, prependIfMissing: true);
       widget.onActivityUpserted?.call(saved);
     }
   }
@@ -226,7 +175,11 @@ class ProfileActivityTabState extends State<ProfileActivityTab> {
   void _onScroll() {
     final controller = widget.scrollController;
     if (controller == null || !controller.hasClients) return;
-    if (_isLoading || _isLoadingMore || !_hasNextPage) return;
+    if (_controller.isLoading ||
+        _controller.isLoadingMore ||
+        !_controller.hasNextPage) {
+      return;
+    }
 
     final maxScroll = controller.position.maxScrollExtent;
     final currentScroll = controller.position.pixels;
@@ -254,28 +207,25 @@ class ProfileActivityTabState extends State<ProfileActivityTab> {
       onBackgroundUpdated: page == 1
           ? (fresh) {
               if (!mounted ||
-                  requestToken != _requestToken ||
+                  requestToken == null ||
                   _selectedFilter != activeFilter) {
                 return;
               }
-              setState(() {
-                _activities
-                  ..clear()
-                  ..addAll(fresh.activities);
-                _currentPage = fresh.pageInfo.currentPage > 0
-                    ? fresh.pageInfo.currentPage
-                    : 1;
-                _hasNextPage = fresh.pageInfo.hasNextPage;
-                _isLoading = false;
-                _error = null;
-              });
-              if (activeFilter == UserActivityTypeFilter.all) {
+              final applied = _controller.applyBackgroundUpdate(
+                fresh,
+                requestToken: requestToken,
+              );
+              if (applied && activeFilter == UserActivityTypeFilter.all) {
                 widget.onInitialPageLoaded?.call(fresh);
               }
             }
           : null,
       onBackgroundError: (error) {
-        if (!mounted || requestToken != _requestToken) return;
+        if (!mounted ||
+            requestToken == null ||
+            !_controller.isCurrentToken(requestToken)) {
+          return;
+        }
         if (error is RateLimitException) {
           AppNavigation.showRateLimitToast();
         }
@@ -292,145 +242,57 @@ class ProfileActivityTabState extends State<ProfileActivityTab> {
     await MediaService.toggleActivityLike(activityId);
   }
 
-  Future<void> _loadFirstPage({bool forceRefresh = false}) async {
-    _rateLimitRetryTimer?.cancel();
-    _rateLimitRetryTimer = null;
-    final token = ++_requestToken;
-    setState(() {
-      _isLoading = _activities.isEmpty;
-      _isLoadingMore = false;
-      _error = null;
-    });
-
-    try {
-      final page = await _performFetch(
+  Future<void> _loadFirstPage({
+    bool forceRefresh = false,
+    bool clearBeforeLoad = false,
+  }) {
+    final activeFilter = _selectedFilter;
+    return _controller.loadFirstPage(
+      clearBeforeLoad: clearBeforeLoad,
+      errorFormatter: (_) => 'Failed to load activity.',
+      fetch: (token) => _performFetch(
         page: 1,
-        typeIn: _selectedFilter.apiTypes,
+        typeIn: activeFilter.apiTypes,
         forceRefresh: forceRefresh,
         requestToken: token,
-      );
-      if (!mounted || token != _requestToken) return;
-      setState(() {
-        _activities
-          ..clear()
-          ..addAll(page.activities);
-        _currentPage = page.pageInfo.currentPage > 0
-            ? page.pageInfo.currentPage
-            : 1;
-        _hasNextPage = page.pageInfo.hasNextPage;
-        _isLoading = false;
-      });
-      if (_selectedFilter == UserActivityTypeFilter.all) {
-        widget.onInitialPageLoaded?.call(page);
-      }
-    } on RateLimitException catch (e) {
-      if (!mounted || token != _requestToken) return;
-      if (_activities.isNotEmpty) {
-        setState(() {
-          _isLoading = false;
-          _error = null;
-        });
-        AppNavigation.showRateLimitToast();
-        return;
-      }
-      setState(() {
-        _isLoading = true;
-        _error = null;
-      });
-      AppNavigation.showDelayedLoadToast();
-      final delaySeconds = e.retryAfterSeconds > 0 ? e.retryAfterSeconds : 60;
-      _rateLimitRetryTimer?.cancel();
-      _rateLimitRetryTimer = Timer(
-        Duration(seconds: delaySeconds),
-        () => _loadFirstPage(forceRefresh: forceRefresh),
-      );
-    } catch (_) {
-      if (!mounted || token != _requestToken) return;
-      if (_activities.isNotEmpty) {
-        setState(() => _isLoading = false);
-        return;
-      }
-      setState(() {
-        _error = 'Failed to load activity.';
-        _isLoading = false;
-      });
-    }
+      ),
+      onSuccess: (page) {
+        if (activeFilter == UserActivityTypeFilter.all) {
+          widget.onInitialPageLoaded?.call(page);
+        }
+      },
+    );
   }
 
-  Future<void> _loadNextPage() async {
-    if (_isLoadingMore || !_hasNextPage) return;
-    final token = _requestToken;
-    setState(() => _isLoadingMore = true);
-
-    try {
-      final nextPageNum = _currentPage + 1;
-      final page = await _performFetch(
-        page: nextPageNum,
-        typeIn: _selectedFilter.apiTypes,
-      );
-      if (!mounted || token != _requestToken) return;
-      setState(() {
-        _activities.addAll(page.activities);
-        _currentPage = page.pageInfo.currentPage > 0
-            ? page.pageInfo.currentPage
-            : nextPageNum;
-        _hasNextPage = page.pageInfo.hasNextPage;
-        _isLoadingMore = false;
-      });
-      _syncCachedAllPage();
-    } on RateLimitException {
-      if (!mounted || token != _requestToken) return;
-      setState(() => _isLoadingMore = false);
-      AppNavigation.showRateLimitToast();
-    } catch (_) {
-      if (!mounted || token != _requestToken) return;
-      setState(() => _isLoadingMore = false);
-    }
+  Future<void> _loadNextPage() {
+    final activeFilter = _selectedFilter;
+    return _controller.loadMore(
+      fetch: (nextPage, token) => _performFetch(
+        page: nextPage,
+        typeIn: activeFilter.apiTypes,
+        requestToken: token,
+      ),
+      onSuccess: (_) => _syncCachedAllPage(),
+    );
   }
 
   void _selectFilter(UserActivityTypeFilter filter) {
     if (_selectedFilter == filter) return;
-    setState(() {
-      _selectedFilter = filter;
-      _activities.clear();
-    });
-    _loadFirstPage();
+    setState(() => _selectedFilter = filter);
+    unawaited(_loadFirstPage(clearBeforeLoad: true));
   }
 
-  Future<void> _handleToggleLike(UserActivity activity) async {
-    if (_togglingIds.contains(activity.id)) return;
-
-    final index = _activities.indexWhere((a) => a.id == activity.id);
-    if (index == -1) return;
-
-    final previous = _activities[index];
-    final optimistic = previous.toggleLikeOptimistic();
-
-    setState(() {
-      _togglingIds.add(activity.id);
-      _activities[index] = optimistic;
-    });
-    _syncCachedAllPage();
-
-    try {
-      await _performToggleLike(activity.id);
-      if (mounted) {
-        setState(() => _togglingIds.remove(activity.id));
-      }
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        final rollbackIdx = _activities.indexWhere((a) => a.id == activity.id);
-        if (rollbackIdx != -1) {
-          _activities[rollbackIdx] = previous;
-        }
-        _togglingIds.remove(activity.id);
-      });
-      _syncCachedAllPage();
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Failed to update like: $e')));
-    }
+  Future<void> _handleToggleLike(UserActivity activity) {
+    return _controller.toggleLike(
+      activity,
+      performToggle: _performToggleLike,
+      onError: (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Failed to update like: $e')));
+      },
+    );
   }
 
   Future<void> _handleOpenPost(UserActivity activity) async {
@@ -438,12 +300,12 @@ class ProfileActivityTabState extends State<ProfileActivityTab> {
       context,
       initialActivity: activity,
       onDeleted: () {
-        _removeLocalById(activity.id);
+        _controller.removeLocalById(activity.id);
         widget.onActivityDeleted?.call(activity.id);
       },
     );
     if (updated != null && mounted) {
-      _upsertLocal(updated);
+      _controller.upsertLocal(updated);
       widget.onActivityUpserted?.call(updated);
     }
   }
@@ -456,14 +318,14 @@ class ProfileActivityTabState extends State<ProfileActivityTab> {
     widget.onInitialPageLoaded!(
       UserActivityPage(
         pageInfo: cached.pageInfo,
-        activities: List<UserActivity>.unmodifiable(_activities),
+        activities: List<UserActivity>.unmodifiable(_controller.activities),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final showPrompt = _resolvedViewerId != null;
+    final showPrompt = _controller.viewerId != null;
 
     return SliverPadding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -492,7 +354,7 @@ class ProfileActivityTabState extends State<ProfileActivityTab> {
             ),
           ),
           _buildBodySliver(),
-          if (_isLoadingMore)
+          if (_controller.isLoadingMore)
             const SliverToBoxAdapter(
               child: Padding(
                 padding: EdgeInsets.symmetric(vertical: 20),
@@ -527,23 +389,26 @@ class ProfileActivityTabState extends State<ProfileActivityTab> {
   }
 
   Widget _buildBodySliver() {
-    if (_isLoading) {
+    final activities = _controller.activities;
+    final viewerId = _controller.viewerId;
+
+    if (_controller.isLoading) {
       return const SliverToBoxAdapter(
         child: AppLoadingIndicator(topPadding: 48),
       );
     }
 
-    if (_error != null) {
+    if (_controller.error != null) {
       return SliverToBoxAdapter(
         child: AppErrorView(
-          message: _error!,
+          message: _controller.error!,
           topPadding: 36,
           onRetry: _loadFirstPage,
         ),
       );
     }
 
-    if (_activities.isEmpty) {
+    if (activities.isEmpty) {
       return const SliverToBoxAdapter(
         child: AppEmptyState(
           icon: LucideIcons.activity,
@@ -553,33 +418,32 @@ class ProfileActivityTabState extends State<ProfileActivityTab> {
     }
 
     return SliverList.separated(
-      itemCount: _activities.length,
+      itemCount: activities.length,
       separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (context, i) {
-        final activity = _activities[i];
+        final activity = activities[i];
         return RepaintBoundary(
           key: ValueKey(activity.id),
           child: UserActivityCard(
             activity: activity,
-            isTogglingLike: _togglingIds.contains(activity.id),
+            isTogglingLike: _controller.isTogglingLike(activity.id),
             onToggleLike: () => _handleToggleLike(activity),
             onOpenMedia: widget.onOpenMedia,
             onOpenUser: widget.onOpenUser,
             onOpenPost: () => _handleOpenPost(activity),
             onLongPress:
-                (activity.canEdit(_resolvedViewerId) ||
-                    activity.canDelete(_resolvedViewerId))
+                (activity.canEdit(viewerId) || activity.canDelete(viewerId))
                 ? () => unawaited(
                     handleActivityLongPress(
                       context,
                       activity: activity,
-                      viewerId: _resolvedViewerId,
+                      viewerId: viewerId,
                       onUpdated: (edited) {
-                        _upsertLocal(edited);
+                        _controller.upsertLocal(edited);
                         widget.onActivityUpserted?.call(edited);
                       },
                       onDeleted: (deletedId) {
-                        _removeLocalById(deletedId);
+                        _controller.removeLocalById(deletedId);
                         widget.onActivityDeleted?.call(deletedId);
                       },
                     ),
