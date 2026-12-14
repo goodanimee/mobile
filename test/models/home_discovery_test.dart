@@ -730,4 +730,189 @@ void main() {
       },
     );
   });
+
+  group('HomeDiscoveryData section helpers', () {
+    test(
+      'itemsForSection and sectionHasNextPage cover all sections and filter adult media',
+      () {
+        final adultEntry = buildMedia(999, 'Adult Entry', isAdult: true);
+        final data = HomeDiscoveryData(
+          currentSeasonAnime: [buildMedia(1, 'S1'), adultEntry],
+          trendingAnime: [buildMedia(2, 'S2'), adultEntry],
+          nextSeasonAnime: [buildMedia(3, 'S3'), adultEntry],
+          newThisYearManga: [buildMedia(4, 'S4'), adultEntry],
+          recentlyFinishedManga: [buildMedia(5, 'S5'), adultEntry],
+          trendingManga: [buildMedia(6, 'S6'), adultEntry],
+          newlyAddedAnime: [buildMedia(7, 'S7'), adultEntry],
+          newlyAddedManga: [buildMedia(8, 'S8'), adultEntry],
+          currentSeasonAnimeHasNextPage: true,
+          nextSeasonAnimeHasNextPage: true,
+          recentlyFinishedMangaHasNextPage: true,
+          newlyAddedAnimeHasNextPage: true,
+        );
+
+        final expectedBySection =
+            <DiscoveryCarouselSectionType, ({int id, bool hasMore})>{
+              DiscoveryCarouselSectionType.currentSeasonAnime: (
+                id: 1,
+                hasMore: true,
+              ),
+              DiscoveryCarouselSectionType.trendingAnime: (
+                id: 2,
+                hasMore: false,
+              ),
+              DiscoveryCarouselSectionType.nextSeasonAnime: (
+                id: 3,
+                hasMore: true,
+              ),
+              DiscoveryCarouselSectionType.newThisYearManga: (
+                id: 4,
+                hasMore: false,
+              ),
+              DiscoveryCarouselSectionType.recentlyFinishedManga: (
+                id: 5,
+                hasMore: true,
+              ),
+              DiscoveryCarouselSectionType.trendingManga: (
+                id: 6,
+                hasMore: false,
+              ),
+              DiscoveryCarouselSectionType.newlyAddedAnime: (
+                id: 7,
+                hasMore: true,
+              ),
+              DiscoveryCarouselSectionType.newlyAddedManga: (
+                id: 8,
+                hasMore: false,
+              ),
+            };
+
+        for (final section in DiscoveryCarouselSectionType.values) {
+          final expected = expectedBySection[section]!;
+          expect(data.itemsForSection(section).map((m) => m.id).toList(), [
+            expected.id,
+          ]);
+          expect(data.sectionHasNextPage(section), expected.hasMore);
+        }
+      },
+    );
+
+    test(
+      'withSection updates target section without mutating other sections',
+      () {
+        final original = HomeDiscoveryData(
+          currentSeasonAnime: [buildMedia(1, 'Current')],
+          trendingAnime: [buildMedia(2, 'Trending')],
+          trendingAnimeHasNextPage: true,
+        );
+
+        final updated = original.withSection(
+          DiscoveryCarouselSectionType.currentSeasonAnime,
+          items: [buildMedia(10, 'Updated Current')],
+          hasNextPage: true,
+        );
+
+        expect(
+          updated
+              .itemsForSection(DiscoveryCarouselSectionType.currentSeasonAnime)
+              .map((m) => m.id)
+              .toList(),
+          [10],
+        );
+        expect(
+          updated.sectionHasNextPage(
+            DiscoveryCarouselSectionType.currentSeasonAnime,
+          ),
+          isTrue,
+        );
+        expect(
+          updated
+              .itemsForSection(DiscoveryCarouselSectionType.trendingAnime)
+              .map((m) => m.id)
+              .toList(),
+          [2],
+        );
+        expect(
+          updated.sectionHasNextPage(
+            DiscoveryCarouselSectionType.trendingAnime,
+          ),
+          isTrue,
+        );
+        expect(
+          original
+              .itemsForSection(DiscoveryCarouselSectionType.currentSeasonAnime)
+              .map((m) => m.id)
+              .toList(),
+          [1],
+        );
+        expect(
+          original.sectionHasNextPage(
+            DiscoveryCarouselSectionType.currentSeasonAnime,
+          ),
+          isFalse,
+        );
+      },
+    );
+
+    test(
+      'appendSectionPage deduplicates, filters adult items, and clears hasNextPage on empty page',
+      () {
+        final item1 = buildMedia(1, 'One');
+        final item2 = buildMedia(2, 'Two');
+        final item3 = buildMedia(3, 'Three');
+        final adultItem = buildMedia(99, 'Adult', isAdult: true);
+
+        final base = HomeDiscoveryData(
+          trendingAnime: [item1, item2],
+          trendingAnimeHasNextPage: true,
+        );
+
+        final appended = base.appendSectionPage(
+          DiscoveryCarouselSectionType.trendingAnime,
+          DiscoverySectionPageResult(
+            items: [item2, item3, adultItem],
+            hasNextPage: true,
+            currentPage: 2,
+          ),
+        );
+
+        expect(
+          appended
+              .itemsForSection(DiscoveryCarouselSectionType.trendingAnime)
+              .map((m) => m.id)
+              .toList(),
+          [1, 2, 3],
+        );
+        expect(
+          appended.sectionHasNextPage(
+            DiscoveryCarouselSectionType.trendingAnime,
+          ),
+          isTrue,
+        );
+
+        final exhausted = appended.appendSectionPage(
+          DiscoveryCarouselSectionType.trendingAnime,
+          const DiscoverySectionPageResult(
+            items: <MediaMin>[],
+            hasNextPage: true,
+            currentPage: 3,
+          ),
+        );
+
+        expect(
+          exhausted
+              .itemsForSection(DiscoveryCarouselSectionType.trendingAnime)
+              .map((m) => m.id)
+              .toList(),
+          [1, 2, 3],
+        );
+        expect(
+          exhausted.sectionHasNextPage(
+            DiscoveryCarouselSectionType.trendingAnime,
+          ),
+          isFalse,
+        );
+      },
+    );
+  });
 }

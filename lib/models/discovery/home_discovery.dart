@@ -566,6 +566,107 @@ class HomeDiscoveryData {
     );
   }
 
+  /// Returns non-adult media items for [section].
+  List<MediaMin> itemsForSection(DiscoveryCarouselSectionType section) {
+    final items = switch (section) {
+      DiscoveryCarouselSectionType.currentSeasonAnime => currentSeasonAnime,
+      DiscoveryCarouselSectionType.trendingAnime => trendingAnime,
+      DiscoveryCarouselSectionType.nextSeasonAnime => nextSeasonAnime,
+      DiscoveryCarouselSectionType.newThisYearManga => newThisYearManga,
+      DiscoveryCarouselSectionType.recentlyFinishedManga =>
+        recentlyFinishedManga,
+      DiscoveryCarouselSectionType.trendingManga => trendingManga,
+      DiscoveryCarouselSectionType.newlyAddedAnime => newlyAddedAnime,
+      DiscoveryCarouselSectionType.newlyAddedManga => newlyAddedManga,
+    };
+    return items.where((m) => !m.isAdult).toList();
+  }
+
+  /// Returns whether additional pages exist for [section].
+  bool sectionHasNextPage(DiscoveryCarouselSectionType section) {
+    return switch (section) {
+      DiscoveryCarouselSectionType.currentSeasonAnime =>
+        currentSeasonAnimeHasNextPage,
+      DiscoveryCarouselSectionType.trendingAnime => trendingAnimeHasNextPage,
+      DiscoveryCarouselSectionType.nextSeasonAnime =>
+        nextSeasonAnimeHasNextPage,
+      DiscoveryCarouselSectionType.newThisYearManga =>
+        newThisYearMangaHasNextPage,
+      DiscoveryCarouselSectionType.recentlyFinishedManga =>
+        recentlyFinishedMangaHasNextPage,
+      DiscoveryCarouselSectionType.trendingManga => trendingMangaHasNextPage,
+      DiscoveryCarouselSectionType.newlyAddedAnime =>
+        newlyAddedAnimeHasNextPage,
+      DiscoveryCarouselSectionType.newlyAddedManga =>
+        newlyAddedMangaHasNextPage,
+    };
+  }
+
+  /// Returns a copy with [items] and [hasNextPage] updated for [section].
+  HomeDiscoveryData withSection(
+    DiscoveryCarouselSectionType section, {
+    required List<MediaMin> items,
+    required bool hasNextPage,
+  }) {
+    return switch (section) {
+      DiscoveryCarouselSectionType.currentSeasonAnime => copyWith(
+        currentSeasonAnime: items,
+        currentSeasonAnimeHasNextPage: hasNextPage,
+      ),
+      DiscoveryCarouselSectionType.trendingAnime => copyWith(
+        trendingAnime: items,
+        trendingAnimeHasNextPage: hasNextPage,
+      ),
+      DiscoveryCarouselSectionType.nextSeasonAnime => copyWith(
+        nextSeasonAnime: items,
+        nextSeasonAnimeHasNextPage: hasNextPage,
+      ),
+      DiscoveryCarouselSectionType.newThisYearManga => copyWith(
+        newThisYearManga: items,
+        newThisYearMangaHasNextPage: hasNextPage,
+      ),
+      DiscoveryCarouselSectionType.recentlyFinishedManga => copyWith(
+        recentlyFinishedManga: items,
+        recentlyFinishedMangaHasNextPage: hasNextPage,
+      ),
+      DiscoveryCarouselSectionType.trendingManga => copyWith(
+        trendingManga: items,
+        trendingMangaHasNextPage: hasNextPage,
+      ),
+      DiscoveryCarouselSectionType.newlyAddedAnime => copyWith(
+        newlyAddedAnime: items,
+        newlyAddedAnimeHasNextPage: hasNextPage,
+      ),
+      DiscoveryCarouselSectionType.newlyAddedManga => copyWith(
+        newlyAddedManga: items,
+        newlyAddedMangaHasNextPage: hasNextPage,
+      ),
+    };
+  }
+
+  /// Appends [page] items to [section], filtering adult entries and deduplicating by ID.
+  HomeDiscoveryData appendSectionPage(
+    DiscoveryCarouselSectionType section,
+    DiscoverySectionPageResult page,
+  ) {
+    final seenIds = <int>{};
+    final merged = <MediaMin>[];
+    for (final item in itemsForSection(section)) {
+      if (item.isAdult) continue;
+      if (seenIds.add(item.id)) {
+        merged.add(item);
+      }
+    }
+    for (final item in page.items) {
+      if (item.isAdult) continue;
+      if (seenIds.add(item.id)) {
+        merged.add(item);
+      }
+    }
+    final hasMore = page.hasNextPage && page.items.isNotEmpty;
+    return withSection(section, items: merged, hasNextPage: hasMore);
+  }
+
   /// Filters [airingSoon] to eligible user-list anime airing within the 7-day window.
   List<AiringScheduleItem> filterUserListAiringSoon({
     required int nowEpochSeconds,

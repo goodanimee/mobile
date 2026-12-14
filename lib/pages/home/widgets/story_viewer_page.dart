@@ -1,12 +1,10 @@
 import 'dart:async';
-import 'dart:ui';
 
 import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/models/activity/activity.dart';
 import 'package:goodanime/models/discovery/discovery.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:timeago/timeago.dart' as timeago;
 
 import '../../../services/discovery_service.dart';
 import '../../../services/media_service.dart';
@@ -14,6 +12,8 @@ import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
 import '../../../utils/utils.dart';
 import '../../activity/widgets/activity_comments_sheet.dart';
+import 'story_adult_overlay.dart';
+import 'story_viewer_header.dart';
 
 /// Full-screen Instagram-style story viewer for followed users' media updates.
 class StoryViewerPage extends StatefulWidget {
@@ -302,53 +302,56 @@ class _StoryViewerPageState extends State<StoryViewerPage>
     }
   }
 
-  Future<void> _handleOpenComments(UserActivity story) async {
-    _progressController.stop();
-    if (widget.onOpenComments != null) {
-      widget.onOpenComments!(context, story);
-      if (mounted && !_isAdultSpoiled(_activeStory)) {
-        unawaited(_progressController.forward());
-      }
-      return;
-    }
-
-    await ActivityCommentsSheet.show(
-      context,
-      activityId: story.id,
-      initialReplyCount: story.replyCount,
-      onReplyCountChanged: (newCount) {
-        if (!mounted) return;
-        setState(() {
-          _updateStoryInPlace(story.copyWith(replyCount: newCount));
-        });
-      },
-    );
-
+  void _resumeProgressIfEligible() {
     if (mounted && !_isAdultSpoiled(_activeStory)) {
       unawaited(_progressController.forward());
     }
+  }
+
+  Future<void> _runPaused(FutureOr<void> Function() action) async {
+    _progressController.stop();
+    try {
+      await action();
+    } finally {
+      _resumeProgressIfEligible();
+    }
+  }
+
+  Future<void> _handleOpenComments(UserActivity story) {
+    return _runPaused(() async {
+      if (widget.onOpenComments != null) {
+        widget.onOpenComments!(context, story);
+        return;
+      }
+
+      await ActivityCommentsSheet.show(
+        context,
+        activityId: story.id,
+        initialReplyCount: story.replyCount,
+        onReplyCountChanged: (newCount) {
+          if (!mounted) return;
+          setState(() {
+            _updateStoryInPlace(story.copyWith(replyCount: newCount));
+          });
+        },
+      );
+    });
   }
 
   Future<void> _handleOpenMedia(int mediaId) async {
     if (mediaId <= 0) return;
-    _progressController.stop();
-    await AppNavigation.toMedia(context, mediaId);
-    if (mounted && !_isAdultSpoiled(_activeStory)) {
-      unawaited(_progressController.forward());
-    }
+    await _runPaused(() => AppNavigation.toMedia(context, mediaId));
   }
 
   Future<void> _handleOpenAuthor(UserActivityAuthor author) async {
     if (author.id <= 0) return;
-    _progressController.stop();
-    await AppNavigation.toProfile(
-      context,
-      userId: author.id,
-      username: author.name,
+    await _runPaused(
+      () => AppNavigation.toProfile(
+        context,
+        userId: author.id,
+        username: author.name,
+      ),
     );
-    if (mounted && !_isAdultSpoiled(_activeStory)) {
-      unawaited(_progressController.forward());
-    }
   }
 
   @override
@@ -402,16 +405,8 @@ class _StoryViewerPageState extends State<StoryViewerPage>
           behavior: HitTestBehavior.opaque,
           onTapUp: (details) => _handleTapUp(details, constraints.maxWidth),
           onLongPressStart: (_) => _progressController.stop(),
-          onLongPressEnd: (_) {
-            if (mounted && !_isAdultSpoiled(_activeStory)) {
-              unawaited(_progressController.forward());
-            }
-          },
-          onLongPressCancel: () {
-            if (mounted && !_isAdultSpoiled(_activeStory)) {
-              unawaited(_progressController.forward());
-            }
-          },
+          onLongPressEnd: (_) => _resumeProgressIfEligible(),
+          onLongPressCancel: _resumeProgressIfEligible,
           child: Container(
             decoration: BoxDecoration(
               gradient: LinearGradient(
@@ -427,12 +422,14 @@ class _StoryViewerPageState extends State<StoryViewerPage>
             child: SafeArea(
               child: Column(
                 children: [
-                  _buildHeader(
-                    context,
+                  StoryViewerHeader(
                     group: group,
                     story: story,
                     activeStoryIndex: storyIndex,
                     isCurrentPage: isCurrentPage,
+                    progressListenable: _progressController,
+                    onTapAuthor: () => _handleOpenAuthor(group.user),
+                    onClose: () => Navigator.of(context).pop(),
                   ),
                   Expanded(
                     child: _buildStoryCenterContent(
@@ -448,124 +445,6 @@ class _StoryViewerPageState extends State<StoryViewerPage>
           ),
         );
       },
-    );
-  }
-
-  Widget _buildHeader(
-    BuildContext context, {
-    required UserStoryGroup group,
-    required UserActivity story,
-    required int activeStoryIndex,
-    required bool isCurrentPage,
-  }) {
-    final timeStr = story.createdAt > 0
-        ? timeago.format(
-            DateTime.fromMillisecondsSinceEpoch(story.createdAt * 1000),
-          )
-        : '';
-    final avatarSize = getResponsiveSize(context, 36);
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 10, 10, 8),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: List.generate(group.stories.length, (idx) {
-              return Expanded(
-                child: Padding(
-                  padding: EdgeInsets.only(
-                    right: idx + 1 < group.stories.length ? 4 : 0,
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(2),
-                    child: SizedBox(
-                      height: 3,
-                      child: AnimatedBuilder(
-                        animation: _progressController,
-                        builder: (context, _) {
-                          final double value;
-                          if (idx < activeStoryIndex) {
-                            value = 1.0;
-                          } else if (idx > activeStoryIndex) {
-                            value = 0.0;
-                          } else {
-                            value = isCurrentPage
-                                ? _progressController.value
-                                : 0.0;
-                          }
-                          return LinearProgressIndicator(
-                            value: value,
-                            backgroundColor: textHint,
-                            valueColor: const AlwaysStoppedAnimation<Color>(
-                              textPrimary,
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            }),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: MouseRegion(
-                  cursor: SystemMouseCursors.click,
-                  child: GestureDetector(
-                    onTap: () => _handleOpenAuthor(group.user),
-                    behavior: HitTestBehavior.opaque,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        AppNetworkImage(
-                          imageUrl: group.user.avatarUrl,
-                          width: avatarSize,
-                          height: avatarSize,
-                          borderRadius: BorderRadius.circular(avatarSize / 2),
-                          fallbackIcon: LucideIcons.user,
-                          checkDefault: true,
-                        ),
-                        const SizedBox(width: 10),
-                        Flexible(
-                          child: Text(
-                            group.user.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: textPrimary,
-                              fontSize: fontBody(context),
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                        if (timeStr.isNotEmpty) ...[
-                          const SizedBox(width: 8),
-                          Text(
-                            timeStr,
-                            style: TextStyle(
-                              color: textMuted,
-                              fontSize: fontSmall(context),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              IconButton(
-                onPressed: () => Navigator.of(context).pop(),
-                icon: const Icon(LucideIcons.x, color: textPrimary),
-                tooltip: 'Close',
-              ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 
@@ -663,93 +542,9 @@ class _StoryViewerPageState extends State<StoryViewerPage>
       return content;
     }
 
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        IgnorePointer(
-          child: ClipRect(
-            child: ImageFiltered(
-              imageFilter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-              child: content,
-            ),
-          ),
-        ),
-        Positioned.fill(
-          child: IgnorePointer(
-            child: ColoredBox(color: bgColor.withValues(alpha: 0.55)),
-          ),
-        ),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 280),
-          child: Container(
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: surfaceBackgroundDark,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: cardBorderColor),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  LucideIcons.eyeOff,
-                  color: adultBadge,
-                  size: getResponsiveSize(context, 32),
-                ),
-                const SizedBox(height: 10),
-                const AdultBadge(),
-                const SizedBox(height: 12),
-                Text(
-                  'Sensitive Content',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: textPrimary,
-                    fontSize: fontLarge(context),
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'This story contains 18+ adult media. Tap below to reveal.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: textSecondary,
-                    fontSize: fontSmall(context),
-                    height: 1.35,
-                  ),
-                ),
-                const SizedBox(height: 18),
-                MouseRegion(
-                  cursor: SystemMouseCursors.click,
-                  child: GestureDetector(
-                    onTap: () => _revealAdultStory(story),
-                    behavior: HitTestBehavior.opaque,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: surfaceBackground,
-                        borderRadius: BorderRadius.circular(24),
-                        border: Border.all(color: cardBorderColor),
-                      ),
-                      child: Text(
-                        'Show Content',
-                        style: TextStyle(
-                          color: textPrimary,
-                          fontSize: fontBody(context),
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
+    return StoryAdultOverlay(
+      onReveal: () => _revealAdultStory(story),
+      child: content,
     );
   }
 
@@ -765,86 +560,83 @@ class _StoryViewerPageState extends State<StoryViewerPage>
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          MouseRegion(
-            cursor: SystemMouseCursors.click,
-            child: GestureDetector(
-              onTap: () => _handleToggleLike(story),
-              behavior: HitTestBehavior.opaque,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: isLiked
-                      ? paletteRed.withValues(alpha: 0.22)
-                      : surfaceBackgroundDark,
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(
-                    color: isLiked ? paletteRed : cardBorderColor,
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    LucideHeartIcon(
-                      isFilled: isLiked,
-                      color: isLiked ? paletteRed : textPrimary,
-                      size: iconSize,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      StringUtils.formatCompactNumber(story.likeCount),
-                      style: TextStyle(
-                        color: isLiked ? paletteRed : textPrimary,
-                        fontSize: fontBody(context),
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+          _StoryActionPill(
+            onTap: () => _handleToggleLike(story),
+            backgroundColor: isLiked
+                ? paletteRed.withValues(alpha: 0.22)
+                : surfaceBackgroundDark,
+            borderColor: isLiked ? paletteRed : cardBorderColor,
+            textColor: isLiked ? paletteRed : textPrimary,
+            icon: LucideHeartIcon(
+              isFilled: isLiked,
+              color: isLiked ? paletteRed : textPrimary,
+              size: iconSize,
             ),
+            label: StringUtils.formatCompactNumber(story.likeCount),
           ),
           const SizedBox(width: 14),
-          MouseRegion(
-            cursor: SystemMouseCursors.click,
-            child: GestureDetector(
-              onTap: () => _handleOpenComments(story),
-              behavior: HitTestBehavior.opaque,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: surfaceBackgroundDark,
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: cardBorderColor),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      LucideIcons.messageSquare,
-                      color: textPrimary,
-                      size: iconSize,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      StringUtils.formatCompactNumber(story.replyCount),
-                      style: TextStyle(
-                        color: textPrimary,
-                        fontSize: fontBody(context),
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+          _StoryActionPill(
+            onTap: () => _handleOpenComments(story),
+            icon: Icon(
+              LucideIcons.messageSquare,
+              color: textPrimary,
+              size: iconSize,
             ),
+            label: StringUtils.formatCompactNumber(story.replyCount),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _StoryActionPill extends StatelessWidget {
+  final Widget icon;
+  final String label;
+  final VoidCallback onTap;
+  final Color backgroundColor;
+  final Color borderColor;
+  final Color textColor;
+
+  const _StoryActionPill({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.backgroundColor = surfaceBackgroundDark,
+    this.borderColor = cardBorderColor,
+    this.textColor = textPrimary,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+          decoration: BoxDecoration(
+            color: backgroundColor,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: borderColor),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              icon,
+              const SizedBox(width: 8),
+              Text(
+                label,
+                style: TextStyle(
+                  color: textColor,
+                  fontSize: fontBody(context),
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

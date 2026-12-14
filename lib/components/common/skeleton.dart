@@ -350,6 +350,84 @@ class Skeleton extends StatelessWidget {
     );
   }
 
+  /// Discover tab skeleton layout with stories row and media carousels.
+  factory Skeleton.discover() {
+    return Skeleton._(
+      Builder(
+        builder: (context) {
+          final avatarSize = getResponsiveSize(context, 62);
+          final cardWidth = getResponsiveSize(context, 126);
+          final cardHeight = getResponsiveSize(context, 184);
+
+          return SkeletonShimmer(
+            child: SingleChildScrollView(
+              physics: const NeverScrollableScrollPhysics(),
+              padding: const EdgeInsets.only(top: 16, bottom: 120),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    child: SkeletonBox(width: 140, height: 20),
+                  ),
+                  SizedBox(
+                    height: getResponsiveSize(context, 90),
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      physics: const NeverScrollableScrollPhysics(),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      itemCount: 6,
+                      separatorBuilder: (context, index) =>
+                          const SizedBox(width: 14),
+                      itemBuilder: (context, index) {
+                        return Column(
+                          children: [
+                            SkeletonBox(
+                              width: avatarSize,
+                              height: avatarSize,
+                              borderRadius: avatarSize / 2,
+                            ),
+                            const SizedBox(height: 8),
+                            const SkeletonBox(width: 48, height: 10),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                  for (var section = 0; section < 3; section++) ...[
+                    const SizedBox(height: 24),
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
+                      child: SkeletonBox(width: 160, height: 20),
+                    ),
+                    SizedBox(
+                      height: cardHeight,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        physics: const NeverScrollableScrollPhysics(),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        itemCount: 4,
+                        separatorBuilder: (context, index) =>
+                            const SizedBox(width: 12),
+                        itemBuilder: (context, index) {
+                          return SkeletonBox(
+                            width: cardWidth,
+                            height: cardHeight,
+                            borderRadius: 12,
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return _content;
