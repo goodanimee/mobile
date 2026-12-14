@@ -63,6 +63,7 @@ const Viewer$json = {
       '5': 5,
       '10': 'unreadNotificationCount'
     },
+    {'1': 'title_language', '3': 8, '4': 1, '5': 9, '10': 'titleLanguage'},
   ],
 };
 
@@ -72,4 +73,5 @@ final $typed_data.Uint8List viewerDescriptor = $convert.base64Decode(
     '9hdBgDIAEoBVIJY3JlYXRlZEF0Ei8KBmF2YXRhchgEIAEoCzIXLmdvb2RhbmltZS5WaWV3ZXJB'
     'dmF0YXJSBmF2YXRhchIsChJhbmltZV9jdXN0b21fbGlzdHMYBSADKAlSEGFuaW1lQ3VzdG9tTG'
     'lzdHMSLAoSbWFuZ2FfY3VzdG9tX2xpc3RzGAYgAygJUhBtYW5nYUN1c3RvbUxpc3RzEjoKGXVu'
-    'cmVhZF9ub3RpZmljYXRpb25fY291bnQYByABKAVSF3VucmVhZE5vdGlmaWNhdGlvbkNvdW50');
+    'cmVhZF9ub3RpZmljYXRpb25fY291bnQYByABKAVSF3VucmVhZE5vdGlmaWNhdGlvbkNvdW50Ei'
+    'UKDnRpdGxlX2xhbmd1YWdlGAggASgJUg10aXRsZUxhbmd1YWdl');

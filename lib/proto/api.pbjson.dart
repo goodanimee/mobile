@@ -2554,3 +2554,43 @@ final $typed_data.Uint8List respondFollowRequestResponseDescriptor =
     $convert.base64Decode(
         'ChxSZXNwb25kRm9sbG93UmVxdWVzdFJlc3BvbnNlEhcKB3VzZXJfaWQYASABKAVSBnVzZXJJZB'
         'IfCgtpc19mb2xsb3dlchgCIAEoCFIKaXNGb2xsb3dlchIUCgVlcnJvchgDIAEoCVIFZXJyb3I=');
+
+@$core.Deprecated('Use updateUserOptionsRequestDescriptor instead')
+const UpdateUserOptionsRequest$json = {
+  '1': 'UpdateUserOptionsRequest',
+  '2': [
+    {
+      '1': 'title_language',
+      '3': 1,
+      '4': 1,
+      '5': 9,
+      '9': 0,
+      '10': 'titleLanguage',
+      '17': true
+    },
+  ],
+  '8': [
+    {'1': '_title_language'},
+  ],
+};
+
+/// Descriptor for `UpdateUserOptionsRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List updateUserOptionsRequestDescriptor =
+    $convert.base64Decode(
+        'ChhVcGRhdGVVc2VyT3B0aW9uc1JlcXVlc3QSKgoOdGl0bGVfbGFuZ3VhZ2UYASABKAlIAFINdG'
+        'l0bGVMYW5ndWFnZYgBAUIRCg9fdGl0bGVfbGFuZ3VhZ2U=');
+
+@$core.Deprecated('Use updateUserOptionsResponseDescriptor instead')
+const UpdateUserOptionsResponse$json = {
+  '1': 'UpdateUserOptionsResponse',
+  '2': [
+    {'1': 'title_language', '3': 1, '4': 1, '5': 9, '10': 'titleLanguage'},
+    {'1': 'error', '3': 2, '4': 1, '5': 9, '10': 'error'},
+  ],
+};
+
+/// Descriptor for `UpdateUserOptionsResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List updateUserOptionsResponseDescriptor =
+    $convert.base64Decode(
+        'ChlVcGRhdGVVc2VyT3B0aW9uc1Jlc3BvbnNlEiUKDnRpdGxlX2xhbmd1YWdlGAEgASgJUg10aX'
+        'RsZUxhbmd1YWdlEhQKBWVycm9yGAIgASgJUgVlcnJvcg==');

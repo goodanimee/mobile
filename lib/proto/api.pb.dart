@@ -8418,6 +8418,139 @@ class RespondFollowRequestResponse extends $pb.GeneratedMessage {
   void clearError() => $_clearField(3);
 }
 
+class UpdateUserOptionsRequest extends $pb.GeneratedMessage {
+  factory UpdateUserOptionsRequest({
+    $core.String? titleLanguage,
+  }) {
+    final result = UpdateUserOptionsRequest._();
+    if (titleLanguage != null) result.titleLanguage = titleLanguage;
+    return result;
+  }
+
+  UpdateUserOptionsRequest._();
+
+  factory UpdateUserOptionsRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      UpdateUserOptionsRequest()..mergeFromBuffer(data, registry);
+  factory UpdateUserOptionsRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      UpdateUserOptionsRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'UpdateUserOptionsRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'goodanime'),
+      createEmptyInstance: UpdateUserOptionsRequest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'titleLanguage')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  UpdateUserOptionsRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  UpdateUserOptionsRequest copyWith(
+          void Function(UpdateUserOptionsRequest) updates) =>
+      super.copyWith((message) => updates(message as UpdateUserOptionsRequest))
+          as UpdateUserOptionsRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use UpdateUserOptionsRequest() / UpdateUserOptionsRequest.new instead')
+  static UpdateUserOptionsRequest create() => UpdateUserOptionsRequest._();
+  static $pb.GeneratedMessage $_createMessage() => UpdateUserOptionsRequest._();
+  @$core.override
+  UpdateUserOptionsRequest createEmptyInstance() =>
+      UpdateUserOptionsRequest._();
+  @$core.pragma('dart2js:noInline')
+  static UpdateUserOptionsRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<UpdateUserOptionsRequest>(
+          UpdateUserOptionsRequest.$_createMessage);
+  static UpdateUserOptionsRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get titleLanguage => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set titleLanguage($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasTitleLanguage() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearTitleLanguage() => $_clearField(1);
+}
+
+class UpdateUserOptionsResponse extends $pb.GeneratedMessage {
+  factory UpdateUserOptionsResponse({
+    $core.String? titleLanguage,
+    $core.String? error,
+  }) {
+    final result = UpdateUserOptionsResponse._();
+    if (titleLanguage != null) result.titleLanguage = titleLanguage;
+    if (error != null) result.error = error;
+    return result;
+  }
+
+  UpdateUserOptionsResponse._();
+
+  factory UpdateUserOptionsResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      UpdateUserOptionsResponse()..mergeFromBuffer(data, registry);
+  factory UpdateUserOptionsResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      UpdateUserOptionsResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'UpdateUserOptionsResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'goodanime'),
+      createEmptyInstance: UpdateUserOptionsResponse.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'titleLanguage')
+    ..aOS(2, _omitFieldNames ? '' : 'error')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  UpdateUserOptionsResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  UpdateUserOptionsResponse copyWith(
+          void Function(UpdateUserOptionsResponse) updates) =>
+      super.copyWith((message) => updates(message as UpdateUserOptionsResponse))
+          as UpdateUserOptionsResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use UpdateUserOptionsResponse() / UpdateUserOptionsResponse.new instead')
+  static UpdateUserOptionsResponse create() => UpdateUserOptionsResponse._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      UpdateUserOptionsResponse._();
+  @$core.override
+  UpdateUserOptionsResponse createEmptyInstance() =>
+      UpdateUserOptionsResponse._();
+  @$core.pragma('dart2js:noInline')
+  static UpdateUserOptionsResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<UpdateUserOptionsResponse>(
+          UpdateUserOptionsResponse.$_createMessage);
+  static UpdateUserOptionsResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get titleLanguage => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set titleLanguage($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasTitleLanguage() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearTitleLanguage() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get error => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set error($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasError() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearError() => $_clearField(2);
+}
+
 const $core.bool _omitFieldNames =
     $core.bool.fromEnvironment('protobuf.omit_field_names');
 const $core.bool _omitMessageNames =

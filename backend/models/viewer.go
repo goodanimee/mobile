@@ -32,7 +32,15 @@ func (v *Viewer) ToProto() *pb.Viewer {
 			res.MangaCustomLists = v.MediaListOptions.MangaList.CustomLists
 		}
 	}
+	if v.Options != nil {
+		res.TitleLanguage = v.Options.TitleLanguage
+	}
 	return res
+}
+
+// ViewerOptions represents general user options on AniList.
+type ViewerOptions struct {
+	TitleLanguage string `json:"titleLanguage"`
 }
 
 // MediaListTypeOptions represents custom lists and settings for anime or manga
@@ -59,6 +67,7 @@ type Viewer struct {
 	CreatedAt               int32             `json:"createdAt"`
 	UnreadNotificationCount int32             `json:"unreadNotificationCount"`
 	Avatar                  ViewerAvatar      `json:"avatar"`
+	Options                 *ViewerOptions    `json:"options"`
 	MediaListOptions        *MediaListOptions `json:"mediaListOptions"`
 }
 
@@ -71,6 +80,7 @@ type ViewerDTO struct {
 type UpdateUserDTO struct {
 	UpdateUser struct {
 		ID               int32             `json:"id"`
+		Options          *ViewerOptions    `json:"options"`
 		MediaListOptions *MediaListOptions `json:"mediaListOptions"`
 	} `json:"UpdateUser"`
 }

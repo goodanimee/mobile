@@ -16,6 +16,9 @@ import (
 //go:embed graphql/viewer.graphql
 var viewerQuery string
 
+//go:embed graphql/update_user_options.graphql
+var updateUserOptionsMutation string
+
 // FetchViewer returns authenticated user profile from AniList
 //
 //export FetchViewer
@@ -26,6 +29,27 @@ func FetchViewer(token *C.char, outLen *C.int) *C.uint8_t {
 			return err
 		}
 		resp.Viewer = data.Viewer.ToProto()
+		return nil
+	})
+}
+
+// UpdateUserOptions updates authenticated user options on AniList
+//
+//export UpdateUserOptions
+func UpdateUserOptions(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.int) *C.uint8_t {
+	return handleFFI(reqPtr, reqLen, token, outLen, func(tk string, req *pb.UpdateUserOptionsRequest, resp *pb.UpdateUserOptionsResponse) error {
+		variables := map[string]any{}
+		setPtr(variables, "titleLanguage", req.TitleLanguage)
+		if len(variables) == 0 {
+			return nil
+		}
+		data, err := executeGraphQL[models.UpdateUserDTO](tk, updateUserOptionsMutation, variables)
+		if err != nil {
+			return err
+		}
+		if data.UpdateUser.Options != nil {
+			resp.TitleLanguage = data.UpdateUser.Options.TitleLanguage
+		}
 		return nil
 	})
 }

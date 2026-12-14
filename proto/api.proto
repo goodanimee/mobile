@@ -634,3 +634,13 @@ message RespondFollowRequestResponse {
   string error = 3;
 }
 
+message UpdateUserOptionsRequest {
+  optional string title_language = 1;
+}
+
+message UpdateUserOptionsResponse {
+  string title_language = 1;
+  string error = 2;
+}
+
+

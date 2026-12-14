@@ -82,6 +82,7 @@ class Viewer extends $pb.GeneratedMessage {
     $core.Iterable<$core.String>? animeCustomLists,
     $core.Iterable<$core.String>? mangaCustomLists,
     $core.int? unreadNotificationCount,
+    $core.String? titleLanguage,
   }) {
     final result = Viewer._();
     if (id != null) result.id = id;
@@ -94,6 +95,7 @@ class Viewer extends $pb.GeneratedMessage {
       result.mangaCustomLists.addAll(mangaCustomLists);
     if (unreadNotificationCount != null)
       result.unreadNotificationCount = unreadNotificationCount;
+    if (titleLanguage != null) result.titleLanguage = titleLanguage;
     return result;
   }
 
@@ -118,6 +120,7 @@ class Viewer extends $pb.GeneratedMessage {
     ..pPS(5, _omitFieldNames ? '' : 'animeCustomLists')
     ..pPS(6, _omitFieldNames ? '' : 'mangaCustomLists')
     ..aI(7, _omitFieldNames ? '' : 'unreadNotificationCount')
+    ..aOS(8, _omitFieldNames ? '' : 'titleLanguage')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -192,6 +195,15 @@ class Viewer extends $pb.GeneratedMessage {
   $core.bool hasUnreadNotificationCount() => $_has(6);
   @$pb.TagNumber(7)
   void clearUnreadNotificationCount() => $_clearField(7);
+
+  @$pb.TagNumber(8)
+  $core.String get titleLanguage => $_getSZ(7);
+  @$pb.TagNumber(8)
+  set titleLanguage($core.String value) => $_setString(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasTitleLanguage() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearTitleLanguage() => $_clearField(8);
 }
 
 const $core.bool _omitFieldNames =

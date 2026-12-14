@@ -7,6 +7,9 @@ query Viewer {
     avatar {
       medium
     }
+    options {
+      titleLanguage
+    }
     mediaListOptions {
       animeList {
         customLists
