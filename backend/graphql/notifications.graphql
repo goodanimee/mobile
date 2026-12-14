@@ -1,0 +1,354 @@
+query GetNotifications(
+  $page: Int
+  $perPage: Int
+  $typeIn: [NotificationType]
+  $resetNotificationCount: Boolean
+) {
+  Page(page: $page, perPage: $perPage) {
+    pageInfo {
+      hasNextPage
+      currentPage
+      lastPage
+      total
+      perPage
+    }
+    notifications(
+      type_in: $typeIn
+      resetNotificationCount: $resetNotificationCount
+    ) {
+      __typename
+      ... on AiringNotification {
+        id
+        type
+        animeId
+        episode
+        contexts
+        createdAt
+        media {
+          ...NotificationMediaFields
+        }
+      }
+      ... on FollowingNotification {
+        id
+        type
+        userId
+        context
+        createdAt
+        user {
+          ...NotificationUserFields
+        }
+      }
+      ... on ActivityMessageNotification {
+        id
+        type
+        userId
+        activityId
+        context
+        createdAt
+        user {
+          ...NotificationUserFields
+        }
+      }
+      ... on ActivityMentionNotification {
+        id
+        type
+        userId
+        activityId
+        context
+        createdAt
+        user {
+          ...NotificationUserFields
+        }
+      }
+      ... on ActivityReplyNotification {
+        id
+        type
+        userId
+        activityId
+        context
+        createdAt
+        user {
+          ...NotificationUserFields
+        }
+      }
+      ... on ActivityReplySubscribedNotification {
+        id
+        type
+        userId
+        activityId
+        context
+        createdAt
+        user {
+          ...NotificationUserFields
+        }
+      }
+      ... on ActivityLikeNotification {
+        id
+        type
+        userId
+        activityId
+        context
+        createdAt
+        user {
+          ...NotificationUserFields
+        }
+      }
+      ... on ActivityReplyLikeNotification {
+        id
+        type
+        userId
+        activityId
+        context
+        createdAt
+        user {
+          ...NotificationUserFields
+        }
+      }
+      ... on ThreadCommentMentionNotification {
+        id
+        type
+        userId
+        commentId
+        context
+        createdAt
+        user {
+          ...NotificationUserFields
+        }
+        thread {
+          ...NotificationThreadFields
+        }
+        comment {
+          id
+          siteUrl
+        }
+      }
+      ... on ThreadCommentReplyNotification {
+        id
+        type
+        userId
+        commentId
+        context
+        createdAt
+        user {
+          ...NotificationUserFields
+        }
+        thread {
+          ...NotificationThreadFields
+        }
+        comment {
+          id
+          siteUrl
+        }
+      }
+      ... on ThreadCommentSubscribedNotification {
+        id
+        type
+        userId
+        commentId
+        context
+        createdAt
+        user {
+          ...NotificationUserFields
+        }
+        thread {
+          ...NotificationThreadFields
+        }
+        comment {
+          id
+          siteUrl
+        }
+      }
+      ... on ThreadCommentLikeNotification {
+        id
+        type
+        userId
+        commentId
+        context
+        createdAt
+        user {
+          ...NotificationUserFields
+        }
+        thread {
+          ...NotificationThreadFields
+        }
+        comment {
+          id
+          siteUrl
+        }
+      }
+      ... on ThreadLikeNotification {
+        id
+        type
+        userId
+        threadId
+        context
+        createdAt
+        user {
+          ...NotificationUserFields
+        }
+        thread {
+          ...NotificationThreadFields
+        }
+      }
+      ... on RelatedMediaAdditionNotification {
+        id
+        type
+        mediaId
+        context
+        createdAt
+        media {
+          ...NotificationMediaFields
+        }
+      }
+      ... on MediaDataChangeNotification {
+        id
+        type
+        mediaId
+        context
+        reason
+        createdAt
+        media {
+          ...NotificationMediaFields
+        }
+      }
+      ... on MediaMergeNotification {
+        id
+        type
+        mediaId
+        deletedMediaTitles
+        context
+        reason
+        createdAt
+        media {
+          ...NotificationMediaFields
+        }
+      }
+      ... on MediaDeletionNotification {
+        id
+        type
+        deletedMediaTitle
+        context
+        reason
+        createdAt
+      }
+      ... on MediaSubmissionUpdateNotification {
+        id
+        type
+        contexts
+        status
+        notes
+        submittedTitle
+        createdAt
+        media {
+          ...NotificationMediaFields
+        }
+      }
+      ... on StaffSubmissionUpdateNotification {
+        id
+        type
+        contexts
+        status
+        notes
+        createdAt
+        staff {
+          id
+          name {
+            full
+            native
+            userPreferred
+          }
+          image {
+            large
+            medium
+          }
+          siteUrl
+        }
+      }
+      ... on CharacterSubmissionUpdateNotification {
+        id
+        type
+        contexts
+        status
+        notes
+        createdAt
+        character {
+          id
+          name {
+            full
+            native
+            userPreferred
+          }
+          image {
+            large
+            medium
+          }
+          siteUrl
+        }
+      }
+      ... on FollowRequestNotification {
+        id
+        type
+        userId
+        context
+        pending
+        createdAt
+        user {
+          ...NotificationUserFields
+        }
+      }
+      ... on FollowRequestAcceptedNotification {
+        id
+        type
+        userId
+        context
+        createdAt
+        user {
+          ...NotificationUserFields
+        }
+      }
+    }
+  }
+}
+
+fragment NotificationUserFields on User {
+  id
+  name
+  avatar {
+    large
+    medium
+  }
+}
+
+fragment NotificationThreadFields on Thread {
+  id
+  title
+  siteUrl
+}
+
+fragment NotificationMediaFields on Media {
+  id
+  type
+  title {
+    english
+    native
+    romaji
+    userPreferred
+  }
+  averageScore: weightedScore
+  coverImage {
+    medium
+    large
+    extraLarge
+    color
+  }
+  episodes
+  chapters
+  volumes
+  format
+  isAdult
+  isFavourite
+  siteUrl
+  startDate {
+    year
+  }
+}

@@ -3,6 +3,7 @@ query Viewer {
     id
     name
     createdAt
+    unreadNotificationCount
     avatar {
       medium
     }
