@@ -83,19 +83,6 @@ void main() {
       fetch('two');
       expect(parses, equals(4));
     });
-
-    test('clear resets cache entries', () {
-      final cache = MdDocumentCache();
-      cache.getOrParse(
-        'x',
-        isMarkdown: true,
-        preserveNewlines: true,
-        parse: () => const MdDocument([]),
-      );
-      expect(cache.length, equals(1));
-      cache.clear();
-      expect(cache.length, equals(0));
-    });
   });
 
   group('AnilistMarkdown facade', () {

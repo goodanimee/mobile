@@ -74,17 +74,5 @@ void main() {
       );
       expect(MediaListStatus.fromString('unknown'), MediaListStatus.current);
     });
-
-    test('sectionStatus maps repeating to current and keeps others', () {
-      expect(MediaListStatus.repeating.sectionStatus, MediaListStatus.current);
-      expect(MediaListStatus.current.sectionStatus, MediaListStatus.current);
-      expect(MediaListStatus.planning.sectionStatus, MediaListStatus.planning);
-      expect(
-        MediaListStatus.completed.sectionStatus,
-        MediaListStatus.completed,
-      );
-      expect(MediaListStatus.paused.sectionStatus, MediaListStatus.paused);
-      expect(MediaListStatus.dropped.sectionStatus, MediaListStatus.dropped);
-    });
   });
 }

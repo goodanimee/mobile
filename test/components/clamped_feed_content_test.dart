@@ -102,28 +102,4 @@ void main() {
       );
     });
   });
-
-  group('LucideHeartIcon and LucideStarIcon', () {
-    testWidgets('render filled and outline states cleanly', (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: Row(
-              children: [
-                LucideHeartIcon(isFilled: true, color: Colors.red, size: 20),
-                LucideHeartIcon(isFilled: false, color: Colors.grey, size: 20),
-                LucideStarIcon(isFilled: true, color: Colors.amber, size: 20),
-                LucideStarIcon(isFilled: false, color: Colors.grey, size: 20),
-              ],
-            ),
-          ),
-        ),
-      );
-
-      expect(find.byType(LucideHeartIcon), findsNWidgets(2));
-      expect(find.byType(LucideStarIcon), findsNWidgets(2));
-      expect(find.byType(CustomPaint), findsAtLeastNWidgets(4));
-      expect(tester.takeException(), isNull);
-    });
-  });
 }

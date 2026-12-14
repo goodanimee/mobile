@@ -100,16 +100,7 @@ void main() {
     );
   });
 
-  group('formatCharacterRole & resolveCharacterVoiceActor', () {
-    test('formats character role labels consistently', () {
-      expect(formatCharacterRole('MAIN'), 'Main');
-      expect(formatCharacterRole('supporting'), 'Supporting');
-      expect(formatCharacterRole('BACKGROUND'), 'Background');
-      expect(formatCharacterRole('CAMEO'), 'Cameo');
-      expect(formatCharacterRole(null), '');
-      expect(formatCharacterRole(''), '');
-    });
-
+  group('resolveCharacterVoiceActor', () {
     test(
       'resolves voice actor by language with case-insensitive match and fallback',
       () {

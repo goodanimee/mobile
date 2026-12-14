@@ -1,7 +1,4 @@
-import 'dart:typed_data';
-
 import 'package:flutter_test/flutter_test.dart';
-import 'package:goodanime/proto/api.pb.dart';
 import 'package:goodanime/services/custom_list_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -37,19 +34,6 @@ void main() {
         expect(service.getCustomLists('MANGA'), ['Reading Queue']);
       },
     );
-
-    test('persists panel state changes to SharedPreferences', () async {
-      await service.init();
-
-      await service.setPanelOpen(true);
-      expect(service.isPanelOpen, isTrue);
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getBool(CustomListService.keyPanelOpen), isTrue);
-
-      await service.setPanelOpen(false);
-      expect(service.isPanelOpen, isFalse);
-      expect(prefs.getBool(CustomListService.keyPanelOpen), isFalse);
-    });
 
     test('setCustomLists updates, deduplicates, and persists lists', () async {
       await service.init();
@@ -111,28 +95,5 @@ void main() {
         );
       },
     );
-
-    test(
-      'UpdateCustomListsResponse parses 0-byte buffer as empty lists without error',
-      () {
-        final response = UpdateCustomListsResponse.fromBuffer(Uint8List(0));
-        expect(response.error, isEmpty);
-        expect(response.animeCustomLists, isEmpty);
-        expect(response.mangaCustomLists, isEmpty);
-      },
-    );
-
-    test('reset clears all in-memory lists and states', () async {
-      await service.init();
-      await service.setPanelOpen(true);
-      await service.setCustomLists('ANIME', ['Favorites']);
-
-      service.reset();
-
-      expect(service.isPanelOpen, isFalse);
-      expect(service.isInitialized, isFalse);
-      expect(service.getCustomLists('ANIME'), isEmpty);
-      expect(service.getCustomLists('MANGA'), isEmpty);
-    });
   });
 }

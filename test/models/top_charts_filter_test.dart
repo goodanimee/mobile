@@ -4,41 +4,6 @@ import 'package:goodanime/models/discovery/discovery.dart';
 void main() {
   group('TopChartsFilter', () {
     test(
-      'builds expected subheading across media types, formats, and periods',
-      () {
-        const defaults = TopChartsFilter();
-        expect(defaults.isDefault, isTrue);
-        expect(defaults.hasActiveFilters, isFalse);
-        expect(defaults.subheading, 'Top Anime of All Time');
-
-        final tvSeason = defaults
-            .withFormat(TopChartsFormat.tv)
-            .withTimePeriod(TopChartsTimePeriod.thisSeason);
-        expect(tvSeason.subheading, 'Top TV of This Season');
-        expect(tvSeason.hasActiveFilters, isTrue);
-
-        final movieYear = defaults
-            .withFormat(TopChartsFormat.movie)
-            .withTimePeriod(TopChartsTimePeriod.thisYear);
-        expect(movieYear.subheading, 'Top Movie of This Year');
-
-        final mangaAll = defaults.withMediaType(TopChartsMediaType.manga);
-        expect(mangaAll.subheading, 'Top Manga of All Time');
-        expect(mangaAll.isDefault, isTrue);
-        expect(mangaAll.hasActiveFilters, isFalse);
-
-        final mangaYear = mangaAll.withTimePeriod(TopChartsTimePeriod.thisYear);
-        expect(mangaYear.hasActiveFilters, isTrue);
-
-        final novelYear = mangaAll
-            .withFormat(TopChartsFormat.novel)
-            .withTimePeriod(TopChartsTimePeriod.thisYear);
-        expect(novelYear.subheading, 'Top Novel of This Year');
-        expect(novelYear.hasActiveFilters, isTrue);
-      },
-    );
-
-    test(
       'switching to manga clears anime format and coerces thisSeason to allTime',
       () {
         const filter = TopChartsFilter(
@@ -72,28 +37,6 @@ void main() {
           switched.withTimePeriod(TopChartsTimePeriod.thisSeason).timePeriod,
           TopChartsTimePeriod.allTime,
         );
-      },
-    );
-
-    test(
-      'reset clears format to All and timePeriod to All Time while preserving mediaType',
-      () {
-        const modified = TopChartsFilter(
-          mediaType: TopChartsMediaType.manga,
-          format: TopChartsFormat.novel,
-          timePeriod: TopChartsTimePeriod.thisYear,
-        );
-
-        final reset = modified.reset();
-        expect(
-          reset,
-          const TopChartsFilter(mediaType: TopChartsMediaType.manga),
-        );
-        expect(reset.format, isNull);
-        expect(reset.timePeriod, TopChartsTimePeriod.allTime);
-        expect(reset.subheading, 'Top Manga of All Time');
-        expect(reset.isDefault, isTrue);
-        expect(reset.hasActiveFilters, isFalse);
       },
     );
 

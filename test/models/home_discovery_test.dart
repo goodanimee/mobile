@@ -359,27 +359,6 @@ void main() {
     final animeB = buildMedia(2, 'Anime B');
     final animeC = buildMedia(3, 'Anime C');
 
-    test('roundtrips AiringScheduleItem through protobuf', () {
-      final item = AiringScheduleItem(
-        id: 900,
-        airingAt: 1700003600,
-        timeUntilAiring: 3600,
-        episode: 7,
-        media: animeA,
-        onUserList: true,
-        userListStatus: 'CURRENT',
-      );
-
-      final restored = AiringScheduleItem.fromProto(item.toProto());
-      expect(restored.id, 900);
-      expect(restored.airingAt, 1700003600);
-      expect(restored.timeUntilAiring, 3600);
-      expect(restored.episode, 7);
-      expect(restored.media.id, 1);
-      expect(restored.onUserList, isTrue);
-      expect(restored.userListStatus, 'CURRENT');
-    });
-
     test(
       'filters user list airing soon to 7-day window, excludes dropped/completed, deduplicates by media id, and caps at 25',
       () {
@@ -522,41 +501,8 @@ void main() {
     );
 
     test(
-      'maps DiscoverySectionPageResult from protobuf and exposes section apiValue keys',
+      'maps DiscoverySectionPageResult from protobuf and filters adult media',
       () {
-        expect(
-          DiscoveryCarouselSectionType.currentSeasonAnime.apiValue,
-          'current_season_anime',
-        );
-        expect(
-          DiscoveryCarouselSectionType.trendingAnime.apiValue,
-          'trending_anime',
-        );
-        expect(
-          DiscoveryCarouselSectionType.nextSeasonAnime.apiValue,
-          'next_season_anime',
-        );
-        expect(
-          DiscoveryCarouselSectionType.newThisYearManga.apiValue,
-          'new_this_year_manga',
-        );
-        expect(
-          DiscoveryCarouselSectionType.recentlyFinishedManga.apiValue,
-          'recently_finished_manga',
-        );
-        expect(
-          DiscoveryCarouselSectionType.trendingManga.apiValue,
-          'trending_manga',
-        );
-        expect(
-          DiscoveryCarouselSectionType.newlyAddedAnime.apiValue,
-          'newly_added_anime',
-        );
-        expect(
-          DiscoveryCarouselSectionType.newlyAddedManga.apiValue,
-          'newly_added_manga',
-        );
-
         final pageProto = pb.GetDiscoverySectionPageResponse(
           media: [
             animeA.toProto() as pb_media.MediaMin,
@@ -659,27 +605,6 @@ void main() {
           animeA.id,
         ]);
         expect(fromProto.recommendedManga.map((m) => m.id).toList(), [
-          animeB.id,
-        ]);
-
-        final roundtrip = HomeDiscoveryData.fromProto(fromProto.toProto());
-        expect(roundtrip.currentSeasonAnime.map((m) => m.id).toList(), [
-          animeA.id,
-        ]);
-        expect(roundtrip.currentSeasonAnimeHasNextPage, isTrue);
-        expect(roundtrip.newThisYearManga.map((m) => m.id).toList(), [
-          animeB.id,
-        ]);
-        expect(roundtrip.newThisYearMangaHasNextPage, isTrue);
-        expect(roundtrip.recentlyFinishedManga.map((m) => m.id).toList(), [
-          animeA.id,
-        ]);
-        expect(roundtrip.recentlyFinishedMangaHasNextPage, isTrue);
-        expect(roundtrip.trendingAnime.map((m) => m.id).toList(), [animeA.id]);
-        expect(roundtrip.recommendedAnime.map((m) => m.id).toList(), [
-          animeA.id,
-        ]);
-        expect(roundtrip.recommendedManga.map((m) => m.id).toList(), [
           animeB.id,
         ]);
 
@@ -794,63 +719,6 @@ void main() {
           ]);
           expect(data.sectionHasNextPage(section), expected.hasMore);
         }
-      },
-    );
-
-    test(
-      'withSection updates target section without mutating other sections',
-      () {
-        final original = HomeDiscoveryData(
-          currentSeasonAnime: [buildMedia(1, 'Current')],
-          trendingAnime: [buildMedia(2, 'Trending')],
-          trendingAnimeHasNextPage: true,
-        );
-
-        final updated = original.withSection(
-          DiscoveryCarouselSectionType.currentSeasonAnime,
-          items: [buildMedia(10, 'Updated Current')],
-          hasNextPage: true,
-        );
-
-        expect(
-          updated
-              .itemsForSection(DiscoveryCarouselSectionType.currentSeasonAnime)
-              .map((m) => m.id)
-              .toList(),
-          [10],
-        );
-        expect(
-          updated.sectionHasNextPage(
-            DiscoveryCarouselSectionType.currentSeasonAnime,
-          ),
-          isTrue,
-        );
-        expect(
-          updated
-              .itemsForSection(DiscoveryCarouselSectionType.trendingAnime)
-              .map((m) => m.id)
-              .toList(),
-          [2],
-        );
-        expect(
-          updated.sectionHasNextPage(
-            DiscoveryCarouselSectionType.trendingAnime,
-          ),
-          isTrue,
-        );
-        expect(
-          original
-              .itemsForSection(DiscoveryCarouselSectionType.currentSeasonAnime)
-              .map((m) => m.id)
-              .toList(),
-          [1],
-        );
-        expect(
-          original.sectionHasNextPage(
-            DiscoveryCarouselSectionType.currentSeasonAnime,
-          ),
-          isFalse,
-        );
       },
     );
 

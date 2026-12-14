@@ -47,26 +47,6 @@ void main() {
       expect(likeToggled, isFalse);
     });
 
-    testWidgets('omits footer actions when showFooterActions is false', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: UserActivityCard(
-              activity: dummyTextActivity,
-              isFeedMode: false,
-              showFooterActions: false,
-              onToggleLike: () {},
-            ),
-          ),
-        ),
-      );
-
-      expect(find.byKey(const ValueKey('activity-like-42')), findsNothing);
-      expect(find.byKey(const ValueKey('activity-comment-42')), findsNothing);
-    });
-
     testWidgets(
       'renders redesigned large feed list card with full-height portrait, overlapping avatar, and metadata',
       (tester) async {

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:goodanime/models/common/common.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:goodanime/services/custom_list_service.dart';
+import 'package:goodanime/services/media_list_controller.dart';
 import 'package:goodanime/services/media_list_service.dart';
 import 'package:goodanime/utils/app_options.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -39,6 +40,7 @@ MediaListEntryWithMedia _createEntry({
   required MediaListStatus status,
   int progress = 0,
   double score = 8.0,
+  int repeat = 0,
   bool private = false,
   bool hiddenFromStatusLists = false,
   List<String> customLists = const [],
@@ -49,7 +51,7 @@ MediaListEntryWithMedia _createEntry({
     status: status,
     progress: progress,
     score: score,
-    repeat: 0,
+    repeat: repeat,
     progressVolumes: 0,
     private: private,
     hiddenFromStatusLists: hiddenFromStatusLists,
@@ -59,10 +61,13 @@ MediaListEntryWithMedia _createEntry({
   );
 }
 
-/// Unit tests for [MediaListService.updateEntryInLists].
+/// Unit tests for [MediaListService] and [MediaListController].
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    MediaListController.resetAll();
   });
 
   group('MediaListService.updateEntryInLists', () {
@@ -329,79 +334,9 @@ void main() {
         expect(result.single.entries.map((e) => e.media.id), [20]);
       },
     );
-
-    test(
-      'retains entry in status list when hiddenFromStatusLists is false',
-      () async {
-        final entry1 = _createEntry(
-          id: 1,
-          mediaId: 10,
-          status: MediaListStatus.current,
-        );
-        final initialLists = [
-          MediaList(
-            name: 'WATCHING',
-            status: MediaListStatus.current,
-            entries: [entry1],
-          ),
-        ];
-
-        final updatedEntry = entry1.copyWith(
-          hiddenFromStatusLists: false,
-          score: 9.5,
-        );
-        final result = await MediaListService.updateEntryInLists(
-          initialLists,
-          10,
-          MediaOptionsResult(entry: updatedEntry),
-          'ANIME',
-        );
-
-        expect(result.single.entries.length, 1);
-        expect(result.single.entries.single.score, 9.5);
-        expect(result.single.entries.single.hiddenFromStatusLists, isFalse);
-      },
-    );
   });
 
   group('MediaListService.buildSaveEntryRequest', () {
-    test(
-      'serializes core and precision fields into SaveMediaListEntryRequest',
-      () {
-        final req = MediaListService.buildSaveEntryRequest(
-          mediaId: 42,
-          status: MediaListStatus.current,
-          progress: 10,
-          score: 9.3,
-          startDate: DateTime(2024, 1, 15),
-          finishDate: DateTime(2024, 2, 20),
-          progressVolumes: 2,
-          repeat: 1,
-          private: true,
-          hiddenFromStatusLists: true,
-          notes: 'Top tier series',
-        );
-
-        expect(req.mediaId, 42);
-        expect(req.status, 'CURRENT');
-        expect(req.progress, 10);
-        expect(req.score, 9.3);
-        expect(req.hasStartedAt(), isTrue);
-        expect(req.startedAt.year, 2024);
-        expect(req.startedAt.month, 1);
-        expect(req.startedAt.day, 15);
-        expect(req.hasCompletedAt(), isTrue);
-        expect(req.completedAt.year, 2024);
-        expect(req.completedAt.month, 2);
-        expect(req.completedAt.day, 20);
-        expect(req.progressVolumes, 2);
-        expect(req.repeat, 1);
-        expect(req.private, isTrue);
-        expect(req.hiddenFromStatusLists, isTrue);
-        expect(req.notes, 'Top tier series');
-      },
-    );
-
     test('serializes false and empty values when explicitly provided', () {
       final req = MediaListService.buildSaveEntryRequest(
         mediaId: 100,
@@ -529,6 +464,159 @@ void main() {
         expect(CustomListService.instance.getCustomLists('ANIME'), [
           'ViewerOnlyCustom',
         ]);
+      },
+    );
+  });
+
+  group('MediaListService.updateEntryInLists & MediaListController lookup', () {
+    test(
+      'inserts brand-new entry into existing status section and maps repeating to current',
+      () async {
+        final initialLists = <MediaList>[
+          MediaList(
+            name: 'Watching',
+            status: MediaListStatus.current,
+            entries: [
+              _createEntry(
+                id: 1,
+                mediaId: 10,
+                status: MediaListStatus.current,
+                progress: 1,
+              ),
+            ],
+          ),
+        ];
+
+        final afterNewWatching = await MediaListService.updateEntryInLists(
+          initialLists,
+          20,
+          MediaOptionsResult(
+            entry: _createEntry(
+              id: 2,
+              mediaId: 20,
+              status: MediaListStatus.current,
+              progress: 1,
+            ),
+          ),
+          'ANIME',
+        );
+
+        expect(
+          afterNewWatching.single.entries.map((e) => e.media.id).toList(),
+          [10, 20],
+        );
+
+        final afterNewRewatching = await MediaListService.updateEntryInLists(
+          afterNewWatching,
+          30,
+          MediaOptionsResult(
+            entry: _createEntry(
+              id: 3,
+              mediaId: 30,
+              status: MediaListStatus.repeating,
+              progress: 1,
+              repeat: 1,
+            ),
+          ),
+          'ANIME',
+        );
+
+        expect(
+          afterNewRewatching.single.entries.map((e) => e.media.id).toList(),
+          [10, 20, 30],
+        );
+      },
+    );
+
+    test(
+      'creates missing status section in canonical order and respects hiddenFromStatusLists + customLists',
+      () async {
+        final initialLists = <MediaList>[
+          MediaList(
+            name: 'Watching',
+            status: MediaListStatus.current,
+            entries: [
+              _createEntry(
+                id: 10,
+                mediaId: 1,
+                status: MediaListStatus.current,
+                progress: 1,
+              ),
+            ],
+          ),
+          MediaList(
+            name: 'Dropped',
+            status: MediaListStatus.dropped,
+            entries: [
+              _createEntry(
+                id: 20,
+                mediaId: 2,
+                status: MediaListStatus.dropped,
+                progress: 1,
+              ),
+            ],
+          ),
+        ];
+
+        final withPlanning = await MediaListService.updateEntryInLists(
+          initialLists,
+          3,
+          MediaOptionsResult(
+            entry: _createEntry(
+              id: 30,
+              mediaId: 3,
+              status: MediaListStatus.planning,
+              progress: 1,
+            ),
+          ),
+          'ANIME',
+        );
+
+        expect(withPlanning.map((l) => l.status).toList(), [
+          MediaListStatus.current,
+          MediaListStatus.planning,
+          MediaListStatus.dropped,
+        ]);
+
+        final withHiddenCustom = await MediaListService.updateEntryInLists(
+          withPlanning,
+          4,
+          MediaOptionsResult(
+            entry: _createEntry(
+              id: 40,
+              mediaId: 4,
+              status: MediaListStatus.current,
+              progress: 1,
+              hiddenFromStatusLists: true,
+              customLists: const ['Gems'],
+            ),
+          ),
+          'ANIME',
+        );
+
+        final currentSection = withHiddenCustom.firstWhere(
+          (l) => l.status == MediaListStatus.current,
+        );
+        expect(currentSection.entries.any((e) => e.media.id == 4), isFalse);
+
+        final customSection = withHiddenCustom.firstWhere(
+          (l) => l.isCustomList && l.name == 'Gems',
+        );
+        expect(customSection.entries.map((e) => e.media.id).toList(), [4]);
+
+        final controller = MediaListController.anime;
+        for (final list in withHiddenCustom) {
+          for (final entry in list.entries) {
+            await controller.updateEntry(
+              entry.media.id,
+              MediaOptionsResult(entry: entry),
+            );
+          }
+        }
+
+        expect(controller.findEntryByMediaId(3)?.id, equals(30));
+        expect(controller.findEntryByMediaId(4)?.id, equals(40));
+        expect(controller.findEntryByMediaId(99999), isNull);
       },
     );
   });

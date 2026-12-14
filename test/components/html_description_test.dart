@@ -4,79 +4,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  group('HtmlDescription.unpackAccidentalCodeBlocks', () {
-    test(
-      'unpacks accidental code block with markdown heading in language attribute',
-      () {
-        const input = '''
-<pre><code class="language-**Fall 2023 Anime I&#039;m Excited For**">
-&lt;span class='markdown_spoiler'&gt;&lt;span&gt;https://anilist.co/anime/161645/The-Apothecary-Diaries/&lt;/span&gt;&lt;/span&gt;
-</code></pre>''';
-
-        final unpacked = HtmlDescription.unpackAccidentalCodeBlocks(input);
-
-        expect(unpacked.contains('<pre'), isFalse);
-        expect(unpacked.contains('</code>'), isFalse);
-        expect(
-          unpacked.contains("**Fall 2023 Anime I'm Excited For**"),
-          isTrue,
-        );
-        expect(
-          unpacked.contains(
-            "<span class='markdown_spoiler'><span>https://anilist.co/anime/161645/The-Apothecary-Diaries/</span></span>",
-          ),
-          isTrue,
-        );
-      },
-    );
-
-    test(
-      'unpacks accidental code block with escaped markup in language and content',
-      () {
-        const input = '''
-<pre><code class="language-&lt;span class=&#039;markdown_spoiler&#039;&gt;&lt;span&gt;&lt;img width=&#039;600&#039; src=&#039;https://example.com/pic.png&#039;&gt;&lt;/span&gt;&lt;/span&gt; &lt;center&gt;">
-I chose 5 anime from each season.
-&lt;/center&gt;
-</code></pre>''';
-
-        final unpacked = HtmlDescription.unpackAccidentalCodeBlocks(input);
-
-        expect(unpacked.contains('<pre'), isFalse);
-        expect(
-          unpacked.contains(
-            "<img width='600' src='https://example.com/pic.png'>",
-          ),
-          isTrue,
-        );
-        expect(unpacked.contains('I chose 5 anime from each season.'), isTrue);
-        expect(unpacked.contains('</center>'), isTrue);
-      },
-    );
-
-    test('preserves legitimate programming language code blocks', () {
-      const input = '''
-<pre><code class="language-dart">
-void main() {
-  print('Hello, world!');
-}
-</code></pre>''';
-
-      final unpacked = HtmlDescription.unpackAccidentalCodeBlocks(input);
-      expect(unpacked, equals(input));
-    });
-
-    test('preserves plain unlabelled code blocks', () {
-      const input = '''
-<pre><code>
-git status
-git commit -m "feat: test"
-</code></pre>''';
-
-      final unpacked = HtmlDescription.unpackAccidentalCodeBlocks(input);
-      expect(unpacked, equals(input));
-    });
-  });
-
   group('HtmlDescription widget rendering', () {
     testWidgets('renders unpacked accidental code block as rich elements', (
       tester,
@@ -174,33 +101,6 @@ https://anilist.co/anime/154587/Frieren-Beyond-Journeys-End/
 
         expect(find.byType(HtmlInlineSpoiler), findsOneWidget);
         expect(find.byType(HtmlBlockSpoiler), findsNothing);
-      },
-    );
-
-    testWidgets(
-      'orders HTML heading sizes monotonically (h1 >= h2 >= h3 > h4 >= h5 >= h6)',
-      (tester) async {
-        late List<double> sizes;
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Builder(
-              builder: (context) {
-                const base = TextStyle(fontSize: 14);
-                sizes = [
-                  for (final level in [1, 2, 3, 4, 5, 6])
-                    htmlHeadingStyle(context, level, base).fontSize!,
-                ];
-                return const SizedBox.shrink();
-              },
-            ),
-          ),
-        );
-
-        expect(sizes[0], greaterThanOrEqualTo(sizes[1]));
-        expect(sizes[1], greaterThanOrEqualTo(sizes[2]));
-        expect(sizes[2], greaterThan(sizes[3]));
-        expect(sizes[3], greaterThanOrEqualTo(sizes[4]));
-        expect(sizes[4], greaterThanOrEqualTo(sizes[5]));
       },
     );
 

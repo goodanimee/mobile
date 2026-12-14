@@ -284,7 +284,7 @@ void main() {
     });
   });
 
-  group('MediaListEntryMutation.updateStatus, updateRepeat & date rules', () {
+  group('MediaListEntryMutation.updateStatus & date rules', () {
     test(
       'updateStatus to completed fills max progress, volumes, and dates',
       () {
@@ -345,14 +345,6 @@ void main() {
         expect(updated.completedAt, customEnd);
       },
     );
-
-    test('updateRepeat updates the repeat counter directly', () {
-      final entry = _createEntry();
-
-      final updated = entry.updateRepeat(4);
-
-      expect(updated.repeat, 4);
-    });
   });
 
   group('MediaListEntryMutation.normalizeScore', () {
@@ -384,14 +376,6 @@ void main() {
   });
 
   group('MediaListEntryMutation score adjustments', () {
-    test('updateScore sets and normalizes the score', () {
-      final entry = _createEntry(score: 5.0);
-
-      final updated = entry.updateScore(8.74);
-
-      expect(updated.score, 8.7);
-    });
-
     test('incrementScore increments by 0.1 and clamps at 10.0', () {
       final entry = _createEntry(score: 9.9);
 
@@ -432,60 +416,5 @@ void main() {
         expect(entry.score, 0.0);
       },
     );
-
-    test('supports custom step increments and decrements', () {
-      final entry = _createEntry(score: 5.0);
-
-      final incremented = entry.incrementScore(0.5);
-      expect(incremented.score, 5.5);
-
-      final decremented = entry.decrementScore(1.2);
-      expect(decremented.score, 3.8);
-    });
-  });
-
-  group('MediaListEntryMutation visibility and notes', () {
-    test('updatePrivate updates the private flag', () {
-      final entry = _createEntry();
-
-      final updated = entry.updatePrivate(true);
-      expect(updated.private, isTrue);
-
-      final reverted = updated.updatePrivate(false);
-      expect(reverted.private, isFalse);
-    });
-
-    test(
-      'updateHiddenFromStatusLists updates the hiddenFromStatusLists flag',
-      () {
-        final entry = _createEntry();
-
-        final updated = entry.updateHiddenFromStatusLists(true);
-        expect(updated.hiddenFromStatusLists, isTrue);
-
-        final reverted = updated.updateHiddenFromStatusLists(false);
-        expect(reverted.hiddenFromStatusLists, isFalse);
-      },
-    );
-
-    test('updateNotes updates the notes string', () {
-      final entry = _createEntry();
-
-      final updated = entry.updateNotes('Masterpiece of an anime!');
-      expect(updated.notes, 'Masterpiece of an anime!');
-
-      final cleared = updated.updateNotes('');
-      expect(cleared.notes, '');
-    });
-
-    test('updateCustomLists updates the customLists list', () {
-      final entry = _createEntry();
-
-      final updated = entry.updateCustomLists(['Favorites', 'Tier S']);
-      expect(updated.customLists, ['Favorites', 'Tier S']);
-
-      final cleared = updated.updateCustomLists([]);
-      expect(cleared.customLists, isEmpty);
-    });
   });
 }

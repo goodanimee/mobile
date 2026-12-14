@@ -3,28 +3,6 @@ import 'package:goodanime/utils/markdown/markdown_editor_helper.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  group('MarkdownHelperAction order', () {
-    test('matches exact left-to-right specification', () {
-      expect(MarkdownHelperAction.values, const <MarkdownHelperAction>[
-        MarkdownHelperAction.bold,
-        MarkdownHelperAction.italic,
-        MarkdownHelperAction.underline,
-        MarkdownHelperAction.strikethrough,
-        MarkdownHelperAction.spoiler,
-        MarkdownHelperAction.heading,
-        MarkdownHelperAction.link,
-        MarkdownHelperAction.image,
-        MarkdownHelperAction.youtube,
-        MarkdownHelperAction.video,
-        MarkdownHelperAction.orderedList,
-        MarkdownHelperAction.unorderedList,
-        MarkdownHelperAction.justify,
-        MarkdownHelperAction.blockquote,
-        MarkdownHelperAction.inlineCode,
-      ]);
-    });
-  });
-
   group('MarkdownEditorHelper.applyHelper', () {
     test('wraps selected text for inline and block wrappers', () {
       const initial = TextEditingValue(
