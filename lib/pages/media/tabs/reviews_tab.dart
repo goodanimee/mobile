@@ -251,9 +251,6 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
     final cardWidth = (screenWidth * 0.84).clamp(280.0, 420.0);
-    const carouselHeight = 270.0;
-    const spacing = 12.0;
-    final rowHeight = (carouselHeight - spacing) / 2;
 
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -263,62 +260,15 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
             title: 'Reviews',
             topSpacing: 0,
             children: [
-              SizedBox(
-                height: carouselHeight,
-                child: PagedScrollListener(
-                  axis: Axis.horizontal,
-                  onLoadMore: _loadMore,
-                  hasMore: _hasNextPage,
-                  isLoading: _isFetchingMore,
-                  child: ListView.builder(
-                    scrollDirection: Axis.horizontal,
-                    padding: EdgeInsets.zero,
-                    itemCount:
-                        ((_reviews.length / 2).ceil()) +
-                        (_isFetchingMore ? 1 : 0),
-                    itemBuilder: (context, index) {
-                      if (index == (_reviews.length / 2).ceil()) {
-                        return const Padding(
-                          padding: EdgeInsets.only(left: 16, right: 16),
-                          child: Center(
-                            child: AppLoadingIndicator(topPadding: 0),
-                          ),
-                        );
-                      }
-
-                      final firstIdx = index * 2;
-                      final secondIdx = firstIdx + 1;
-
-                      return Padding(
-                        padding: EdgeInsets.only(
-                          right: index == ((_reviews.length / 2).ceil()) - 1
-                              ? 0
-                              : spacing,
-                        ),
-                        child: SizedBox(
-                          width: cardWidth,
-                          child: Column(
-                            children: [
-                              SizedBox(
-                                height: rowHeight,
-                                child: _buildReviewCard(firstIdx),
-                              ),
-                              if (secondIdx < _reviews.length) ...[
-                                const SizedBox(height: spacing),
-                                SizedBox(
-                                  height: rowHeight,
-                                  child: _buildReviewCard(secondIdx),
-                                ),
-                              ] else ...[
-                                const Spacer(),
-                              ],
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
+              TwoRowHorizontalCarousel<ReviewNode>(
+                items: _reviews,
+                height: 270.0,
+                cardWidth: cardWidth,
+                hasMore: _hasNextPage,
+                isLoadingMore: _isFetchingMore,
+                onLoadMore: _loadMore,
+                itemBuilder: (context, review, index) =>
+                    _buildReviewCard(review, index),
               ),
             ],
           ),
@@ -327,7 +277,7 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
         Section(
           title: 'Recent Activity',
           topSpacing: _reviews.isEmpty ? 0 : 8,
-          children: [_buildActivitiesSection()],
+          children: [_buildActivitiesSection(cardWidth)],
         ),
       ],
     );
@@ -338,7 +288,7 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
     );
   }
 
-  Widget _buildActivitiesSection() {
+  Widget _buildActivitiesSection(double cardWidth) {
     if (_isLoadingActivities) {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 32),
@@ -358,91 +308,16 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
       );
     }
 
-    if (_activities.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                LucideIcons.history,
-                size: 40,
-                color: textHint.withValues(alpha: 0.33),
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'No recent activities found',
-                style: TextStyle(color: textMuted, fontSize: 14),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    final screenWidth = MediaQuery.of(context).size.width;
-    final cardWidth = (screenWidth * 0.84).clamp(280.0, 420.0);
-    const carouselHeight = 172.0;
-    const spacing = 12.0;
-    final rowHeight = (carouselHeight - spacing) / 2;
-
-    return SizedBox(
-      height: carouselHeight,
-      child: PagedScrollListener(
-        axis: Axis.horizontal,
-        onLoadMore: _loadMoreActivities,
-        hasMore: _activitiesHasNextPage,
-        isLoading: _isFetchingMoreActivities,
-        child: ListView.builder(
-          scrollDirection: Axis.horizontal,
-          padding: EdgeInsets.zero,
-          itemCount:
-              ((_activities.length / 2).ceil()) +
-              (_isFetchingMoreActivities ? 1 : 0),
-          itemBuilder: (context, index) {
-            if (index == (_activities.length / 2).ceil()) {
-              return const Padding(
-                padding: EdgeInsets.only(left: 16, right: 16),
-                child: Center(child: AppLoadingIndicator(topPadding: 0)),
-              );
-            }
-
-            final firstIdx = index * 2;
-            final secondIdx = firstIdx + 1;
-
-            return Padding(
-              padding: EdgeInsets.only(
-                right: index == ((_activities.length / 2).ceil()) - 1
-                    ? 0
-                    : spacing,
-              ),
-              child: SizedBox(
-                width: cardWidth,
-                child: Column(
-                  children: [
-                    SizedBox(
-                      height: rowHeight,
-                      width: double.infinity,
-                      child: _buildActivityCard(_activities[firstIdx]),
-                    ),
-                    if (secondIdx < _activities.length) ...[
-                      const SizedBox(height: spacing),
-                      SizedBox(
-                        height: rowHeight,
-                        width: double.infinity,
-                        child: _buildActivityCard(_activities[secondIdx]),
-                      ),
-                    ] else ...[
-                      const Spacer(),
-                    ],
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
-      ),
+    return TwoRowHorizontalCarousel<ListActivity>(
+      items: _activities,
+      height: 172.0,
+      cardWidth: cardWidth,
+      hasMore: _activitiesHasNextPage,
+      isLoadingMore: _isFetchingMoreActivities,
+      onLoadMore: _loadMoreActivities,
+      emptyMessage: 'No recent activities found',
+      emptyIcon: LucideIcons.history,
+      itemBuilder: (context, activity, index) => _buildActivityCard(activity),
     );
   }
 
@@ -703,10 +578,7 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
     );
   }
 
-  Widget _buildReviewCard(int index) {
-    if (index >= _reviews.length) return const SizedBox.shrink();
-
-    final review = _reviews[index];
+  Widget _buildReviewCard(ReviewNode review, int index) {
     return ReviewCard(
       review: review,
       onUserTap: widget.onUserTap,

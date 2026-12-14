@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../theme/theme.dart';
 import '../../utils/utils.dart';
-import 'lucide_icons_helper.dart';
+import 'favourite_icon_button.dart';
 
 /// Sticky app bar header for detail screens with title and optional favourite action
 class DetailHeader extends StatelessWidget {
@@ -99,23 +99,10 @@ class DetailHeader extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    GestureDetector(
-                      onTap: isFavouriteLoading ? null : onToggleFavourite,
-                      child: isFavouriteLoading
-                          ? const SizedBox(
-                              width: 24,
-                              height: 24,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.5,
-                                color: textPrimary,
-                              ),
-                            )
-                          : LucideHeartIcon(
-                              isFilled: isFavourite,
-                              color: isFavourite
-                                  ? Colors.redAccent.shade400
-                                  : textPrimary,
-                            ),
+                    FavouriteIconButton(
+                      isFavourite: isFavourite,
+                      isLoading: isFavouriteLoading,
+                      onTap: onToggleFavourite,
                     ),
                   ],
                 ),

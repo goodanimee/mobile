@@ -10,6 +10,7 @@ import '../../services/media_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_navigation.dart';
 import '../../utils/app_options.dart';
+import '../../utils/detail_page_helpers.dart';
 
 /// A page displaying details for a production studio
 class StudioPage extends StatefulWidget {
@@ -32,6 +33,7 @@ class StudioPage extends StatefulWidget {
 }
 
 class _StudioPageState extends State<StudioPage> {
+  final DetailFetchController _fetchController = DetailFetchController();
   final List<MediaMin> _mediaNodes = [];
   int _currentPage = 1;
   bool _hasNextPage = false;
@@ -47,103 +49,87 @@ class _StudioPageState extends State<StudioPage> {
     _fetchStudioDetails();
   }
 
-  Future<void> _fetchStudioDetails() async {
-    try {
-      final data = widget.fetchStudioOverride != null
-          ? await widget.fetchStudioOverride!(widget.studioId, 1)
-          : await MediaService.getStudio(
-              widget.studioId,
-              1,
-              onBackgroundUpdated: (fresh) {
-                if (!mounted) return;
-                setState(() {
-                  _studio = fresh;
-                  _mediaNodes
-                    ..clear()
-                    ..addAll(fresh.media?.nodes ?? []);
-                  _hasNextPage = fresh.media?.pageInfo.hasNextPage ?? false;
-                  _isLoading = false;
-                  _error = null;
-                });
-              },
-              onBackgroundError: (error) {
-                if (mounted && error is RateLimitException) {
-                  AppNavigation.showRateLimitToast();
-                }
-              },
-            );
-      if (mounted) {
-        setState(() {
-          _studio = data;
-          _mediaNodes.clear();
-          _mediaNodes.addAll(data.media?.nodes ?? []);
-          _hasNextPage = data.media?.pageInfo.hasNextPage ?? false;
-          _currentPage = 1;
-          _isLoading = false;
-          _error = null;
-        });
-      }
-    } on RateLimitException {
-      if (!mounted) return;
-      if (_studio != null) {
-        setState(() {
-          _isLoading = false;
-          _error = null;
-        });
-        AppNavigation.showRateLimitToast();
-        return;
-      }
-      setState(() {
-        _isLoading = true;
-        _error = null;
-      });
-      AppNavigation.handleColdRateLimit(context);
-    } catch (e) {
-      if (!mounted) return;
-      if (_studio != null) {
-        setState(() => _isLoading = false);
-        return;
-      }
-      setState(() {
-        _error = 'Failed to load studio: $e';
-        _isLoading = false;
-      });
-      AppNavigation.showSnackBar('Failed to load studio details.');
-    }
+  @override
+  void dispose() {
+    _fetchController.dispose();
+    super.dispose();
   }
 
-  Future<void> _toggleFavourite() async {
-    if (_studio == null || _isFavouriteLoading) return;
-
-    setState(() {
-      _isFavouriteLoading = true;
-    });
-
-    try {
-      await MediaService.toggleFavouriteStudio(_studio!.id);
-      if (mounted) {
-        setState(() {
-          final wasFav = _studio!.isFavourite ?? false;
-          final currentCount = _studio!.favourites ?? 0;
-          _studio = _studio!.copyWith(
-            isFavourite: !wasFav,
-            favourites: !wasFav
-                ? currentCount + 1
-                : (currentCount > 0 ? currentCount - 1 : 0),
-          );
-          _isFavouriteLoading = false;
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _isFavouriteLoading = false;
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to update favourite: $e')),
+  Future<void> _fetchStudioDetails() {
+    return _fetchController.load<Studio>(
+      context: () => context,
+      isMounted: () => mounted,
+      fetch: (onBackgroundUpdated, onBackgroundError) {
+        if (widget.fetchStudioOverride != null) {
+          return widget.fetchStudioOverride!(widget.studioId, 1);
+        }
+        return MediaService.getStudio(
+          widget.studioId,
+          1,
+          onBackgroundUpdated: onBackgroundUpdated,
+          onBackgroundError: onBackgroundError,
         );
-      }
-    }
+      },
+      hasData: () => _studio != null,
+      onData: (data, {required isBackgroundUpdate}) {
+        setState(() {
+          _studio = data;
+          _mediaNodes
+            ..clear()
+            ..addAll(data.media?.nodes ?? []);
+          _hasNextPage = data.media?.pageInfo.hasNextPage ?? false;
+          if (!isBackgroundUpdate) {
+            _currentPage = 1;
+          }
+          _isLoading = false;
+          _error = null;
+        });
+      },
+      onRateLimitedWithData: () {
+        setState(() {
+          _isLoading = false;
+          _error = null;
+        });
+      },
+      onColdRateLimit: () {
+        setState(() {
+          _isLoading = true;
+          _error = null;
+        });
+      },
+      onErrorWithData: () => setState(() => _isLoading = false),
+      onError: (message) {
+        setState(() {
+          _error = message;
+          _isLoading = false;
+        });
+      },
+      errorPrefix: 'Failed to load studio',
+      errorSnackBarMessage: 'Failed to load studio details.',
+    );
+  }
+
+  Future<void> _toggleFavourite() {
+    return DetailPageHelpers.toggleFavourite<Studio>(
+      context: context,
+      isMounted: () => mounted,
+      current: _studio,
+      isLoading: _isFavouriteLoading,
+      setLoading: (loading) => setState(() => _isFavouriteLoading = loading),
+      optimisticValue: (previous) {
+        final wasFav = previous.isFavourite ?? false;
+        return previous.copyWith(
+          isFavourite: !wasFav,
+          favourites: DetailPageHelpers.nextFavouriteCount(
+            previous.favourites ?? 0,
+            wasFav,
+          ),
+        );
+      },
+      applyState: (value) => setState(() => _studio = value),
+      performToggle: (previous) =>
+          MediaService.toggleFavouriteStudio(previous.id),
+    );
   }
 
   Future<void> _loadMore() async {
@@ -197,86 +183,28 @@ class _StudioPageState extends State<StudioPage> {
         },
       );
     } else {
-      if (_mediaNodes.isEmpty) {
-        body = Center(
-          child: Text(
-            'No media found for this studio',
-            style: TextStyle(color: textMuted, fontSize: fontBody(context)),
+      body = PagedScrollListener(
+        onLoadMore: _loadMore,
+        hasMore: _hasNextPage && _mediaNodes.isNotEmpty,
+        isLoading: _isFetchingMore || _isLoading,
+        child: YearGroupedList<MediaMin>(
+          items: _mediaNodes,
+          yearOf: (media) => media.startYear,
+          emptyMessage: 'No media found for this studio',
+          emptyFontSize: fontBody(context),
+          emptyPadding: EdgeInsets.zero,
+          isLoadingMore: _isFetchingMore,
+          shrinkWrap: false,
+          physics: null,
+          bottomSpacerWhenDone: _hasNextPage ? 0 : 80,
+          itemBuilder: (context, media) => RelationCard.fromMedia(
+            media: media,
+            onTap: () => AppNavigation.toMedia(context, media.id),
+            onLongPress: () =>
+                unawaited(showMediaOptionsForMedia(context, media)),
           ),
-        );
-      } else {
-        final grouped = <String, List<MediaMin>>{};
-        for (final media in _mediaNodes) {
-          final year = media.startYear?.toString() ?? 'TBA';
-          grouped.putIfAbsent(year, () => []).add(media);
-        }
-
-        final flatList = <dynamic>[];
-        grouped.forEach((year, items) {
-          flatList.add(year);
-          flatList.addAll(items);
-        });
-
-        int itemCount = flatList.length;
-        if (_isFetchingMore) {
-          itemCount += 1;
-        } else if (!_hasNextPage) {
-          itemCount += 1;
-        }
-
-        body = PagedScrollListener(
-          onLoadMore: _loadMore,
-          hasMore: _hasNextPage,
-          isLoading: _isFetchingMore || _isLoading,
-          child: ListView.builder(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-            itemCount: itemCount,
-            itemBuilder: (context, index) {
-              if (index == flatList.length) {
-                if (_isFetchingMore) {
-                  return const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 20),
-                    child: Center(child: AppLoadingIndicator(topPadding: 0)),
-                  );
-                } else {
-                  return const SizedBox(height: 80);
-                }
-              }
-
-              final element = flatList[index];
-
-              if (element is String) {
-                return Padding(
-                  padding: const EdgeInsets.only(top: 20, bottom: 8),
-                  child: Text(
-                    element,
-                    style: TextStyle(
-                      color: textSecondary,
-                      fontSize: fontLarge(context),
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                );
-              }
-
-              final media = element as MediaMin;
-
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: SizedBox(
-                  height: 110,
-                  child: RelationCard.fromMedia(
-                    media: media,
-                    onTap: () => AppNavigation.toMedia(context, media.id),
-                    onLongPress: () =>
-                        unawaited(showMediaOptionsForMedia(context, media)),
-                  ),
-                ),
-              );
-            },
-          ),
-        );
-      }
+        ),
+      );
     }
 
     final isFav = _studio?.isFavourite ?? false;

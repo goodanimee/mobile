@@ -1,4 +1,5 @@
 import 'package:goodanime/models/common/common.dart';
+import 'package:goodanime/models/media/media.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,7 +9,7 @@ import 'stat_tooltip.dart';
 /// A widget displaying a horizontal bar showing the status distribution of an anime
 class StatusDistributionBar extends StatefulWidget {
   /// The distribution data
-  final List<dynamic> distribution;
+  final List<StatusDistribution> distribution;
 
   /// Whether this is for a manga
   final bool isManga;
@@ -70,13 +71,13 @@ class _StatusDistributionBarState extends State<StatusDistributionBar> {
                   child: Row(
                     children: (() {
                       final validItems = widget.distribution
-                          .where((item) => (item['amount'] as int? ?? 0) > 0)
+                          .where((item) => item.amount > 0)
                           .toList();
                       return validItems.asMap().entries.map((entry) {
                         final isLast = entry.key == validItems.length - 1;
                         final item = entry.value;
-                        final status = item['status']?.toString() ?? '';
-                        final amount = item['amount'] as int? ?? 0;
+                        final status = item.status;
+                        final amount = item.amount;
 
                         final gradientColors = _getStatusGradient(status);
                         final leftColor = gradientColors[0];
@@ -107,7 +108,10 @@ class _StatusDistributionBarState extends State<StatusDistributionBar> {
   }
 
   /// Shows a tooltip with detailed status distribution information
-  void _showStatusTooltip(BuildContext context, List<dynamic> distribution) {
+  void _showStatusTooltip(
+    BuildContext context,
+    List<StatusDistribution> distribution,
+  ) {
     StatTooltip.show(
       context: context,
       link: _statusLink,
@@ -131,8 +135,8 @@ class _StatusDistributionBarState extends State<StatusDistributionBar> {
               2: IntrinsicColumnWidth(),
             },
             children: distribution.map((item) {
-              final status = item['status']?.toString() ?? '';
-              final amount = item['amount'] as int? ?? 0;
+              final status = item.status;
+              final amount = item.amount;
               return TableRow(
                 children: [
                   Padding(

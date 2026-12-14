@@ -1,40 +1,38 @@
 import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/models/media/media.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../theme/theme.dart';
+import '../../../../utils/utils.dart';
 
-/// A pill-shaped widget displaying ranking information for an anime
+/// A pill-shaped widget displaying ranking information for a media item.
 class RankingPill extends StatelessWidget {
-  /// The ranking data
-  final Map<String, dynamic> ranking;
+  /// The ranking data.
+  final MediaRank ranking;
 
-  /// Creates a ranking pill
+  /// Creates a ranking pill.
   const RankingPill({super.key, required this.ranking});
 
   @override
-  /// Builds the ranking pill widget
   Widget build(BuildContext context) {
-    final type = ranking['type']?.toString().toUpperCase() ?? '';
+    final type = ranking.type.toUpperCase();
     final isRated = type == 'RATED';
     final isPopular = type == 'POPULAR';
-
-    final allTime = ranking['allTime'] == true;
-    final season = ranking['season']?.toString();
-    final year = ranking['year'];
-    final rank = ranking['rank'];
 
     final String titleText = isRated
         ? 'Highest Rated'
         : (isPopular ? 'Most Popular' : 'Ranked');
 
     String suffix = '';
-    if (allTime) {
+    if (ranking.allTime) {
       suffix = 'of All Time';
-    } else if (season != null || year != null) {
-      final parts = ['of'];
-      if (season != null) parts.add(_capitalize(season));
-      if (year != null) parts.add(year.toString());
+    } else if (ranking.season.isNotEmpty || ranking.year > 0) {
+      final parts = [
+        'of',
+        if (ranking.season.isNotEmpty) StringUtils.capitalize(ranking.season),
+        if (ranking.year > 0) ranking.year.toString(),
+      ];
       suffix = parts.join(' ');
     }
 
@@ -72,7 +70,7 @@ class RankingPill extends StatelessWidget {
             child: Align(
               alignment: Alignment.centerRight,
               child: Text(
-                '#$rank',
+                '#${ranking.rank}',
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 15,
@@ -86,7 +84,7 @@ class RankingPill extends StatelessWidget {
     );
   }
 
-  /// Builds a gradient icon based on the ranking type
+  /// Builds a gradient icon based on the ranking type.
   Widget _buildPremiumIcon(bool isRated, bool isPopular) {
     final List<Color> colors = isRated
         ? goldGradient
@@ -116,11 +114,5 @@ class RankingPill extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  /// Capitalizes the first letter of a string
-  String _capitalize(String s) {
-    if (s.isEmpty) return s;
-    return s[0].toUpperCase() + s.substring(1).toLowerCase();
   }
 }

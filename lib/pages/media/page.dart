@@ -5,11 +5,11 @@ import 'package:goodanime/utils/app_navigation.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../api/ffi_core.dart';
 import '../../services/media_list_controller.dart';
 import '../../services/media_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_options.dart';
+import '../../utils/detail_page_helpers.dart';
 import 'tabs/content_tab.dart';
 import 'tabs/info_tab.dart';
 import 'tabs/people_tab.dart';
@@ -51,6 +51,7 @@ class _MediaPageState extends State<MediaPage> {
   /// Whether the sticky header bar is visible
   bool _showStickyBar = false;
   final ScrollController _scrollController = ScrollController();
+  final DetailFetchController _fetchController = DetailFetchController();
 
   @override
   void initState() {
@@ -61,6 +62,7 @@ class _MediaPageState extends State<MediaPage> {
 
   @override
   void dispose() {
+    _fetchController.dispose();
     _scrollController.removeListener(_scrollListener);
     _scrollController.dispose();
     super.dispose();
@@ -76,96 +78,72 @@ class _MediaPageState extends State<MediaPage> {
   }
 
   /// Fetches media details from cache or network
-  Future<void> _fetchMediaDetails({bool forceRefresh = false}) async {
-    try {
-      final data = widget.fetchMediaOverride != null
-          ? await widget.fetchMediaOverride!(
-              widget.mediaId,
-              forceRefresh: forceRefresh,
-            )
-          : await MediaService.getMediaDetails(
-              widget.mediaId,
-              forceRefresh: forceRefresh,
-              onBackgroundUpdated: (fresh) {
-                if (!mounted) return;
-                setState(() {
-                  _mediaData = fresh;
-                  _isLoading = false;
-                  _error = null;
-                });
-              },
-              onBackgroundError: (error) {
-                if (!mounted) return;
-                if (error is RateLimitException) {
-                  AppNavigation.showRateLimitToast();
-                }
-              },
-            );
-
-      if (mounted) {
+  Future<void> _fetchMediaDetails({bool forceRefresh = false}) {
+    return _fetchController.load<Media?>(
+      context: () => context,
+      isMounted: () => mounted,
+      fetch: (onBackgroundUpdated, onBackgroundError) {
+        if (widget.fetchMediaOverride != null) {
+          return widget.fetchMediaOverride!(
+            widget.mediaId,
+            forceRefresh: forceRefresh,
+          );
+        }
+        return MediaService.getMediaDetails(
+          widget.mediaId,
+          forceRefresh: forceRefresh,
+          onBackgroundUpdated: onBackgroundUpdated,
+          onBackgroundError: onBackgroundError,
+        );
+      },
+      hasData: () => _mediaData != null,
+      onData: (data, {required isBackgroundUpdate}) {
         setState(() {
           _mediaData = data;
           _isLoading = false;
           _error = null;
         });
-      }
-    } on RateLimitException {
-      if (!mounted) return;
-      if (_mediaData != null) {
+      },
+      onRateLimitedWithData: () {
         setState(() {
           _isLoading = false;
           _error = null;
         });
-        AppNavigation.showRateLimitToast();
-        return;
-      }
-      setState(() {
-        _isLoading = true;
-        _error = null;
-      });
-      AppNavigation.handleColdRateLimit(context);
-    } catch (e) {
-      if (!mounted) return;
-      if (_mediaData != null) {
-        setState(() => _isLoading = false);
-        return;
-      }
-      setState(() {
-        _error = 'Failed to load details: $e';
-        _isLoading = false;
-      });
-      AppNavigation.showSnackBar('Failed to load media details.');
-    }
+      },
+      onColdRateLimit: () {
+        setState(() {
+          _isLoading = true;
+          _error = null;
+        });
+      },
+      onErrorWithData: () => setState(() => _isLoading = false),
+      onError: (message) {
+        setState(() {
+          _error = message;
+          _isLoading = false;
+        });
+      },
+      errorSnackBarMessage: 'Failed to load media details.',
+    );
   }
 
   /// Toggles the media's favourite status
-  Future<void> _toggleFavourite() async {
-    if (_mediaData == null || _isTogglingFavourite) return;
-    final bool currentFav = _mediaData!.isFavourite;
-
-    setState(() => _isTogglingFavourite = true);
-
-    try {
-      if (_mediaData!.type == 'MANGA') {
-        await MediaService.toggleFavouriteManga(widget.mediaId, _mediaData!);
-      } else {
-        await MediaService.toggleFavouriteAnime(widget.mediaId, _mediaData!);
-      }
-      setState(
-        () => _mediaData = _mediaData!.copyWith(isFavourite: !currentFav),
-      );
-      _didUpdate = true;
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to toggle favourite: $e')),
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _isTogglingFavourite = false);
-      }
-    }
+  Future<void> _toggleFavourite() {
+    return DetailPageHelpers.toggleFavourite<Media>(
+      context: context,
+      isMounted: () => mounted,
+      current: _mediaData,
+      isLoading: _isTogglingFavourite,
+      setLoading: (loading) => setState(() => _isTogglingFavourite = loading),
+      optimisticValue: (previous) =>
+          previous.copyWith(isFavourite: !previous.isFavourite),
+      applyState: (value) => setState(() => _mediaData = value),
+      performToggle: (previous) => previous.type == 'MANGA'
+          ? MediaService.toggleFavouriteManga(widget.mediaId, previous)
+          : MediaService.toggleFavouriteAnime(widget.mediaId, previous),
+      onSuccess: () => _didUpdate = true,
+      errorPrefix: 'Failed to toggle favourite',
+    );
   }
 
   /// Shows the media options bottom sheet

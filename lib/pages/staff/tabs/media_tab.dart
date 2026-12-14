@@ -5,7 +5,6 @@ import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
 import '../../../utils/app_options.dart';
 import '../../../utils/utils.dart';
@@ -27,84 +26,30 @@ class StaffMediaTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final edges = staff.staffMedia?.edges ?? [];
-    if (edges.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 40),
-        child: Center(
-          child: Text(
-            'No media roles found for this staff member',
-            style: TextStyle(color: textMuted, fontSize: fontLarge(context)),
-          ),
-        ),
-      );
-    }
+    final edges = (staff.staffMedia?.edges ?? [])
+        .where((edge) => edge.node != null)
+        .toList();
 
-    final grouped = <String, List<StaffMediaEdge>>{};
-    for (final edge in edges) {
-      if (edge.node == null) continue;
-      final year = edge.node!.startYear?.toString() ?? 'TBA';
-      grouped.putIfAbsent(year, () => []).add(edge);
-    }
-
-    final flatList = <dynamic>[];
-    grouped.forEach((year, items) {
-      flatList.add(year);
-      flatList.addAll(items);
-    });
-
-    final itemCount = flatList.length + (isLoadingMore ? 1 : 0);
-
-    return ListView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-      itemCount: itemCount,
-      itemBuilder: (context, index) {
-        if (index == flatList.length) {
-          return const Padding(
-            padding: EdgeInsets.symmetric(vertical: 20),
-            child: Center(child: AppLoadingIndicator(topPadding: 0)),
-          );
-        }
-
-        final element = flatList[index];
-
-        if (element is String) {
-          return Padding(
-            padding: const EdgeInsets.only(top: 20, bottom: 8),
-            child: Text(
-              element,
-              style: TextStyle(
-                color: textSecondary,
-                fontSize: fontLarge(context),
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          );
-        }
-
-        final edge = element as StaffMediaEdge;
+    return YearGroupedList<StaffMediaEdge>(
+      items: edges,
+      yearOf: (edge) => edge.node!.startYear,
+      isLoadingMore: isLoadingMore,
+      emptyMessage: 'No media roles found for this staff member',
+      itemBuilder: (context, edge) {
         final media = edge.node!;
         final role = edge.staffRole ?? '';
         final format = media.format.replaceAll('_', ' ');
 
-        return Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: SizedBox(
-            height: 110,
-            child: RelationCard(
-              imageUrl: media.coverImage.preferredUrl,
-              title: media.title.displayTitle,
-              nativeTitle: media.title.native,
-              format: format,
-              subtitle: role,
-              color: ColorUtils.tryFromHex(media.coverImage.color),
-              onTap: () => AppNavigation.toMedia(context, media.id),
-              onLongPress: () =>
-                  unawaited(showMediaOptionsForMedia(context, media)),
-            ),
-          ),
+        return RelationCard(
+          imageUrl: media.coverImage.preferredUrl,
+          title: media.title.displayTitle,
+          nativeTitle: media.title.native,
+          format: format,
+          subtitle: role,
+          color: ColorUtils.tryFromHex(media.coverImage.color),
+          onTap: () => AppNavigation.toMedia(context, media.id),
+          onLongPress: () =>
+              unawaited(showMediaOptionsForMedia(context, media)),
         );
       },
     );

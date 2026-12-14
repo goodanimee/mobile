@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/models/media/media.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../theme/theme.dart';
@@ -9,7 +11,7 @@ import 'stat_tooltip.dart';
 /// A widget displaying a line chart of various anime trends
 class TrendLineChart extends StatefulWidget {
   /// The trend data
-  final List<dynamic> trends;
+  final List<MediaTrend> trends;
 
   /// Creates a trend line chart
   const TrendLineChart({super.key, required this.trends});
@@ -20,12 +22,20 @@ class TrendLineChart extends StatefulWidget {
 
 /// State for TrendLineChart
 class _TrendLineChartState extends State<TrendLineChart> {
-  late final List<LayerLink> _trendLinks;
+  late List<LayerLink> _trendLinks;
 
   @override
   void initState() {
     super.initState();
     _trendLinks = List.generate(widget.trends.length, (_) => LayerLink());
+  }
+
+  @override
+  void didUpdateWidget(TrendLineChart oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.trends.length != widget.trends.length) {
+      _trendLinks = List.generate(widget.trends.length, (_) => LayerLink());
+    }
   }
 
   @override
@@ -71,11 +81,11 @@ class _TrendLineChartState extends State<TrendLineChart> {
   }
 
   /// Builds the main chart area
-  Widget _buildChart(BuildContext context, List<dynamic> trends) {
+  Widget _buildChart(BuildContext context, List<MediaTrend> trends) {
     if (trends.isEmpty) return const SizedBox.shrink();
 
-    final firstDate = trends.first['date'] as int? ?? 0;
-    final lastDate = trends.last['date'] as int? ?? 0;
+    final firstDate = trends.first.date;
+    final lastDate = trends.last.date;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -156,11 +166,11 @@ class _TrendLineChartState extends State<TrendLineChart> {
   }
 
   /// Shows a tooltip with detailed trend information at a specific point
-  void _showTrendTooltip(BuildContext context, int index, dynamic node) {
-    final date = node['date'] as int? ?? 0;
-    final score = (node['averageScore'] as num?)?.toDouble() ?? 0.0;
-    final viewers = node['inProgress'] as int? ?? 0;
-    final popularity = node['popularity'] as int? ?? 0;
+  void _showTrendTooltip(BuildContext context, int index, MediaTrend node) {
+    final date = node.date;
+    final score = node.averageScore.toDouble();
+    final viewers = node.inProgress;
+    final popularity = node.popularity;
 
     StatTooltip.show(
       context: context,
@@ -234,27 +244,13 @@ class _TrendLineChartState extends State<TrendLineChart> {
   /// Formats a timestamp into a readable date string
   String _formatDate(int timestamp) {
     final date = DateTime.fromMillisecondsSinceEpoch(timestamp * 1000);
-    final months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    return '${months[date.month - 1]} ${date.day}, ${date.year}';
+    return DateFormat('MMM d, y').format(date);
   }
 }
 
 /// Painter for drawing the trend lines on the canvas
 class _TrendLinePainter extends CustomPainter {
-  final List<dynamic> trends;
+  final List<MediaTrend> trends;
 
   _TrendLinePainter({required this.trends});
 
@@ -273,15 +269,9 @@ class _TrendLinePainter extends CustomPainter {
       canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
     }
 
-    final scores = trends
-        .map((n) => (n['averageScore'] as num?)?.toDouble() ?? 0.0)
-        .toList();
-    final viewers = trends
-        .map((n) => (n['inProgress'] as num?)?.toDouble() ?? 0.0)
-        .toList();
-    final popularity = trends
-        .map((n) => (n['popularity'] as num?)?.toDouble() ?? 0.0)
-        .toList();
+    final scores = trends.map((n) => n.averageScore.toDouble()).toList();
+    final viewers = trends.map((n) => n.inProgress.toDouble()).toList();
+    final popularity = trends.map((n) => n.popularity.toDouble()).toList();
 
     _drawLine(
       canvas,

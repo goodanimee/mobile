@@ -1,13 +1,12 @@
 import 'package:goodanime/components/common/common.dart';
-import 'package:goodanime/components/navigation/navigation.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/ffi_core.dart';
 import '../../services/media_service.dart';
-import '../../theme/theme.dart';
 import '../../utils/app_navigation.dart';
+import '../../utils/detail_page_helpers.dart';
 import 'tabs/characters_tab.dart';
 import 'tabs/info_tab.dart';
 import 'tabs/media_tab.dart';
@@ -31,6 +30,7 @@ class StaffPage extends StatefulWidget {
 
 class _StaffPageState extends State<StaffPage> {
   final ScrollController _scrollController = ScrollController();
+  final DetailFetchController _fetchController = DetailFetchController();
   int _selectedTabIndex = 0;
   bool _isFavouriteLoading = false;
   bool _isLoading = true;
@@ -52,6 +52,7 @@ class _StaffPageState extends State<StaffPage> {
 
   @override
   void dispose() {
+    _fetchController.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -66,72 +67,60 @@ class _StaffPageState extends State<StaffPage> {
     }
   }
 
-  Future<void> _fetchStaffDetails() async {
-    try {
-      final data = widget.fetchStaffOverride != null
-          ? await widget.fetchStaffOverride!(widget.staff.id, 1, 1)
-          : await MediaService.getStaffDetails(
-              widget.staff.id,
-              1,
-              1,
-              onBackgroundUpdated: (fresh) {
-                if (!mounted) return;
-                setState(() {
-                  _staff = fresh;
-                  _hasNextStaffMediaPage =
-                      fresh.staffMedia?.pageInfo.hasNextPage ?? false;
-                  _hasNextCharacterMediaPage =
-                      fresh.characterMedia?.pageInfo.hasNextPage ?? false;
-                  _isLoading = false;
-                  _error = null;
-                });
-              },
-              onBackgroundError: (error) {
-                if (mounted && error is RateLimitException) {
-                  AppNavigation.showRateLimitToast();
-                }
-              },
-            );
-      if (mounted) {
+  Future<void> _fetchStaffDetails() {
+    return _fetchController.load<Staff>(
+      context: () => context,
+      isMounted: () => mounted,
+      fetch: (onBackgroundUpdated, onBackgroundError) {
+        if (widget.fetchStaffOverride != null) {
+          return widget.fetchStaffOverride!(widget.staff.id, 1, 1);
+        }
+        return MediaService.getStaffDetails(
+          widget.staff.id,
+          1,
+          1,
+          onBackgroundUpdated: onBackgroundUpdated,
+          onBackgroundError: onBackgroundError,
+        );
+      },
+      hasData: () => _staff != null,
+      onData: (data, {required isBackgroundUpdate}) {
         setState(() {
           _staff = data;
           _hasNextStaffMediaPage =
               data.staffMedia?.pageInfo.hasNextPage ?? false;
           _hasNextCharacterMediaPage =
               data.characterMedia?.pageInfo.hasNextPage ?? false;
-          _staffMediaPage = 1;
-          _characterMediaPage = 1;
+          if (!isBackgroundUpdate) {
+            _staffMediaPage = 1;
+            _characterMediaPage = 1;
+          }
           _isLoading = false;
           _error = null;
         });
-      }
-    } on RateLimitException {
-      if (!mounted) return;
-      if (_staff != null) {
+      },
+      onRateLimitedWithData: () {
         setState(() {
           _isLoading = false;
           _error = null;
         });
-        AppNavigation.showRateLimitToast();
-        return;
-      }
-      setState(() {
-        _isLoading = true;
-        _error = null;
-      });
-      AppNavigation.handleColdRateLimit(context);
-    } catch (e) {
-      if (!mounted) return;
-      if (_staff != null) {
-        setState(() => _isLoading = false);
-        return;
-      }
-      setState(() {
-        _error = 'Failed to load staff details: $e';
-        _isLoading = false;
-      });
-      AppNavigation.showSnackBar('Failed to load staff details.');
-    }
+      },
+      onColdRateLimit: () {
+        setState(() {
+          _isLoading = true;
+          _error = null;
+        });
+      },
+      onErrorWithData: () => setState(() => _isLoading = false),
+      onError: (message) {
+        setState(() {
+          _error = message;
+          _isLoading = false;
+        });
+      },
+      errorPrefix: 'Failed to load staff details',
+      errorSnackBarMessage: 'Failed to load staff details.',
+    );
   }
 
   Future<void> _loadMoreStaffMedia() async {
@@ -252,38 +241,27 @@ class _StaffPageState extends State<StaffPage> {
     }
   }
 
-  Future<void> _toggleFavourite() async {
-    if (_staff == null || _isFavouriteLoading) return;
-
-    setState(() {
-      _isFavouriteLoading = true;
-    });
-
-    try {
-      await MediaService.toggleFavouriteStaff(_staff!.id);
-      if (mounted) {
-        setState(() {
-          final wasFav = _staff!.isFavourite ?? false;
-          final currentCount = _staff!.favourites ?? 0;
-          _staff = _staff!.copyWith(
-            isFavourite: !wasFav,
-            favourites: !wasFav
-                ? currentCount + 1
-                : (currentCount > 0 ? currentCount - 1 : 0),
-          );
-          _isFavouriteLoading = false;
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _isFavouriteLoading = false;
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to update favourite: $e')),
+  Future<void> _toggleFavourite() {
+    return DetailPageHelpers.toggleFavourite<Staff>(
+      context: context,
+      isMounted: () => mounted,
+      current: _staff,
+      isLoading: _isFavouriteLoading,
+      setLoading: (loading) => setState(() => _isFavouriteLoading = loading),
+      optimisticValue: (previous) {
+        final wasFav = previous.isFavourite ?? false;
+        return previous.copyWith(
+          isFavourite: !wasFav,
+          favourites: DetailPageHelpers.nextFavouriteCount(
+            previous.favourites ?? 0,
+            wasFav,
+          ),
         );
-      }
-    }
+      },
+      applyState: (value) => setState(() => _staff = value),
+      performToggle: (previous) =>
+          MediaService.toggleFavouriteStaff(previous.id),
+    );
   }
 
   Widget _buildActiveTab() {
@@ -332,20 +310,6 @@ class _StaffPageState extends State<StaffPage> {
         widget.staff.name?.displayName ??
         'Staff Member';
 
-    final isFav = _staff?.isFavourite ?? false;
-    final favouritesCount = _staff?.favourites ?? 0;
-
-    final quickNavItems = QuickNavSection.fromTabs(
-      tabs: const [
-        (icon: LucideIcons.info, label: 'Info'),
-        (icon: LucideIcons.film, label: 'Media'),
-        (icon: LucideIcons.users, label: 'Characters'),
-      ],
-      selectedIndex: _selectedTabIndex,
-      onSelect: (index) => setState(() => _selectedTabIndex = index),
-      scrollController: _scrollController,
-    );
-
     final hasMore = switch (_selectedTabIndex) {
       1 => _hasNextStaffMediaPage,
       2 => _hasNextCharacterMediaPage,
@@ -357,53 +321,26 @@ class _StaffPageState extends State<StaffPage> {
       _ => false,
     };
 
-    return Scaffold(
-      backgroundColor: bgColor,
-      body: Stack(
-        children: [
-          PagedScrollListener(
-            hasMore: hasMore,
-            isLoading: isFetchingMore,
-            onLoadMore: _onLoadMore,
-            child: CustomScrollView(
-              controller: _scrollController,
-              physics: const AlwaysScrollableScrollPhysics(),
-              slivers: [
-                SliverToBoxAdapter(
-                  child: SizedBox(
-                    height: MediaQuery.of(context).padding.top + 56 + 16,
-                  ),
-                ),
-                SliverToBoxAdapter(child: _buildActiveTab()),
-                const SliverToBoxAdapter(child: SizedBox(height: 128)),
-              ],
-            ),
-          ),
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: DetailHeader(
-              title: staffName,
-              onBack: () => Navigator.of(context).pop(),
-              isFavourite: isFav,
-              favouritesCount: favouritesCount,
-              onToggleFavourite: _toggleFavourite,
-              isFavouriteLoading: _isFavouriteLoading,
-              showFavourite: !_isLoading && _staff != null,
-            ),
-          ),
-          Positioned(
-            bottom: 24,
-            right: 20,
-            child: FloatingNav(
-              selectedIndex: -1,
-              onTap: (index) => AppNavigation.handleNavTap(context, index),
-              quickNavSections: quickNavItems,
-            ),
-          ),
-        ],
-      ),
+    return TabbedDetailScaffold(
+      title: staffName,
+      onBack: () => Navigator.of(context).pop(),
+      isFavourite: _staff?.isFavourite ?? false,
+      favouritesCount: _staff?.favourites ?? 0,
+      onToggleFavourite: _toggleFavourite,
+      isFavouriteLoading: _isFavouriteLoading,
+      showFavourite: !_isLoading && _staff != null,
+      tabs: const [
+        (icon: LucideIcons.info, label: 'Info'),
+        (icon: LucideIcons.film, label: 'Media'),
+        (icon: LucideIcons.users, label: 'Characters'),
+      ],
+      selectedTabIndex: _selectedTabIndex,
+      onTabSelected: (index) => setState(() => _selectedTabIndex = index),
+      scrollController: _scrollController,
+      body: _buildActiveTab(),
+      hasMore: hasMore,
+      isFetchingMore: isFetchingMore,
+      onLoadMore: _onLoadMore,
     );
   }
 }

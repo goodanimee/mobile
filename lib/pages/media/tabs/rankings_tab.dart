@@ -48,17 +48,7 @@ class _MediaRankingsTabState extends State<MediaRankingsTab> {
             ),
           )
         else
-          ...rankings.map(
-            (ranking) => RankingPill(
-              ranking: {
-                'type': ranking.type,
-                'allTime': ranking.allTime,
-                'season': ranking.season.isNotEmpty ? ranking.season : null,
-                'year': ranking.year > 0 ? ranking.year : null,
-                'rank': ranking.rank,
-              },
-            ),
-          ),
+          ...rankings.map((ranking) => RankingPill(ranking: ranking)),
         const SizedBox(height: 16),
         _buildStatsSection(context),
         const SizedBox(height: 8),
@@ -104,25 +94,15 @@ class _MediaRankingsTabState extends State<MediaRankingsTab> {
   /// Builds the statistical charts section
   Widget _buildStatsSection(BuildContext context) {
     final stats = widget.media.stats;
-    final scoreDist =
-        stats?.scoreDistribution
-            .map((e) => {'amount': e.amount, 'score': e.score})
-            .toList() ??
-        [];
-    final statusDist =
-        stats?.statusDistribution
-            .map((e) => {'amount': e.amount, 'status': e.status})
-            .toList() ??
-        [];
 
     return Section(
       title: 'Stats',
       children: [
         const SizedBox(height: 16),
-        ScoreHistogram(distribution: scoreDist),
+        ScoreHistogram(distribution: stats?.scoreDistribution ?? const []),
         const SizedBox(height: 16),
         StatusDistributionBar(
-          distribution: statusDist,
+          distribution: stats?.statusDistribution ?? const [],
           isManga: widget.media.type == 'MANGA',
         ),
       ],
@@ -131,18 +111,7 @@ class _MediaRankingsTabState extends State<MediaRankingsTab> {
 
   /// Builds the trend line chart section
   Widget _buildTrendsSection(BuildContext context) {
-    final trendsNodes =
-        widget.media.trends?.nodes
-            .map(
-              (n) => {
-                'date': n.date,
-                'averageScore': n.averageScore,
-                'inProgress': n.inProgress,
-                'popularity': n.popularity,
-              },
-            )
-            .toList() ??
-        [];
+    final trendsNodes = widget.media.trends?.nodes ?? const <MediaTrend>[];
 
     if (trendsNodes.isEmpty) return const SizedBox.shrink();
 

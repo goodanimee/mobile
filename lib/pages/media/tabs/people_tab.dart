@@ -191,9 +191,6 @@ class _MediaPeopleTabState extends State<MediaPeopleTab> {
 
     const cardWidth = 256.0;
     const carouselHeight = 184.0;
-    const spacing = 12.0;
-    final rowHeight = (carouselHeight - spacing) / 2;
-    final childAspectRatio = rowHeight / cardWidth;
 
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -203,57 +200,33 @@ class _MediaPeopleTabState extends State<MediaPeopleTab> {
             title: 'Characters & Cast',
             topSpacing: 0,
             children: [
-              SizedBox(
+              TwoRowHorizontalCarousel<CharacterEdge>(
+                items: _characters,
                 height: carouselHeight,
-                child: PagedScrollListener(
-                  axis: Axis.horizontal,
-                  onLoadMore: _loadMoreCharacters,
-                  hasMore: _hasNextCharacterPage,
-                  isLoading: _isFetchingMoreCharacters,
-                  child: GridView.builder(
-                    scrollDirection: Axis.horizontal,
-                    padding: EdgeInsets.zero,
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      childAspectRatio: childAspectRatio,
-                      crossAxisSpacing: spacing,
-                      mainAxisSpacing: spacing,
-                    ),
-                    itemCount:
-                        _characters.length +
-                        (_isFetchingMoreCharacters ? 1 : 0),
-                    itemBuilder: (context, index) {
-                      if (index == _characters.length) {
-                        return const SizedBox(
-                          width: 80,
-                          child: Center(
-                            child: AppLoadingIndicator(topPadding: 0),
-                          ),
-                        );
-                      }
+                cardWidth: cardWidth,
+                hasMore: _hasNextCharacterPage,
+                isLoadingMore: _isFetchingMoreCharacters,
+                onLoadMore: _loadMoreCharacters,
+                itemBuilder: (context, edge, index) {
+                  final node = edge.node;
+                  final fullName = node?.name?.full ?? edge.name;
+                  final nativeName = node?.name?.native ?? '';
+                  final role = edge.role;
+                  final charImageUrl = node?.image?.large ?? '';
 
-                      final edge = _characters[index];
-                      final node = edge.node;
-                      final fullName = node?.name?.full ?? edge.name;
-                      final nativeName = node?.name?.native ?? '';
-                      final role = edge.role;
-                      final charImageUrl = node?.image?.large ?? '';
-
-                      return EntityCard(
-                        imageUrl: charImageUrl,
-                        name: fullName,
-                        nativeName: nativeName,
-                        subtitle: role,
-                        onTap: node != null
-                            ? () => AppNavigation.toCharacter(
-                                context,
-                                character: node,
-                              )
-                            : null,
-                      );
-                    },
-                  ),
-                ),
+                  return EntityCard(
+                    imageUrl: charImageUrl,
+                    name: fullName,
+                    nativeName: nativeName,
+                    subtitle: role,
+                    onTap: node != null
+                        ? () => AppNavigation.toCharacter(
+                            context,
+                            character: node,
+                          )
+                        : null,
+                  );
+                },
               ),
             ],
           ),
@@ -264,54 +237,32 @@ class _MediaPeopleTabState extends State<MediaPeopleTab> {
             title: 'Production Staff',
             topSpacing: hasCharacters ? 8 : 0,
             children: [
-              SizedBox(
+              TwoRowHorizontalCarousel<StaffEdge>(
+                items: _staff,
                 height: carouselHeight,
-                child: PagedScrollListener(
-                  axis: Axis.horizontal,
-                  onLoadMore: _loadMoreStaff,
-                  hasMore: _hasNextStaffPage,
-                  isLoading: _isFetchingMoreStaff,
-                  child: GridView.builder(
-                    scrollDirection: Axis.horizontal,
-                    padding: EdgeInsets.zero,
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      childAspectRatio: childAspectRatio,
-                      crossAxisSpacing: spacing,
-                      mainAxisSpacing: spacing,
-                    ),
-                    itemCount: _staff.length + (_isFetchingMoreStaff ? 1 : 0),
-                    itemBuilder: (context, index) {
-                      if (index == _staff.length) {
-                        return const SizedBox(
-                          width: 80,
-                          child: Center(
-                            child: AppLoadingIndicator(topPadding: 0),
-                          ),
-                        );
-                      }
+                cardWidth: cardWidth,
+                hasMore: _hasNextStaffPage,
+                isLoadingMore: _isFetchingMoreStaff,
+                onLoadMore: _loadMoreStaff,
+                itemBuilder: (context, edge, index) {
+                  final node = edge.node;
+                  final fullName = node?.name?.full ?? '';
+                  final nativeName = node?.name?.native ?? '';
+                  final role = edge.role.isNotEmpty
+                      ? edge.role
+                      : 'Unknown Role';
+                  final imageUrl = node?.image?.large ?? '';
 
-                      final edge = _staff[index];
-                      final node = edge.node;
-                      final fullName = node?.name?.full ?? '';
-                      final nativeName = node?.name?.native ?? '';
-                      final role = edge.role.isNotEmpty
-                          ? edge.role
-                          : 'Unknown Role';
-                      final imageUrl = node?.image?.large ?? '';
-
-                      return EntityCard(
-                        imageUrl: imageUrl,
-                        name: fullName,
-                        nativeName: nativeName,
-                        subtitle: role,
-                        onTap: node != null
-                            ? () => AppNavigation.toStaff(context, node)
-                            : null,
-                      );
-                    },
-                  ),
-                ),
+                  return EntityCard(
+                    imageUrl: imageUrl,
+                    name: fullName,
+                    nativeName: nativeName,
+                    subtitle: role,
+                    onTap: node != null
+                        ? () => AppNavigation.toStaff(context, node)
+                        : null,
+                  );
+                },
               ),
             ],
           ),

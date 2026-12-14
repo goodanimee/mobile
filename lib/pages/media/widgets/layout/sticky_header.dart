@@ -112,28 +112,13 @@ class StickyHeader extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      GestureDetector(
+                      FavouriteIconButton(
+                        isFavourite: isFavourite,
+                        isLoading: isFavouriteLoading,
                         onTap: onToggleFavourite,
-                        child: _buildGlassCircle(
-                          child: isFavouriteLoading
-                              ? const SizedBox(
-                                  width: 24,
-                                  height: 24,
-                                  child: Padding(
-                                    padding: EdgeInsets.all(2.0),
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2.5,
-                                      color: Colors.white70,
-                                    ),
-                                  ),
-                                )
-                              : LucideHeartIcon(
-                                  isFilled: isFavourite,
-                                  color: isFavourite
-                                      ? Colors.redAccent.shade400
-                                      : textPrimary,
-                                ),
-                        ),
+                        loadingColor: textSecondary,
+                        loadingPadding: const EdgeInsets.all(2.0),
+                        wrapper: (_, child) => _buildGlassCircle(child: child),
                       ),
                       const SizedBox(width: 8),
                       GestureDetector(

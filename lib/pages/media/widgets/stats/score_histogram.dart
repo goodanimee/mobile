@@ -1,3 +1,4 @@
+import 'package:goodanime/models/media/media.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,7 +8,7 @@ import 'stat_tooltip.dart';
 /// A widget displaying a histogram of scores for an anime
 class ScoreHistogram extends StatefulWidget {
   /// The score distribution data
-  final List<dynamic> distribution;
+  final List<ScoreDistribution> distribution;
 
   /// Creates a score histogram
   const ScoreHistogram({super.key, required this.distribution});
@@ -26,12 +27,11 @@ class _ScoreHistogramState extends State<ScoreHistogram> {
     if (widget.distribution.isEmpty) return const SizedBox.shrink();
 
     final maxAmount = widget.distribution
-        .map((e) => e['amount'] as int)
+        .map((e) => e.amount)
         .fold(0, (prev, element) => element > prev ? element : prev);
 
     final Map<int, int> scoresMap = {
-      for (final e in widget.distribution)
-        e['score'] as int: e['amount'] as int,
+      for (final e in widget.distribution) e.score: e.amount,
     };
     final List<int> allScores = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
 

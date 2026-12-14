@@ -113,9 +113,6 @@ class _MediaRelationsTabState extends State<MediaRelationsTab> {
 
     const cardWidth = 320.0;
     const carouselHeight = 245.0;
-    const spacing = 12.0;
-    final rowHeight = (carouselHeight - spacing) / 2;
-    final childAspectRatio = rowHeight / cardWidth;
 
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -125,50 +122,38 @@ class _MediaRelationsTabState extends State<MediaRelationsTab> {
             title: 'Relations',
             topSpacing: 0,
             children: [
-              SizedBox(
+              TwoRowHorizontalCarousel<MediaEdge>(
+                items: relationEdges,
                 height: carouselHeight,
-                child: GridView.builder(
-                  padding: EdgeInsets.zero,
-                  scrollDirection: Axis.horizontal,
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    childAspectRatio: childAspectRatio,
-                    crossAxisSpacing: spacing,
-                    mainAxisSpacing: spacing,
-                  ),
-                  itemCount: relationEdges.length,
-                  itemBuilder: (context, index) {
-                    final edge = relationEdges[index];
-                    final node = edge.node;
-                    final title = node?.title;
+                cardWidth: cardWidth,
+                itemBuilder: (context, edge, index) {
+                  final node = edge.node;
+                  final title = node?.title;
+                  final format = node?.format.replaceAll('_', ' ') ?? '';
+                  final relation = StringUtils.capitalize(
+                    edge.relationType.replaceAll('_', ' '),
+                  );
 
-                    final format = node?.format.replaceAll('_', ' ') ?? '';
-                    final relation = StringUtils.capitalize(
-                      edge.relationType.replaceAll('_', ' '),
-                    );
-
-                    return RelationCard(
-                      imageUrl: node?.coverImage.preferredUrl ?? '',
-                      title: title?.displayTitle ?? 'Unknown',
-                      nativeTitle: title?.native ?? '',
-                      subtitle: '$format \u00B7 $relation',
-                      color: ColorUtils.tryFromHex(node?.coverImage.color),
-                      trailing: Icon(
-                        LucideIcons.chevronRight,
-                        size: 16,
-                        color: textHint,
-                      ),
-                      onTap: node != null
-                          ? () => AppNavigation.toMedia(context, node.id)
-                          : null,
-                      onLongPress: node != null
-                          ? () => unawaited(
-                              showMediaOptionsForMedia(context, node),
-                            )
-                          : null,
-                    );
-                  },
-                ),
+                  return RelationCard(
+                    imageUrl: node?.coverImage.preferredUrl ?? '',
+                    title: title?.displayTitle ?? 'Unknown',
+                    nativeTitle: title?.native ?? '',
+                    subtitle: '$format \u00B7 $relation',
+                    color: ColorUtils.tryFromHex(node?.coverImage.color),
+                    trailing: const Icon(
+                      LucideIcons.chevronRight,
+                      size: 16,
+                      color: textHint,
+                    ),
+                    onTap: node != null
+                        ? () => AppNavigation.toMedia(context, node.id)
+                        : null,
+                    onLongPress: node != null
+                        ? () =>
+                              unawaited(showMediaOptionsForMedia(context, node))
+                        : null,
+                  );
+                },
               ),
             ],
           ),
@@ -179,64 +164,15 @@ class _MediaRelationsTabState extends State<MediaRelationsTab> {
             title: 'Recommendations',
             topSpacing: hasRelations ? 8 : 0,
             children: [
-              SizedBox(
+              TwoRowHorizontalCarousel<RecommendationEdge>(
+                items: _recommendations,
                 height: carouselHeight,
-                child: PagedScrollListener(
-                  axis: Axis.horizontal,
-                  onLoadMore: _loadMoreRecommendations,
-                  hasMore: _hasNextRecommendationPage,
-                  isLoading: _isFetchingMore,
-                  child: ListView.builder(
-                    scrollDirection: Axis.horizontal,
-                    padding: EdgeInsets.zero,
-                    itemCount:
-                        ((_recommendations.length / 2).ceil()) +
-                        (_isFetchingMore ? 1 : 0),
-                    itemBuilder: (context, index) {
-                      if (index == (_recommendations.length / 2).ceil()) {
-                        return const Padding(
-                          padding: EdgeInsets.only(left: 16, right: 16),
-                          child: Center(
-                            child: AppLoadingIndicator(topPadding: 0),
-                          ),
-                        );
-                      }
-
-                      final firstIdx = index * 2;
-                      final secondIdx = firstIdx + 1;
-
-                      return Padding(
-                        padding: EdgeInsets.only(
-                          right:
-                              index ==
-                                  ((_recommendations.length / 2).ceil()) - 1
-                              ? 0
-                              : spacing,
-                        ),
-                        child: SizedBox(
-                          width: cardWidth,
-                          child: Column(
-                            children: [
-                              SizedBox(
-                                height: rowHeight,
-                                child: _buildRecommendationCard(firstIdx),
-                              ),
-                              if (secondIdx < _recommendations.length) ...[
-                                SizedBox(height: spacing),
-                                SizedBox(
-                                  height: rowHeight,
-                                  child: _buildRecommendationCard(secondIdx),
-                                ),
-                              ] else ...[
-                                const Spacer(),
-                              ],
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
+                cardWidth: cardWidth,
+                hasMore: _hasNextRecommendationPage,
+                isLoadingMore: _isFetchingMore,
+                onLoadMore: _loadMoreRecommendations,
+                itemBuilder: (context, edge, index) =>
+                    _buildRecommendationCard(edge),
               ),
             ],
           ),
@@ -251,10 +187,7 @@ class _MediaRelationsTabState extends State<MediaRelationsTab> {
   }
 
   /// Builds an individual recommendation card
-  Widget _buildRecommendationCard(int index) {
-    if (index >= _recommendations.length) return const SizedBox.shrink();
-
-    final edge = _recommendations[index];
+  Widget _buildRecommendationCard(RecommendationEdge edge) {
     final node = edge.node;
     final media = node.mediaRecommendation;
     final title = media?.title;
@@ -267,9 +200,13 @@ class _MediaRelationsTabState extends State<MediaRelationsTab> {
       title: title?.displayTitle ?? 'Unknown',
       nativeTitle: title?.native ?? '',
       subtitle: '$format \u00B7 $rating',
-      subtitleIcon: Icon(LucideIcons.thumbsUp, size: 12, color: textSecondary),
+      subtitleIcon: const Icon(
+        LucideIcons.thumbsUp,
+        size: 12,
+        color: textSecondary,
+      ),
       color: ColorUtils.tryFromHex(media?.coverImage.color),
-      trailing: Icon(LucideIcons.chevronRight, size: 16, color: textHint),
+      trailing: const Icon(LucideIcons.chevronRight, size: 16, color: textHint),
       onTap: media != null
           ? () => AppNavigation.toMedia(context, media.id)
           : null,
