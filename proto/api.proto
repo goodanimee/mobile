@@ -636,11 +636,13 @@ message RespondFollowRequestResponse {
 
 message UpdateUserOptionsRequest {
   optional string title_language = 1;
+  optional string staff_name_language = 2;
 }
 
 message UpdateUserOptionsResponse {
   string title_language = 1;
   string error = 2;
+  string staff_name_language = 3;
 }
 
 

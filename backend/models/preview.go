@@ -123,8 +123,8 @@ func BuildPreviewBatches(req *pb.ResolveAnilistPreviewsRequest) []PreviewGraphQL
 
 	var specs []previewAliasSpec
 	appendPreviewChunkSpecs(&specs, req.MediaIds, "m", "media", `id type format episodes chapters averageScore coverImage { medium large extraLarge color } title { english native romaji userPreferred }`)
-	appendPreviewChunkSpecs(&specs, req.CharacterIds, "c", "characters", `id favourites name { full native userPreferred } image { large medium }`)
-	appendPreviewChunkSpecs(&specs, req.StaffIds, "s", "staff", `id favourites primaryOccupations name { full native userPreferred } image { large medium }`)
+	appendPreviewChunkSpecs(&specs, req.CharacterIds, "c", "characters", `id favourites name { first middle last full native userPreferred } image { large medium }`)
+	appendPreviewChunkSpecs(&specs, req.StaffIds, "s", "staff", `id favourites primaryOccupations name { first middle last full native userPreferred } image { large medium }`)
 	appendPreviewChunkSpecs(&specs, req.StudioIds, "st", "studios", `id name favourites`)
 	appendPreviewUserSpecs(&specs, dedupePositiveInts(req.UserIds), "uid", "Int", "id")
 	appendPreviewUserSpecs(&specs, dedupeUsernames(req.Usernames), "un", "String", "name")

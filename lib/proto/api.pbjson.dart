@@ -2568,17 +2568,28 @@ const UpdateUserOptionsRequest$json = {
       '10': 'titleLanguage',
       '17': true
     },
+    {
+      '1': 'staff_name_language',
+      '3': 2,
+      '4': 1,
+      '5': 9,
+      '9': 1,
+      '10': 'staffNameLanguage',
+      '17': true
+    },
   ],
   '8': [
     {'1': '_title_language'},
+    {'1': '_staff_name_language'},
   ],
 };
 
 /// Descriptor for `UpdateUserOptionsRequest`. Decode as a `google.protobuf.DescriptorProto`.
-final $typed_data.Uint8List updateUserOptionsRequestDescriptor =
-    $convert.base64Decode(
-        'ChhVcGRhdGVVc2VyT3B0aW9uc1JlcXVlc3QSKgoOdGl0bGVfbGFuZ3VhZ2UYASABKAlIAFINdG'
-        'l0bGVMYW5ndWFnZYgBAUIRCg9fdGl0bGVfbGFuZ3VhZ2U=');
+final $typed_data.Uint8List updateUserOptionsRequestDescriptor = $convert.base64Decode(
+    'ChhVcGRhdGVVc2VyT3B0aW9uc1JlcXVlc3QSKgoOdGl0bGVfbGFuZ3VhZ2UYASABKAlIAFINdG'
+    'l0bGVMYW5ndWFnZYgBARIzChNzdGFmZl9uYW1lX2xhbmd1YWdlGAIgASgJSAFSEXN0YWZmTmFt'
+    'ZUxhbmd1YWdliAEBQhEKD190aXRsZV9sYW5ndWFnZUIWChRfc3RhZmZfbmFtZV9sYW5ndWFnZQ'
+    '==');
 
 @$core.Deprecated('Use updateUserOptionsResponseDescriptor instead')
 const UpdateUserOptionsResponse$json = {
@@ -2586,11 +2597,18 @@ const UpdateUserOptionsResponse$json = {
   '2': [
     {'1': 'title_language', '3': 1, '4': 1, '5': 9, '10': 'titleLanguage'},
     {'1': 'error', '3': 2, '4': 1, '5': 9, '10': 'error'},
+    {
+      '1': 'staff_name_language',
+      '3': 3,
+      '4': 1,
+      '5': 9,
+      '10': 'staffNameLanguage'
+    },
   ],
 };
 
 /// Descriptor for `UpdateUserOptionsResponse`. Decode as a `google.protobuf.DescriptorProto`.
-final $typed_data.Uint8List updateUserOptionsResponseDescriptor =
-    $convert.base64Decode(
-        'ChlVcGRhdGVVc2VyT3B0aW9uc1Jlc3BvbnNlEiUKDnRpdGxlX2xhbmd1YWdlGAEgASgJUg10aX'
-        'RsZUxhbmd1YWdlEhQKBWVycm9yGAIgASgJUgVlcnJvcg==');
+final $typed_data.Uint8List updateUserOptionsResponseDescriptor = $convert.base64Decode(
+    'ChlVcGRhdGVVc2VyT3B0aW9uc1Jlc3BvbnNlEiUKDnRpdGxlX2xhbmd1YWdlGAEgASgJUg10aX'
+    'RsZUxhbmd1YWdlEhQKBWVycm9yGAIgASgJUgVlcnJvchIuChNzdGFmZl9uYW1lX2xhbmd1YWdl'
+    'GAMgASgJUhFzdGFmZk5hbWVMYW5ndWFnZQ==');

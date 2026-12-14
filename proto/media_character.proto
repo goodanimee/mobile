@@ -14,6 +14,9 @@ message CharacterName {
   optional string user_preferred = 3;
   repeated string alternative = 4;
   repeated string alternative_spoiler = 5;
+  optional string first = 6;
+  optional string middle = 7;
+  optional string last = 8;
 }
 
 message CharacterImage {

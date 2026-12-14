@@ -27,6 +27,9 @@ type StaffName struct {
 	Native        *string                `protobuf:"bytes,2,opt,name=native,proto3,oneof" json:"native,omitempty"`
 	UserPreferred *string                `protobuf:"bytes,3,opt,name=user_preferred,json=userPreferred,proto3,oneof" json:"user_preferred,omitempty"`
 	Alternative   []string               `protobuf:"bytes,4,rep,name=alternative,proto3" json:"alternative,omitempty"`
+	First         *string                `protobuf:"bytes,5,opt,name=first,proto3,oneof" json:"first,omitempty"`
+	Middle        *string                `protobuf:"bytes,6,opt,name=middle,proto3,oneof" json:"middle,omitempty"`
+	Last          *string                `protobuf:"bytes,7,opt,name=last,proto3,oneof" json:"last,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -87,6 +90,27 @@ func (x *StaffName) GetAlternative() []string {
 		return x.Alternative
 	}
 	return nil
+}
+
+func (x *StaffName) GetFirst() string {
+	if x != nil && x.First != nil {
+		return *x.First
+	}
+	return ""
+}
+
+func (x *StaffName) GetMiddle() string {
+	if x != nil && x.Middle != nil {
+		return *x.Middle
+	}
+	return ""
+}
+
+func (x *StaffName) GetLast() string {
+	if x != nil && x.Last != nil {
+		return *x.Last
+	}
+	return ""
 }
 
 type StaffImage struct {
@@ -316,6 +340,11 @@ func (x *StaffConnection) GetPageInfo() *PageInfo {
 type StaffCharacterName struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserPreferred *string                `protobuf:"bytes,1,opt,name=user_preferred,json=userPreferred,proto3,oneof" json:"user_preferred,omitempty"`
+	Full          *string                `protobuf:"bytes,2,opt,name=full,proto3,oneof" json:"full,omitempty"`
+	Native        *string                `protobuf:"bytes,3,opt,name=native,proto3,oneof" json:"native,omitempty"`
+	First         *string                `protobuf:"bytes,4,opt,name=first,proto3,oneof" json:"first,omitempty"`
+	Middle        *string                `protobuf:"bytes,5,opt,name=middle,proto3,oneof" json:"middle,omitempty"`
+	Last          *string                `protobuf:"bytes,6,opt,name=last,proto3,oneof" json:"last,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -353,6 +382,41 @@ func (*StaffCharacterName) Descriptor() ([]byte, []int) {
 func (x *StaffCharacterName) GetUserPreferred() string {
 	if x != nil && x.UserPreferred != nil {
 		return *x.UserPreferred
+	}
+	return ""
+}
+
+func (x *StaffCharacterName) GetFull() string {
+	if x != nil && x.Full != nil {
+		return *x.Full
+	}
+	return ""
+}
+
+func (x *StaffCharacterName) GetNative() string {
+	if x != nil && x.Native != nil {
+		return *x.Native
+	}
+	return ""
+}
+
+func (x *StaffCharacterName) GetFirst() string {
+	if x != nil && x.First != nil {
+		return *x.First
+	}
+	return ""
+}
+
+func (x *StaffCharacterName) GetMiddle() string {
+	if x != nil && x.Middle != nil {
+		return *x.Middle
+	}
+	return ""
+}
+
+func (x *StaffCharacterName) GetLast() string {
+	if x != nil && x.Last != nil {
+		return *x.Last
 	}
 	return ""
 }
@@ -861,14 +925,20 @@ var File_media_staff_proto protoreflect.FileDescriptor
 
 const file_media_staff_proto_rawDesc = "" +
 	"\n" +
-	"\x11media_staff.proto\x12\tgoodanime\x1a\fcommon.proto\x1a\x0fmedia_min.proto\"\xa8\x01\n" +
+	"\x11media_staff.proto\x12\tgoodanime\x1a\fcommon.proto\x1a\x0fmedia_min.proto\"\x97\x02\n" +
 	"\tStaffName\x12\x12\n" +
 	"\x04full\x18\x01 \x01(\tR\x04full\x12\x1b\n" +
 	"\x06native\x18\x02 \x01(\tH\x00R\x06native\x88\x01\x01\x12*\n" +
 	"\x0euser_preferred\x18\x03 \x01(\tH\x01R\ruserPreferred\x88\x01\x01\x12 \n" +
-	"\valternative\x18\x04 \x03(\tR\valternativeB\t\n" +
+	"\valternative\x18\x04 \x03(\tR\valternative\x12\x19\n" +
+	"\x05first\x18\x05 \x01(\tH\x02R\x05first\x88\x01\x01\x12\x1b\n" +
+	"\x06middle\x18\x06 \x01(\tH\x03R\x06middle\x88\x01\x01\x12\x17\n" +
+	"\x04last\x18\a \x01(\tH\x04R\x04last\x88\x01\x01B\t\n" +
 	"\a_nativeB\x11\n" +
-	"\x0f_user_preferred\"Y\n" +
+	"\x0f_user_preferredB\b\n" +
+	"\x06_firstB\t\n" +
+	"\a_middleB\a\n" +
+	"\x05_last\"Y\n" +
 	"\n" +
 	"StaffImage\x12\x19\n" +
 	"\x05large\x18\x01 \x01(\tH\x00R\x05large\x88\x01\x01\x12\x1b\n" +
@@ -887,10 +957,20 @@ const file_media_staff_proto_rawDesc = "" +
 	"\x04node\x18\x02 \x01(\v2\x13.goodanime.StaffMinR\x04node\"o\n" +
 	"\x0fStaffConnection\x12*\n" +
 	"\x05edges\x18\x01 \x03(\v2\x14.goodanime.StaffEdgeR\x05edges\x120\n" +
-	"\tpage_info\x18\x02 \x01(\v2\x13.goodanime.PageInfoR\bpageInfo\"S\n" +
+	"\tpage_info\x18\x02 \x01(\v2\x13.goodanime.PageInfoR\bpageInfo\"\x8c\x02\n" +
 	"\x12StaffCharacterName\x12*\n" +
-	"\x0euser_preferred\x18\x01 \x01(\tH\x00R\ruserPreferred\x88\x01\x01B\x11\n" +
-	"\x0f_user_preferred\"b\n" +
+	"\x0euser_preferred\x18\x01 \x01(\tH\x00R\ruserPreferred\x88\x01\x01\x12\x17\n" +
+	"\x04full\x18\x02 \x01(\tH\x01R\x04full\x88\x01\x01\x12\x1b\n" +
+	"\x06native\x18\x03 \x01(\tH\x02R\x06native\x88\x01\x01\x12\x19\n" +
+	"\x05first\x18\x04 \x01(\tH\x03R\x05first\x88\x01\x01\x12\x1b\n" +
+	"\x06middle\x18\x05 \x01(\tH\x04R\x06middle\x88\x01\x01\x12\x17\n" +
+	"\x04last\x18\x06 \x01(\tH\x05R\x04last\x88\x01\x01B\x11\n" +
+	"\x0f_user_preferredB\a\n" +
+	"\x05_fullB\t\n" +
+	"\a_nativeB\b\n" +
+	"\x06_firstB\t\n" +
+	"\a_middleB\a\n" +
+	"\x05_last\"b\n" +
 	"\x13StaffCharacterImage\x12\x19\n" +
 	"\x05large\x18\x01 \x01(\tH\x00R\x05large\x88\x01\x01\x12\x1b\n" +
 	"\x06medium\x18\x02 \x01(\tH\x01R\x06medium\x88\x01\x01B\b\n" +

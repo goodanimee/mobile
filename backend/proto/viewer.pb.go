@@ -75,6 +75,7 @@ type Viewer struct {
 	MangaCustomLists        []string               `protobuf:"bytes,6,rep,name=manga_custom_lists,json=mangaCustomLists,proto3" json:"manga_custom_lists,omitempty"`
 	UnreadNotificationCount int32                  `protobuf:"varint,7,opt,name=unread_notification_count,json=unreadNotificationCount,proto3" json:"unread_notification_count,omitempty"`
 	TitleLanguage           string                 `protobuf:"bytes,8,opt,name=title_language,json=titleLanguage,proto3" json:"title_language,omitempty"`
+	StaffNameLanguage       string                 `protobuf:"bytes,9,opt,name=staff_name_language,json=staffNameLanguage,proto3" json:"staff_name_language,omitempty"`
 	unknownFields           protoimpl.UnknownFields
 	sizeCache               protoimpl.SizeCache
 }
@@ -165,13 +166,20 @@ func (x *Viewer) GetTitleLanguage() string {
 	return ""
 }
 
+func (x *Viewer) GetStaffNameLanguage() string {
+	if x != nil {
+		return x.StaffNameLanguage
+	}
+	return ""
+}
+
 var File_viewer_proto protoreflect.FileDescriptor
 
 const file_viewer_proto_rawDesc = "" +
 	"\n" +
 	"\fviewer.proto\x12\tgoodanime\"&\n" +
 	"\fViewerAvatar\x12\x16\n" +
-	"\x06medium\x18\x01 \x01(\tR\x06medium\"\xbb\x02\n" +
+	"\x06medium\x18\x01 \x01(\tR\x06medium\"\xeb\x02\n" +
 	"\x06Viewer\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x05R\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1d\n" +
@@ -181,7 +189,8 @@ const file_viewer_proto_rawDesc = "" +
 	"\x12anime_custom_lists\x18\x05 \x03(\tR\x10animeCustomLists\x12,\n" +
 	"\x12manga_custom_lists\x18\x06 \x03(\tR\x10mangaCustomLists\x12:\n" +
 	"\x19unread_notification_count\x18\a \x01(\x05R\x17unreadNotificationCount\x12%\n" +
-	"\x0etitle_language\x18\b \x01(\tR\rtitleLanguageB\x19Z\x17goodanime/backend/protob\x06proto3"
+	"\x0etitle_language\x18\b \x01(\tR\rtitleLanguage\x12.\n" +
+	"\x13staff_name_language\x18\t \x01(\tR\x11staffNameLanguageB\x19Z\x17goodanime/backend/protob\x06proto3"
 
 var (
 	file_viewer_proto_rawDescOnce sync.Once

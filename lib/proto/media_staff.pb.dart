@@ -25,12 +25,18 @@ class StaffName extends $pb.GeneratedMessage {
     $core.String? native,
     $core.String? userPreferred,
     $core.Iterable<$core.String>? alternative,
+    $core.String? first,
+    $core.String? middle,
+    $core.String? last,
   }) {
     final result = StaffName._();
     if (full != null) result.full = full;
     if (native != null) result.native = native;
     if (userPreferred != null) result.userPreferred = userPreferred;
     if (alternative != null) result.alternative.addAll(alternative);
+    if (first != null) result.first = first;
+    if (middle != null) result.middle = middle;
+    if (last != null) result.last = last;
     return result;
   }
 
@@ -51,6 +57,9 @@ class StaffName extends $pb.GeneratedMessage {
     ..aOS(2, _omitFieldNames ? '' : 'native')
     ..aOS(3, _omitFieldNames ? '' : 'userPreferred')
     ..pPS(4, _omitFieldNames ? '' : 'alternative')
+    ..aOS(5, _omitFieldNames ? '' : 'first')
+    ..aOS(6, _omitFieldNames ? '' : 'middle')
+    ..aOS(7, _omitFieldNames ? '' : 'last')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -102,6 +111,33 @@ class StaffName extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(4)
   $pb.PbList<$core.String> get alternative => $_getList(3);
+
+  @$pb.TagNumber(5)
+  $core.String get first => $_getSZ(4);
+  @$pb.TagNumber(5)
+  set first($core.String value) => $_setString(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasFirst() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearFirst() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.String get middle => $_getSZ(5);
+  @$pb.TagNumber(6)
+  set middle($core.String value) => $_setString(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasMiddle() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearMiddle() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $core.String get last => $_getSZ(6);
+  @$pb.TagNumber(7)
+  set last($core.String value) => $_setString(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasLast() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearLast() => $_clearField(7);
 }
 
 class StaffImage extends $pb.GeneratedMessage {
@@ -408,9 +444,19 @@ class StaffConnection extends $pb.GeneratedMessage {
 class StaffCharacterName extends $pb.GeneratedMessage {
   factory StaffCharacterName({
     $core.String? userPreferred,
+    $core.String? full,
+    $core.String? native,
+    $core.String? first,
+    $core.String? middle,
+    $core.String? last,
   }) {
     final result = StaffCharacterName._();
     if (userPreferred != null) result.userPreferred = userPreferred;
+    if (full != null) result.full = full;
+    if (native != null) result.native = native;
+    if (first != null) result.first = first;
+    if (middle != null) result.middle = middle;
+    if (last != null) result.last = last;
     return result;
   }
 
@@ -428,6 +474,11 @@ class StaffCharacterName extends $pb.GeneratedMessage {
       package: const $pb.PackageName(_omitMessageNames ? '' : 'goodanime'),
       createEmptyInstance: StaffCharacterName.$_createMessage)
     ..aOS(1, _omitFieldNames ? '' : 'userPreferred')
+    ..aOS(2, _omitFieldNames ? '' : 'full')
+    ..aOS(3, _omitFieldNames ? '' : 'native')
+    ..aOS(4, _omitFieldNames ? '' : 'first')
+    ..aOS(5, _omitFieldNames ? '' : 'middle')
+    ..aOS(6, _omitFieldNames ? '' : 'last')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -460,6 +511,51 @@ class StaffCharacterName extends $pb.GeneratedMessage {
   $core.bool hasUserPreferred() => $_has(0);
   @$pb.TagNumber(1)
   void clearUserPreferred() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get full => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set full($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasFull() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearFull() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get native => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set native($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasNative() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearNative() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.String get first => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set first($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasFirst() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearFirst() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.String get middle => $_getSZ(4);
+  @$pb.TagNumber(5)
+  set middle($core.String value) => $_setString(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasMiddle() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearMiddle() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.String get last => $_getSZ(5);
+  @$pb.TagNumber(6)
+  set last($core.String value) => $_setString(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasLast() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearLast() => $_clearField(6);
 }
 
 class StaffCharacterImage extends $pb.GeneratedMessage {

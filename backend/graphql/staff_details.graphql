@@ -39,6 +39,11 @@ query Staff($id: Int, $characterMediaPage: Int, $staffMediaPage: Int) {
         characters {
           id
           name {
+            first
+            middle
+            last
+            full
+            native
             userPreferred
           }
           image {
@@ -63,6 +68,9 @@ query Staff($id: Int, $characterMediaPage: Int, $staffMediaPage: Int) {
 }
 
 fragment StaffNameFields on StaffName {
+  first
+  middle
+  last
   full
   native
   userPreferred

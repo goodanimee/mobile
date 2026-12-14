@@ -253,6 +253,9 @@ query GetNotifications(
         staff {
           id
           name {
+            first
+            middle
+            last
             full
             native
             userPreferred
@@ -274,6 +277,9 @@ query GetNotifications(
         character {
           id
           name {
+            first
+            middle
+            last
             full
             native
             userPreferred

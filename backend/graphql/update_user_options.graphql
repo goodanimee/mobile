@@ -1,8 +1,9 @@
-mutation UpdateUserOptions($titleLanguage: UserTitleLanguage) {
-  UpdateUser(titleLanguage: $titleLanguage) {
+mutation UpdateUserOptions($titleLanguage: UserTitleLanguage, $staffNameLanguage: UserStaffNameLanguage) {
+  UpdateUser(titleLanguage: $titleLanguage, staffNameLanguage: $staffNameLanguage) {
     id
     options {
       titleLanguage
+      staffNameLanguage
     }
   }
 }

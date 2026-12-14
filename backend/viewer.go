@@ -40,6 +40,7 @@ func UpdateUserOptions(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C
 	return handleFFI(reqPtr, reqLen, token, outLen, func(tk string, req *pb.UpdateUserOptionsRequest, resp *pb.UpdateUserOptionsResponse) error {
 		variables := map[string]any{}
 		setPtr(variables, "titleLanguage", req.TitleLanguage)
+		setPtr(variables, "staffNameLanguage", req.StaffNameLanguage)
 		if len(variables) == 0 {
 			return nil
 		}
@@ -49,6 +50,7 @@ func UpdateUserOptions(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C
 		}
 		if data.UpdateUser.Options != nil {
 			resp.TitleLanguage = data.UpdateUser.Options.TitleLanguage
+			resp.StaffNameLanguage = data.UpdateUser.Options.StaffNameLanguage
 		}
 		return nil
 	})

@@ -6070,10 +6070,11 @@ func (x *RespondFollowRequestResponse) GetError() string {
 }
 
 type UpdateUserOptionsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	TitleLanguage *string                `protobuf:"bytes,1,opt,name=title_language,json=titleLanguage,proto3,oneof" json:"title_language,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	TitleLanguage     *string                `protobuf:"bytes,1,opt,name=title_language,json=titleLanguage,proto3,oneof" json:"title_language,omitempty"`
+	StaffNameLanguage *string                `protobuf:"bytes,2,opt,name=staff_name_language,json=staffNameLanguage,proto3,oneof" json:"staff_name_language,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *UpdateUserOptionsRequest) Reset() {
@@ -6113,12 +6114,20 @@ func (x *UpdateUserOptionsRequest) GetTitleLanguage() string {
 	return ""
 }
 
+func (x *UpdateUserOptionsRequest) GetStaffNameLanguage() string {
+	if x != nil && x.StaffNameLanguage != nil {
+		return *x.StaffNameLanguage
+	}
+	return ""
+}
+
 type UpdateUserOptionsResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	TitleLanguage string                 `protobuf:"bytes,1,opt,name=title_language,json=titleLanguage,proto3" json:"title_language,omitempty"`
-	Error         string                 `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	TitleLanguage     string                 `protobuf:"bytes,1,opt,name=title_language,json=titleLanguage,proto3" json:"title_language,omitempty"`
+	Error             string                 `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
+	StaffNameLanguage string                 `protobuf:"bytes,3,opt,name=staff_name_language,json=staffNameLanguage,proto3" json:"staff_name_language,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *UpdateUserOptionsResponse) Reset() {
@@ -6161,6 +6170,13 @@ func (x *UpdateUserOptionsResponse) GetTitleLanguage() string {
 func (x *UpdateUserOptionsResponse) GetError() string {
 	if x != nil {
 		return x.Error
+	}
+	return ""
+}
+
+func (x *UpdateUserOptionsResponse) GetStaffNameLanguage() string {
+	if x != nil {
+		return x.StaffNameLanguage
 	}
 	return ""
 }
@@ -6688,13 +6704,16 @@ const file_api_proto_rawDesc = "" +
 	"\auser_id\x18\x01 \x01(\x05R\x06userId\x12\x1f\n" +
 	"\vis_follower\x18\x02 \x01(\bR\n" +
 	"isFollower\x12\x14\n" +
-	"\x05error\x18\x03 \x01(\tR\x05error\"Y\n" +
+	"\x05error\x18\x03 \x01(\tR\x05error\"\xa6\x01\n" +
 	"\x18UpdateUserOptionsRequest\x12*\n" +
-	"\x0etitle_language\x18\x01 \x01(\tH\x00R\rtitleLanguage\x88\x01\x01B\x11\n" +
-	"\x0f_title_language\"X\n" +
+	"\x0etitle_language\x18\x01 \x01(\tH\x00R\rtitleLanguage\x88\x01\x01\x123\n" +
+	"\x13staff_name_language\x18\x02 \x01(\tH\x01R\x11staffNameLanguage\x88\x01\x01B\x11\n" +
+	"\x0f_title_languageB\x16\n" +
+	"\x14_staff_name_language\"\x88\x01\n" +
 	"\x19UpdateUserOptionsResponse\x12%\n" +
 	"\x0etitle_language\x18\x01 \x01(\tR\rtitleLanguage\x12\x14\n" +
-	"\x05error\x18\x02 \x01(\tR\x05errorB\x19Z\x17goodanime/backend/protob\x06proto3"
+	"\x05error\x18\x02 \x01(\tR\x05error\x12.\n" +
+	"\x13staff_name_language\x18\x03 \x01(\tR\x11staffNameLanguageB\x19Z\x17goodanime/backend/protob\x06proto3"
 
 var (
 	file_api_proto_rawDescOnce sync.Once

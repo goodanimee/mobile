@@ -17,4 +17,5 @@ message Viewer {
   repeated string manga_custom_lists = 6;
   int32 unread_notification_count = 7;
   string title_language = 8;
+  string staff_name_language = 9;
 }

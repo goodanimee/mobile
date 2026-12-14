@@ -8421,9 +8421,11 @@ class RespondFollowRequestResponse extends $pb.GeneratedMessage {
 class UpdateUserOptionsRequest extends $pb.GeneratedMessage {
   factory UpdateUserOptionsRequest({
     $core.String? titleLanguage,
+    $core.String? staffNameLanguage,
   }) {
     final result = UpdateUserOptionsRequest._();
     if (titleLanguage != null) result.titleLanguage = titleLanguage;
+    if (staffNameLanguage != null) result.staffNameLanguage = staffNameLanguage;
     return result;
   }
 
@@ -8441,6 +8443,7 @@ class UpdateUserOptionsRequest extends $pb.GeneratedMessage {
       package: const $pb.PackageName(_omitMessageNames ? '' : 'goodanime'),
       createEmptyInstance: UpdateUserOptionsRequest.$_createMessage)
     ..aOS(1, _omitFieldNames ? '' : 'titleLanguage')
+    ..aOS(2, _omitFieldNames ? '' : 'staffNameLanguage')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -8476,16 +8479,27 @@ class UpdateUserOptionsRequest extends $pb.GeneratedMessage {
   $core.bool hasTitleLanguage() => $_has(0);
   @$pb.TagNumber(1)
   void clearTitleLanguage() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get staffNameLanguage => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set staffNameLanguage($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasStaffNameLanguage() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearStaffNameLanguage() => $_clearField(2);
 }
 
 class UpdateUserOptionsResponse extends $pb.GeneratedMessage {
   factory UpdateUserOptionsResponse({
     $core.String? titleLanguage,
     $core.String? error,
+    $core.String? staffNameLanguage,
   }) {
     final result = UpdateUserOptionsResponse._();
     if (titleLanguage != null) result.titleLanguage = titleLanguage;
     if (error != null) result.error = error;
+    if (staffNameLanguage != null) result.staffNameLanguage = staffNameLanguage;
     return result;
   }
 
@@ -8504,6 +8518,7 @@ class UpdateUserOptionsResponse extends $pb.GeneratedMessage {
       createEmptyInstance: UpdateUserOptionsResponse.$_createMessage)
     ..aOS(1, _omitFieldNames ? '' : 'titleLanguage')
     ..aOS(2, _omitFieldNames ? '' : 'error')
+    ..aOS(3, _omitFieldNames ? '' : 'staffNameLanguage')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -8549,6 +8564,15 @@ class UpdateUserOptionsResponse extends $pb.GeneratedMessage {
   $core.bool hasError() => $_has(1);
   @$pb.TagNumber(2)
   void clearError() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get staffNameLanguage => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set staffNameLanguage($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasStaffNameLanguage() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearStaffNameLanguage() => $_clearField(3);
 }
 
 const $core.bool _omitFieldNames =

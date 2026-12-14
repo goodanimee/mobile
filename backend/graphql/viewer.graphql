@@ -9,6 +9,7 @@ query Viewer {
     }
     options {
       titleLanguage
+      staffNameLanguage
     }
     mediaListOptions {
       animeList {
