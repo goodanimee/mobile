@@ -7,6 +7,7 @@ import 'package:goodanime/models/media/media.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../services/app_settings_service.dart';
 import '../../../services/media_service.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
@@ -25,12 +26,16 @@ class MediaRelationsTab extends StatefulWidget {
   /// Initial data for recommendations
   final RecommendationConnection? initialRecommendations;
 
+  /// Whether the parent media entry is 18+ adult content.
+  final bool isParentMediaAdult;
+
   /// Creates a relations tab
   const MediaRelationsTab({
     super.key,
     required this.mediaId,
     this.relationsData,
     this.initialRecommendations,
+    this.isParentMediaAdult = false,
   });
 
   @override
@@ -43,6 +48,9 @@ class _MediaRelationsTabState extends State<MediaRelationsTab> {
   @override
   void initState() {
     super.initState();
+    AppSettingsService.displayAdultContent.addListener(
+      _onDisplayAdultContentChanged,
+    );
     _recommendationsController = PagedListController<RecommendationEdge>(
       initialItems: widget.initialRecommendations?.edges ?? const [],
       initialHasNextPage:
@@ -51,12 +59,19 @@ class _MediaRelationsTabState extends State<MediaRelationsTab> {
     )..addListener(_onControllerChanged);
   }
 
+  void _onDisplayAdultContentChanged() {
+    if (mounted) setState(() {});
+  }
+
   void _onControllerChanged() {
     if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    AppSettingsService.displayAdultContent.removeListener(
+      _onDisplayAdultContentChanged,
+    );
     _recommendationsController.removeListener(_onControllerChanged);
     _recommendationsController.dispose();
     super.dispose();
@@ -82,8 +97,19 @@ class _MediaRelationsTabState extends State<MediaRelationsTab> {
 
   @override
   Widget build(BuildContext context) {
-    final relationEdges = widget.relationsData?.edges ?? [];
-    final recommendations = _recommendationsController.items;
+    final showAdult =
+        AppSettingsService.displayAdultContent.value ||
+        widget.isParentMediaAdult;
+    final rawRelations = widget.relationsData?.edges ?? [];
+    final relationEdges = showAdult
+        ? rawRelations
+        : rawRelations.where((edge) => edge.node?.isAdult != true).toList();
+    final rawRecommendations = _recommendationsController.items;
+    final recommendations = showAdult
+        ? rawRecommendations
+        : rawRecommendations
+              .where((edge) => edge.node.mediaRecommendation?.isAdult != true)
+              .toList();
     final hasRelations = relationEdges.isNotEmpty;
     final hasRecommendations = recommendations.isNotEmpty;
 

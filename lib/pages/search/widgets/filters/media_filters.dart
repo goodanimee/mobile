@@ -26,6 +26,9 @@ class MediaFilters extends StatelessWidget {
   /// All available media tags.
   final List<MediaTag> allTags;
 
+  /// Whether the adult content filter row is shown.
+  final bool showAdultFilter;
+
   /// Callback to toggle a dropdown overlay.
   final void Function(ActiveDropdown type) onToggleDropdown;
 
@@ -46,6 +49,7 @@ class MediaFilters extends StatelessWidget {
     required this.filterState,
     required this.activeDropdown,
     required this.allTags,
+    this.showAdultFilter = true,
     required this.onToggleDropdown,
     required this.onUpdateFilter,
     required this.showGenreBottomSheet,
@@ -136,13 +140,15 @@ class MediaFilters extends StatelessWidget {
             filterState.durationMax = max;
           }),
         ),
-        const SizedBox(height: 16.0),
-        AdultRow(
-          padding: paddingVal,
-          isAdult: filterState.isAdult,
-          onAdultChanged: (val) =>
-              onUpdateFilter(() => filterState.isAdult = val),
-        ),
+        if (showAdultFilter) ...[
+          const SizedBox(height: 16.0),
+          AdultRow(
+            padding: paddingVal,
+            isAdult: filterState.isAdult,
+            onAdultChanged: (val) =>
+                onUpdateFilter(() => filterState.isAdult = val),
+          ),
+        ],
         const SizedBox(height: 16.0),
         GenresTagsRow(
           padding: paddingVal,

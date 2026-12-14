@@ -83,6 +83,9 @@ class AppSettingsService {
   /// SharedPreferences key storing the active staff and character name language.
   static const String staffNameLanguagePrefKey = 'app_staff_name_language';
 
+  /// SharedPreferences key storing whether 18+ adult content is displayed.
+  static const String displayAdultContentPrefKey = 'app_display_adult_content';
+
   /// Reactive handedness mode listened to by floating navigation controls.
   static final ValueNotifier<HandednessMode> handedness =
       ValueNotifier<HandednessMode>(HandednessMode.right);
@@ -94,6 +97,11 @@ class AppSettingsService {
   /// Reactive staff and character name language listened to by pages and person widgets.
   static final ValueNotifier<StaffNameLanguage> staffNameLanguage =
       ValueNotifier<StaffNameLanguage>(StaffNameLanguage.romajiWestern);
+
+  /// Reactive flag indicating whether 18+ adult content should be displayed.
+  static final ValueNotifier<bool> displayAdultContent = ValueNotifier<bool>(
+    false,
+  );
 
   /// Combined listenable notifying when either media title or person name language changes.
   static final Listenable displayLanguageListenable = Listenable.merge([
@@ -118,6 +126,8 @@ class AppSettingsService {
     staffNameLanguage.value =
         StaffNameLanguage.fromAnilistValue(storedStaffLang) ??
         StaffNameLanguage.romajiWestern;
+    displayAdultContent.value =
+        prefs.getBool(displayAdultContentPrefKey) ?? false;
   }
 
   /// Updates the active handedness mode and persists it to [SharedPreferences].
@@ -172,11 +182,32 @@ class AppSettingsService {
     await prefs.setString(staffNameLanguagePrefKey, parsed.anilistValue);
   }
 
+  /// Updates whether 18+ adult content is displayed and persists it to [SharedPreferences].
+  static Future<void> setDisplayAdultContent(bool enabled) async {
+    displayAdultContent.value = enabled;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(displayAdultContentPrefKey, enabled);
+  }
+
+  /// Seeds [displayAdultContent] from viewer options without overwriting local prefs on cache reads.
+  static Future<void> seedDisplayAdultContentFromViewer(
+    bool enabled, {
+    bool fromFreshNetwork = false,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!fromFreshNetwork && prefs.containsKey(displayAdultContentPrefKey)) {
+      return;
+    }
+    displayAdultContent.value = enabled;
+    await prefs.setBool(displayAdultContentPrefKey, enabled);
+  }
+
   /// Resets in-memory settings state back to defaults for tests.
   @visibleForTesting
   static void resetForTesting() {
     handedness.value = HandednessMode.right;
     titleLanguage.value = TitleLanguage.romaji;
     staffNameLanguage.value = StaffNameLanguage.romajiWestern;
+    displayAdultContent.value = false;
   }
 }

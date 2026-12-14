@@ -56,13 +56,17 @@ class DiscoverySectionPageResult {
 
   /// Creates a [DiscoverySectionPageResult] from its protobuf response.
   factory DiscoverySectionPageResult.fromProto(
-    pb.GetDiscoverySectionPageResponse proto,
-  ) {
+    pb.GetDiscoverySectionPageResponse proto, {
+    bool allowAdult = false,
+  }) {
     final pageInfo = PageInfo.fromProto(
       proto.hasPageInfo() ? proto.pageInfo : null,
     );
     return DiscoverySectionPageResult(
-      items: HomeDiscoveryData._nonAdultMedia(proto.media),
+      items: HomeDiscoveryData._filterMediaByAdult(
+        proto.media,
+        allowAdult: allowAdult,
+      ),
       hasNextPage: pageInfo.hasNextPage,
       currentPage: pageInfo.currentPage,
     );
@@ -207,6 +211,7 @@ class UserStoryGroup {
   static List<UserStoryGroup> groupActivities(
     List<UserActivity> rawActivities, {
     Map<int, int> seenMaxActivityIdByUser = const <int, int>{},
+    bool allowAdult = true,
   }) {
     final seenActivityIds = <int>{};
     final activitiesByUser = <int, List<UserActivity>>{};
@@ -217,6 +222,7 @@ class UserStoryGroup {
       final media = activity.media;
       if (author == null || author.id <= 0) continue;
       if (media == null || media.id <= 0) continue;
+      if (!allowAdult && media.isAdult) continue;
       if (!seenActivityIds.add(activity.id)) continue;
 
       activitiesByUser
@@ -451,27 +457,66 @@ class HomeDiscoveryData {
     this.newlyAddedMangaHasNextPage = false,
   });
 
-  static List<MediaMin> _nonAdultMedia(Iterable<pb_media.MediaMin> raw) =>
-      raw.map(MediaMin.fromProto).where((m) => !m.isAdult).toList();
+  static List<MediaMin> _filterMediaByAdult(
+    Iterable<pb_media.MediaMin> raw, {
+    required bool allowAdult,
+  }) {
+    final mapped = raw.map(MediaMin.fromProto);
+    if (allowAdult) return mapped.toList();
+    return mapped.where((m) => !m.isAdult).toList();
+  }
 
   /// Creates [HomeDiscoveryData] from a `GetHomeDiscoveryResponse` protobuf.
-  factory HomeDiscoveryData.fromProto(pb.GetHomeDiscoveryResponse proto) {
+  factory HomeDiscoveryData.fromProto(
+    pb.GetHomeDiscoveryResponse proto, {
+    bool allowAdult = false,
+  }) {
     return HomeDiscoveryData(
       stories: proto.stories.map(UserActivity.fromProto).toList(),
       airingSoon: proto.airingSoon
           .map(AiringScheduleItem.fromProto)
-          .where((a) => !a.media.isAdult)
+          .where((a) => allowAdult || !a.media.isAdult)
           .toList(),
-      currentSeasonAnime: _nonAdultMedia(proto.currentSeasonAnime),
-      trendingAnime: _nonAdultMedia(proto.trendingAnime),
-      trendingManga: _nonAdultMedia(proto.trendingManga),
-      nextSeasonAnime: _nonAdultMedia(proto.nextSeasonAnime),
-      newThisYearManga: _nonAdultMedia(proto.newThisYearManga),
-      recentlyFinishedManga: _nonAdultMedia(proto.recentlyFinishedManga),
-      newlyAddedAnime: _nonAdultMedia(proto.newlyAddedAnime),
-      newlyAddedManga: _nonAdultMedia(proto.newlyAddedManga),
-      recommendedAnime: _nonAdultMedia(proto.recommendedAnime),
-      recommendedManga: _nonAdultMedia(proto.recommendedManga),
+      currentSeasonAnime: _filterMediaByAdult(
+        proto.currentSeasonAnime,
+        allowAdult: allowAdult,
+      ),
+      trendingAnime: _filterMediaByAdult(
+        proto.trendingAnime,
+        allowAdult: allowAdult,
+      ),
+      trendingManga: _filterMediaByAdult(
+        proto.trendingManga,
+        allowAdult: allowAdult,
+      ),
+      nextSeasonAnime: _filterMediaByAdult(
+        proto.nextSeasonAnime,
+        allowAdult: allowAdult,
+      ),
+      newThisYearManga: _filterMediaByAdult(
+        proto.newThisYearManga,
+        allowAdult: allowAdult,
+      ),
+      recentlyFinishedManga: _filterMediaByAdult(
+        proto.recentlyFinishedManga,
+        allowAdult: allowAdult,
+      ),
+      newlyAddedAnime: _filterMediaByAdult(
+        proto.newlyAddedAnime,
+        allowAdult: allowAdult,
+      ),
+      newlyAddedManga: _filterMediaByAdult(
+        proto.newlyAddedManga,
+        allowAdult: allowAdult,
+      ),
+      recommendedAnime: _filterMediaByAdult(
+        proto.recommendedAnime,
+        allowAdult: allowAdult,
+      ),
+      recommendedManga: _filterMediaByAdult(
+        proto.recommendedManga,
+        allowAdult: allowAdult,
+      ),
       currentSeasonAnimeHasNextPage: proto.currentSeasonAnimeHasNextPage,
       trendingAnimeHasNextPage: proto.trendingAnimeHasNextPage,
       trendingMangaHasNextPage: proto.trendingMangaHasNextPage,
@@ -566,8 +611,11 @@ class HomeDiscoveryData {
     );
   }
 
-  /// Returns non-adult media items for [section].
-  List<MediaMin> itemsForSection(DiscoveryCarouselSectionType section) {
+  /// Returns media items for [section], filtering adult entries unless [allowAdult] is true.
+  List<MediaMin> itemsForSection(
+    DiscoveryCarouselSectionType section, {
+    bool allowAdult = false,
+  }) {
     final items = switch (section) {
       DiscoveryCarouselSectionType.currentSeasonAnime => currentSeasonAnime,
       DiscoveryCarouselSectionType.trendingAnime => trendingAnime,
@@ -579,6 +627,7 @@ class HomeDiscoveryData {
       DiscoveryCarouselSectionType.newlyAddedAnime => newlyAddedAnime,
       DiscoveryCarouselSectionType.newlyAddedManga => newlyAddedManga,
     };
+    if (allowAdult) return List<MediaMin>.from(items);
     return items.where((m) => !m.isAdult).toList();
   }
 
@@ -644,21 +693,22 @@ class HomeDiscoveryData {
     };
   }
 
-  /// Appends [page] items to [section], filtering adult entries and deduplicating by ID.
+  /// Appends [page] items to [section], optionally filtering adult entries and deduplicating by ID.
   HomeDiscoveryData appendSectionPage(
     DiscoveryCarouselSectionType section,
-    DiscoverySectionPageResult page,
-  ) {
+    DiscoverySectionPageResult page, {
+    bool allowAdult = false,
+  }) {
     final seenIds = <int>{};
     final merged = <MediaMin>[];
-    for (final item in itemsForSection(section)) {
-      if (item.isAdult) continue;
+    for (final item in itemsForSection(section, allowAdult: allowAdult)) {
+      if (!allowAdult && item.isAdult) continue;
       if (seenIds.add(item.id)) {
         merged.add(item);
       }
     }
     for (final item in page.items) {
-      if (item.isAdult) continue;
+      if (!allowAdult && item.isAdult) continue;
       if (seenIds.add(item.id)) {
         merged.add(item);
       }
@@ -673,11 +723,12 @@ class HomeDiscoveryData {
     Set<int> localUserAnimeIds = const <int>{},
     Set<int> excludedAnimeIds = const <int>{},
     int limit = maxAiringSoonItems,
+    bool allowAdult = false,
   }) {
     final matching = airingSoon
         .where(
           (item) =>
-              !item.media.isAdult &&
+              (allowAdult || !item.media.isAdult) &&
               item.isUpcoming(nowEpochSeconds) &&
               !excludedAnimeIds.contains(item.media.id) &&
               item.isEligibleStatus &&
@@ -691,24 +742,35 @@ class HomeDiscoveryData {
     return deduplicated;
   }
 
-  /// Filters [recommendedAnime] excluding adult, listed, and duplicate entries.
+  /// Filters [recommendedAnime] excluding listed, duplicate, and optionally adult entries.
   List<MediaMin> filterRecommendedAnime({
     Set<int> excludedMediaIds = const <int>{},
-  }) => _filterRecommendedMedia(recommendedAnime, excludedMediaIds);
+    bool allowAdult = false,
+  }) => _filterRecommendedMedia(
+    recommendedAnime,
+    excludedMediaIds,
+    allowAdult: allowAdult,
+  );
 
-  /// Filters [recommendedManga] excluding adult, listed, and duplicate entries.
+  /// Filters [recommendedManga] excluding listed, duplicate, and optionally adult entries.
   List<MediaMin> filterRecommendedManga({
     Set<int> excludedMediaIds = const <int>{},
-  }) => _filterRecommendedMedia(recommendedManga, excludedMediaIds);
+    bool allowAdult = false,
+  }) => _filterRecommendedMedia(
+    recommendedManga,
+    excludedMediaIds,
+    allowAdult: allowAdult,
+  );
 
   static List<MediaMin> _filterRecommendedMedia(
     List<MediaMin> items,
-    Set<int> excludedMediaIds,
-  ) {
+    Set<int> excludedMediaIds, {
+    required bool allowAdult,
+  }) {
     final seenIds = <int>{};
     final filtered = <MediaMin>[];
     for (final item in items) {
-      if (item.isAdult) continue;
+      if (!allowAdult && item.isAdult) continue;
       if (excludedMediaIds.contains(item.id)) continue;
       if (seenIds.add(item.id)) {
         filtered.add(item);

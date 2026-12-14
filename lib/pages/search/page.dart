@@ -13,6 +13,7 @@ import '../../services/genre_service.dart';
 import '../../services/search_service.dart';
 import '../../services/user_service.dart';
 import '../../theme/theme.dart';
+import '../../utils/adult_content_filter.dart';
 import '../../utils/anilist_url_parser.dart';
 import '../../utils/app_navigation.dart';
 import 'utils/search_filter_state.dart';
@@ -119,6 +120,9 @@ class _SearchPageState extends State<SearchPage>
       _onDisplayLanguageChanged,
     );
     AppSettingsService.titleLanguage.addListener(_onTitleLanguageChanged);
+    AppSettingsService.displayAdultContent.addListener(
+      _onDisplayAdultContentChanged,
+    );
     _filtersController = AnimationController(
       vsync: this,
       duration: kAnimStandard,
@@ -144,6 +148,9 @@ class _SearchPageState extends State<SearchPage>
       _onDisplayLanguageChanged,
     );
     AppSettingsService.titleLanguage.removeListener(_onTitleLanguageChanged);
+    AppSettingsService.displayAdultContent.removeListener(
+      _onDisplayAdultContentChanged,
+    );
     _searchController.dispose();
     _searchFocusNode.dispose();
     _filtersController.dispose();
@@ -169,6 +176,46 @@ class _SearchPageState extends State<SearchPage>
       unawaited(_performSearch());
     }
   }
+
+  void _onDisplayAdultContentChanged() {
+    if (!mounted) return;
+    final displayAdult = AppSettingsService.displayAdultContent.value;
+    if (displayAdult) {
+      setState(() {});
+      return;
+    }
+
+    setState(() {
+      for (final key in _filterState.genres.keys.toList()) {
+        if (isAdultGenre(key)) {
+          _filterState.genres[key] = null;
+        }
+      }
+      for (final tag in _allTags) {
+        if (tag.isAdult && _filterState.tags.containsKey(tag.id)) {
+          _filterState.tags[tag.id] = null;
+        }
+      }
+      _filterState.isAdult = false;
+    });
+
+    final isMediaType =
+        _filterState.searchType == 'ANIME' ||
+        _filterState.searchType == 'MANGA';
+    if (isMediaType) {
+      unawaited(_performSearch());
+    }
+  }
+
+  List<String> get _visibleGenres =>
+      AppSettingsService.displayAdultContent.value
+      ? _allGenres
+      : _allGenres.where((g) => !isAdultGenre(g)).toList();
+
+  List<MediaTag> get _visibleTags =>
+      AppSettingsService.displayAdultContent.value
+      ? _allTags
+      : _allTags.where((t) => !t.isAdult).toList();
 
   Future<void> _loadGenresAndTags() async {
     try {
@@ -353,7 +400,9 @@ class _SearchPageState extends State<SearchPage>
       countMax: _filterState.countMax,
       durationMin: _filterState.durationMin,
       durationMax: _filterState.durationMax,
-      isAdult: _filterState.isAdult,
+      isAdult: AppSettingsService.displayAdultContent.value
+          ? _filterState.isAdult
+          : false,
       isBirthday: _filterState.isBirthday,
       genres: _filterState.genres,
       tags: _filterState.tags,
@@ -490,7 +539,7 @@ class _SearchPageState extends State<SearchPage>
     final result = await TriStateFilterSheet.showGenres(
       context,
       initialGenres: _filterState.genres,
-      allGenres: _allGenres,
+      allGenres: _visibleGenres,
     );
 
     if (result != null && mounted) {
@@ -510,7 +559,7 @@ class _SearchPageState extends State<SearchPage>
       context,
       initialTags: _filterState.tags,
       initialMinPercentage: _filterState.minTagPercentage,
-      allTags: _allTags,
+      allTags: _visibleTags,
     );
 
     if (result != null && mounted) {
@@ -575,7 +624,9 @@ class _SearchPageState extends State<SearchPage>
                               },
                               filtersAnimation: _filtersAnimation,
                               activeDropdown: _activeDropdown,
-                              allTags: _allTags,
+                              allTags: _visibleTags,
+                              showAdultFilter:
+                                  AppSettingsService.displayAdultContent.value,
                               onToggleDropdown: _toggleDropdown,
                               onUpdateFilter: setState,
                               onBirthdayChanged: (val) {

@@ -8,9 +8,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../api/ffi_core.dart';
 import '../../../services/activity_service.dart';
+import '../../../services/app_settings_service.dart';
 import '../../../services/media_service.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/activity_feed_controller.dart';
+import '../../../utils/adult_content_filter.dart';
 import '../../../utils/app_navigation.dart';
 import '../../activity/activity_composer_page.dart';
 import '../../activity/widgets/activity_action_dialogs.dart';
@@ -85,8 +87,15 @@ class ActivityFeedTabState extends State<ActivityFeedTab> {
           !_hasReplies &&
           _selectedFilter.apiTypes.contains(activity.type.toUpperCase()),
     )..addListener(_onControllerChanged);
+    AppSettingsService.displayAdultContent.addListener(
+      _onDisplayAdultContentChanged,
+    );
     unawaited(_controller.loadViewerId());
     unawaited(_loadFirstPage());
+  }
+
+  void _onDisplayAdultContentChanged() {
+    if (mounted) setState(() {});
   }
 
   void _onControllerChanged() {
@@ -103,6 +112,9 @@ class ActivityFeedTabState extends State<ActivityFeedTab> {
 
   @override
   void dispose() {
+    AppSettingsService.displayAdultContent.removeListener(
+      _onDisplayAdultContentChanged,
+    );
     _controller.removeListener(_onControllerChanged);
     _controller.dispose();
     super.dispose();
@@ -380,14 +392,24 @@ class ActivityFeedTabState extends State<ActivityFeedTab> {
   }
 
   Widget _buildBody() {
-    final activities = _controller.activities;
+    final rawActivities = _controller.activities;
     final viewerId = _controller.viewerId;
+    final displayAdult = AppSettingsService.displayAdultContent.value;
+    final activities = rawActivities
+        .where(
+          (a) => isActivityVisibleForAdultSetting(
+            a,
+            displayAdult: displayAdult,
+            viewerId: viewerId,
+          ),
+        )
+        .toList();
 
-    if (_controller.isLoading && activities.isEmpty) {
+    if (_controller.isLoading && rawActivities.isEmpty) {
       return _buildLoadingSkeleton();
     }
 
-    if (_controller.error != null && activities.isEmpty) {
+    if (_controller.error != null && rawActivities.isEmpty) {
       return RefreshIndicator(
         onRefresh: () => _loadFirstPage(forceRefresh: true),
         color: paletteBlue,

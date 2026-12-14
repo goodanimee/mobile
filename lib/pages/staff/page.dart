@@ -45,12 +45,17 @@ class _StaffPageState extends State<StaffPage> {
   bool _hasNextCharacterMediaPage = false;
   bool _isFetchingMoreStaffMedia = false;
   bool _isFetchingMoreCharacterMedia = false;
+  bool _hasNonAdultStaffMediaOnFirstPage = true;
+  bool _hasNonAdultCharacterMediaOnFirstPage = true;
 
   @override
   void initState() {
     super.initState();
     AppSettingsService.displayLanguageListenable.addListener(
       _onDisplayLanguageChanged,
+    );
+    AppSettingsService.displayAdultContent.addListener(
+      _onDisplayAdultContentChanged,
     );
     _fetchStaffDetails();
   }
@@ -61,10 +66,19 @@ class _StaffPageState extends State<StaffPage> {
     }
   }
 
+  void _onDisplayAdultContentChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
   @override
   void dispose() {
     AppSettingsService.displayLanguageListenable.removeListener(
       _onDisplayLanguageChanged,
+    );
+    AppSettingsService.displayAdultContent.removeListener(
+      _onDisplayAdultContentChanged,
     );
     _fetchController.dispose();
     _scrollController.dispose();
@@ -105,6 +119,12 @@ class _StaffPageState extends State<StaffPage> {
               data.staffMedia?.pageInfo.hasNextPage ?? false;
           _hasNextCharacterMediaPage =
               data.characterMedia?.pageInfo.hasNextPage ?? false;
+          _hasNonAdultStaffMediaOnFirstPage = (data.staffMedia?.edges ?? [])
+              .any((e) => e.node != null && !e.node!.isAdult);
+          _hasNonAdultCharacterMediaOnFirstPage =
+              (data.characterMedia?.edges ?? []).any(
+                (e) => e.node != null && !e.node!.isAdult,
+              );
           if (!isBackgroundUpdate) {
             _staffMediaPage = 1;
             _characterMediaPage = 1;
@@ -306,11 +326,13 @@ class _StaffPageState extends State<StaffPage> {
         return StaffMediaTab(
           staff: _staff!,
           isLoadingMore: _isFetchingMoreStaffMedia,
+          hasNonAdultOnFirstPage: _hasNonAdultStaffMediaOnFirstPage,
         );
       case 2:
         return StaffCharactersTab(
           staff: _staff!,
           isLoadingMore: _isFetchingMoreCharacterMedia,
+          hasNonAdultOnFirstPage: _hasNonAdultCharacterMediaOnFirstPage,
         );
       default:
         return StaffInfoTab(staff: _staff!);

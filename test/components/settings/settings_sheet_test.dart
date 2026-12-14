@@ -166,6 +166,7 @@ void main() {
             ({
               String? titleLanguage,
               String? staffNameLanguage,
+              bool? displayAdultContent,
               required String token,
             }) async {
               syncedCalls.add((
@@ -226,6 +227,7 @@ void main() {
             ({
               String? titleLanguage,
               String? staffNameLanguage,
+              bool? displayAdultContent,
               required String token,
             }) async {
               syncedCalls.add((
@@ -272,6 +274,7 @@ void main() {
           ({
             String? titleLanguage,
             String? staffNameLanguage,
+            bool? displayAdultContent,
             required String token,
           }) async {
             syncedCalls.add((
@@ -335,6 +338,7 @@ void main() {
             ({
               String? titleLanguage,
               String? staffNameLanguage,
+              bool? displayAdultContent,
               required String token,
             }) async {
               syncedCalls.add((
@@ -409,6 +413,7 @@ void main() {
             ({
               String? titleLanguage,
               String? staffNameLanguage,
+              bool? displayAdultContent,
               required String token,
             }) async {
               syncedCalls.add((
@@ -502,6 +507,143 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(SettingsBottomSheet), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'renders Show 18+ Content switch, updates immediately, and syncs on close',
+      (tester) async {
+        final syncedCalls =
+            <
+              ({
+                String? titleLanguage,
+                String? staffNameLanguage,
+                bool? displayAdultContent,
+              })
+            >[];
+        UserService.updateUserOptionsOverride =
+            ({
+              String? titleLanguage,
+              String? staffNameLanguage,
+              bool? displayAdultContent,
+              required String token,
+            }) async {
+              syncedCalls.add((
+                titleLanguage: titleLanguage,
+                staffNameLanguage: staffNameLanguage,
+                displayAdultContent: displayAdultContent,
+              ));
+              return UpdateUserOptionsResponse(
+                titleLanguage: titleLanguage ?? '',
+                staffNameLanguage: staffNameLanguage ?? '',
+                displayAdultContent: displayAdultContent ?? false,
+              );
+            };
+
+        await tester.pumpWidget(buildTestApp(onSignOut: () {}));
+        await tester.tap(find.byIcon(LucideIcons.settings));
+        await tester.pumpAndSettle();
+
+        final sheetScrollable = find.descendant(
+          of: find.byType(SettingsBottomSheet),
+          matching: find.byType(Scrollable),
+        );
+        await tester.scrollUntilVisible(
+          find.text('Show 18+ Content'),
+          100,
+          scrollable: sheetScrollable,
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Show 18+ Content'), findsOneWidget);
+        final adultSwitch = find.byType(Switch);
+        expect(adultSwitch, findsOneWidget);
+        expect(tester.widget<Switch>(adultSwitch).value, isFalse);
+
+        await tester.tap(adultSwitch);
+        await tester.pumpAndSettle();
+
+        expect(AppSettingsService.displayAdultContent.value, isTrue);
+        expect(tester.widget<Switch>(adultSwitch).value, isTrue);
+        expect(syncedCalls, isEmpty);
+
+        await tester.tapAt(const Offset(10, 10));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(SettingsBottomSheet), findsNothing);
+        expect(
+          syncedCalls,
+          equals([
+            (
+              titleLanguage: null,
+              staffNameLanguage: null,
+              displayAdultContent: true,
+            ),
+          ]),
+        );
+      },
+    );
+
+    testWidgets(
+      'does not sync Show 18+ Content when reverted before closing or signing out',
+      (tester) async {
+        final syncedCalls = <bool?>[];
+        UserService.updateUserOptionsOverride =
+            ({
+              String? titleLanguage,
+              String? staffNameLanguage,
+              bool? displayAdultContent,
+              required String token,
+            }) async {
+              syncedCalls.add(displayAdultContent);
+              return UpdateUserOptionsResponse(
+                displayAdultContent: displayAdultContent ?? false,
+              );
+            };
+        var signOutCount = 0;
+
+        await tester.pumpWidget(buildTestApp(onSignOut: () => signOutCount++));
+        await tester.tap(find.byIcon(LucideIcons.settings));
+        await tester.pumpAndSettle();
+
+        final sheetScrollable = find.descendant(
+          of: find.byType(SettingsBottomSheet),
+          matching: find.byType(Scrollable),
+        );
+        await tester.scrollUntilVisible(
+          find.text('Show 18+ Content'),
+          100,
+          scrollable: sheetScrollable,
+        );
+        await tester.pumpAndSettle();
+
+        final adultSwitch = find.byType(Switch);
+        await tester.tap(adultSwitch);
+        await tester.pumpAndSettle();
+        await tester.tap(adultSwitch);
+        await tester.pumpAndSettle();
+
+        await tester.tapAt(const Offset(10, 10));
+        await tester.pumpAndSettle();
+        expect(syncedCalls, isEmpty);
+
+        await tester.tap(find.byIcon(LucideIcons.settings));
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.text('Show 18+ Content'),
+          100,
+          scrollable: sheetScrollable,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(adultSwitch);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Sign Out'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(TextButton, 'Sign Out'));
+        await tester.pumpAndSettle();
+
+        expect(signOutCount, equals(1));
+        expect(syncedCalls, isEmpty);
       },
     );
   });

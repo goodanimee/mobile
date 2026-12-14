@@ -5,6 +5,8 @@ import 'package:goodanime/components/detail/detail.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../services/app_settings_service.dart';
+import '../../../utils/adult_content_filter.dart';
 import '../../../utils/app_navigation.dart';
 import '../../../utils/app_options.dart';
 import '../../../utils/utils.dart';
@@ -17,19 +19,30 @@ class StaffCharactersTab extends StatelessWidget {
   /// Whether more character items are currently loading.
   final bool isLoadingMore;
 
+  /// Whether the first loaded page contains at least one non-adult media entry.
+  final bool hasNonAdultOnFirstPage;
+
   /// Creates a staff characters tab.
   const StaffCharactersTab({
     super.key,
     required this.staff,
     required this.isLoadingMore,
+    this.hasNonAdultOnFirstPage = true,
   });
 
   @override
   Widget build(BuildContext context) {
-    final edges = staff.characterMedia?.edges ?? [];
+    final rawEdges = (staff.characterMedia?.edges ?? [])
+        .where((edge) => edge.node != null)
+        .toList();
+    final edges = filterFilmographyByAdult<StaffCharacterMediaEdge>(
+      rawEdges,
+      displayAdult: AppSettingsService.displayAdultContent.value,
+      hasNonAdultOnFirstPage: hasNonAdultOnFirstPage,
+      isAdult: (edge) => edge.node?.isAdult ?? false,
+    );
     final items = <_CharacterPlayItem>[];
     for (final edge in edges) {
-      if (edge.node == null) continue;
       for (final char in edge.characters) {
         items.add(
           _CharacterPlayItem(

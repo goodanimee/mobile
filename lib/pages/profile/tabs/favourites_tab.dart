@@ -10,6 +10,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../api/ffi_core.dart';
+import '../../../services/app_settings_service.dart';
 import '../../../services/user_service.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
@@ -124,6 +125,9 @@ class _ProfileFavouritesTabState extends State<ProfileFavouritesTab> {
   @override
   void initState() {
     super.initState();
+    AppSettingsService.displayAdultContent.addListener(
+      _onDisplayAdultContentChanged,
+    );
     if (widget.initialFavourites != null) {
       _favourites = widget.initialFavourites!;
       _hasLoadedData = true;
@@ -131,6 +135,10 @@ class _ProfileFavouritesTabState extends State<ProfileFavouritesTab> {
     } else {
       _loadInitial();
     }
+  }
+
+  void _onDisplayAdultContentChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
@@ -148,8 +156,36 @@ class _ProfileFavouritesTabState extends State<ProfileFavouritesTab> {
 
   @override
   void dispose() {
+    AppSettingsService.displayAdultContent.removeListener(
+      _onDisplayAdultContentChanged,
+    );
     _retryRunner.dispose();
     super.dispose();
+  }
+
+  PagedFavourites<MediaMin> _filterMediaSlice(PagedFavourites<MediaMin> slice) {
+    final filtered = slice.items.where((m) => !m.isAdult).toList();
+    if (filtered.length == slice.items.length) return slice;
+    final removedCount = slice.items.length - filtered.length;
+    final nextTotal = slice.total > removedCount
+        ? slice.total - removedCount
+        : filtered.length;
+    return PagedFavourites<MediaMin>(
+      items: filtered,
+      hasNextPage: slice.hasNextPage,
+      currentPage: slice.currentPage,
+      total: nextTotal,
+    );
+  }
+
+  UserFavourites get _visibleFavourites {
+    if (AppSettingsService.displayAdultContent.value) {
+      return _favourites;
+    }
+    return _favourites.copyWith(
+      anime: _filterMediaSlice(_favourites.anime),
+      manga: _filterMediaSlice(_favourites.manga),
+    );
   }
 
   Future<void> _loadInitial({bool forceRefresh = false}) async {
@@ -295,7 +331,8 @@ class _ProfileFavouritesTabState extends State<ProfileFavouritesTab> {
       );
     }
 
-    final categories = _favourites.nonEmptyCategories;
+    final visible = _visibleFavourites;
+    final categories = visible.nonEmptyCategories;
     if (categories.isEmpty) {
       return AppEmptyState(
         icon: LucideIcons.heart,
@@ -311,6 +348,7 @@ class _ProfileFavouritesTabState extends State<ProfileFavouritesTab> {
         for (var i = 0; i < categories.length; i++)
           _buildCategorySection(
             context,
+            favourites: visible,
             category: categories[i],
             isFirst: i == 0,
           ),
@@ -320,10 +358,11 @@ class _ProfileFavouritesTabState extends State<ProfileFavouritesTab> {
 
   Widget _buildCategorySection(
     BuildContext context, {
+    required UserFavourites favourites,
     required FavouriteCategory category,
     required bool isFirst,
   }) {
-    final total = _favourites.totalFor(category);
+    final total = favourites.totalFor(category);
     return Section(
       title: category.label,
       topSpacing: isFirst ? 4 : getResponsiveSize(context, 24),
@@ -334,21 +373,21 @@ class _ProfileFavouritesTabState extends State<ProfileFavouritesTab> {
           FavouriteCategory.anime => _buildPagedCarousel<MediaMin>(
             context,
             category: category,
-            slice: _favourites.anime,
+            slice: favourites.anime,
             rowHeight: _mediaRowHeight(context),
             itemBuilder: (media) => _buildMediaFavouriteCard(context, media),
           ),
           FavouriteCategory.manga => _buildPagedCarousel<MediaMin>(
             context,
             category: category,
-            slice: _favourites.manga,
+            slice: favourites.manga,
             rowHeight: _mediaRowHeight(context),
             itemBuilder: (media) => _buildMediaFavouriteCard(context, media),
           ),
           FavouriteCategory.characters => _buildPagedCarousel<Character>(
             context,
             category: FavouriteCategory.characters,
-            slice: _favourites.characters,
+            slice: favourites.characters,
             rowHeight: _entityRowHeight(context),
             itemBuilder: (character) {
               final favCount = character.favourites ?? 0;
@@ -379,7 +418,7 @@ class _ProfileFavouritesTabState extends State<ProfileFavouritesTab> {
           FavouriteCategory.staff => _buildPagedCarousel<Staff>(
             context,
             category: FavouriteCategory.staff,
-            slice: _favourites.staff,
+            slice: favourites.staff,
             rowHeight: _entityRowHeight(context),
             itemBuilder: (staff) {
               final favCount = staff.favourites ?? 0;
@@ -408,7 +447,7 @@ class _ProfileFavouritesTabState extends State<ProfileFavouritesTab> {
           FavouriteCategory.studios => _buildPagedCarousel<Studio>(
             context,
             category: FavouriteCategory.studios,
-            slice: _favourites.studios,
+            slice: favourites.studios,
             rowHeight: _studioRowHeight(context),
             loadingTailWidth: 64,
             itemBuilder: (studio) => StudioCard(

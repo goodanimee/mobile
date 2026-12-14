@@ -380,5 +380,84 @@ void main() {
         expect(notifications, equals(2));
       },
     );
+
+    test('displayAdultContent defaults to false', () {
+      expect(AppSettingsService.displayAdultContent.value, isFalse);
+    });
+
+    test(
+      'setDisplayAdultContent updates notifier and persists to SharedPreferences',
+      () async {
+        await AppSettingsService.setDisplayAdultContent(true);
+        expect(AppSettingsService.displayAdultContent.value, isTrue);
+
+        final prefs = await SharedPreferences.getInstance();
+        expect(
+          prefs.getBool(AppSettingsService.displayAdultContentPrefKey),
+          isTrue,
+        );
+
+        await AppSettingsService.setDisplayAdultContent(false);
+        expect(AppSettingsService.displayAdultContent.value, isFalse);
+        expect(
+          prefs.getBool(AppSettingsService.displayAdultContentPrefKey),
+          isFalse,
+        );
+      },
+    );
+
+    test(
+      'load restores displayAdultContent from SharedPreferences and defaults to false',
+      () async {
+        SharedPreferences.setMockInitialValues({
+          AppSettingsService.displayAdultContentPrefKey: true,
+        });
+        await AppSettingsService.load();
+        expect(AppSettingsService.displayAdultContent.value, isTrue);
+
+        SharedPreferences.setMockInitialValues({});
+        await AppSettingsService.load();
+        expect(AppSettingsService.displayAdultContent.value, isFalse);
+      },
+    );
+
+    test(
+      'seedDisplayAdultContentFromViewer respects existing local preference unless fromFreshNetwork is true',
+      () async {
+        SharedPreferences.setMockInitialValues({
+          AppSettingsService.displayAdultContentPrefKey: false,
+        });
+        await AppSettingsService.load();
+
+        await AppSettingsService.seedDisplayAdultContentFromViewer(true);
+        expect(AppSettingsService.displayAdultContent.value, isFalse);
+
+        await AppSettingsService.seedDisplayAdultContentFromViewer(
+          true,
+          fromFreshNetwork: true,
+        );
+        expect(AppSettingsService.displayAdultContent.value, isTrue);
+
+        final prefs = await SharedPreferences.getInstance();
+        expect(
+          prefs.getBool(AppSettingsService.displayAdultContentPrefKey),
+          isTrue,
+        );
+      },
+    );
+
+    test(
+      'seedDisplayAdultContentFromViewer seeds when no local preference exists',
+      () async {
+        await AppSettingsService.seedDisplayAdultContentFromViewer(true);
+        expect(AppSettingsService.displayAdultContent.value, isTrue);
+
+        final prefs = await SharedPreferences.getInstance();
+        expect(
+          prefs.getBool(AppSettingsService.displayAdultContentPrefKey),
+          isTrue,
+        );
+      },
+    );
   });
 }

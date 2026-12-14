@@ -234,6 +234,7 @@ class _MediaPageState extends State<MediaPage> {
           mediaId: widget.mediaId,
           relationsData: media.relations,
           initialRecommendations: media.recommendations,
+          isParentMediaAdult: media.isAdult,
         );
       case 4:
         return MediaRankingsTab(media: media);

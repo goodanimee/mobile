@@ -164,6 +164,7 @@ class UserApi {
   static Future<UpdateUserOptionsResponse> updateUserOptions({
     String? titleLanguage,
     String? staffNameLanguage,
+    bool? displayAdultContent,
     required String token,
   }) {
     final request = UpdateUserOptionsRequest();
@@ -172,6 +173,9 @@ class UserApi {
     }
     if (staffNameLanguage != null && staffNameLanguage.isNotEmpty) {
       request.staffNameLanguage = staffNameLanguage;
+    }
+    if (displayAdultContent != null) {
+      request.displayAdultContent = displayAdultContent;
     }
     return FfiCore.callProto(
       'UpdateUserOptions',

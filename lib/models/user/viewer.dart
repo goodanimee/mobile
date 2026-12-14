@@ -29,6 +29,9 @@ class Viewer {
   /// The user's preferred staff and character name language
   final String staffNameLanguage;
 
+  /// Whether the user has enabled 18+ adult content on AniList
+  final bool displayAdultContent;
+
   /// Creates a viewer
   const Viewer({
     required this.id,
@@ -40,6 +43,7 @@ class Viewer {
     this.unreadNotificationCount = 0,
     this.titleLanguage = '',
     this.staffNameLanguage = '',
+    this.displayAdultContent = false,
   });
 
   /// Creates a viewer from a protobuf object
@@ -54,6 +58,7 @@ class Viewer {
       unreadNotificationCount: pbObj.unreadNotificationCount,
       titleLanguage: pbObj.titleLanguage,
       staffNameLanguage: pbObj.staffNameLanguage,
+      displayAdultContent: pbObj.displayAdultContent,
     );
   }
 
@@ -68,6 +73,7 @@ class Viewer {
       unreadNotificationCount: unreadNotificationCount,
       titleLanguage: titleLanguage,
       staffNameLanguage: staffNameLanguage,
+      displayAdultContent: displayAdultContent,
     );
     if (avatarMedium.isNotEmpty) {
       final avatarPb = pb.ViewerAvatar(medium: avatarMedium);

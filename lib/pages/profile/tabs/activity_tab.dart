@@ -8,9 +8,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../api/ffi_core.dart';
 import '../../../services/activity_service.dart';
+import '../../../services/app_settings_service.dart';
 import '../../../services/media_service.dart';
 import '../../../services/user_service.dart';
 import '../../../utils/activity_feed_controller.dart';
+import '../../../utils/adult_content_filter.dart';
 import '../../../utils/app_navigation.dart';
 import '../../activity/activity_composer_page.dart';
 import '../../activity/widgets/activity_action_dialogs.dart';
@@ -112,6 +114,9 @@ class ProfileActivityTabState extends State<ProfileActivityTab> {
           _selectedFilter.apiTypes.contains(activity.type.toUpperCase()),
       onItemsMutated: _syncCachedAllPage,
     )..addListener(_onControllerChanged);
+    AppSettingsService.displayAdultContent.addListener(
+      _onDisplayAdultContentChanged,
+    );
 
     if (widget.viewerId == null) {
       unawaited(_controller.loadViewerId());
@@ -120,6 +125,10 @@ class ProfileActivityTabState extends State<ProfileActivityTab> {
     if (widget.initialPage == null) {
       _loadFirstPage();
     }
+  }
+
+  void _onDisplayAdultContentChanged() {
+    if (mounted) setState(() {});
   }
 
   void _onControllerChanged() {
@@ -150,6 +159,9 @@ class ProfileActivityTabState extends State<ProfileActivityTab> {
 
   @override
   void dispose() {
+    AppSettingsService.displayAdultContent.removeListener(
+      _onDisplayAdultContentChanged,
+    );
     _controller.removeListener(_onControllerChanged);
     _controller.dispose();
     widget.scrollController?.removeListener(_onScroll);
@@ -390,8 +402,18 @@ class ProfileActivityTabState extends State<ProfileActivityTab> {
   }
 
   Widget _buildBodySliver() {
-    final activities = _controller.activities;
     final viewerId = _controller.viewerId;
+    final displayAdult = AppSettingsService.displayAdultContent.value;
+    final activities = _controller.activities
+        .where(
+          (a) => isActivityVisibleForAdultSetting(
+            a,
+            displayAdult: displayAdult,
+            viewerId: viewerId,
+            isSelfProfile: widget.isSelf,
+          ),
+        )
+        .toList();
 
     if (_controller.isLoading) {
       return const SliverToBoxAdapter(

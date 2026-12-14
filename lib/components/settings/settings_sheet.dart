@@ -38,6 +38,8 @@ class SettingsBottomSheet extends StatelessWidget {
   }) async {
     final initialTitleLanguage = AppSettingsService.titleLanguage.value;
     final initialStaffNameLanguage = AppSettingsService.staffNameLanguage.value;
+    final initialDisplayAdultContent =
+        AppSettingsService.displayAdultContent.value;
     var didSignOut = false;
     await showModalBottomSheet<void>(
       context: context,
@@ -53,30 +55,39 @@ class SettingsBottomSheet extends StatelessWidget {
     if (didSignOut) return;
     final currentTitleLanguage = AppSettingsService.titleLanguage.value;
     final currentStaffNameLanguage = AppSettingsService.staffNameLanguage.value;
+    final currentDisplayAdultContent =
+        AppSettingsService.displayAdultContent.value;
     final changedTitle = currentTitleLanguage != initialTitleLanguage
         ? currentTitleLanguage
         : null;
     final changedStaff = currentStaffNameLanguage != initialStaffNameLanguage
         ? currentStaffNameLanguage
         : null;
-    if (changedTitle != null || changedStaff != null) {
+    final changedAdult =
+        currentDisplayAdultContent != initialDisplayAdultContent
+        ? currentDisplayAdultContent
+        : null;
+    if (changedTitle != null || changedStaff != null || changedAdult != null) {
       unawaited(
-        _syncUserLanguages(
+        _syncUserOptions(
           titleLanguage: changedTitle,
           staffNameLanguage: changedStaff,
+          displayAdultContent: changedAdult,
         ),
       );
     }
   }
 
-  static Future<void> _syncUserLanguages({
+  static Future<void> _syncUserOptions({
     TitleLanguage? titleLanguage,
     StaffNameLanguage? staffNameLanguage,
+    bool? displayAdultContent,
   }) async {
     try {
       await UserService.updateUserOptions(
         titleLanguage: titleLanguage,
         staffNameLanguage: staffNameLanguage,
+        displayAdultContent: displayAdultContent,
       );
     } on RateLimitException {
       AppNavigation.showRateLimitToast();
@@ -249,6 +260,70 @@ class SettingsBottomSheet extends StatelessWidget {
                           ),
                         ),
                       ],
+                    );
+                  },
+                ),
+                const SizedBox(height: 20),
+                ValueListenableBuilder<bool>(
+                  valueListenable: AppSettingsService.displayAdultContent,
+                  builder: (context, displayAdult, _) {
+                    return Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: bgColor,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: cardBorderColor),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Show 18+ Content',
+                                  style: TextStyle(
+                                    color: textPrimary,
+                                    fontSize: fontMedium(context),
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Include adult anime and manga across discovery and search',
+                                  style: TextStyle(
+                                    color: textMuted,
+                                    fontSize: fontSmall(context),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Switch(
+                            value: displayAdult,
+                            onChanged: (value) => unawaited(
+                              AppSettingsService.setDisplayAdultContent(value),
+                            ),
+                            activeThumbColor: textPrimary,
+                            activeTrackColor: borderColor,
+                            inactiveThumbColor: textMuted,
+                            inactiveTrackColor: bgColor,
+                            trackOutlineColor:
+                                WidgetStateProperty.resolveWith<Color?>((
+                                  states,
+                                ) {
+                                  if (states.contains(WidgetState.selected)) {
+                                    return borderColor;
+                                  }
+                                  return cardBorderColor;
+                                }),
+                          ),
+                        ],
+                      ),
                     );
                   },
                 ),

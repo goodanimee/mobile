@@ -79,7 +79,7 @@ class SearchFilterState {
     this.durationMax,
     this.scoreMin,
     this.scoreMax,
-    this.isAdult,
+    this.isAdult = false,
     this.isBirthday,
     Map<String, bool?>? genres,
     Map<int, bool?>? tags,
@@ -115,7 +115,7 @@ class SearchFilterState {
     if (countMin != null || countMax != null) return true;
     if (durationMin != null || durationMax != null) return true;
     if (scoreMin != null || scoreMax != null) return true;
-    if (isAdult != null) return true;
+    if (isAdult != false) return true;
     if (isBirthday != null) return true;
     if (genres.values.any((val) => val != null)) return true;
     if (tags.values.any((val) => val != null)) return true;
@@ -137,7 +137,7 @@ class SearchFilterState {
     durationMax = null;
     scoreMin = null;
     scoreMax = null;
-    isAdult = null;
+    isAdult = false;
     isBirthday = null;
     genres.updateAll((key, val) => null);
     tags.updateAll((key, val) => null);

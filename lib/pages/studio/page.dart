@@ -12,6 +12,7 @@ import '../../api/ffi_core.dart';
 import '../../services/app_settings_service.dart';
 import '../../services/media_service.dart';
 import '../../theme/theme.dart';
+import '../../utils/adult_content_filter.dart';
 import '../../utils/app_navigation.dart';
 import '../../utils/app_options.dart';
 import '../../utils/detail_page_helpers.dart';
@@ -42,6 +43,7 @@ class _StudioPageState extends State<StudioPage> {
   int _currentPage = 1;
   bool _hasNextPage = false;
   bool _isFetchingMore = false;
+  bool _hasNonAdultMediaOnFirstPage = true;
   bool _isFavouriteLoading = false;
   bool _isLoading = true;
   Studio? _studio;
@@ -53,6 +55,9 @@ class _StudioPageState extends State<StudioPage> {
     AppSettingsService.displayLanguageListenable.addListener(
       _onDisplayLanguageChanged,
     );
+    AppSettingsService.displayAdultContent.addListener(
+      _onDisplayAdultContentChanged,
+    );
     _fetchStudioDetails();
   }
 
@@ -62,10 +67,19 @@ class _StudioPageState extends State<StudioPage> {
     }
   }
 
+  void _onDisplayAdultContentChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
   @override
   void dispose() {
     AppSettingsService.displayLanguageListenable.removeListener(
       _onDisplayLanguageChanged,
+    );
+    AppSettingsService.displayAdultContent.removeListener(
+      _onDisplayAdultContentChanged,
     );
     _fetchController.dispose();
     super.dispose();
@@ -93,6 +107,9 @@ class _StudioPageState extends State<StudioPage> {
           _mediaNodes
             ..clear()
             ..addAll(data.media?.nodes ?? []);
+          _hasNonAdultMediaOnFirstPage = (data.media?.nodes ?? []).any(
+            (m) => !m.isAdult,
+          );
           _hasNextPage = data.media?.pageInfo.hasNextPage ?? false;
           if (!isBackgroundUpdate) {
             _currentPage = 1;
@@ -199,12 +216,18 @@ class _StudioPageState extends State<StudioPage> {
         },
       );
     } else {
+      final visibleMedia = filterFilmographyByAdult<MediaMin>(
+        _mediaNodes,
+        displayAdult: AppSettingsService.displayAdultContent.value,
+        hasNonAdultOnFirstPage: _hasNonAdultMediaOnFirstPage,
+        isAdult: (media) => media.isAdult,
+      );
       body = PagedScrollListener(
         onLoadMore: _loadMore,
-        hasMore: _hasNextPage && _mediaNodes.isNotEmpty,
+        hasMore: _hasNextPage && visibleMedia.isNotEmpty,
         isLoading: _isFetchingMore || _isLoading,
         child: YearGroupedList<MediaMin>(
-          items: _mediaNodes,
+          items: visibleMedia,
           yearOf: (media) => media.startYear,
           emptyMessage: 'No media found for this studio',
           emptyFontSize: fontBody(context),

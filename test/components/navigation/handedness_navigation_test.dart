@@ -755,6 +755,7 @@ void main() {
             ({
               String? titleLanguage,
               String? staffNameLanguage,
+              bool? displayAdultContent,
               required String token,
             }) async => UpdateUserOptionsResponse(
               titleLanguage: titleLanguage ?? '',

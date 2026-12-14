@@ -95,6 +95,7 @@ class UserService {
   static Future<UpdateUserOptionsResponse> Function({
     String? titleLanguage,
     String? staffNameLanguage,
+    bool? displayAdultContent,
     required String token,
   })?
   updateUserOptionsOverride;
@@ -137,6 +138,34 @@ class UserService {
     return viewer?.id;
   }
 
+  static void _seedViewerSettings(
+    Viewer viewer, {
+    bool fromFreshNetwork = false,
+  }) {
+    NotificationService.seedUnreadCount(
+      viewer.unreadNotificationCount,
+      fromFreshNetwork: fromFreshNetwork,
+    );
+    unawaited(
+      AppSettingsService.seedTitleLanguageFromViewer(
+        viewer.titleLanguage,
+        fromFreshNetwork: fromFreshNetwork,
+      ),
+    );
+    unawaited(
+      AppSettingsService.seedStaffNameLanguageFromViewer(
+        viewer.staffNameLanguage,
+        fromFreshNetwork: fromFreshNetwork,
+      ),
+    );
+    unawaited(
+      AppSettingsService.seedDisplayAdultContentFromViewer(
+        viewer.displayAdultContent,
+        fromFreshNetwork: fromFreshNetwork,
+      ),
+    );
+  }
+
   /// Retrieves the viewer profile from [CacheStore] or network with SWR.
   static Future<Viewer?> getViewer({bool forceRefresh = false}) async {
     if (!forceRefresh) {
@@ -147,15 +176,7 @@ class UserService {
       );
       if (cached != null) {
         final viewer = Viewer.fromProto(cached.value);
-        NotificationService.seedUnreadCount(viewer.unreadNotificationCount);
-        unawaited(
-          AppSettingsService.seedTitleLanguageFromViewer(viewer.titleLanguage),
-        );
-        unawaited(
-          AppSettingsService.seedStaffNameLanguageFromViewer(
-            viewer.staffNameLanguage,
-          ),
-        );
+        _seedViewerSettings(viewer);
         if (!cached.isFresh && RateLimitGuard.canRunBackgroundRefresh()) {
           unawaited(_fetchAndCacheViewer().then((_) {}, onError: (_) {}));
         }
@@ -173,15 +194,7 @@ class UserService {
       );
       if (stale != null) {
         final viewer = Viewer.fromProto(stale.value);
-        NotificationService.seedUnreadCount(viewer.unreadNotificationCount);
-        unawaited(
-          AppSettingsService.seedTitleLanguageFromViewer(viewer.titleLanguage),
-        );
-        unawaited(
-          AppSettingsService.seedStaffNameLanguageFromViewer(
-            viewer.staffNameLanguage,
-          ),
-        );
+        _seedViewerSettings(viewer);
         return viewer;
       }
       rethrow;
@@ -193,15 +206,7 @@ class UserService {
       );
       if (stale != null) {
         final viewer = Viewer.fromProto(stale.value);
-        NotificationService.seedUnreadCount(viewer.unreadNotificationCount);
-        unawaited(
-          AppSettingsService.seedTitleLanguageFromViewer(viewer.titleLanguage),
-        );
-        unawaited(
-          AppSettingsService.seedStaffNameLanguageFromViewer(
-            viewer.staffNameLanguage,
-          ),
-        );
+        _seedViewerSettings(viewer);
         return viewer;
       }
       return null;
@@ -226,22 +231,7 @@ class UserService {
         viewer.toProto(),
         expectedEpoch: epoch,
       );
-      NotificationService.seedUnreadCount(
-        viewer.unreadNotificationCount,
-        fromFreshNetwork: true,
-      );
-      unawaited(
-        AppSettingsService.seedTitleLanguageFromViewer(
-          viewer.titleLanguage,
-          fromFreshNetwork: true,
-        ),
-      );
-      unawaited(
-        AppSettingsService.seedStaffNameLanguageFromViewer(
-          viewer.staffNameLanguage,
-          fromFreshNetwork: true,
-        ),
-      );
+      _seedViewerSettings(viewer, fromFreshNetwork: true);
       return viewer;
     });
   }
@@ -250,8 +240,13 @@ class UserService {
   static Future<void> updateUserOptions({
     TitleLanguage? titleLanguage,
     StaffNameLanguage? staffNameLanguage,
+    bool? displayAdultContent,
   }) async {
-    if (titleLanguage == null && staffNameLanguage == null) return;
+    if (titleLanguage == null &&
+        staffNameLanguage == null &&
+        displayAdultContent == null) {
+      return;
+    }
     final token = updateUserOptionsOverride != null
         ? (await AuthService.getRawToken() ?? '')
         : await AuthService.getValidToken();
@@ -259,11 +254,13 @@ class UserService {
         ? await updateUserOptionsOverride!(
             titleLanguage: titleLanguage?.anilistValue,
             staffNameLanguage: staffNameLanguage?.anilistValue,
+            displayAdultContent: displayAdultContent,
             token: token,
           )
         : await UserApi.updateUserOptions(
             titleLanguage: titleLanguage?.anilistValue,
             staffNameLanguage: staffNameLanguage?.anilistValue,
+            displayAdultContent: displayAdultContent,
             token: token,
           );
     final cached = await CacheStore.instance.readProto(
@@ -282,6 +279,11 @@ class UserService {
         updated.staffNameLanguage = resp.staffNameLanguage.isNotEmpty
             ? resp.staffNameLanguage
             : staffNameLanguage!.anilistValue;
+      }
+      if (displayAdultContent != null || resp.hasDisplayAdultContent()) {
+        updated.displayAdultContent = resp.hasDisplayAdultContent()
+            ? resp.displayAdultContent
+            : displayAdultContent!;
       }
       await CacheStore.instance.writeProto(
         CacheNamespace.viewer,
