@@ -237,10 +237,31 @@ class _MediaPageState extends State<MediaPage> {
     }
   }
 
+  Widget _wrapWithFloatingNav(BuildContext context, Widget child) {
+    return Stack(
+      children: [
+        child,
+        Positioned.fill(
+          child: FloatingControlsDock(
+            children: [
+              FloatingNav(
+                selectedIndex: -1,
+                onTap: (index) => AppNavigation.handleNavTap(context, index),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return Scaffold(backgroundColor: bgColor, body: Skeleton.detailPage());
+      return Scaffold(
+        backgroundColor: bgColor,
+        body: _wrapWithFloatingNav(context, Skeleton.detailPage()),
+      );
     }
 
     if (_error != null || _mediaData == null) {
@@ -250,9 +271,12 @@ class _MediaPageState extends State<MediaPage> {
           backgroundColor: bgColor,
           iconTheme: const IconThemeData(color: textPrimary),
         ),
-        body: AppErrorView(
-          message: _error ?? 'Anime not found',
-          onRetry: () => _fetchMediaDetails(forceRefresh: true),
+        body: _wrapWithFloatingNav(
+          context,
+          AppErrorView(
+            message: _error ?? 'Anime not found',
+            onRetry: () => _fetchMediaDetails(forceRefresh: true),
+          ),
         ),
       );
     }

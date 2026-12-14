@@ -1,7 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/components/custom_lists/custom_lists.dart';
+import 'package:goodanime/components/feedback/feedback.dart';
 import 'package:goodanime/components/navigation/navigation.dart';
+import 'package:goodanime/models/media/media.dart';
+import 'package:goodanime/models/user/user.dart';
+import 'package:goodanime/pages/profile/page.dart';
+import 'package:goodanime/pages/studio/page.dart';
 import 'package:goodanime/services/app_settings_service.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -295,6 +302,195 @@ void main() {
           tester.getTopRight(find.byIcon(LucideIcons.circleUser)).dx,
           lessThanOrEqualTo(360.0),
         );
+      },
+    );
+
+    testWidgets(
+      'StudioPage displays handedness-aware FloatingNav in loading, loaded, and error states',
+      (tester) async {
+        await AppSettingsService.setHandedness(HandednessMode.left);
+
+        final loadingCompleter = Completer<Studio>();
+        addTearDown(() {
+          if (!loadingCompleter.isCompleted) {
+            loadingCompleter.complete(
+              const Studio(
+                id: 1,
+                name: 'Bones',
+                favourites: 0,
+                isFavourite: false,
+                media: null,
+              ),
+            );
+          }
+        });
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: StudioPage(
+              key: const ValueKey('studio-loading'),
+              studioId: 1,
+              fetchStudioOverride: (_, _) => loadingCompleter.future,
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(find.byType(FloatingNav), findsOneWidget);
+        final loadingMenuFab = find.ancestor(
+          of: find.byIcon(LucideIcons.menu),
+          matching: find.byType(AppFab),
+        );
+        expect(tester.getTopLeft(loadingMenuFab).dx, equals(20.0));
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: StudioPage(
+              key: const ValueKey('studio-loaded'),
+              studioId: 1,
+              fetchStudioOverride: (_, _) async => const Studio(
+                id: 1,
+                name: 'Bones',
+                favourites: 0,
+                isFavourite: false,
+                media: null,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Bones'), findsOneWidget);
+        expect(find.byType(FloatingNav), findsOneWidget);
+        final loadedMenuFab = find.ancestor(
+          of: find.byIcon(LucideIcons.menu),
+          matching: find.byType(AppFab),
+        );
+        expect(tester.getTopLeft(loadedMenuFab).dx, equals(20.0));
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: StudioPage(
+              key: const ValueKey('studio-error'),
+              studioId: 1,
+              fetchStudioOverride: (_, _) async =>
+                  throw Exception('load failed'),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(AppErrorView), findsOneWidget);
+        expect(find.byType(FloatingNav), findsOneWidget);
+        final errorMenuFab = find.ancestor(
+          of: find.byIcon(LucideIcons.menu),
+          matching: find.byType(AppFab),
+        );
+        expect(tester.getTopLeft(errorMenuFab).dx, equals(20.0));
+      },
+    );
+
+    testWidgets(
+      'ProfilePage displays FloatingNav during loading and error states only when showFloatingNav is true',
+      (tester) async {
+        await AppSettingsService.setHandedness(HandednessMode.left);
+
+        final loadingCompleterTrue = Completer<UserProfile?>();
+        addTearDown(() {
+          if (!loadingCompleterTrue.isCompleted) {
+            loadingCompleterTrue.complete(null);
+          }
+        });
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: ProfilePage(
+              key: const ValueKey('profile-loading-true'),
+              showFloatingNav: true,
+              fetchViewerIdOverride: () async => 1,
+              fetchProfileOverride:
+                  ({
+                    int? userId,
+                    String? username,
+                    bool forceRefresh = false,
+                  }) => loadingCompleterTrue.future,
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(find.byType(FloatingNav), findsOneWidget);
+        final loadingMenuFab = find.ancestor(
+          of: find.byIcon(LucideIcons.menu),
+          matching: find.byType(AppFab),
+        );
+        expect(tester.getTopLeft(loadingMenuFab).dx, equals(20.0));
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: ProfilePage(
+              key: const ValueKey('profile-error-true'),
+              showFloatingNav: true,
+              fetchViewerIdOverride: () async => 1,
+              fetchProfileOverride:
+                  ({
+                    int? userId,
+                    String? username,
+                    bool forceRefresh = false,
+                  }) async => throw Exception('failed'),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(AppErrorView), findsOneWidget);
+        expect(find.byType(FloatingNav), findsOneWidget);
+
+        final loadingCompleterFalse = Completer<UserProfile?>();
+        addTearDown(() {
+          if (!loadingCompleterFalse.isCompleted) {
+            loadingCompleterFalse.complete(null);
+          }
+        });
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: ProfilePage(
+              key: const ValueKey('profile-loading-false'),
+              showFloatingNav: false,
+              fetchViewerIdOverride: () async => 1,
+              fetchProfileOverride:
+                  ({
+                    int? userId,
+                    String? username,
+                    bool forceRefresh = false,
+                  }) => loadingCompleterFalse.future,
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(find.byType(FloatingNav), findsNothing);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: ProfilePage(
+              key: const ValueKey('profile-error-false'),
+              showFloatingNav: false,
+              fetchViewerIdOverride: () async => 1,
+              fetchProfileOverride:
+                  ({
+                    int? userId,
+                    String? username,
+                    bool forceRefresh = false,
+                  }) async => throw Exception('failed'),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(AppErrorView), findsOneWidget);
+        expect(find.byType(FloatingNav), findsNothing);
       },
     );
   });

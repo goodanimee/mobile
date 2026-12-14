@@ -4,6 +4,7 @@ import 'package:goodanime/components/cards/cards.dart';
 import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/components/detail/detail.dart';
 import 'package:goodanime/components/feedback/feedback.dart';
+import 'package:goodanime/components/navigation/navigation.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -214,18 +215,33 @@ class _StudioPageState extends State<StudioPage> {
 
     return Scaffold(
       backgroundColor: bgColor,
-      body: Column(
+      body: Stack(
         children: [
-          DetailHeader(
-            title: _isLoading ? 'Loading...' : studioName,
-            onBack: () => Navigator.of(context).pop(),
-            isFavourite: isFav,
-            favouritesCount: _studio?.favourites ?? 0,
-            onToggleFavourite: _toggleFavourite,
-            isFavouriteLoading: _isFavouriteLoading,
-            showFavourite: !_isLoading,
+          Column(
+            children: [
+              DetailHeader(
+                title: _isLoading ? 'Loading...' : studioName,
+                onBack: () => Navigator.of(context).pop(),
+                isFavourite: isFav,
+                favouritesCount: _studio?.favourites ?? 0,
+                onToggleFavourite: _toggleFavourite,
+                isFavouriteLoading: _isFavouriteLoading,
+                showFavourite: !_isLoading,
+              ),
+              Expanded(child: body),
+            ],
           ),
-          Expanded(child: body),
+          Positioned.fill(
+            child: FloatingControlsDock(
+              bottom: 24 + MediaQuery.of(context).padding.bottom,
+              children: [
+                FloatingNav(
+                  selectedIndex: -1,
+                  onTap: (index) => AppNavigation.handleNavTap(context, index),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );

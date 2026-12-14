@@ -518,26 +518,62 @@ class _ProfilePageState extends State<ProfilePage> {
     };
   }
 
+  Widget _wrapFallbackWithFloatingNav(
+    BuildContext context,
+    Widget child, {
+    required bool canPop,
+  }) {
+    if (!canPop) return child;
+    return Stack(
+      children: [
+        child,
+        Positioned.fill(
+          child: FloatingControlsDock(
+            bottom: 24 + MediaQuery.of(context).padding.bottom,
+            children: [
+              FloatingNav(
+                selectedIndex: -1,
+                onTap: (index) => AppNavigation.handleNavTap(context, index),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final canPop = widget.showFloatingNav ?? Navigator.of(context).canPop();
+
     if (_isLoading) {
-      return Scaffold(backgroundColor: bgColor, body: Skeleton.profile());
+      return Scaffold(
+        backgroundColor: bgColor,
+        body: _wrapFallbackWithFloatingNav(
+          context,
+          Skeleton.profile(),
+          canPop: canPop,
+        ),
+      );
     }
 
     if (_error != null || _profile == null) {
       return Scaffold(
         backgroundColor: bgColor,
-        body: Center(
-          child: AppErrorView(
-            message: _error ?? 'Failed to load profile.',
-            onRetry: _loadProfile,
+        body: _wrapFallbackWithFloatingNav(
+          context,
+          Center(
+            child: AppErrorView(
+              message: _error ?? 'Failed to load profile.',
+              onRetry: _loadProfile,
+            ),
           ),
+          canPop: canPop,
         ),
       );
     }
 
     final profile = _profile!;
-    final canPop = widget.showFloatingNav ?? Navigator.of(context).canPop();
     final showFab = (!_isSelf) || (_isSelf && widget.onSignOut != null);
     final composeFab = canPop ? _buildComposeFab(context) : null;
 
