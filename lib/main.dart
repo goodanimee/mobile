@@ -3,6 +3,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'pages/home/page.dart';
+import 'services/app_settings_service.dart';
 import 'theme/theme.dart';
 import 'utils/app_navigation.dart';
 
@@ -10,6 +11,7 @@ import 'utils/app_navigation.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await dotenv.load();
+  await AppSettingsService.load();
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: bgColor,

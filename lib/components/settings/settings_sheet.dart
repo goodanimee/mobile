@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:goodanime/components/feedback/feedback.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../services/app_settings_service.dart';
 import '../../theme/theme.dart';
+import 'settings_segmented_control.dart';
 
 /// Modal bottom sheet displaying application settings and sign-out action.
 class SettingsBottomSheet extends StatelessWidget {
@@ -101,6 +105,37 @@ class SettingsBottomSheet extends StatelessWidget {
               controller: scrollController,
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              children: [
+                ValueListenableBuilder<HandednessMode>(
+                  valueListenable: AppSettingsService.handedness,
+                  builder: (context, handedness, _) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Handedness',
+                          style: TextStyle(
+                            color: textPrimary,
+                            fontSize: fontMedium(context),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        SettingsSegmentedControl<HandednessMode>(
+                          options: const [
+                            (value: HandednessMode.left, label: 'Left'),
+                            (value: HandednessMode.right, label: 'Right'),
+                          ],
+                          selectedValue: handedness,
+                          onChanged: (selected) => unawaited(
+                            AppSettingsService.setHandedness(selected),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ],
             ),
           ),
           Padding(

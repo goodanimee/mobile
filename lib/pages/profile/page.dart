@@ -581,12 +581,9 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
           ),
           if (canPop)
-            Positioned(
-              bottom: 24 + MediaQuery.of(context).padding.bottom,
-              right: 20,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                mainAxisSize: MainAxisSize.min,
+            Positioned.fill(
+              child: FloatingControlsDock(
+                bottom: 24 + MediaQuery.of(context).padding.bottom,
                 children: [
                   if (composeFab != null) ...[
                     composeFab,

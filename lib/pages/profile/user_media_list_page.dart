@@ -429,20 +429,25 @@ class _UserMediaListPageState extends State<UserMediaListPage> {
         child: Stack(
           children: [
             _buildContent(),
-            Positioned(
-              bottom: 24,
-              right: 20,
-              child: FloatingNav(
-                selectedIndex: -1,
-                onTap: (index) => AppNavigation.handleNavTap(context, index),
-                quickNavSections: hasLists ? _buildQuickNavSections() : null,
-                isGridMode: hasLists ? _isGridMode : null,
-                onToggleGridMode: hasLists ? _toggleGridMode : null,
-                mediaType: widget.mediaType,
-                customLists: hasLists ? _customListNames : null,
-                activeCustomList: _activeCustomList,
-                onSelectCustomList: _selectCustomSection,
-                showCustomListManagement: false,
+            Positioned.fill(
+              child: FloatingControlsDock(
+                children: [
+                  FloatingNav(
+                    selectedIndex: -1,
+                    onTap: (index) =>
+                        AppNavigation.handleNavTap(context, index),
+                    quickNavSections: hasLists
+                        ? _buildQuickNavSections()
+                        : null,
+                    isGridMode: hasLists ? _isGridMode : null,
+                    onToggleGridMode: hasLists ? _toggleGridMode : null,
+                    mediaType: widget.mediaType,
+                    customLists: hasLists ? _customListNames : null,
+                    activeCustomList: _activeCustomList,
+                    onSelectCustomList: _selectCustomSection,
+                    showCustomListManagement: false,
+                  ),
+                ],
               ),
             ),
           ],

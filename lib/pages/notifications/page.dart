@@ -209,13 +209,15 @@ class _NotificationsPageState extends State<NotificationsPage> {
                 Expanded(child: _buildBody()),
               ],
             ),
-            Positioned(
-              bottom: 24,
-              right: 20,
-              child: FloatingNav(
-                selectedIndex: -1,
-                onTap: (i) => AppNavigation.handleNavTap(context, i),
-                showNotificationsFab: false,
+            Positioned.fill(
+              child: FloatingControlsDock(
+                children: [
+                  FloatingNav(
+                    selectedIndex: -1,
+                    onTap: (i) => AppNavigation.handleNavTap(context, i),
+                    showNotificationsFab: false,
+                  ),
+                ],
               ),
             ),
           ],

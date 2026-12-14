@@ -310,12 +310,8 @@ class _MediaPageState extends State<MediaPage> {
                 onToggleFavourite: _toggleFavourite,
               ),
             ),
-            Positioned(
-              bottom: 24,
-              right: 20,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                mainAxisSize: MainAxisSize.min,
+            Positioned.fill(
+              child: FloatingControlsDock(
                 children: [
                   EditEntryFab(
                     onTap: _showItemOptions,

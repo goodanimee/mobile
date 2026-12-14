@@ -189,10 +189,10 @@ class _ActivityPageState extends State<ActivityPage> {
                   Expanded(child: _buildContent(context)),
                 ],
               ),
-              Positioned(
-                bottom: 24,
-                right: 20,
-                child: _buildFabColumn(context),
+              Positioned.fill(
+                child: FloatingControlsDock(
+                  children: _buildFabChildren(context),
+                ),
               ),
             ],
           ),
@@ -294,56 +294,52 @@ class _ActivityPageState extends State<ActivityPage> {
     );
   }
 
-  Widget _buildFabColumn(BuildContext context) {
+  List<Widget> _buildFabChildren(BuildContext context) {
     final act = _activity;
     final isLiked = act?.isLiked ?? false;
     final likeCount = act?.likeCount ?? 0;
     final replyCount = act?.replyCount ?? 0;
     final double iconSize = getResponsiveSize(context, 18.0);
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        AppFab.stat(
-          onTap: _isTogglingLike ? null : _handleToggleLike,
-          tooltip: isLiked ? 'Unlike' : 'Like',
-          icon: LucideHeartIcon(
-            isFilled: isLiked,
-            color: isLiked ? paletteRed : textPrimary,
-            size: iconSize,
-          ),
-          count: likeCount,
-          countColor: isLiked ? paletteRed : null,
+    return [
+      AppFab.stat(
+        onTap: _isTogglingLike ? null : _handleToggleLike,
+        tooltip: isLiked ? 'Unlike' : 'Like',
+        icon: LucideHeartIcon(
+          isFilled: isLiked,
+          color: isLiked ? paletteRed : textPrimary,
+          size: iconSize,
         ),
-        const SizedBox(height: 8),
-        AppFab.stat(
-          onTap: act != null
-              ? () => ActivityCommentsSheet.show(
-                  context,
-                  activityId: act.id,
-                  initialReplyCount: act.replyCount,
-                  onReplyCountChanged: (newCount) {
-                    setState(() {
-                      _activity = _activity?.copyWith(replyCount: newCount);
-                    });
-                  },
-                )
-              : null,
-          tooltip: 'Comments',
-          icon: Icon(
-            LucideIcons.messageSquare,
-            size: iconSize,
-            color: textPrimary,
-          ),
-          count: replyCount,
+        count: likeCount,
+        countColor: isLiked ? paletteRed : null,
+      ),
+      const SizedBox(height: 8),
+      AppFab.stat(
+        onTap: act != null
+            ? () => ActivityCommentsSheet.show(
+                context,
+                activityId: act.id,
+                initialReplyCount: act.replyCount,
+                onReplyCountChanged: (newCount) {
+                  setState(() {
+                    _activity = _activity?.copyWith(replyCount: newCount);
+                  });
+                },
+              )
+            : null,
+        tooltip: 'Comments',
+        icon: Icon(
+          LucideIcons.messageSquare,
+          size: iconSize,
+          color: textPrimary,
         ),
-        const SizedBox(height: 8),
-        FloatingNav(
-          selectedIndex: -1,
-          onTap: (index) => AppNavigation.handleNavTap(context, index),
-        ),
-      ],
-    );
+        count: replyCount,
+      ),
+      const SizedBox(height: 8),
+      FloatingNav(
+        selectedIndex: -1,
+        onTap: (index) => AppNavigation.handleNavTap(context, index),
+      ),
+    ];
   }
 }

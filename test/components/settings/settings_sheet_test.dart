@@ -1,8 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goodanime/components/settings/settings.dart';
 import 'package:goodanime/pages/profile/widgets/profile_fab.dart';
+import 'package:goodanime/services/app_settings_service.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   Widget buildTestApp({required VoidCallback onSignOut}) {
@@ -13,6 +15,13 @@ void main() {
       ),
     );
   }
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    AppSettingsService.resetForTesting();
+  });
+
+  tearDown(AppSettingsService.resetForTesting);
 
   group('SettingsBottomSheet and ProfileFab', () {
     testWidgets(
@@ -28,7 +37,33 @@ void main() {
 
         expect(find.byType(SettingsBottomSheet), findsOneWidget);
         expect(find.text('Settings'), findsOneWidget);
+        expect(find.text('Handedness'), findsOneWidget);
+        expect(find.text('Left'), findsOneWidget);
+        expect(find.text('Right'), findsOneWidget);
         expect(find.text('Sign Out'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'tapping Left in Handedness updates AppSettingsService to left-handed mode',
+      (tester) async {
+        await tester.pumpWidget(buildTestApp(onSignOut: () {}));
+
+        await tester.tap(find.byIcon(LucideIcons.settings));
+        await tester.pumpAndSettle();
+
+        expect(
+          AppSettingsService.handedness.value,
+          equals(HandednessMode.right),
+        );
+
+        await tester.tap(find.text('Left'));
+        await tester.pumpAndSettle();
+
+        expect(
+          AppSettingsService.handedness.value,
+          equals(HandednessMode.left),
+        );
       },
     );
 

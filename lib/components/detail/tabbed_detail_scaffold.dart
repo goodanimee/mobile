@@ -122,12 +122,8 @@ class TabbedDetailScaffold extends StatelessWidget {
               showFavourite: showFavourite,
             ),
           ),
-          Positioned(
-            bottom: 24,
-            right: 20,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              mainAxisSize: MainAxisSize.min,
+          Positioned.fill(
+            child: FloatingControlsDock(
               children: [
                 ?extraFab,
                 FloatingNav(

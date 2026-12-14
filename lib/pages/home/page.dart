@@ -340,12 +340,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           child: Stack(
             children: [
               _buildBody(),
-              Positioned(
-                bottom: 24,
-                right: 20,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  mainAxisSize: MainAxisSize.min,
+              Positioned.fill(
+                child: FloatingControlsDock(
                   children: [
                     if (_navIndex == 0 && _isFeedSubTabActive) ...[
                       AppFab(
