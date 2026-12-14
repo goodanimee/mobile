@@ -20,6 +20,9 @@ class Viewer {
   /// The user's manga custom list names
   final List<String> mangaCustomLists;
 
+  /// Number of unread notifications for the user
+  final int unreadNotificationCount;
+
   /// Creates a viewer
   const Viewer({
     required this.id,
@@ -28,6 +31,7 @@ class Viewer {
     required this.createdAt,
     this.animeCustomLists = const [],
     this.mangaCustomLists = const [],
+    this.unreadNotificationCount = 0,
   });
 
   /// Creates a viewer from a protobuf object
@@ -39,6 +43,7 @@ class Viewer {
       createdAt: pbObj.createdAt,
       animeCustomLists: List<String>.from(pbObj.animeCustomLists),
       mangaCustomLists: List<String>.from(pbObj.mangaCustomLists),
+      unreadNotificationCount: pbObj.unreadNotificationCount,
     );
   }
 
@@ -50,6 +55,7 @@ class Viewer {
       createdAt: createdAt,
       animeCustomLists: animeCustomLists,
       mangaCustomLists: mangaCustomLists,
+      unreadNotificationCount: unreadNotificationCount,
     );
     if (avatarMedium.isNotEmpty) {
       final avatarPb = pb.ViewerAvatar(medium: avatarMedium);
