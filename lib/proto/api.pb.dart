@@ -25,6 +25,7 @@ import 'media_misc.pb.dart' as $9;
 import 'media_review.pb.dart' as $4;
 import 'media_staff.pb.dart' as $8;
 import 'media_studio.pb.dart' as $7;
+import 'notification.pb.dart' as $13;
 import 'user.pb.dart' as $12;
 import 'viewer.pb.dart' as $1;
 
@@ -7996,6 +7997,416 @@ class GetActivityFeedResponse extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(2)
   $pb.PbList<$12.UserActivity> get activities => $_getList(1);
+
+  @$pb.TagNumber(3)
+  $core.String get error => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set error($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasError() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearError() => $_clearField(3);
+}
+
+class GetNotificationsRequest extends $pb.GeneratedMessage {
+  factory GetNotificationsRequest({
+    $core.int? page,
+    $core.int? perPage,
+    $core.Iterable<$core.String>? typeIn,
+    $core.bool? resetNotificationCount,
+  }) {
+    final result = GetNotificationsRequest._();
+    if (page != null) result.page = page;
+    if (perPage != null) result.perPage = perPage;
+    if (typeIn != null) result.typeIn.addAll(typeIn);
+    if (resetNotificationCount != null)
+      result.resetNotificationCount = resetNotificationCount;
+    return result;
+  }
+
+  GetNotificationsRequest._();
+
+  factory GetNotificationsRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetNotificationsRequest()..mergeFromBuffer(data, registry);
+  factory GetNotificationsRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetNotificationsRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetNotificationsRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'goodanime'),
+      createEmptyInstance: GetNotificationsRequest.$_createMessage)
+    ..aI(1, _omitFieldNames ? '' : 'page')
+    ..aI(2, _omitFieldNames ? '' : 'perPage')
+    ..pPS(3, _omitFieldNames ? '' : 'typeIn')
+    ..aOB(4, _omitFieldNames ? '' : 'resetNotificationCount')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetNotificationsRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetNotificationsRequest copyWith(
+          void Function(GetNotificationsRequest) updates) =>
+      super.copyWith((message) => updates(message as GetNotificationsRequest))
+          as GetNotificationsRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use GetNotificationsRequest() / GetNotificationsRequest.new instead')
+  static GetNotificationsRequest create() => GetNotificationsRequest._();
+  static $pb.GeneratedMessage $_createMessage() => GetNotificationsRequest._();
+  @$core.override
+  GetNotificationsRequest createEmptyInstance() => GetNotificationsRequest._();
+  @$core.pragma('dart2js:noInline')
+  static GetNotificationsRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetNotificationsRequest>(
+          GetNotificationsRequest.$_createMessage);
+  static GetNotificationsRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.int get page => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set page($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasPage() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearPage() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.int get perPage => $_getIZ(1);
+  @$pb.TagNumber(2)
+  set perPage($core.int value) => $_setSignedInt32(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasPerPage() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearPerPage() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $pb.PbList<$core.String> get typeIn => $_getList(2);
+
+  @$pb.TagNumber(4)
+  $core.bool get resetNotificationCount => $_getBF(3);
+  @$pb.TagNumber(4)
+  set resetNotificationCount($core.bool value) => $_setBool(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasResetNotificationCount() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearResetNotificationCount() => $_clearField(4);
+}
+
+class GetNotificationsResponse extends $pb.GeneratedMessage {
+  factory GetNotificationsResponse({
+    $5.PageInfo? pageInfo,
+    $core.Iterable<$13.NotificationItem>? notifications,
+    $core.String? error,
+  }) {
+    final result = GetNotificationsResponse._();
+    if (pageInfo != null) result.pageInfo = pageInfo;
+    if (notifications != null) result.notifications.addAll(notifications);
+    if (error != null) result.error = error;
+    return result;
+  }
+
+  GetNotificationsResponse._();
+
+  factory GetNotificationsResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetNotificationsResponse()..mergeFromBuffer(data, registry);
+  factory GetNotificationsResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetNotificationsResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetNotificationsResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'goodanime'),
+      createEmptyInstance: GetNotificationsResponse.$_createMessage)
+    ..aOM<$5.PageInfo>(1, _omitFieldNames ? '' : 'pageInfo',
+        subBuilder: $5.PageInfo.$_createMessage)
+    ..pPM<$13.NotificationItem>(2, _omitFieldNames ? '' : 'notifications',
+        subBuilder: $13.NotificationItem.$_createMessage)
+    ..aOS(3, _omitFieldNames ? '' : 'error')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetNotificationsResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetNotificationsResponse copyWith(
+          void Function(GetNotificationsResponse) updates) =>
+      super.copyWith((message) => updates(message as GetNotificationsResponse))
+          as GetNotificationsResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use GetNotificationsResponse() / GetNotificationsResponse.new instead')
+  static GetNotificationsResponse create() => GetNotificationsResponse._();
+  static $pb.GeneratedMessage $_createMessage() => GetNotificationsResponse._();
+  @$core.override
+  GetNotificationsResponse createEmptyInstance() =>
+      GetNotificationsResponse._();
+  @$core.pragma('dart2js:noInline')
+  static GetNotificationsResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetNotificationsResponse>(
+          GetNotificationsResponse.$_createMessage);
+  static GetNotificationsResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $5.PageInfo get pageInfo => $_getN(0);
+  @$pb.TagNumber(1)
+  set pageInfo($5.PageInfo value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasPageInfo() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearPageInfo() => $_clearField(1);
+  @$pb.TagNumber(1)
+  $5.PageInfo ensurePageInfo() => $_ensure(0);
+
+  @$pb.TagNumber(2)
+  $pb.PbList<$13.NotificationItem> get notifications => $_getList(1);
+
+  @$pb.TagNumber(3)
+  $core.String get error => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set error($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasError() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearError() => $_clearField(3);
+}
+
+class GetUnreadNotificationCountResponse extends $pb.GeneratedMessage {
+  factory GetUnreadNotificationCountResponse({
+    $core.int? unreadCount,
+    $core.String? error,
+  }) {
+    final result = GetUnreadNotificationCountResponse._();
+    if (unreadCount != null) result.unreadCount = unreadCount;
+    if (error != null) result.error = error;
+    return result;
+  }
+
+  GetUnreadNotificationCountResponse._();
+
+  factory GetUnreadNotificationCountResponse.fromBuffer(
+          $core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetUnreadNotificationCountResponse()..mergeFromBuffer(data, registry);
+  factory GetUnreadNotificationCountResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetUnreadNotificationCountResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetUnreadNotificationCountResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'goodanime'),
+      createEmptyInstance: GetUnreadNotificationCountResponse.$_createMessage)
+    ..aI(1, _omitFieldNames ? '' : 'unreadCount')
+    ..aOS(2, _omitFieldNames ? '' : 'error')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetUnreadNotificationCountResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetUnreadNotificationCountResponse copyWith(
+          void Function(GetUnreadNotificationCountResponse) updates) =>
+      super.copyWith((message) =>
+              updates(message as GetUnreadNotificationCountResponse))
+          as GetUnreadNotificationCountResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use GetUnreadNotificationCountResponse() / GetUnreadNotificationCountResponse.new instead')
+  static GetUnreadNotificationCountResponse create() =>
+      GetUnreadNotificationCountResponse._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      GetUnreadNotificationCountResponse._();
+  @$core.override
+  GetUnreadNotificationCountResponse createEmptyInstance() =>
+      GetUnreadNotificationCountResponse._();
+  @$core.pragma('dart2js:noInline')
+  static GetUnreadNotificationCountResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetUnreadNotificationCountResponse>(
+          GetUnreadNotificationCountResponse.$_createMessage);
+  static GetUnreadNotificationCountResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.int get unreadCount => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set unreadCount($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasUnreadCount() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearUnreadCount() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get error => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set error($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasError() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearError() => $_clearField(2);
+}
+
+class RespondFollowRequestRequest extends $pb.GeneratedMessage {
+  factory RespondFollowRequestRequest({
+    $core.int? userId,
+    $core.bool? approve,
+  }) {
+    final result = RespondFollowRequestRequest._();
+    if (userId != null) result.userId = userId;
+    if (approve != null) result.approve = approve;
+    return result;
+  }
+
+  RespondFollowRequestRequest._();
+
+  factory RespondFollowRequestRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      RespondFollowRequestRequest()..mergeFromBuffer(data, registry);
+  factory RespondFollowRequestRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      RespondFollowRequestRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'RespondFollowRequestRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'goodanime'),
+      createEmptyInstance: RespondFollowRequestRequest.$_createMessage)
+    ..aI(1, _omitFieldNames ? '' : 'userId')
+    ..aOB(2, _omitFieldNames ? '' : 'approve')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RespondFollowRequestRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RespondFollowRequestRequest copyWith(
+          void Function(RespondFollowRequestRequest) updates) =>
+      super.copyWith(
+              (message) => updates(message as RespondFollowRequestRequest))
+          as RespondFollowRequestRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use RespondFollowRequestRequest() / RespondFollowRequestRequest.new instead')
+  static RespondFollowRequestRequest create() =>
+      RespondFollowRequestRequest._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      RespondFollowRequestRequest._();
+  @$core.override
+  RespondFollowRequestRequest createEmptyInstance() =>
+      RespondFollowRequestRequest._();
+  @$core.pragma('dart2js:noInline')
+  static RespondFollowRequestRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<RespondFollowRequestRequest>(
+          RespondFollowRequestRequest.$_createMessage);
+  static RespondFollowRequestRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.int get userId => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set userId($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasUserId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearUserId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.bool get approve => $_getBF(1);
+  @$pb.TagNumber(2)
+  set approve($core.bool value) => $_setBool(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasApprove() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearApprove() => $_clearField(2);
+}
+
+class RespondFollowRequestResponse extends $pb.GeneratedMessage {
+  factory RespondFollowRequestResponse({
+    $core.int? userId,
+    $core.bool? isFollower,
+    $core.String? error,
+  }) {
+    final result = RespondFollowRequestResponse._();
+    if (userId != null) result.userId = userId;
+    if (isFollower != null) result.isFollower = isFollower;
+    if (error != null) result.error = error;
+    return result;
+  }
+
+  RespondFollowRequestResponse._();
+
+  factory RespondFollowRequestResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      RespondFollowRequestResponse()..mergeFromBuffer(data, registry);
+  factory RespondFollowRequestResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      RespondFollowRequestResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'RespondFollowRequestResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'goodanime'),
+      createEmptyInstance: RespondFollowRequestResponse.$_createMessage)
+    ..aI(1, _omitFieldNames ? '' : 'userId')
+    ..aOB(2, _omitFieldNames ? '' : 'isFollower')
+    ..aOS(3, _omitFieldNames ? '' : 'error')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RespondFollowRequestResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RespondFollowRequestResponse copyWith(
+          void Function(RespondFollowRequestResponse) updates) =>
+      super.copyWith(
+              (message) => updates(message as RespondFollowRequestResponse))
+          as RespondFollowRequestResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use RespondFollowRequestResponse() / RespondFollowRequestResponse.new instead')
+  static RespondFollowRequestResponse create() =>
+      RespondFollowRequestResponse._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      RespondFollowRequestResponse._();
+  @$core.override
+  RespondFollowRequestResponse createEmptyInstance() =>
+      RespondFollowRequestResponse._();
+  @$core.pragma('dart2js:noInline')
+  static RespondFollowRequestResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<RespondFollowRequestResponse>(
+          RespondFollowRequestResponse.$_createMessage);
+  static RespondFollowRequestResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.int get userId => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set userId($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasUserId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearUserId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.bool get isFollower => $_getBF(1);
+  @$pb.TagNumber(2)
+  set isFollower($core.bool value) => $_setBool(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasIsFollower() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearIsFollower() => $_clearField(2);
 
   @$pb.TagNumber(3)
   $core.String get error => $_getSZ(2);
