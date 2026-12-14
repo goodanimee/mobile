@@ -2,6 +2,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../theme/theme.dart';
+import '../../utils/search_filter_helpers.dart';
 import '../common/filter_dropdown.dart';
 import '../common/search_filter_button.dart';
 import '../panels/range_filter_panel.dart';
@@ -71,66 +72,26 @@ class CountDurationRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String countLabel;
-    final Color countBorderColor;
-    final Color countBgColor;
-    final Color countTextColor;
-    final IconData countIcon = mediaType == 'ANIME'
-        ? LucideIcons.tvMinimalPlay
-        : LucideIcons.bookOpen;
-    final Color countIconColor = (countMin == null && countMax == null)
-        ? textSecondary
-        : borderColor;
+    final isAnime = mediaType == 'ANIME';
+    final countVisuals = filterButtonVisuals(
+      isActive: countMin != null || countMax != null,
+      isOpen: isCountOpen,
+    );
+    final countLabel = formatIntRangeLabel(
+      countMin,
+      countMax,
+      isAnime ? 'Episodes' : 'Chapters',
+    );
 
-    final String countDefaultLabel = mediaType == 'ANIME'
-        ? 'Episodes'
-        : 'Chapters';
-
-    if (countMin == null && countMax == null) {
-      countLabel = countDefaultLabel;
-      countBorderColor = isCountOpen ? borderColor : cardBorderColor;
-      countBgColor = Colors.transparent;
-      countTextColor = textPrimary;
-    } else {
-      if (countMin == countMax) {
-        countLabel = '$countMin';
-      } else {
-        countLabel = '$countMin - $countMax';
-      }
-      countBgColor = borderColor.withValues(alpha: 0.15);
-      countBorderColor = borderColor;
-      countTextColor = textPrimary;
-    }
-
-    final String durationDefaultLabel = mediaType == 'ANIME'
-        ? 'Duration'
-        : 'Volumes';
-    final String durationLabel;
-    final Color durationBorderColor;
-    final Color durationBgColor;
-    final Color durationTextColor;
-    final IconData durationIcon = mediaType == 'ANIME'
-        ? LucideIcons.clock
-        : LucideIcons.bookCopy;
-    final Color durationIconColor = (durationMin == null && durationMax == null)
-        ? textSecondary
-        : borderColor;
-
-    if (durationMin == null && durationMax == null) {
-      durationLabel = durationDefaultLabel;
-      durationBorderColor = isDurationOpen ? borderColor : cardBorderColor;
-      durationBgColor = Colors.transparent;
-      durationTextColor = textPrimary;
-    } else {
-      if (durationMin == durationMax) {
-        durationLabel = '$durationMin';
-      } else {
-        durationLabel = '$durationMin - $durationMax';
-      }
-      durationBgColor = borderColor.withValues(alpha: 0.15);
-      durationBorderColor = borderColor;
-      durationTextColor = textPrimary;
-    }
+    final durationVisuals = filterButtonVisuals(
+      isActive: durationMin != null || durationMax != null,
+      isOpen: isDurationOpen,
+    );
+    final durationLabel = formatIntRangeLabel(
+      durationMin,
+      durationMax,
+      isAnime ? 'Duration' : 'Volumes',
+    );
 
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: padding),
@@ -152,22 +113,18 @@ class CountDurationRow extends StatelessWidget {
                   anchor: SearchFilterButton(
                     label: countLabel,
                     onTap: toggleCount,
-                    icon: countIcon,
-                    iconColor: countIconColor,
-                    backgroundColor: countBgColor,
-                    borderColor: countBorderColor,
-                    textColor: countTextColor,
+                    icon: isAnime
+                        ? LucideIcons.tvMinimalPlay
+                        : LucideIcons.bookOpen,
+                    iconColor: countVisuals.iconColor,
+                    backgroundColor: countVisuals.backgroundColor,
+                    borderColor: countVisuals.borderColor,
+                    textColor: textPrimary,
                   ),
                   menu: RangeFilterPanel(
-                    title: mediaType == 'ANIME'
-                        ? 'Episode Range'
-                        : 'Chapter Range',
-                    minLabel: mediaType == 'ANIME'
-                        ? 'Min Episodes'
-                        : 'Min Chapters',
-                    maxLabel: mediaType == 'ANIME'
-                        ? 'Max Episodes'
-                        : 'Max Chapters',
+                    title: isAnime ? 'Episode Range' : 'Chapter Range',
+                    minLabel: isAnime ? 'Min Episodes' : 'Min Chapters',
+                    maxLabel: isAnime ? 'Max Episodes' : 'Max Chapters',
                     minLimit: 0,
                     maxLimit: 500,
                     selectedMin: countMin?.toDouble(),
@@ -193,22 +150,16 @@ class CountDurationRow extends StatelessWidget {
                   anchor: SearchFilterButton(
                     label: durationLabel,
                     onTap: toggleDuration,
-                    icon: durationIcon,
-                    iconColor: durationIconColor,
-                    backgroundColor: durationBgColor,
-                    borderColor: durationBorderColor,
-                    textColor: durationTextColor,
+                    icon: isAnime ? LucideIcons.clock : LucideIcons.bookCopy,
+                    iconColor: durationVisuals.iconColor,
+                    backgroundColor: durationVisuals.backgroundColor,
+                    borderColor: durationVisuals.borderColor,
+                    textColor: textPrimary,
                   ),
                   menu: RangeFilterPanel(
-                    title: mediaType == 'ANIME'
-                        ? 'Duration Range'
-                        : 'Volume Range',
-                    minLabel: mediaType == 'ANIME'
-                        ? 'Min Duration (mins)'
-                        : 'Min Volumes',
-                    maxLabel: mediaType == 'ANIME'
-                        ? 'Max Duration (mins)'
-                        : 'Max Volumes',
+                    title: isAnime ? 'Duration Range' : 'Volume Range',
+                    minLabel: isAnime ? 'Min Duration (mins)' : 'Min Volumes',
+                    maxLabel: isAnime ? 'Max Duration (mins)' : 'Max Volumes',
                     minLimit: 0,
                     maxLimit: 200,
                     selectedMin: durationMin?.toDouble(),

@@ -2,6 +2,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../theme/theme.dart';
+import '../../utils/search_filter_helpers.dart';
 import '../common/search_filter_button.dart';
 
 /// A row widget containing the isAdult filter toggle button.
@@ -58,15 +59,7 @@ class AdultRow extends StatelessWidget {
           children: [
             SearchFilterButton(
               label: adultLabel,
-              onTap: () {
-                if (isAdult == null) {
-                  onAdultChanged(true);
-                } else if (isAdult == true) {
-                  onAdultChanged(false);
-                } else {
-                  onAdultChanged(null);
-                }
-              },
+              onTap: () => onAdultChanged(nextTriState(isAdult)),
               icon: adultIcon,
               iconColor: adultIconColor,
               backgroundColor: adultBg,

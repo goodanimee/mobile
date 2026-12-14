@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../../../../theme/theme.dart';
+import '../../utils/search_filter_helpers.dart';
 import '../common/custom_range_slider_thumb_shape.dart';
 
 /// A generic selection dropdown panel for range filters.
@@ -115,9 +116,7 @@ class _RangeFilterPanelState extends State<RangeFilterPanel> {
   }
 
   String _formatValue(double value) {
-    return widget.isDecimal
-        ? value.toStringAsFixed(1)
-        : value.round().toString();
+    return formatRangeScalar(value, isDecimal: widget.isDecimal);
   }
 
   void _onFocusChanged() {

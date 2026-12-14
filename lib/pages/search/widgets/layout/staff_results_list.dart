@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:goodanime/components/cards/cards.dart';
 import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/models/media/media.dart';
@@ -10,6 +8,7 @@ import '../../../../services/cache/cache.dart';
 import '../../../../theme/theme.dart';
 import '../../../../utils/anilist_url_parser.dart';
 import '../../../../utils/app_navigation.dart';
+import 'search_results_shell.dart';
 
 /// A widget that displays the list of staff search results.
 class StaffResultsList extends StatelessWidget {
@@ -44,95 +43,43 @@ class StaffResultsList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final double paddingVal = getResponsiveSize(context, 16.0);
-    if (isSearching) {
-      return Skeleton.list(
-        padding: EdgeInsets.symmetric(horizontal: paddingVal),
-      );
-    }
-    if (searchError != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 40.0),
-          child: AppErrorView(message: searchError!, onRetry: onRetry),
-        ),
-      );
-    }
-    if (staffResults.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 40.0),
-          child: Text(
-            'No results found',
-            style: TextStyle(color: textMuted, fontSize: fontBody(context)),
+    return SearchResultsShell<Staff>(
+      items: staffResults,
+      isSearching: isSearching,
+      isSearchingMore: isSearchingMore,
+      searchError: searchError,
+      onRetry: onRetry,
+      itemBuilder: (context, staff) {
+        final primaryOccupations = staff.primaryOccupations.isNotEmpty
+            ? staff.primaryOccupations.join(', ')
+            : null;
+        return SizedBox(
+          height: 110,
+          child: RelationCard(
+            imageUrl: staff.image?.large ?? '',
+            title: staff.name?.displayName ?? 'Unknown',
+            nativeTitle: staff.name?.native,
+            format: primaryOccupations,
+            subtitle: '',
+            trailing: (staff.favourites != null && staff.favourites! > 0)
+                ? CompactIconCount(
+                    icon: LucideIcons.heart,
+                    iconColor: paletteRed,
+                    count: staff.favourites!,
+                  )
+                : null,
+            onTap: onSelectEntityUrl != null
+                ? () => SearchResultsShell.selectEntity(
+                    type: AnilistEntityType.staff,
+                    id: staff.id,
+                    url: 'https://anilist.co/staff/${staff.id}',
+                    previewBuilder: () => AnilistStaffPreview(staff),
+                    onSelectEntityUrl: onSelectEntityUrl!,
+                  )
+                : () => AppNavigation.toStaff(context, staff.toMin()),
           ),
-        ),
-      );
-    }
-
-    final List<Widget> cards = [];
-    for (final staff in staffResults) {
-      final primaryOccupations = staff.primaryOccupations.isNotEmpty
-          ? staff.primaryOccupations.join(', ')
-          : null;
-
-      cards.add(
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: SizedBox(
-            height: 110,
-            child: RelationCard(
-              imageUrl: staff.image?.large ?? '',
-              title: staff.name?.displayName ?? 'Unknown',
-              nativeTitle: staff.name?.native,
-              format: primaryOccupations,
-              subtitle: '',
-              trailing: (staff.favourites != null && staff.favourites! > 0)
-                  ? CompactIconCount(
-                      icon: LucideIcons.heart,
-                      iconColor: paletteRed,
-                      count: staff.favourites!,
-                    )
-                  : null,
-              onTap: onSelectEntityUrl != null
-                  ? () {
-                      if (staff.id > 0) {
-                        unawaited(
-                          PreviewCacheService.seedPreview(
-                            AnilistRouteTarget(
-                              type: AnilistEntityType.staff,
-                              id: staff.id,
-                            ),
-                            AnilistStaffPreview(staff),
-                          ),
-                        );
-                      }
-                      onSelectEntityUrl!(
-                        'https://anilist.co/staff/${staff.id}',
-                      );
-                    }
-                  : () => AppNavigation.toStaff(context, staff.toMin()),
-            ),
-          ),
-        ),
-      );
-    }
-
-    if (isSearchingMore) {
-      cards.add(
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: 16.0),
-          child: AppLoadingIndicator(),
-        ),
-      );
-    }
-
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: paddingVal),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: cards,
-      ),
+        );
+      },
     );
   }
 }

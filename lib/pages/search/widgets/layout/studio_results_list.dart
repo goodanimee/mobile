@@ -1,14 +1,11 @@
-import 'dart:async';
-
 import 'package:goodanime/components/cards/cards.dart';
-import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../services/cache/cache.dart';
-import '../../../../theme/theme.dart';
 import '../../../../utils/anilist_url_parser.dart';
 import '../../../../utils/app_navigation.dart';
+import 'search_results_shell.dart';
 
 /// A widget that displays the list of studio search results.
 class StudioResultsList extends StatelessWidget {
@@ -43,76 +40,23 @@ class StudioResultsList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final double paddingVal = getResponsiveSize(context, 16.0);
-    if (isSearching) {
-      return Skeleton.list(
-        padding: EdgeInsets.symmetric(horizontal: paddingVal),
-      );
-    }
-    if (searchError != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 40.0),
-          child: AppErrorView(message: searchError!, onRetry: onRetry),
-        ),
-      );
-    }
-    if (studioResults.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 40.0),
-          child: Text(
-            'No results found',
-            style: TextStyle(color: textMuted, fontSize: fontBody(context)),
-          ),
-        ),
-      );
-    }
-
-    final List<Widget> bars = [];
-    for (final studio in studioResults) {
-      bars.add(
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: StudioCard(
-            studio: studio,
-            onTap: onSelectEntityUrl != null
-                ? () {
-                    if (studio.id > 0) {
-                      unawaited(
-                        PreviewCacheService.seedPreview(
-                          AnilistRouteTarget(
-                            type: AnilistEntityType.studio,
-                            id: studio.id,
-                          ),
-                          AnilistStudioPreview(studio),
-                        ),
-                      );
-                    }
-                    onSelectEntityUrl!(
-                      'https://anilist.co/studio/${studio.id}',
-                    );
-                  }
-                : () => AppNavigation.toStudio(context, studio.id),
-          ),
-        ),
-      );
-    }
-
-    if (isSearchingMore) {
-      bars.add(
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: 16.0),
-          child: AppLoadingIndicator(),
-        ),
-      );
-    }
-
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: paddingVal),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: bars,
+    return SearchResultsShell<Studio>(
+      items: studioResults,
+      isSearching: isSearching,
+      isSearchingMore: isSearchingMore,
+      searchError: searchError,
+      onRetry: onRetry,
+      itemBuilder: (context, studio) => StudioCard(
+        studio: studio,
+        onTap: onSelectEntityUrl != null
+            ? () => SearchResultsShell.selectEntity(
+                type: AnilistEntityType.studio,
+                id: studio.id,
+                url: 'https://anilist.co/studio/${studio.id}',
+                previewBuilder: () => AnilistStudioPreview(studio),
+                onSelectEntityUrl: onSelectEntityUrl!,
+              )
+            : () => AppNavigation.toStudio(context, studio.id),
       ),
     );
   }

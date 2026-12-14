@@ -2,6 +2,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../theme/theme.dart';
+import '../../utils/search_filter_helpers.dart';
 
 /// The selection dropdown panel for advanced format filters.
 class FormatFilterPanel extends StatelessWidget {
@@ -22,36 +23,8 @@ class FormatFilterPanel extends StatelessWidget {
     required this.onChanged,
   });
 
-  IconData _getFormatIcon(String format) {
-    switch (format.toUpperCase()) {
-      case 'TV':
-      case 'TV_SHORT':
-        return LucideIcons.monitor;
-      case 'MOVIE':
-        return LucideIcons.clapperboard;
-      case 'SPECIAL':
-        return LucideIcons.ticket;
-      case 'OVA':
-        return LucideIcons.disc;
-      case 'ONA':
-        return LucideIcons.globe;
-      case 'MUSIC':
-        return LucideIcons.music;
-      case 'MANGA':
-        return LucideIcons.bookImage;
-      case 'NOVEL':
-        return LucideIcons.book;
-      case 'ONE_SHOT':
-        return LucideIcons.fileText;
-      default:
-        return LucideIcons.monitor;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    final List<String> formatKeys = allowedFormats;
-
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
@@ -64,14 +37,14 @@ class FormatFilterPanel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          for (int i = 0; i < formatKeys.length; i++) ...[
+          for (int i = 0; i < allowedFormats.length; i++) ...[
             if (i > 0)
               const Divider(
                 color: cardBorderColor,
                 height: 1.0,
                 thickness: 1.0,
               ),
-            _buildOption(context, formatKeys[i]),
+            _buildOption(context, allowedFormats[i]),
           ],
         ],
       ),
@@ -119,17 +92,7 @@ class FormatFilterPanel extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4.0),
       child: InkWell(
-        onTap: () {
-          final bool? nextState;
-          if (state == null) {
-            nextState = true;
-          } else if (state == true) {
-            nextState = false;
-          } else {
-            nextState = null;
-          }
-          onChanged(key, nextState);
-        },
+        onTap: () => onChanged(key, nextTriState(state)),
         borderRadius: BorderRadius.circular(6.0),
         child: Container(
           padding: EdgeInsets.symmetric(
@@ -144,14 +107,14 @@ class FormatFilterPanel extends StatelessWidget {
           child: Row(
             children: [
               Icon(
-                _getFormatIcon(key),
+                mediaFormatIcon(key),
                 color: iconColor,
                 size: getResponsiveSize(context, 18.0),
               ),
               const SizedBox(width: 10.0),
               Expanded(
                 child: Text(
-                  key.replaceAll('_', ' '),
+                  formatFilterEnumLabel(key),
                   style: TextStyle(
                     color: textColor,
                     fontSize: fontBody(context),
@@ -173,48 +136,63 @@ class FormatFilterPanel extends StatelessWidget {
   }
 }
 
-/// The selection dropdown panel for advanced status filters.
-class StatusFilterPanel extends StatelessWidget {
-  /// Current selected status.
-  final String? selectedStatus;
+/// A dropdown panel for selecting a single option from a list of string keys.
+class SingleSelectFilterPanel extends StatelessWidget {
+  /// Available option keys rendered in order.
+  final List<String> options;
 
-  /// Callback when a status option is tapped.
-  final void Function(String? status) onChanged;
+  /// Currently selected option key, if any.
+  final String? selectedValue;
 
-  /// Creates a status filter panel.
-  const StatusFilterPanel({
+  /// Callback invoked when an option is toggled.
+  final ValueChanged<String?> onChanged;
+
+  /// Resolves the leading icon for an option key.
+  final IconData Function(String key) iconBuilder;
+
+  /// Formats the display label for an option key.
+  final String Function(String key) labelBuilder;
+
+  /// Creates a single-select dropdown panel.
+  const SingleSelectFilterPanel({
     super.key,
-    required this.selectedStatus,
+    required this.options,
+    required this.selectedValue,
     required this.onChanged,
+    required this.iconBuilder,
+    this.labelBuilder = _defaultLabelBuilder,
   });
 
-  IconData _getIcon(String key) {
-    switch (key) {
-      case 'FINISHED':
-        return LucideIcons.badgeCheck;
-      case 'RELEASING':
-        return LucideIcons.activity;
-      case 'NOT_YET_RELEASED':
-        return LucideIcons.calendar;
-      case 'CANCELLED':
-        return LucideIcons.badgeX;
-      case 'HIATUS':
-        return LucideIcons.circlePause;
-      default:
-        return LucideIcons.helpCircle;
-    }
-  }
+  /// Creates a status filter panel with AniList release statuses.
+  const SingleSelectFilterPanel.status({
+    super.key,
+    required String? selectedStatus,
+    required this.onChanged,
+  }) : options = const [
+         'FINISHED',
+         'RELEASING',
+         'NOT_YET_RELEASED',
+         'CANCELLED',
+         'HIATUS',
+       ],
+       selectedValue = selectedStatus,
+       iconBuilder = mediaStatusIcon,
+       labelBuilder = formatFilterEnumLabel;
+
+  /// Creates a season filter panel with AniList release seasons.
+  const SingleSelectFilterPanel.season({
+    super.key,
+    required String? selectedSeason,
+    required this.onChanged,
+  }) : options = const ['WINTER', 'SPRING', 'SUMMER', 'FALL'],
+       selectedValue = selectedSeason,
+       iconBuilder = mediaSeasonIcon,
+       labelBuilder = _defaultLabelBuilder;
+
+  static String _defaultLabelBuilder(String key) => key;
 
   @override
   Widget build(BuildContext context) {
-    final List<String> statusKeys = [
-      'FINISHED',
-      'RELEASING',
-      'NOT_YET_RELEASED',
-      'CANCELLED',
-      'HIATUS',
-    ];
-
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
@@ -227,14 +205,14 @@ class StatusFilterPanel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          for (int i = 0; i < statusKeys.length; i++) ...[
+          for (int i = 0; i < options.length; i++) ...[
             if (i > 0)
               const Divider(
                 color: cardBorderColor,
                 height: 1.0,
                 thickness: 1.0,
               ),
-            _buildOption(context, statusKeys[i]),
+            _buildOption(context, options[i]),
           ],
         ],
       ),
@@ -242,15 +220,13 @@ class StatusFilterPanel extends StatelessWidget {
   }
 
   Widget _buildOption(BuildContext context, String key) {
-    final isSelected = selectedStatus == key;
+    final isSelected = selectedValue == key;
     final double paddingVal = getResponsiveSize(context, 12.0);
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4.0),
       child: InkWell(
-        onTap: () {
-          onChanged(isSelected ? null : key);
-        },
+        onTap: () => onChanged(isSelected ? null : key),
         borderRadius: BorderRadius.circular(6.0),
         child: Container(
           padding: EdgeInsets.symmetric(
@@ -271,135 +247,14 @@ class StatusFilterPanel extends StatelessWidget {
           child: Row(
             children: [
               Icon(
-                _getIcon(key),
+                iconBuilder(key),
                 color: isSelected ? borderColor : textMuted,
                 size: getResponsiveSize(context, 18.0),
               ),
               const SizedBox(width: 10.0),
               Expanded(
                 child: Text(
-                  key.replaceAll('_', ' '),
-                  style: TextStyle(
-                    color: isSelected ? textPrimary : textMuted,
-                    fontSize: fontBody(context),
-                    fontWeight: isSelected
-                        ? FontWeight.bold
-                        : FontWeight.normal,
-                  ),
-                ),
-              ),
-              if (isSelected)
-                Icon(
-                  LucideIcons.check,
-                  color: borderColor,
-                  size: getResponsiveSize(context, 18.0),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The selection dropdown panel for advanced season filters.
-class SeasonFilterPanel extends StatelessWidget {
-  /// Current selected season.
-  final String? selectedSeason;
-
-  /// Callback when a season option is tapped.
-  final void Function(String? season) onChanged;
-
-  /// Creates a season filter panel.
-  const SeasonFilterPanel({
-    super.key,
-    required this.selectedSeason,
-    required this.onChanged,
-  });
-
-  IconData _getIcon(String key) {
-    switch (key) {
-      case 'WINTER':
-        return LucideIcons.snowflake;
-      case 'SPRING':
-        return LucideIcons.sprout;
-      case 'SUMMER':
-        return LucideIcons.sun;
-      case 'FALL':
-        return LucideIcons.leaf;
-      default:
-        return LucideIcons.calendar;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final List<String> seasonKeys = ['WINTER', 'SPRING', 'SUMMER', 'FALL'];
-
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: surfaceElevated,
-        borderRadius: BorderRadius.circular(8.0),
-        border: Border.all(color: cardBorderColor),
-      ),
-      padding: EdgeInsets.all(getResponsiveSize(context, 12.0)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (int i = 0; i < seasonKeys.length; i++) ...[
-            if (i > 0)
-              const Divider(
-                color: cardBorderColor,
-                height: 1.0,
-                thickness: 1.0,
-              ),
-            _buildOption(context, seasonKeys[i]),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildOption(BuildContext context, String key) {
-    final isSelected = selectedSeason == key;
-    final double paddingVal = getResponsiveSize(context, 12.0);
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4.0),
-      child: InkWell(
-        onTap: () {
-          onChanged(isSelected ? null : key);
-        },
-        borderRadius: BorderRadius.circular(6.0),
-        child: Container(
-          padding: EdgeInsets.symmetric(
-            horizontal: paddingVal,
-            vertical: getResponsiveSize(context, 10.0),
-          ),
-          decoration: BoxDecoration(
-            color: isSelected
-                ? borderColor.withValues(alpha: 0.1)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(6.0),
-            border: Border.all(
-              color: isSelected
-                  ? borderColor.withValues(alpha: 0.3)
-                  : Colors.transparent,
-            ),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                _getIcon(key),
-                color: isSelected ? borderColor : textMuted,
-                size: getResponsiveSize(context, 18.0),
-              ),
-              const SizedBox(width: 10.0),
-              Expanded(
-                child: Text(
-                  key,
+                  labelBuilder(key),
                   style: TextStyle(
                     color: isSelected ? textPrimary : textMuted,
                     fontSize: fontBody(context),

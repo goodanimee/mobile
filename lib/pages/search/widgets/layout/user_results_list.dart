@@ -1,11 +1,10 @@
 import 'package:goodanime/components/cards/cards.dart';
-import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/models/user/user.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../services/user_service.dart';
-import '../../../../theme/theme.dart';
 import '../../../../utils/app_navigation.dart';
+import 'search_results_shell.dart';
 
 /// A widget that displays the list of user search results.
 class UserResultsList extends StatefulWidget {
@@ -103,70 +102,25 @@ class _UserResultsListState extends State<UserResultsList> {
 
   @override
   Widget build(BuildContext context) {
-    final double paddingVal = getResponsiveSize(context, 16.0);
-    if (widget.isSearching) {
-      return Skeleton.list(
-        padding: EdgeInsets.symmetric(horizontal: paddingVal),
-      );
-    }
-    if (widget.searchError != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 40.0),
-          child: AppErrorView(
-            message: widget.searchError!,
-            onRetry: widget.onRetry,
-          ),
-        ),
-      );
-    }
-    if (widget.userResults.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 40.0),
-          child: Text(
-            'No results found',
-            style: TextStyle(color: textMuted, fontSize: fontBody(context)),
-          ),
-        ),
-      );
-    }
+    return SearchResultsShell<SocialUser>(
+      items: widget.userResults,
+      isSearching: widget.isSearching,
+      isSearchingMore: widget.isSearchingMore,
+      searchError: widget.searchError,
+      onRetry: widget.onRetry,
+      itemBuilder: (context, rawUser) {
+        final user = _localOverrides[rawUser.id] ?? rawUser;
+        final isSelf = widget.viewerId != null && user.id == widget.viewerId;
+        final isToggling = _togglingUserIds.contains(user.id);
 
-    final List<Widget> cards = [];
-    for (final rawUser in widget.userResults) {
-      final user = _localOverrides[rawUser.id] ?? rawUser;
-      final isSelf = widget.viewerId != null && user.id == widget.viewerId;
-      final isToggling = _togglingUserIds.contains(user.id);
-
-      cards.add(
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: SocialUserCard(
-            user: user,
-            isSelf: isSelf,
-            isToggling: isToggling,
-            onTap: () => _handleOpenProfile(user),
-            onToggleFollow: () => _handleToggleFollow(user),
-          ),
-        ),
-      );
-    }
-
-    if (widget.isSearchingMore) {
-      cards.add(
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: 16.0),
-          child: AppLoadingIndicator(),
-        ),
-      );
-    }
-
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: paddingVal),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: cards,
-      ),
+        return SocialUserCard(
+          user: user,
+          isSelf: isSelf,
+          isToggling: isToggling,
+          onTap: () => _handleOpenProfile(user),
+          onToggleFollow: () => _handleToggleFollow(user),
+        );
+      },
     );
   }
 }
