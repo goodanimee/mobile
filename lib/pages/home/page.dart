@@ -16,6 +16,7 @@ import '../../services/custom_list_service.dart';
 import '../../services/deep_link_service.dart';
 import '../../services/discovery_service.dart';
 import '../../services/media_list_controller.dart';
+import '../../services/notification_service.dart';
 import '../../services/update_service.dart';
 import '../../services/user_service.dart';
 import '../../theme/theme.dart';
@@ -56,7 +57,7 @@ IconData _statusIcon(MediaListStatus status, {bool isManga = false}) =>
     };
 
 /// State for HomePage
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   final GlobalKey<HomeHubTabState> _homeHubKey = GlobalKey<HomeHubTabState>();
   String? _token;
   bool _isLoading = true;
@@ -79,6 +80,7 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     unawaited(CustomListService.instance.init());
     DeepLinkService.instance.init(onAuthenticated: _handleAuthenticated);
     _loadTokenAndPreferences();
@@ -106,8 +108,16 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     AppNavigation.currentTab.removeListener(_onTabChanged);
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _token != null) {
+      unawaited(NotificationService.refreshUnreadCount());
+    }
   }
 
   /// Loads the auth token and user preferences from storage
@@ -130,6 +140,9 @@ class _HomePageState extends State<HomePage> {
       });
       if (token != null) {
         DeepLinkService.instance.markReady();
+        if (widget.tabBuilderOverride == null) {
+          unawaited(NotificationService.refreshUnreadCount());
+        }
         await _checkForUpdate();
       }
     }
@@ -171,6 +184,7 @@ class _HomePageState extends State<HomePage> {
     DeepLinkService.instance.markUnauthenticated();
     MediaListController.resetAll();
     CustomListService.instance.reset();
+    NotificationService.clear();
     AppNavigation.currentTab.value = 0;
     if (mounted) {
       setState(() {

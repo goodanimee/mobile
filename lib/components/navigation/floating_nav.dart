@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/components/custom_lists/custom_lists.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -5,7 +7,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../services/custom_list_service.dart';
 import '../../services/media_list_controller.dart';
+import '../../services/notification_service.dart';
 import '../../theme/theme.dart';
+import '../../utils/app_navigation.dart';
 
 /// Represents a section in the quick navigation menu
 class QuickNavSection {
@@ -109,6 +113,12 @@ class FloatingNav extends StatefulWidget {
   /// Whether custom list create and delete management controls are enabled
   final bool showCustomListManagement;
 
+  /// Whether the notifications button appears when the menu is expanded.
+  final bool showNotificationsFab;
+
+  /// Optional callback invoked instead of default notifications route navigation.
+  final VoidCallback? onOpenNotifications;
+
   /// Creates a floating navigation bar
   const FloatingNav({
     super.key,
@@ -123,6 +133,8 @@ class FloatingNav extends StatefulWidget {
     this.activeCustomList,
     this.onSelectCustomList,
     this.showCustomListManagement = true,
+    this.showNotificationsFab = true,
+    this.onOpenNotifications,
   });
 
   @override
@@ -309,6 +321,21 @@ class _FloatingNavState extends State<FloatingNav>
               ),
               SizedBox(height: gap),
             ],
+            if (_widthFactor.value > 0.0 && widget.showNotificationsFab) ...[
+              Align(
+                alignment: Alignment.bottomRight,
+                heightFactor: _widthFactor.value,
+                child: Transform.scale(
+                  scale: _widthFactor.value,
+                  alignment: Alignment.bottomRight,
+                  child: Opacity(
+                    opacity: _iconsFade.value,
+                    child: _buildNotificationsFab(),
+                  ),
+                ),
+              ),
+              SizedBox(height: gap * _widthFactor.value),
+            ],
             Row(
               mainAxisSize: MainAxisSize.min,
               textDirection: TextDirection.rtl,
@@ -342,6 +369,70 @@ class _FloatingNavState extends State<FloatingNav>
           size: iconSize,
         ),
       ),
+    );
+  }
+
+  /// Builds the notifications floating action button with unread badge.
+  Widget _buildNotificationsFab() {
+    final double iconSize = getResponsiveSize(context, 22.0);
+    return ValueListenableBuilder<int>(
+      valueListenable: NotificationService.unreadCount,
+      builder: (context, count, _) {
+        return AppFab(
+          tooltip: 'Notifications',
+          onTap: () {
+            _toggle();
+            if (widget.onOpenNotifications != null) {
+              widget.onOpenNotifications!();
+            } else {
+              unawaited(AppNavigation.toNotifications(context));
+            }
+          },
+          child: SizedBox.expand(
+            child: Stack(
+              children: [
+                Center(
+                  child: Icon(
+                    LucideIcons.bell,
+                    color: Colors.white,
+                    size: iconSize,
+                  ),
+                ),
+                if (count > 0)
+                  Positioned(
+                    top: 6,
+                    right: 6,
+                    child: IgnorePointer(
+                      child: Container(
+                        constraints: const BoxConstraints(
+                          minWidth: 18,
+                          minHeight: 18,
+                        ),
+                        alignment: Alignment.center,
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        decoration: BoxDecoration(
+                          color: paletteRed,
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: bgColor, width: 1.5),
+                        ),
+                        child: Text(
+                          count > 99 ? '99+' : '$count',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: textPrimary,
+                            fontSize: fontMini(context),
+                            fontWeight: FontWeight.bold,
+                            height: 1.0,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
