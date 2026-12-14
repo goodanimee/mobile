@@ -10,7 +10,7 @@ query Media($mediaId: Int) {
     status
     season
     seasonYear
-    averageScore
+    averageScore: weightedScore
     meanScore
     favourites
     popularity
@@ -161,7 +161,7 @@ query Media($mediaId: Int) {
     }
     trends(sort: [DATE_DESC], page: 1, perPage: 14) {
       nodes {
-        averageScore
+        averageScore: weightedScore
         date
         inProgress
         popularity
@@ -200,7 +200,7 @@ fragment FuzzyDateFields on FuzzyDate {
 fragment MediaMinFields on Media {
   id
   type
-  averageScore
+  averageScore: weightedScore
   episodes
   chapters
   volumes

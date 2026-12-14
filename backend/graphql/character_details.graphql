@@ -45,7 +45,7 @@ query Character($characterId: Int, $mediaPage: Int) {
 fragment MediaMinFields on Media {
   id
   type
-  averageScore
+  averageScore: weightedScore
   episodes
   chapters
   volumes

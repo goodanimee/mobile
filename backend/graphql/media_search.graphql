@@ -45,9 +45,9 @@ query MediaSearch(
       format_not_in: $formatNotIn
       status: $status
       onList: $onList
-      averageScore: $averageScore
-      averageScore_greater: $minAverageScore
-      averageScore_lesser: $maxAverageScore
+      weightedScore: $averageScore
+      weightedScore_greater: $minAverageScore
+      weightedScore_lesser: $maxAverageScore
       season: $season
       seasonYear: $seasonYear
       startDate_greater: $minStartDate
@@ -88,7 +88,7 @@ fragment PageInfoFields on PageInfo {
 fragment MediaMinFields on Media {
   id
   type
-  averageScore
+  averageScore: weightedScore
   episodes
   chapters
   volumes

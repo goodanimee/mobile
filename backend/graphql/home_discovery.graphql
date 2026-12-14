@@ -169,7 +169,8 @@ query HomeDiscovery(
       }
     }
   }
-  topRatedAnime: Page(page: 1, perPage: 5) @include(if: $includeRecommendations) {
+  topRatedAnime: Page(page: 1, perPage: 5)
+    @include(if: $includeRecommendations) {
     mediaList(
       userId: $viewerId
       type: ANIME
@@ -182,7 +183,8 @@ query HomeDiscovery(
       }
     }
   }
-  topRatedManga: Page(page: 1, perPage: 5) @include(if: $includeRecommendations) {
+  topRatedManga: Page(page: 1, perPage: 5)
+    @include(if: $includeRecommendations) {
     mediaList(
       userId: $viewerId
       type: MANGA
@@ -220,7 +222,7 @@ fragment PageInfoFields on PageInfo {
 fragment MediaMinFields on Media {
   id
   type
-  averageScore
+  averageScore: weightedScore
   episodes
   chapters
   volumes

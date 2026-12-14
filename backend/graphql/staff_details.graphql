@@ -88,7 +88,7 @@ fragment PageInfoFields on PageInfo {
 fragment MediaMinFields on Media {
   id
   type
-  averageScore
+  averageScore: weightedScore
   episodes
   chapters
   volumes

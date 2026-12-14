@@ -9,7 +9,7 @@ query MediaList($userId: Int, $type: MediaType, $sort: [MediaListSort]) {
         media {
           id
           type
-          averageScore
+          averageScore: weightedScore
           episodes
           chapters
           volumes

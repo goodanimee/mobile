@@ -1,4 +1,9 @@
-query GetUserActivities($userId: Int!, $page: Int, $perPage: Int, $types: [ActivityType]) {
+query GetUserActivities(
+  $userId: Int!
+  $page: Int
+  $perPage: Int
+  $types: [ActivityType]
+) {
   Page(page: $page, perPage: $perPage) {
     pageInfo {
       hasNextPage
@@ -32,7 +37,7 @@ query GetUserActivities($userId: Int!, $page: Int, $perPage: Int, $types: [Activ
             romaji
             userPreferred
           }
-          averageScore
+          averageScore: weightedScore
           coverImage {
             medium
             large

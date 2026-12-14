@@ -43,7 +43,7 @@ query GetActivityFeed(
             romaji
             userPreferred
           }
-          averageScore
+          averageScore: weightedScore
           coverImage {
             medium
             large

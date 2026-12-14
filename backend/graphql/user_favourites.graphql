@@ -26,7 +26,8 @@ query GetUserFavourites(
           ...MediaMinFields
         }
       }
-      characters(page: $page, perPage: $perPage) @include(if: $includeCharacters) {
+      characters(page: $page, perPage: $perPage)
+        @include(if: $includeCharacters) {
         pageInfo {
           ...PageInfoFields
         }
@@ -95,7 +96,7 @@ fragment MediaMinFields on Media {
     romaji
     userPreferred
   }
-  averageScore
+  averageScore: weightedScore
   coverImage {
     medium
     large

@@ -27,7 +27,7 @@ query GetActivityById($activityId: Int!) {
           romaji
           userPreferred
         }
-        averageScore
+        averageScore: weightedScore
         coverImage {
           medium
           large
