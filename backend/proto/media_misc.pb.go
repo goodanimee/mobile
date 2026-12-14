@@ -88,6 +88,7 @@ type MediaTag struct {
 	IsMediaSpoiler   bool                   `protobuf:"varint,3,opt,name=is_media_spoiler,json=isMediaSpoiler,proto3" json:"is_media_spoiler,omitempty"`
 	Name             string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
 	Rank             int32                  `protobuf:"varint,5,opt,name=rank,proto3" json:"rank,omitempty"`
+	IsAdult          bool                   `protobuf:"varint,6,opt,name=is_adult,json=isAdult,proto3" json:"is_adult,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -155,6 +156,13 @@ func (x *MediaTag) GetRank() int32 {
 		return x.Rank
 	}
 	return 0
+}
+
+func (x *MediaTag) GetIsAdult() bool {
+	if x != nil {
+		return x.IsAdult
+	}
+	return false
 }
 
 type ExternalLink struct {
@@ -577,13 +585,14 @@ const file_media_misc_proto_rawDesc = "" +
 	"\aTrailer\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04site\x18\x02 \x01(\tR\x04site\x12\x1c\n" +
-	"\tthumbnail\x18\x03 \x01(\tR\tthumbnail\"\x9a\x01\n" +
+	"\tthumbnail\x18\x03 \x01(\tR\tthumbnail\"\xb5\x01\n" +
 	"\bMediaTag\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x05R\x02id\x12,\n" +
 	"\x12is_general_spoiler\x18\x02 \x01(\bR\x10isGeneralSpoiler\x12(\n" +
 	"\x10is_media_spoiler\x18\x03 \x01(\bR\x0eisMediaSpoiler\x12\x12\n" +
 	"\x04name\x18\x04 \x01(\tR\x04name\x12\x12\n" +
-	"\x04rank\x18\x05 \x01(\x05R\x04rank\"P\n" +
+	"\x04rank\x18\x05 \x01(\x05R\x04rank\x12\x19\n" +
+	"\bis_adult\x18\x06 \x01(\bR\aisAdult\"P\n" +
 	"\fExternalLink\x12\x1a\n" +
 	"\blanguage\x18\x01 \x01(\tR\blanguage\x12\x12\n" +
 	"\x04site\x18\x02 \x01(\tR\x04site\x12\x10\n" +

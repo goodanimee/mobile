@@ -34,6 +34,7 @@ query Media($mediaId: Int) {
     }
     tags {
       id
+      isAdult
       isGeneralSpoiler
       isMediaSpoiler
       name

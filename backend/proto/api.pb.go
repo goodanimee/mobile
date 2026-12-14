@@ -6070,11 +6070,12 @@ func (x *RespondFollowRequestResponse) GetError() string {
 }
 
 type UpdateUserOptionsRequest struct {
-	state             protoimpl.MessageState `protogen:"open.v1"`
-	TitleLanguage     *string                `protobuf:"bytes,1,opt,name=title_language,json=titleLanguage,proto3,oneof" json:"title_language,omitempty"`
-	StaffNameLanguage *string                `protobuf:"bytes,2,opt,name=staff_name_language,json=staffNameLanguage,proto3,oneof" json:"staff_name_language,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	TitleLanguage       *string                `protobuf:"bytes,1,opt,name=title_language,json=titleLanguage,proto3,oneof" json:"title_language,omitempty"`
+	StaffNameLanguage   *string                `protobuf:"bytes,2,opt,name=staff_name_language,json=staffNameLanguage,proto3,oneof" json:"staff_name_language,omitempty"`
+	DisplayAdultContent *bool                  `protobuf:"varint,3,opt,name=display_adult_content,json=displayAdultContent,proto3,oneof" json:"display_adult_content,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *UpdateUserOptionsRequest) Reset() {
@@ -6121,13 +6122,21 @@ func (x *UpdateUserOptionsRequest) GetStaffNameLanguage() string {
 	return ""
 }
 
+func (x *UpdateUserOptionsRequest) GetDisplayAdultContent() bool {
+	if x != nil && x.DisplayAdultContent != nil {
+		return *x.DisplayAdultContent
+	}
+	return false
+}
+
 type UpdateUserOptionsResponse struct {
-	state             protoimpl.MessageState `protogen:"open.v1"`
-	TitleLanguage     string                 `protobuf:"bytes,1,opt,name=title_language,json=titleLanguage,proto3" json:"title_language,omitempty"`
-	Error             string                 `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
-	StaffNameLanguage string                 `protobuf:"bytes,3,opt,name=staff_name_language,json=staffNameLanguage,proto3" json:"staff_name_language,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	TitleLanguage       string                 `protobuf:"bytes,1,opt,name=title_language,json=titleLanguage,proto3" json:"title_language,omitempty"`
+	Error               string                 `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
+	StaffNameLanguage   string                 `protobuf:"bytes,3,opt,name=staff_name_language,json=staffNameLanguage,proto3" json:"staff_name_language,omitempty"`
+	DisplayAdultContent *bool                  `protobuf:"varint,4,opt,name=display_adult_content,json=displayAdultContent,proto3,oneof" json:"display_adult_content,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *UpdateUserOptionsResponse) Reset() {
@@ -6179,6 +6188,13 @@ func (x *UpdateUserOptionsResponse) GetStaffNameLanguage() string {
 		return x.StaffNameLanguage
 	}
 	return ""
+}
+
+func (x *UpdateUserOptionsResponse) GetDisplayAdultContent() bool {
+	if x != nil && x.DisplayAdultContent != nil {
+		return *x.DisplayAdultContent
+	}
+	return false
 }
 
 var File_api_proto protoreflect.FileDescriptor
@@ -6704,16 +6720,20 @@ const file_api_proto_rawDesc = "" +
 	"\auser_id\x18\x01 \x01(\x05R\x06userId\x12\x1f\n" +
 	"\vis_follower\x18\x02 \x01(\bR\n" +
 	"isFollower\x12\x14\n" +
-	"\x05error\x18\x03 \x01(\tR\x05error\"\xa6\x01\n" +
+	"\x05error\x18\x03 \x01(\tR\x05error\"\xf9\x01\n" +
 	"\x18UpdateUserOptionsRequest\x12*\n" +
 	"\x0etitle_language\x18\x01 \x01(\tH\x00R\rtitleLanguage\x88\x01\x01\x123\n" +
-	"\x13staff_name_language\x18\x02 \x01(\tH\x01R\x11staffNameLanguage\x88\x01\x01B\x11\n" +
+	"\x13staff_name_language\x18\x02 \x01(\tH\x01R\x11staffNameLanguage\x88\x01\x01\x127\n" +
+	"\x15display_adult_content\x18\x03 \x01(\bH\x02R\x13displayAdultContent\x88\x01\x01B\x11\n" +
 	"\x0f_title_languageB\x16\n" +
-	"\x14_staff_name_language\"\x88\x01\n" +
+	"\x14_staff_name_languageB\x18\n" +
+	"\x16_display_adult_content\"\xdb\x01\n" +
 	"\x19UpdateUserOptionsResponse\x12%\n" +
 	"\x0etitle_language\x18\x01 \x01(\tR\rtitleLanguage\x12\x14\n" +
 	"\x05error\x18\x02 \x01(\tR\x05error\x12.\n" +
-	"\x13staff_name_language\x18\x03 \x01(\tR\x11staffNameLanguageB\x19Z\x17goodanime/backend/protob\x06proto3"
+	"\x13staff_name_language\x18\x03 \x01(\tR\x11staffNameLanguage\x127\n" +
+	"\x15display_adult_content\x18\x04 \x01(\bH\x00R\x13displayAdultContent\x88\x01\x01B\x18\n" +
+	"\x16_display_adult_contentB\x19Z\x17goodanime/backend/protob\x06proto3"
 
 var (
 	file_api_proto_rawDescOnce sync.Once
@@ -6950,6 +6970,7 @@ func file_api_proto_init() {
 	file_api_proto_msgTypes[50].OneofWrappers = []any{}
 	file_api_proto_msgTypes[72].OneofWrappers = []any{}
 	file_api_proto_msgTypes[96].OneofWrappers = []any{}
+	file_api_proto_msgTypes[97].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

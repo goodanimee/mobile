@@ -25,6 +25,7 @@ func (t *MediaTag) ToProto() *pb.MediaTag {
 		IsMediaSpoiler:   t.IsMediaSpoiler,
 		Name:             t.Name,
 		Rank:             t.Rank,
+		IsAdult:          t.IsAdult,
 	}
 }
 
@@ -113,6 +114,7 @@ type MediaTag struct {
 	IsMediaSpoiler   bool   `json:"isMediaSpoiler"`
 	Name             string `json:"name"`
 	Rank             int32  `json:"rank"`
+	IsAdult          bool   `json:"isAdult"`
 }
 
 // ExternalLink represents a link to an external site

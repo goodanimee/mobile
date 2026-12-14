@@ -8422,10 +8422,13 @@ class UpdateUserOptionsRequest extends $pb.GeneratedMessage {
   factory UpdateUserOptionsRequest({
     $core.String? titleLanguage,
     $core.String? staffNameLanguage,
+    $core.bool? displayAdultContent,
   }) {
     final result = UpdateUserOptionsRequest._();
     if (titleLanguage != null) result.titleLanguage = titleLanguage;
     if (staffNameLanguage != null) result.staffNameLanguage = staffNameLanguage;
+    if (displayAdultContent != null)
+      result.displayAdultContent = displayAdultContent;
     return result;
   }
 
@@ -8444,6 +8447,7 @@ class UpdateUserOptionsRequest extends $pb.GeneratedMessage {
       createEmptyInstance: UpdateUserOptionsRequest.$_createMessage)
     ..aOS(1, _omitFieldNames ? '' : 'titleLanguage')
     ..aOS(2, _omitFieldNames ? '' : 'staffNameLanguage')
+    ..aOB(3, _omitFieldNames ? '' : 'displayAdultContent')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -8488,6 +8492,15 @@ class UpdateUserOptionsRequest extends $pb.GeneratedMessage {
   $core.bool hasStaffNameLanguage() => $_has(1);
   @$pb.TagNumber(2)
   void clearStaffNameLanguage() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.bool get displayAdultContent => $_getBF(2);
+  @$pb.TagNumber(3)
+  set displayAdultContent($core.bool value) => $_setBool(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasDisplayAdultContent() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearDisplayAdultContent() => $_clearField(3);
 }
 
 class UpdateUserOptionsResponse extends $pb.GeneratedMessage {
@@ -8495,11 +8508,14 @@ class UpdateUserOptionsResponse extends $pb.GeneratedMessage {
     $core.String? titleLanguage,
     $core.String? error,
     $core.String? staffNameLanguage,
+    $core.bool? displayAdultContent,
   }) {
     final result = UpdateUserOptionsResponse._();
     if (titleLanguage != null) result.titleLanguage = titleLanguage;
     if (error != null) result.error = error;
     if (staffNameLanguage != null) result.staffNameLanguage = staffNameLanguage;
+    if (displayAdultContent != null)
+      result.displayAdultContent = displayAdultContent;
     return result;
   }
 
@@ -8519,6 +8535,7 @@ class UpdateUserOptionsResponse extends $pb.GeneratedMessage {
     ..aOS(1, _omitFieldNames ? '' : 'titleLanguage')
     ..aOS(2, _omitFieldNames ? '' : 'error')
     ..aOS(3, _omitFieldNames ? '' : 'staffNameLanguage')
+    ..aOB(4, _omitFieldNames ? '' : 'displayAdultContent')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -8573,6 +8590,15 @@ class UpdateUserOptionsResponse extends $pb.GeneratedMessage {
   $core.bool hasStaffNameLanguage() => $_has(2);
   @$pb.TagNumber(3)
   void clearStaffNameLanguage() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.bool get displayAdultContent => $_getBF(3);
+  @$pb.TagNumber(4)
+  set displayAdultContent($core.bool value) => $_setBool(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasDisplayAdultContent() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearDisplayAdultContent() => $_clearField(4);
 }
 
 const $core.bool _omitFieldNames =

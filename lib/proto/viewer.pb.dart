@@ -84,6 +84,7 @@ class Viewer extends $pb.GeneratedMessage {
     $core.int? unreadNotificationCount,
     $core.String? titleLanguage,
     $core.String? staffNameLanguage,
+    $core.bool? displayAdultContent,
   }) {
     final result = Viewer._();
     if (id != null) result.id = id;
@@ -98,6 +99,8 @@ class Viewer extends $pb.GeneratedMessage {
       result.unreadNotificationCount = unreadNotificationCount;
     if (titleLanguage != null) result.titleLanguage = titleLanguage;
     if (staffNameLanguage != null) result.staffNameLanguage = staffNameLanguage;
+    if (displayAdultContent != null)
+      result.displayAdultContent = displayAdultContent;
     return result;
   }
 
@@ -124,6 +127,7 @@ class Viewer extends $pb.GeneratedMessage {
     ..aI(7, _omitFieldNames ? '' : 'unreadNotificationCount')
     ..aOS(8, _omitFieldNames ? '' : 'titleLanguage')
     ..aOS(9, _omitFieldNames ? '' : 'staffNameLanguage')
+    ..aOB(10, _omitFieldNames ? '' : 'displayAdultContent')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -216,6 +220,15 @@ class Viewer extends $pb.GeneratedMessage {
   $core.bool hasStaffNameLanguage() => $_has(8);
   @$pb.TagNumber(9)
   void clearStaffNameLanguage() => $_clearField(9);
+
+  @$pb.TagNumber(10)
+  $core.bool get displayAdultContent => $_getBF(9);
+  @$pb.TagNumber(10)
+  set displayAdultContent($core.bool value) => $_setBool(9, value);
+  @$pb.TagNumber(10)
+  $core.bool hasDisplayAdultContent() => $_has(9);
+  @$pb.TagNumber(10)
+  void clearDisplayAdultContent() => $_clearField(10);
 }
 
 const $core.bool _omitFieldNames =

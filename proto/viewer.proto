@@ -18,4 +18,5 @@ message Viewer {
   int32 unread_notification_count = 7;
   string title_language = 8;
   string staff_name_language = 9;
+  bool display_adult_content = 10;
 }

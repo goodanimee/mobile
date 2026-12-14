@@ -9,7 +9,7 @@ query DiscoverySectionPage(
   $startDateGreater: FuzzyDateInt
   $startDateLesser: FuzzyDateInt
   $endDateGreater: FuzzyDateInt
-  $isAdult: Boolean = false
+  $isAdult: Boolean
 ) {
   Page(page: $page, perPage: $perPage) {
     pageInfo {

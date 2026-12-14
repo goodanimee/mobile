@@ -35,14 +35,16 @@ func (v *Viewer) ToProto() *pb.Viewer {
 	if v.Options != nil {
 		res.TitleLanguage = v.Options.TitleLanguage
 		res.StaffNameLanguage = v.Options.StaffNameLanguage
+		res.DisplayAdultContent = v.Options.DisplayAdultContent
 	}
 	return res
 }
 
 // ViewerOptions represents general user options on AniList.
 type ViewerOptions struct {
-	TitleLanguage     string `json:"titleLanguage"`
-	StaffNameLanguage string `json:"staffNameLanguage"`
+	TitleLanguage       string `json:"titleLanguage"`
+	StaffNameLanguage   string `json:"staffNameLanguage"`
+	DisplayAdultContent bool   `json:"displayAdultContent"`
 }
 
 // MediaListTypeOptions represents custom lists and settings for anime or manga

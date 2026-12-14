@@ -71,6 +71,13 @@ const Viewer$json = {
       '5': 9,
       '10': 'staffNameLanguage'
     },
+    {
+      '1': 'display_adult_content',
+      '3': 10,
+      '4': 1,
+      '5': 8,
+      '10': 'displayAdultContent'
+    },
   ],
 };
 
@@ -82,4 +89,5 @@ final $typed_data.Uint8List viewerDescriptor = $convert.base64Decode(
     'lzdHMSLAoSbWFuZ2FfY3VzdG9tX2xpc3RzGAYgAygJUhBtYW5nYUN1c3RvbUxpc3RzEjoKGXVu'
     'cmVhZF9ub3RpZmljYXRpb25fY291bnQYByABKAVSF3VucmVhZE5vdGlmaWNhdGlvbkNvdW50Ei'
     'UKDnRpdGxlX2xhbmd1YWdlGAggASgJUg10aXRsZUxhbmd1YWdlEi4KE3N0YWZmX25hbWVfbGFu'
-    'Z3VhZ2UYCSABKAlSEXN0YWZmTmFtZUxhbmd1YWdl');
+    'Z3VhZ2UYCSABKAlSEXN0YWZmTmFtZUxhbmd1YWdlEjIKFWRpc3BsYXlfYWR1bHRfY29udGVudB'
+    'gKIAEoCFITZGlzcGxheUFkdWx0Q29udGVudA==');

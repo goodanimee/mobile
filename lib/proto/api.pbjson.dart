@@ -2577,10 +2577,20 @@ const UpdateUserOptionsRequest$json = {
       '10': 'staffNameLanguage',
       '17': true
     },
+    {
+      '1': 'display_adult_content',
+      '3': 3,
+      '4': 1,
+      '5': 8,
+      '9': 2,
+      '10': 'displayAdultContent',
+      '17': true
+    },
   ],
   '8': [
     {'1': '_title_language'},
     {'1': '_staff_name_language'},
+    {'1': '_display_adult_content'},
   ],
 };
 
@@ -2588,8 +2598,9 @@ const UpdateUserOptionsRequest$json = {
 final $typed_data.Uint8List updateUserOptionsRequestDescriptor = $convert.base64Decode(
     'ChhVcGRhdGVVc2VyT3B0aW9uc1JlcXVlc3QSKgoOdGl0bGVfbGFuZ3VhZ2UYASABKAlIAFINdG'
     'l0bGVMYW5ndWFnZYgBARIzChNzdGFmZl9uYW1lX2xhbmd1YWdlGAIgASgJSAFSEXN0YWZmTmFt'
-    'ZUxhbmd1YWdliAEBQhEKD190aXRsZV9sYW5ndWFnZUIWChRfc3RhZmZfbmFtZV9sYW5ndWFnZQ'
-    '==');
+    'ZUxhbmd1YWdliAEBEjcKFWRpc3BsYXlfYWR1bHRfY29udGVudBgDIAEoCEgCUhNkaXNwbGF5QW'
+    'R1bHRDb250ZW50iAEBQhEKD190aXRsZV9sYW5ndWFnZUIWChRfc3RhZmZfbmFtZV9sYW5ndWFn'
+    'ZUIYChZfZGlzcGxheV9hZHVsdF9jb250ZW50');
 
 @$core.Deprecated('Use updateUserOptionsResponseDescriptor instead')
 const UpdateUserOptionsResponse$json = {
@@ -2604,6 +2615,18 @@ const UpdateUserOptionsResponse$json = {
       '5': 9,
       '10': 'staffNameLanguage'
     },
+    {
+      '1': 'display_adult_content',
+      '3': 4,
+      '4': 1,
+      '5': 8,
+      '9': 0,
+      '10': 'displayAdultContent',
+      '17': true
+    },
+  ],
+  '8': [
+    {'1': '_display_adult_content'},
   ],
 };
 
@@ -2611,4 +2634,5 @@ const UpdateUserOptionsResponse$json = {
 final $typed_data.Uint8List updateUserOptionsResponseDescriptor = $convert.base64Decode(
     'ChlVcGRhdGVVc2VyT3B0aW9uc1Jlc3BvbnNlEiUKDnRpdGxlX2xhbmd1YWdlGAEgASgJUg10aX'
     'RsZUxhbmd1YWdlEhQKBWVycm9yGAIgASgJUgVlcnJvchIuChNzdGFmZl9uYW1lX2xhbmd1YWdl'
-    'GAMgASgJUhFzdGFmZk5hbWVMYW5ndWFnZQ==');
+    'GAMgASgJUhFzdGFmZk5hbWVMYW5ndWFnZRI3ChVkaXNwbGF5X2FkdWx0X2NvbnRlbnQYBCABKA'
+    'hIAFITZGlzcGxheUFkdWx0Q29udGVudIgBAUIYChZfZGlzcGxheV9hZHVsdF9jb250ZW50');
