@@ -12,6 +12,7 @@ import '../proto/user.pb.dart' as pb_user;
 import '../proto/viewer.pb.dart' as pb_viewer;
 import 'auth_service.dart';
 import 'cache/cache.dart';
+import 'notification_service.dart';
 
 typedef _UserActivityMeta = ({int userId, int page, List<String> typeIn});
 
@@ -135,6 +136,7 @@ class UserService {
       );
       if (cached != null) {
         final viewer = Viewer.fromProto(cached.value);
+        NotificationService.seedUnreadCount(viewer.unreadNotificationCount);
         if (!cached.isFresh && RateLimitGuard.canRunBackgroundRefresh()) {
           unawaited(_fetchAndCacheViewer().then((_) {}, onError: (_) {}));
         }
@@ -151,7 +153,9 @@ class UserService {
         pb_viewer.Viewer.fromBuffer,
       );
       if (stale != null) {
-        return Viewer.fromProto(stale.value);
+        final viewer = Viewer.fromProto(stale.value);
+        NotificationService.seedUnreadCount(viewer.unreadNotificationCount);
+        return viewer;
       }
       rethrow;
     } catch (_) {
@@ -161,7 +165,9 @@ class UserService {
         pb_viewer.Viewer.fromBuffer,
       );
       if (stale != null) {
-        return Viewer.fromProto(stale.value);
+        final viewer = Viewer.fromProto(stale.value);
+        NotificationService.seedUnreadCount(viewer.unreadNotificationCount);
+        return viewer;
       }
       return null;
     }
@@ -184,6 +190,10 @@ class UserService {
         _viewerCacheKey,
         viewer.toProto(),
         expectedEpoch: epoch,
+      );
+      NotificationService.seedUnreadCount(
+        viewer.unreadNotificationCount,
+        fromFreshNetwork: true,
       );
       return viewer;
     });
