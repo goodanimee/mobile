@@ -198,6 +198,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
       backgroundColor: bgColor,
       body: SafeArea(
         child: Stack(
+          fit: StackFit.expand,
           children: [
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,

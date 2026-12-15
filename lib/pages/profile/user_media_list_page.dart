@@ -427,6 +427,7 @@ class _UserMediaListPageState extends State<UserMediaListPage> {
       backgroundColor: bgColor,
       body: SafeArea(
         child: Stack(
+          fit: StackFit.expand,
           children: [
             _buildContent(),
             Positioned.fill(

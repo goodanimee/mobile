@@ -525,11 +525,11 @@ class _ProfilePageState extends State<ProfilePage> {
   }) {
     if (!canPop) return child;
     return Stack(
+      fit: StackFit.expand,
       children: [
         child,
         Positioned.fill(
           child: FloatingControlsDock(
-            bottom: 24 + MediaQuery.of(context).padding.bottom,
             children: [
               FloatingNav(
                 selectedIndex: -1,
@@ -580,6 +580,7 @@ class _ProfilePageState extends State<ProfilePage> {
     return Scaffold(
       backgroundColor: bgColor,
       body: Stack(
+        fit: StackFit.expand,
         children: [
           RefreshIndicator(
             color: borderColor,
@@ -619,7 +620,6 @@ class _ProfilePageState extends State<ProfilePage> {
           if (canPop)
             Positioned.fill(
               child: FloatingControlsDock(
-                bottom: 24 + MediaQuery.of(context).padding.bottom,
                 children: [
                   if (composeFab != null) ...[
                     composeFab,

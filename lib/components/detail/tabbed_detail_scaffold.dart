@@ -89,6 +89,7 @@ class TabbedDetailScaffold extends StatelessWidget {
     return Scaffold(
       backgroundColor: bgColor,
       body: Stack(
+        fit: StackFit.expand,
         children: [
           PagedScrollListener(
             hasMore: hasMore,

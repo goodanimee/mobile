@@ -30,7 +30,7 @@ class FloatingControlsDock extends StatelessWidget {
 
         return Padding(
           padding: EdgeInsets.only(
-            bottom: bottom,
+            bottom: bottom + MediaQuery.of(context).padding.bottom,
             left: isLeft ? horizontalInset : 0,
             right: isLeft ? 0 : horizontalInset,
           ),

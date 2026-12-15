@@ -338,6 +338,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       child: Scaffold(
         body: SafeArea(
           child: Stack(
+            fit: StackFit.expand,
             children: [
               _buildBody(),
               Positioned.fill(

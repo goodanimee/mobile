@@ -216,6 +216,7 @@ class _StudioPageState extends State<StudioPage> {
     return Scaffold(
       backgroundColor: bgColor,
       body: Stack(
+        fit: StackFit.expand,
         children: [
           Column(
             children: [
@@ -233,7 +234,6 @@ class _StudioPageState extends State<StudioPage> {
           ),
           Positioned.fill(
             child: FloatingControlsDock(
-              bottom: 24 + MediaQuery.of(context).padding.bottom,
               children: [
                 FloatingNav(
                   selectedIndex: -1,

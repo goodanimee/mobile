@@ -575,5 +575,173 @@ void main() {
         );
       },
     );
+
+    testWidgets(
+      'ProfilePage pins Menu FAB at exact bottom Y across loading, error, and loaded states',
+      (tester) async {
+        tester.view.physicalSize = const Size(400, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        const mediaData = MediaQueryData(
+          size: Size(400, 900),
+          padding: EdgeInsets.only(bottom: 24.0),
+        );
+
+        Finder menuFabFinder() => find.ancestor(
+          of: find.byIcon(LucideIcons.menu),
+          matching: find.byType(AppFab),
+        );
+
+        final loadingCompleter = Completer<UserProfile?>();
+        addTearDown(() {
+          if (!loadingCompleter.isCompleted) {
+            loadingCompleter.complete(null);
+          }
+        });
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: MediaQuery(
+              data: mediaData,
+              child: ProfilePage(
+                key: const ValueKey('profile-pin-loading'),
+                showFloatingNav: true,
+                fetchViewerIdOverride: () async => 1,
+                fetchProfileOverride:
+                    ({
+                      int? userId,
+                      String? username,
+                      bool forceRefresh = false,
+                    }) => loadingCompleter.future,
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(find.byType(FloatingNav), findsOneWidget);
+        expect(tester.getBottomRight(menuFabFinder()).dy, equals(852.0));
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: MediaQuery(
+              data: mediaData,
+              child: ProfilePage(
+                key: const ValueKey('profile-pin-error'),
+                showFloatingNav: true,
+                fetchViewerIdOverride: () async => 1,
+                fetchProfileOverride:
+                    ({
+                      int? userId,
+                      String? username,
+                      bool forceRefresh = false,
+                    }) async => throw Exception('failed'),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(AppErrorView), findsOneWidget);
+        expect(tester.getBottomRight(menuFabFinder()).dy, equals(852.0));
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: MediaQuery(
+              data: mediaData,
+              child: ProfilePage(
+                key: const ValueKey('profile-pin-loaded'),
+                showFloatingNav: true,
+                fetchViewerIdOverride: () async => 1,
+                fetchProfileOverride:
+                    ({
+                      int? userId,
+                      String? username,
+                      bool forceRefresh = false,
+                    }) async => const UserProfile(id: 1, name: 'Test'),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Test'), findsWidgets);
+        expect(tester.getBottomRight(menuFabFinder()).dy, equals(852.0));
+      },
+    );
+
+    testWidgets(
+      'FloatingControlsDock applies bottom padding outside SafeArea without double-padding inside SafeArea',
+      (tester) async {
+        tester.view.physicalSize = const Size(400, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        const dockChildKey = Key('dock-padding-child');
+        const mediaData = MediaQueryData(
+          size: Size(400, 900),
+          padding: EdgeInsets.only(bottom: 24.0),
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: MediaQuery(
+              data: mediaData,
+              child: Scaffold(
+                body: const Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Positioned.fill(
+                      child: FloatingControlsDock(
+                        children: [
+                          SizedBox(key: dockChildKey, width: 52, height: 52),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+
+        expect(
+          tester.getBottomRight(find.byKey(dockChildKey)).dy,
+          equals(852.0),
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: MediaQuery(
+              data: mediaData,
+              child: Scaffold(
+                body: const SafeArea(
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Positioned.fill(
+                        child: FloatingControlsDock(
+                          children: [
+                            SizedBox(key: dockChildKey, width: 52, height: 52),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        expect(
+          tester.getBottomRight(find.byKey(dockChildKey)).dy,
+          equals(852.0),
+        );
+      },
+    );
   });
 }

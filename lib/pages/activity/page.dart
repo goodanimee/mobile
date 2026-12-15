@@ -182,6 +182,7 @@ class _ActivityPageState extends State<ActivityPage> {
         backgroundColor: bgColor,
         body: SafeArea(
           child: Stack(
+            fit: StackFit.expand,
             children: [
               Column(
                 children: [

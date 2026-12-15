@@ -239,6 +239,7 @@ class _MediaPageState extends State<MediaPage> {
 
   Widget _wrapWithFloatingNav(BuildContext context, Widget child) {
     return Stack(
+      fit: StackFit.expand,
       children: [
         child,
         Positioned.fill(
@@ -306,6 +307,7 @@ class _MediaPageState extends State<MediaPage> {
           Navigator.of(context).pop(_didUpdate);
         },
         child: Stack(
+          fit: StackFit.expand,
           children: [
             RefreshIndicator(
               color: borderColor,
