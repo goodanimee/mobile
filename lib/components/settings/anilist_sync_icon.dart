@@ -62,12 +62,12 @@ class _AnilistSyncIconState extends State<AnilistSyncIcon> {
       child: TapRegion(
         groupId: _tapRegionGroupId,
         onTapOutside: (_) => _hideTooltip(),
-        child: _buildTooltipBubble(),
+        child: _buildTooltipBubble(context),
       ),
     );
   }
 
-  Widget _buildTooltipBubble() {
+  Widget _buildTooltipBubble(BuildContext context) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(10),
       child: BackdropFilter(
@@ -79,11 +79,11 @@ class _AnilistSyncIconState extends State<AnilistSyncIcon> {
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: cardBorderColor),
           ),
-          child: const Text(
+          child: Text(
             'This setting syncs with your Anilist account',
             style: TextStyle(
               color: textPrimary,
-              fontSize: 12,
+              fontSize: fontSmall(context),
               fontWeight: FontWeight.w500,
               decoration: TextDecoration.none,
             ),

@@ -120,6 +120,15 @@ const heartIcon = Colors.pinkAccent;
 /// Color for adult badges
 const adultBadge = Colors.redAccent;
 
+/// Color for destructive actions and error states
+const dangerColor = Colors.redAccent;
+
+/// Base fill color for loading skeletons
+const skeletonBase = Color(0xFF1E1E1E);
+
+/// Highlight color for loading skeleton shimmer
+const skeletonHighlight = Color(0xFF282828);
+
 /// Highlight color for spoiler tags and labels
 final spoilerColor = Color.lerp(Colors.white, Colors.redAccent, 0.25)!;
 

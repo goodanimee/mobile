@@ -34,10 +34,8 @@ class _SkeletonShimmerState extends State<SkeletonShimmer>
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1500),
-    )..repeat();
+    _controller = AnimationController(vsync: this, duration: kAnimShimmer)
+      ..repeat();
   }
 
   @override
@@ -85,7 +83,7 @@ class SkeletonBox extends StatelessWidget {
         height: height,
         margin: margin,
         decoration: BoxDecoration(
-          color: const Color(0xFF1E1E1E),
+          color: skeletonBase,
           borderRadius: BorderRadius.circular(borderRadius),
         ),
       );
@@ -109,11 +107,7 @@ class SkeletonBox extends StatelessWidget {
                 val.clamp(0.0, 1.0),
                 (val + 0.3).clamp(0.0, 1.0),
               ],
-              colors: const [
-                Color(0xFF1A1A1A),
-                Color(0xFF282828),
-                Color(0xFF1A1A1A),
-              ],
+              colors: const [hoverBgColor, skeletonHighlight, hoverBgColor],
             ),
           ),
         );

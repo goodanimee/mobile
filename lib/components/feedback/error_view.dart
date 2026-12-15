@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../theme/theme.dart';
+
 /// A standardized error view for consistent error displays
 class AppErrorView extends StatelessWidget {
   /// The error message to display
@@ -19,8 +21,8 @@ class AppErrorView extends StatelessWidget {
     this.onRetry,
   });
 
-  @override
   /// Builds the error view widget
+  @override
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
@@ -31,7 +33,7 @@ class AppErrorView extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.redAccent),
+              style: const TextStyle(color: dangerColor),
             ),
             if (onRetry != null) ...[
               const SizedBox(height: 16),
@@ -39,7 +41,7 @@ class AppErrorView extends StatelessWidget {
                 onPressed: onRetry,
                 child: const Text(
                   'Retry',
-                  style: TextStyle(color: Colors.white70),
+                  style: TextStyle(color: textSecondary),
                 ),
               ),
             ],

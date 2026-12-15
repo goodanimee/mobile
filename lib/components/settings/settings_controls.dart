@@ -177,10 +177,10 @@ class SettingsSignOutButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.redAccent.withValues(alpha: 0.14),
+      color: dangerColor.withValues(alpha: 0.14),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: Colors.redAccent.withValues(alpha: 0.35)),
+        side: BorderSide(color: dangerColor.withValues(alpha: 0.35)),
       ),
       child: InkWell(
         onTap: onTap,
@@ -190,12 +190,12 @@ class SettingsSignOutButton extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(LucideIcons.logOut, color: Colors.redAccent, size: 18),
+              const Icon(LucideIcons.logOut, color: dangerColor, size: 18),
               const SizedBox(width: 10),
               Text(
                 'Sign Out',
                 style: TextStyle(
-                  color: Colors.redAccent,
+                  color: dangerColor,
                   fontSize: fontMedium(context),
                   fontWeight: FontWeight.w600,
                 ),

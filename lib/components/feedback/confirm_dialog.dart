@@ -9,7 +9,7 @@ Future<bool> showAppConfirmationDialog(
   required String message,
   required String confirmLabel,
   String cancelLabel = 'Cancel',
-  Color confirmColor = Colors.redAccent,
+  Color confirmColor = dangerColor,
 }) async {
   final confirmed = await showDialog<bool>(
     context: context,
