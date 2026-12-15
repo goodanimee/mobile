@@ -56,11 +56,9 @@ class SettingsSegmentedControl<T> extends StatelessWidget {
                     width: thumbWidth,
                     height: double.infinity,
                     decoration: BoxDecoration(
-                      color: pressBgColor,
+                      color: borderColor.withValues(alpha: 0.25),
                       borderRadius: BorderRadius.circular(9),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.12),
-                      ),
+                      border: Border.all(color: borderColor),
                     ),
                   ),
                 ),

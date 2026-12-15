@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:goodanime/components/settings/settings.dart';
 import 'package:goodanime/pages/profile/widgets/profile_fab.dart';
 import 'package:goodanime/services/app_settings_service.dart';
+import 'package:goodanime/theme/theme.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -64,6 +65,20 @@ void main() {
           AppSettingsService.handedness.value,
           equals(HandednessMode.left),
         );
+
+        final animatedAlign = find.descendant(
+          of: find.byType(SettingsSegmentedControl<HandednessMode>),
+          matching: find.byType(AnimatedAlign),
+        );
+        final pillContainer = tester.widget<Container>(
+          find.descendant(of: animatedAlign, matching: find.byType(Container)),
+        );
+        final decoration = pillContainer.decoration! as BoxDecoration;
+        expect(decoration.color, equals(borderColor.withValues(alpha: 0.25)));
+        expect(decoration.border, equals(Border.all(color: borderColor)));
+
+        final leftText = tester.widget<Text>(find.text('Left'));
+        expect(leftText.style?.color, equals(textPrimary));
       },
     );
 
