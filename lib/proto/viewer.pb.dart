@@ -87,6 +87,7 @@ class Viewer extends $pb.GeneratedMessage {
     $core.bool? displayAdultContent,
     $core.bool? includeAdultContentInSearch,
     $core.bool? displayAdultActivities,
+    $core.bool? restrictMessagesToFollowing,
   }) {
     final result = Viewer._();
     if (id != null) result.id = id;
@@ -107,6 +108,8 @@ class Viewer extends $pb.GeneratedMessage {
       result.includeAdultContentInSearch = includeAdultContentInSearch;
     if (displayAdultActivities != null)
       result.displayAdultActivities = displayAdultActivities;
+    if (restrictMessagesToFollowing != null)
+      result.restrictMessagesToFollowing = restrictMessagesToFollowing;
     return result;
   }
 
@@ -136,6 +139,7 @@ class Viewer extends $pb.GeneratedMessage {
     ..aOB(10, _omitFieldNames ? '' : 'displayAdultContent')
     ..aOB(11, _omitFieldNames ? '' : 'includeAdultContentInSearch')
     ..aOB(12, _omitFieldNames ? '' : 'displayAdultActivities')
+    ..aOB(13, _omitFieldNames ? '' : 'restrictMessagesToFollowing')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -255,6 +259,15 @@ class Viewer extends $pb.GeneratedMessage {
   $core.bool hasDisplayAdultActivities() => $_has(11);
   @$pb.TagNumber(12)
   void clearDisplayAdultActivities() => $_clearField(12);
+
+  @$pb.TagNumber(13)
+  $core.bool get restrictMessagesToFollowing => $_getBF(12);
+  @$pb.TagNumber(13)
+  set restrictMessagesToFollowing($core.bool value) => $_setBool(12, value);
+  @$pb.TagNumber(13)
+  $core.bool hasRestrictMessagesToFollowing() => $_has(12);
+  @$pb.TagNumber(13)
+  void clearRestrictMessagesToFollowing() => $_clearField(13);
 }
 
 const $core.bool _omitFieldNames =

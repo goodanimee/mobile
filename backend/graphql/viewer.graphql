@@ -13,6 +13,7 @@ query Viewer {
       displayAdultContent
       includeAdultContentInSearch
       displayAdultActivities
+      restrictMessagesToFollowing
     }
     mediaListOptions {
       animeList {

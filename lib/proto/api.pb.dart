@@ -8425,6 +8425,7 @@ class UpdateUserOptionsRequest extends $pb.GeneratedMessage {
     $core.bool? displayAdultContent,
     $core.bool? includeAdultContentInSearch,
     $core.bool? displayAdultActivities,
+    $core.bool? restrictMessagesToFollowing,
   }) {
     final result = UpdateUserOptionsRequest._();
     if (titleLanguage != null) result.titleLanguage = titleLanguage;
@@ -8435,6 +8436,8 @@ class UpdateUserOptionsRequest extends $pb.GeneratedMessage {
       result.includeAdultContentInSearch = includeAdultContentInSearch;
     if (displayAdultActivities != null)
       result.displayAdultActivities = displayAdultActivities;
+    if (restrictMessagesToFollowing != null)
+      result.restrictMessagesToFollowing = restrictMessagesToFollowing;
     return result;
   }
 
@@ -8456,6 +8459,7 @@ class UpdateUserOptionsRequest extends $pb.GeneratedMessage {
     ..aOB(3, _omitFieldNames ? '' : 'displayAdultContent')
     ..aOB(4, _omitFieldNames ? '' : 'includeAdultContentInSearch')
     ..aOB(5, _omitFieldNames ? '' : 'displayAdultActivities')
+    ..aOB(6, _omitFieldNames ? '' : 'restrictMessagesToFollowing')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -8527,6 +8531,15 @@ class UpdateUserOptionsRequest extends $pb.GeneratedMessage {
   $core.bool hasDisplayAdultActivities() => $_has(4);
   @$pb.TagNumber(5)
   void clearDisplayAdultActivities() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.bool get restrictMessagesToFollowing => $_getBF(5);
+  @$pb.TagNumber(6)
+  set restrictMessagesToFollowing($core.bool value) => $_setBool(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasRestrictMessagesToFollowing() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearRestrictMessagesToFollowing() => $_clearField(6);
 }
 
 class UpdateUserOptionsResponse extends $pb.GeneratedMessage {
@@ -8537,6 +8550,7 @@ class UpdateUserOptionsResponse extends $pb.GeneratedMessage {
     $core.bool? displayAdultContent,
     $core.bool? includeAdultContentInSearch,
     $core.bool? displayAdultActivities,
+    $core.bool? restrictMessagesToFollowing,
   }) {
     final result = UpdateUserOptionsResponse._();
     if (titleLanguage != null) result.titleLanguage = titleLanguage;
@@ -8548,6 +8562,8 @@ class UpdateUserOptionsResponse extends $pb.GeneratedMessage {
       result.includeAdultContentInSearch = includeAdultContentInSearch;
     if (displayAdultActivities != null)
       result.displayAdultActivities = displayAdultActivities;
+    if (restrictMessagesToFollowing != null)
+      result.restrictMessagesToFollowing = restrictMessagesToFollowing;
     return result;
   }
 
@@ -8570,6 +8586,7 @@ class UpdateUserOptionsResponse extends $pb.GeneratedMessage {
     ..aOB(4, _omitFieldNames ? '' : 'displayAdultContent')
     ..aOB(5, _omitFieldNames ? '' : 'includeAdultContentInSearch')
     ..aOB(6, _omitFieldNames ? '' : 'displayAdultActivities')
+    ..aOB(7, _omitFieldNames ? '' : 'restrictMessagesToFollowing')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -8651,6 +8668,15 @@ class UpdateUserOptionsResponse extends $pb.GeneratedMessage {
   $core.bool hasDisplayAdultActivities() => $_has(5);
   @$pb.TagNumber(6)
   void clearDisplayAdultActivities() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $core.bool get restrictMessagesToFollowing => $_getBF(6);
+  @$pb.TagNumber(7)
+  set restrictMessagesToFollowing($core.bool value) => $_setBool(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasRestrictMessagesToFollowing() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearRestrictMessagesToFollowing() => $_clearField(7);
 }
 
 const $core.bool _omitFieldNames =

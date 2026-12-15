@@ -28,6 +28,7 @@ message UserProfile {
   int32 following_count = 10;
   int32 anime_count = 11;
   int32 manga_count = 12;
+  bool restrict_messages_to_following = 13;
 }
 
 message UserActivityUser {

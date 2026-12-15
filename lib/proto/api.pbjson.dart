@@ -2604,6 +2604,15 @@ const UpdateUserOptionsRequest$json = {
       '10': 'displayAdultActivities',
       '17': true
     },
+    {
+      '1': 'restrict_messages_to_following',
+      '3': 6,
+      '4': 1,
+      '5': 8,
+      '9': 5,
+      '10': 'restrictMessagesToFollowing',
+      '17': true
+    },
   ],
   '8': [
     {'1': '_title_language'},
@@ -2611,6 +2620,7 @@ const UpdateUserOptionsRequest$json = {
     {'1': '_display_adult_content'},
     {'1': '_include_adult_content_in_search'},
     {'1': '_display_adult_activities'},
+    {'1': '_restrict_messages_to_following'},
   ],
 };
 
@@ -2621,10 +2631,12 @@ final $typed_data.Uint8List updateUserOptionsRequestDescriptor = $convert.base64
     'ZUxhbmd1YWdliAEBEjcKFWRpc3BsYXlfYWR1bHRfY29udGVudBgDIAEoCEgCUhNkaXNwbGF5QW'
     'R1bHRDb250ZW50iAEBEkkKH2luY2x1ZGVfYWR1bHRfY29udGVudF9pbl9zZWFyY2gYBCABKAhI'
     'A1IbaW5jbHVkZUFkdWx0Q29udGVudEluU2VhcmNoiAEBEj0KGGRpc3BsYXlfYWR1bHRfYWN0aX'
-    'ZpdGllcxgFIAEoCEgEUhZkaXNwbGF5QWR1bHRBY3Rpdml0aWVziAEBQhEKD190aXRsZV9sYW5n'
-    'dWFnZUIWChRfc3RhZmZfbmFtZV9sYW5ndWFnZUIYChZfZGlzcGxheV9hZHVsdF9jb250ZW50Qi'
-    'IKIF9pbmNsdWRlX2FkdWx0X2NvbnRlbnRfaW5fc2VhcmNoQhsKGV9kaXNwbGF5X2FkdWx0X2Fj'
-    'dGl2aXRpZXM=');
+    'ZpdGllcxgFIAEoCEgEUhZkaXNwbGF5QWR1bHRBY3Rpdml0aWVziAEBEkgKHnJlc3RyaWN0X21l'
+    'c3NhZ2VzX3RvX2ZvbGxvd2luZxgGIAEoCEgFUhtyZXN0cmljdE1lc3NhZ2VzVG9Gb2xsb3dpbm'
+    'eIAQFCEQoPX3RpdGxlX2xhbmd1YWdlQhYKFF9zdGFmZl9uYW1lX2xhbmd1YWdlQhgKFl9kaXNw'
+    'bGF5X2FkdWx0X2NvbnRlbnRCIgogX2luY2x1ZGVfYWR1bHRfY29udGVudF9pbl9zZWFyY2hCGw'
+    'oZX2Rpc3BsYXlfYWR1bHRfYWN0aXZpdGllc0IhCh9fcmVzdHJpY3RfbWVzc2FnZXNfdG9fZm9s'
+    'bG93aW5n');
 
 @$core.Deprecated('Use updateUserOptionsResponseDescriptor instead')
 const UpdateUserOptionsResponse$json = {
@@ -2666,11 +2678,21 @@ const UpdateUserOptionsResponse$json = {
       '10': 'displayAdultActivities',
       '17': true
     },
+    {
+      '1': 'restrict_messages_to_following',
+      '3': 7,
+      '4': 1,
+      '5': 8,
+      '9': 3,
+      '10': 'restrictMessagesToFollowing',
+      '17': true
+    },
   ],
   '8': [
     {'1': '_display_adult_content'},
     {'1': '_include_adult_content_in_search'},
     {'1': '_display_adult_activities'},
+    {'1': '_restrict_messages_to_following'},
   ],
 };
 
@@ -2681,6 +2703,8 @@ final $typed_data.Uint8List updateUserOptionsResponseDescriptor = $convert.base6
     'GAMgASgJUhFzdGFmZk5hbWVMYW5ndWFnZRI3ChVkaXNwbGF5X2FkdWx0X2NvbnRlbnQYBCABKA'
     'hIAFITZGlzcGxheUFkdWx0Q29udGVudIgBARJJCh9pbmNsdWRlX2FkdWx0X2NvbnRlbnRfaW5f'
     'c2VhcmNoGAUgASgISAFSG2luY2x1ZGVBZHVsdENvbnRlbnRJblNlYXJjaIgBARI9ChhkaXNwbG'
-    'F5X2FkdWx0X2FjdGl2aXRpZXMYBiABKAhIAlIWZGlzcGxheUFkdWx0QWN0aXZpdGllc4gBAUIY'
-    'ChZfZGlzcGxheV9hZHVsdF9jb250ZW50QiIKIF9pbmNsdWRlX2FkdWx0X2NvbnRlbnRfaW5fc2'
-    'VhcmNoQhsKGV9kaXNwbGF5X2FkdWx0X2FjdGl2aXRpZXM=');
+    'F5X2FkdWx0X2FjdGl2aXRpZXMYBiABKAhIAlIWZGlzcGxheUFkdWx0QWN0aXZpdGllc4gBARJI'
+    'Ch5yZXN0cmljdF9tZXNzYWdlc190b19mb2xsb3dpbmcYByABKAhIA1IbcmVzdHJpY3RNZXNzYW'
+    'dlc1RvRm9sbG93aW5niAEBQhgKFl9kaXNwbGF5X2FkdWx0X2NvbnRlbnRCIgogX2luY2x1ZGVf'
+    'YWR1bHRfY29udGVudF9pbl9zZWFyY2hCGwoZX2Rpc3BsYXlfYWR1bHRfYWN0aXZpdGllc0IhCh'
+    '9fcmVzdHJpY3RfbWVzc2FnZXNfdG9fZm9sbG93aW5n');

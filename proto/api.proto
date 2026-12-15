@@ -640,6 +640,7 @@ message UpdateUserOptionsRequest {
   optional bool display_adult_content = 3;
   optional bool include_adult_content_in_search = 4;
   optional bool display_adult_activities = 5;
+  optional bool restrict_messages_to_following = 6;
 }
 
 message UpdateUserOptionsResponse {
@@ -649,6 +650,7 @@ message UpdateUserOptionsResponse {
   optional bool display_adult_content = 4;
   optional bool include_adult_content_in_search = 5;
   optional bool display_adult_activities = 6;
+  optional bool restrict_messages_to_following = 7;
 }
 
 

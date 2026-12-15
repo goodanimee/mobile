@@ -74,21 +74,22 @@ func (x *UserAvatar) GetMedium() string {
 }
 
 type UserProfile struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	Id             int32                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	Name           string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	About          string                 `protobuf:"bytes,3,opt,name=about,proto3" json:"about,omitempty"`
-	Avatar         *UserAvatar            `protobuf:"bytes,4,opt,name=avatar,proto3" json:"avatar,omitempty"`
-	BannerImage    string                 `protobuf:"bytes,5,opt,name=banner_image,json=bannerImage,proto3" json:"banner_image,omitempty"`
-	IsFollowing    bool                   `protobuf:"varint,6,opt,name=is_following,json=isFollowing,proto3" json:"is_following,omitempty"`
-	IsFollower     bool                   `protobuf:"varint,7,opt,name=is_follower,json=isFollower,proto3" json:"is_follower,omitempty"`
-	CreatedAt      int32                  `protobuf:"varint,8,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	FollowersCount int32                  `protobuf:"varint,9,opt,name=followers_count,json=followersCount,proto3" json:"followers_count,omitempty"`
-	FollowingCount int32                  `protobuf:"varint,10,opt,name=following_count,json=followingCount,proto3" json:"following_count,omitempty"`
-	AnimeCount     int32                  `protobuf:"varint,11,opt,name=anime_count,json=animeCount,proto3" json:"anime_count,omitempty"`
-	MangaCount     int32                  `protobuf:"varint,12,opt,name=manga_count,json=mangaCount,proto3" json:"manga_count,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state                       protoimpl.MessageState `protogen:"open.v1"`
+	Id                          int32                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name                        string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	About                       string                 `protobuf:"bytes,3,opt,name=about,proto3" json:"about,omitempty"`
+	Avatar                      *UserAvatar            `protobuf:"bytes,4,opt,name=avatar,proto3" json:"avatar,omitempty"`
+	BannerImage                 string                 `protobuf:"bytes,5,opt,name=banner_image,json=bannerImage,proto3" json:"banner_image,omitempty"`
+	IsFollowing                 bool                   `protobuf:"varint,6,opt,name=is_following,json=isFollowing,proto3" json:"is_following,omitempty"`
+	IsFollower                  bool                   `protobuf:"varint,7,opt,name=is_follower,json=isFollower,proto3" json:"is_follower,omitempty"`
+	CreatedAt                   int32                  `protobuf:"varint,8,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	FollowersCount              int32                  `protobuf:"varint,9,opt,name=followers_count,json=followersCount,proto3" json:"followers_count,omitempty"`
+	FollowingCount              int32                  `protobuf:"varint,10,opt,name=following_count,json=followingCount,proto3" json:"following_count,omitempty"`
+	AnimeCount                  int32                  `protobuf:"varint,11,opt,name=anime_count,json=animeCount,proto3" json:"anime_count,omitempty"`
+	MangaCount                  int32                  `protobuf:"varint,12,opt,name=manga_count,json=mangaCount,proto3" json:"manga_count,omitempty"`
+	RestrictMessagesToFollowing bool                   `protobuf:"varint,13,opt,name=restrict_messages_to_following,json=restrictMessagesToFollowing,proto3" json:"restrict_messages_to_following,omitempty"`
+	unknownFields               protoimpl.UnknownFields
+	sizeCache                   protoimpl.SizeCache
 }
 
 func (x *UserProfile) Reset() {
@@ -203,6 +204,13 @@ func (x *UserProfile) GetMangaCount() int32 {
 		return x.MangaCount
 	}
 	return 0
+}
+
+func (x *UserProfile) GetRestrictMessagesToFollowing() bool {
+	if x != nil {
+		return x.RestrictMessagesToFollowing
+	}
+	return false
 }
 
 type UserActivityUser struct {
@@ -1526,7 +1534,7 @@ const file_user_proto_rawDesc = "" +
 	"\n" +
 	"UserAvatar\x12\x14\n" +
 	"\x05large\x18\x01 \x01(\tR\x05large\x12\x16\n" +
-	"\x06medium\x18\x02 \x01(\tR\x06medium\"\x90\x03\n" +
+	"\x06medium\x18\x02 \x01(\tR\x06medium\"\xd5\x03\n" +
 	"\vUserProfile\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x05R\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
@@ -1544,7 +1552,8 @@ const file_user_proto_rawDesc = "" +
 	"\vanime_count\x18\v \x01(\x05R\n" +
 	"animeCount\x12\x1f\n" +
 	"\vmanga_count\x18\f \x01(\x05R\n" +
-	"mangaCount\"e\n" +
+	"mangaCount\x12C\n" +
+	"\x1erestrict_messages_to_following\x18\r \x01(\bR\x1brestrictMessagesToFollowing\"e\n" +
 	"\x10UserActivityUser\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x05R\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12-\n" +

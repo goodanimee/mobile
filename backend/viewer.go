@@ -44,6 +44,7 @@ func UpdateUserOptions(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C
 		setPtr(variables, "displayAdultContent", req.DisplayAdultContent)
 		setPtr(variables, "includeAdultContentInSearch", req.IncludeAdultContentInSearch)
 		setPtr(variables, "displayAdultActivities", req.DisplayAdultActivities)
+		setPtr(variables, "restrictMessagesToFollowing", req.RestrictMessagesToFollowing)
 		if len(variables) == 0 {
 			return nil
 		}
@@ -60,6 +61,8 @@ func UpdateUserOptions(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C
 			resp.IncludeAdultContentInSearch = &includeAdultInSearch
 			displayAdultActivities := data.UpdateUser.Options.DisplayAdultActivities
 			resp.DisplayAdultActivities = &displayAdultActivities
+			restrictMessages := data.UpdateUser.Options.RestrictMessagesToFollowing
+			resp.RestrictMessagesToFollowing = &restrictMessages
 		}
 		return nil
 	})

@@ -38,6 +38,7 @@ func (v *Viewer) ToProto() *pb.Viewer {
 		res.DisplayAdultContent = v.Options.DisplayAdultContent
 		res.IncludeAdultContentInSearch = v.Options.IncludeAdultContentInSearch
 		res.DisplayAdultActivities = v.Options.DisplayAdultActivities
+		res.RestrictMessagesToFollowing = v.Options.RestrictMessagesToFollowing
 	}
 	return res
 }
@@ -49,6 +50,7 @@ type ViewerOptions struct {
 	DisplayAdultContent         bool   `json:"displayAdultContent"`
 	IncludeAdultContentInSearch bool   `json:"includeAdultContentInSearch"`
 	DisplayAdultActivities      bool   `json:"displayAdultActivities"`
+	RestrictMessagesToFollowing bool   `json:"restrictMessagesToFollowing"`
 }
 
 // MediaListTypeOptions represents custom lists and settings for anime or manga
@@ -87,7 +89,6 @@ type ViewerDTO struct {
 // UpdateUserDTO represents the DTO for the UpdateUser mutation response
 type UpdateUserDTO struct {
 	UpdateUser struct {
-		ID               int32             `json:"id"`
 		Options          *ViewerOptions    `json:"options"`
 		MediaListOptions *MediaListOptions `json:"mediaListOptions"`
 	} `json:"UpdateUser"`

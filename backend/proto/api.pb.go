@@ -6076,6 +6076,7 @@ type UpdateUserOptionsRequest struct {
 	DisplayAdultContent         *bool                  `protobuf:"varint,3,opt,name=display_adult_content,json=displayAdultContent,proto3,oneof" json:"display_adult_content,omitempty"`
 	IncludeAdultContentInSearch *bool                  `protobuf:"varint,4,opt,name=include_adult_content_in_search,json=includeAdultContentInSearch,proto3,oneof" json:"include_adult_content_in_search,omitempty"`
 	DisplayAdultActivities      *bool                  `protobuf:"varint,5,opt,name=display_adult_activities,json=displayAdultActivities,proto3,oneof" json:"display_adult_activities,omitempty"`
+	RestrictMessagesToFollowing *bool                  `protobuf:"varint,6,opt,name=restrict_messages_to_following,json=restrictMessagesToFollowing,proto3,oneof" json:"restrict_messages_to_following,omitempty"`
 	unknownFields               protoimpl.UnknownFields
 	sizeCache                   protoimpl.SizeCache
 }
@@ -6145,6 +6146,13 @@ func (x *UpdateUserOptionsRequest) GetDisplayAdultActivities() bool {
 	return false
 }
 
+func (x *UpdateUserOptionsRequest) GetRestrictMessagesToFollowing() bool {
+	if x != nil && x.RestrictMessagesToFollowing != nil {
+		return *x.RestrictMessagesToFollowing
+	}
+	return false
+}
+
 type UpdateUserOptionsResponse struct {
 	state                       protoimpl.MessageState `protogen:"open.v1"`
 	TitleLanguage               string                 `protobuf:"bytes,1,opt,name=title_language,json=titleLanguage,proto3" json:"title_language,omitempty"`
@@ -6153,6 +6161,7 @@ type UpdateUserOptionsResponse struct {
 	DisplayAdultContent         *bool                  `protobuf:"varint,4,opt,name=display_adult_content,json=displayAdultContent,proto3,oneof" json:"display_adult_content,omitempty"`
 	IncludeAdultContentInSearch *bool                  `protobuf:"varint,5,opt,name=include_adult_content_in_search,json=includeAdultContentInSearch,proto3,oneof" json:"include_adult_content_in_search,omitempty"`
 	DisplayAdultActivities      *bool                  `protobuf:"varint,6,opt,name=display_adult_activities,json=displayAdultActivities,proto3,oneof" json:"display_adult_activities,omitempty"`
+	RestrictMessagesToFollowing *bool                  `protobuf:"varint,7,opt,name=restrict_messages_to_following,json=restrictMessagesToFollowing,proto3,oneof" json:"restrict_messages_to_following,omitempty"`
 	unknownFields               protoimpl.UnknownFields
 	sizeCache                   protoimpl.SizeCache
 }
@@ -6225,6 +6234,13 @@ func (x *UpdateUserOptionsResponse) GetIncludeAdultContentInSearch() bool {
 func (x *UpdateUserOptionsResponse) GetDisplayAdultActivities() bool {
 	if x != nil && x.DisplayAdultActivities != nil {
 		return *x.DisplayAdultActivities
+	}
+	return false
+}
+
+func (x *UpdateUserOptionsResponse) GetRestrictMessagesToFollowing() bool {
+	if x != nil && x.RestrictMessagesToFollowing != nil {
+		return *x.RestrictMessagesToFollowing
 	}
 	return false
 }
@@ -6752,28 +6768,32 @@ const file_api_proto_rawDesc = "" +
 	"\auser_id\x18\x01 \x01(\x05R\x06userId\x12\x1f\n" +
 	"\vis_follower\x18\x02 \x01(\bR\n" +
 	"isFollower\x12\x14\n" +
-	"\x05error\x18\x03 \x01(\tR\x05error\"\xc4\x03\n" +
+	"\x05error\x18\x03 \x01(\tR\x05error\"\xb1\x04\n" +
 	"\x18UpdateUserOptionsRequest\x12*\n" +
 	"\x0etitle_language\x18\x01 \x01(\tH\x00R\rtitleLanguage\x88\x01\x01\x123\n" +
 	"\x13staff_name_language\x18\x02 \x01(\tH\x01R\x11staffNameLanguage\x88\x01\x01\x127\n" +
 	"\x15display_adult_content\x18\x03 \x01(\bH\x02R\x13displayAdultContent\x88\x01\x01\x12I\n" +
 	"\x1finclude_adult_content_in_search\x18\x04 \x01(\bH\x03R\x1bincludeAdultContentInSearch\x88\x01\x01\x12=\n" +
-	"\x18display_adult_activities\x18\x05 \x01(\bH\x04R\x16displayAdultActivities\x88\x01\x01B\x11\n" +
+	"\x18display_adult_activities\x18\x05 \x01(\bH\x04R\x16displayAdultActivities\x88\x01\x01\x12H\n" +
+	"\x1erestrict_messages_to_following\x18\x06 \x01(\bH\x05R\x1brestrictMessagesToFollowing\x88\x01\x01B\x11\n" +
 	"\x0f_title_languageB\x16\n" +
 	"\x14_staff_name_languageB\x18\n" +
 	"\x16_display_adult_contentB\"\n" +
 	" _include_adult_content_in_searchB\x1b\n" +
-	"\x19_display_adult_activities\"\xa6\x03\n" +
+	"\x19_display_adult_activitiesB!\n" +
+	"\x1f_restrict_messages_to_following\"\x93\x04\n" +
 	"\x19UpdateUserOptionsResponse\x12%\n" +
 	"\x0etitle_language\x18\x01 \x01(\tR\rtitleLanguage\x12\x14\n" +
 	"\x05error\x18\x02 \x01(\tR\x05error\x12.\n" +
 	"\x13staff_name_language\x18\x03 \x01(\tR\x11staffNameLanguage\x127\n" +
 	"\x15display_adult_content\x18\x04 \x01(\bH\x00R\x13displayAdultContent\x88\x01\x01\x12I\n" +
 	"\x1finclude_adult_content_in_search\x18\x05 \x01(\bH\x01R\x1bincludeAdultContentInSearch\x88\x01\x01\x12=\n" +
-	"\x18display_adult_activities\x18\x06 \x01(\bH\x02R\x16displayAdultActivities\x88\x01\x01B\x18\n" +
+	"\x18display_adult_activities\x18\x06 \x01(\bH\x02R\x16displayAdultActivities\x88\x01\x01\x12H\n" +
+	"\x1erestrict_messages_to_following\x18\a \x01(\bH\x03R\x1brestrictMessagesToFollowing\x88\x01\x01B\x18\n" +
 	"\x16_display_adult_contentB\"\n" +
 	" _include_adult_content_in_searchB\x1b\n" +
-	"\x19_display_adult_activitiesB\x19Z\x17goodanime/backend/protob\x06proto3"
+	"\x19_display_adult_activitiesB!\n" +
+	"\x1f_restrict_messages_to_followingB\x19Z\x17goodanime/backend/protob\x06proto3"
 
 var (
 	file_api_proto_rawDescOnce sync.Once

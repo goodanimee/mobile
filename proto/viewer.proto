@@ -21,4 +21,5 @@ message Viewer {
   bool display_adult_content = 10;
   bool include_adult_content_in_search = 11;
   bool display_adult_activities = 12;
+  bool restrict_messages_to_following = 13;
 }

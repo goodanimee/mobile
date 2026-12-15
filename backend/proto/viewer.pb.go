@@ -79,6 +79,7 @@ type Viewer struct {
 	DisplayAdultContent         bool                   `protobuf:"varint,10,opt,name=display_adult_content,json=displayAdultContent,proto3" json:"display_adult_content,omitempty"`
 	IncludeAdultContentInSearch bool                   `protobuf:"varint,11,opt,name=include_adult_content_in_search,json=includeAdultContentInSearch,proto3" json:"include_adult_content_in_search,omitempty"`
 	DisplayAdultActivities      bool                   `protobuf:"varint,12,opt,name=display_adult_activities,json=displayAdultActivities,proto3" json:"display_adult_activities,omitempty"`
+	RestrictMessagesToFollowing bool                   `protobuf:"varint,13,opt,name=restrict_messages_to_following,json=restrictMessagesToFollowing,proto3" json:"restrict_messages_to_following,omitempty"`
 	unknownFields               protoimpl.UnknownFields
 	sizeCache                   protoimpl.SizeCache
 }
@@ -197,13 +198,20 @@ func (x *Viewer) GetDisplayAdultActivities() bool {
 	return false
 }
 
+func (x *Viewer) GetRestrictMessagesToFollowing() bool {
+	if x != nil {
+		return x.RestrictMessagesToFollowing
+	}
+	return false
+}
+
 var File_viewer_proto protoreflect.FileDescriptor
 
 const file_viewer_proto_rawDesc = "" +
 	"\n" +
 	"\fviewer.proto\x12\tgoodanime\"&\n" +
 	"\fViewerAvatar\x12\x16\n" +
-	"\x06medium\x18\x01 \x01(\tR\x06medium\"\x9f\x04\n" +
+	"\x06medium\x18\x01 \x01(\tR\x06medium\"\xe4\x04\n" +
 	"\x06Viewer\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x05R\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1d\n" +
@@ -218,7 +226,8 @@ const file_viewer_proto_rawDesc = "" +
 	"\x15display_adult_content\x18\n" +
 	" \x01(\bR\x13displayAdultContent\x12D\n" +
 	"\x1finclude_adult_content_in_search\x18\v \x01(\bR\x1bincludeAdultContentInSearch\x128\n" +
-	"\x18display_adult_activities\x18\f \x01(\bR\x16displayAdultActivitiesB\x19Z\x17goodanime/backend/protob\x06proto3"
+	"\x18display_adult_activities\x18\f \x01(\bR\x16displayAdultActivities\x12C\n" +
+	"\x1erestrict_messages_to_following\x18\r \x01(\bR\x1brestrictMessagesToFollowingB\x19Z\x17goodanime/backend/protob\x06proto3"
 
 var (
 	file_viewer_proto_rawDescOnce sync.Once

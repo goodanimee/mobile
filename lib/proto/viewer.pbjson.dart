@@ -92,6 +92,13 @@ const Viewer$json = {
       '5': 8,
       '10': 'displayAdultActivities'
     },
+    {
+      '1': 'restrict_messages_to_following',
+      '3': 13,
+      '4': 1,
+      '5': 8,
+      '10': 'restrictMessagesToFollowing'
+    },
   ],
 };
 
@@ -106,4 +113,6 @@ final $typed_data.Uint8List viewerDescriptor = $convert.base64Decode(
     'Z3VhZ2UYCSABKAlSEXN0YWZmTmFtZUxhbmd1YWdlEjIKFWRpc3BsYXlfYWR1bHRfY29udGVudB'
     'gKIAEoCFITZGlzcGxheUFkdWx0Q29udGVudBJECh9pbmNsdWRlX2FkdWx0X2NvbnRlbnRfaW5f'
     'c2VhcmNoGAsgASgIUhtpbmNsdWRlQWR1bHRDb250ZW50SW5TZWFyY2gSOAoYZGlzcGxheV9hZH'
-    'VsdF9hY3Rpdml0aWVzGAwgASgIUhZkaXNwbGF5QWR1bHRBY3Rpdml0aWVz');
+    'VsdF9hY3Rpdml0aWVzGAwgASgIUhZkaXNwbGF5QWR1bHRBY3Rpdml0aWVzEkMKHnJlc3RyaWN0'
+    'X21lc3NhZ2VzX3RvX2ZvbGxvd2luZxgNIAEoCFIbcmVzdHJpY3RNZXNzYWdlc1RvRm9sbG93aW'
+    '5n');
