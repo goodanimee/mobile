@@ -8,6 +8,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../services/app_settings_service.dart';
 import '../../services/media_list_controller.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_options.dart';
@@ -61,6 +62,7 @@ class _MediaListTabState extends State<MediaListTab> {
   List<MediaListEntryWithMedia>? _lastSourceEntries;
   String? _lastSortType;
   bool? _lastSortAscending;
+  TitleLanguage? _lastTitleLanguage;
   List<MediaListEntryWithMedia> _cachedSortedEntries = const [];
 
   String get _sortTypePrefKey => '${widget.mediaType.toLowerCase()}_sort_type';
@@ -72,6 +74,7 @@ class _MediaListTabState extends State<MediaListTab> {
     super.initState();
     _controller = MediaListController.forType(widget.mediaType);
     _controller.addListener(_onControllerUpdated);
+    AppSettingsService.titleLanguage.addListener(_onTitleLanguageChanged);
 
     _loadSortSettings().then((_) {
       if (mounted) {
@@ -110,9 +113,17 @@ class _MediaListTabState extends State<MediaListTab> {
 
   @override
   void dispose() {
+    AppSettingsService.titleLanguage.removeListener(_onTitleLanguageChanged);
     _controller.removeListener(_onControllerUpdated);
     _scrollController.dispose();
     super.dispose();
+  }
+
+  void _onTitleLanguageChanged() {
+    if (!mounted) return;
+    setState(() {
+      _lastSortType = null;
+    });
   }
 
   void _onControllerUpdated() {
@@ -205,10 +216,12 @@ class _MediaListTabState extends State<MediaListTab> {
   List<MediaListEntryWithMedia> _getSortedEntries(
     List<MediaListEntryWithMedia> activeEntries,
   ) {
+    final titleLanguage = AppSettingsService.titleLanguage.value;
     final isAscending = _sortDirections[_sortType] ?? false;
     if (identical(_lastSourceEntries, activeEntries) &&
         _lastSortType == _sortType &&
-        _lastSortAscending == isAscending) {
+        _lastSortAscending == isAscending &&
+        _lastTitleLanguage == titleLanguage) {
       return _cachedSortedEntries;
     }
     final sorted = List<MediaListEntryWithMedia>.from(activeEntries);
@@ -220,6 +233,7 @@ class _MediaListTabState extends State<MediaListTab> {
     _lastSourceEntries = activeEntries;
     _lastSortType = _sortType;
     _lastSortAscending = isAscending;
+    _lastTitleLanguage = titleLanguage;
     _cachedSortedEntries = sorted;
     return sorted;
   }

@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goodanime/components/settings/settings.dart';
 import 'package:goodanime/pages/profile/widgets/profile_fab.dart';
+import 'package:goodanime/proto/api.pb.dart';
 import 'package:goodanime/services/app_settings_service.dart';
+import 'package:goodanime/services/user_service.dart';
 import 'package:goodanime/theme/theme.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,9 +22,13 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     AppSettingsService.resetForTesting();
+    UserService.resetForTesting();
   });
 
-  tearDown(AppSettingsService.resetForTesting);
+  tearDown(() {
+    AppSettingsService.resetForTesting();
+    UserService.resetForTesting();
+  });
 
   group('SettingsBottomSheet and ProfileFab', () {
     testWidgets(
@@ -126,6 +132,130 @@ void main() {
 
       expect(signOutCount, equals(1));
       expect(find.byType(SettingsBottomSheet), findsNothing);
+    });
+
+    testWidgets(
+      'renders Media Title Language options in order Native, Romaji, English',
+      (tester) async {
+        await tester.pumpWidget(buildTestApp(onSignOut: () {}));
+
+        await tester.tap(find.byIcon(LucideIcons.settings));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Media Title Language'), findsOneWidget);
+        final control = tester.widget<SettingsSegmentedControl<TitleLanguage>>(
+          find.byType(SettingsSegmentedControl<TitleLanguage>),
+        );
+        expect(
+          control.options.map((o) => (o.value, o.label)).toList(),
+          equals([
+            (TitleLanguage.native, 'Native'),
+            (TitleLanguage.romaji, 'Romaji'),
+            (TitleLanguage.english, 'English'),
+          ]),
+        );
+      },
+    );
+
+    testWidgets(
+      'updates title language immediately while open and syncs once on close with final value',
+      (tester) async {
+        final syncedLanguages = <String?>[];
+        UserService.updateUserOptionsOverride =
+            ({String? titleLanguage, required String token}) async {
+              syncedLanguages.add(titleLanguage);
+              return UpdateUserOptionsResponse(
+                titleLanguage: titleLanguage ?? '',
+              );
+            };
+
+        await tester.pumpWidget(buildTestApp(onSignOut: () {}));
+
+        await tester.tap(find.byIcon(LucideIcons.settings));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Native'));
+        await tester.pumpAndSettle();
+        expect(
+          AppSettingsService.titleLanguage.value,
+          equals(TitleLanguage.native),
+        );
+        expect(syncedLanguages, isEmpty);
+
+        await tester.tap(find.text('English'));
+        await tester.pumpAndSettle();
+        expect(
+          AppSettingsService.titleLanguage.value,
+          equals(TitleLanguage.english),
+        );
+        expect(syncedLanguages, isEmpty);
+
+        await tester.tapAt(const Offset(10, 10));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(SettingsBottomSheet), findsNothing);
+        expect(syncedLanguages, equals(['ENGLISH']));
+      },
+    );
+
+    testWidgets(
+      'does not sync when reverted to initial title language before closing',
+      (tester) async {
+        final syncedLanguages = <String?>[];
+        UserService.updateUserOptionsOverride =
+            ({String? titleLanguage, required String token}) async {
+              syncedLanguages.add(titleLanguage);
+              return UpdateUserOptionsResponse(
+                titleLanguage: titleLanguage ?? '',
+              );
+            };
+
+        await tester.pumpWidget(buildTestApp(onSignOut: () {}));
+
+        await tester.tap(find.byIcon(LucideIcons.settings));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('English'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Romaji'));
+        await tester.pumpAndSettle();
+
+        await tester.tapAt(const Offset(10, 10));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(SettingsBottomSheet), findsNothing);
+        expect(syncedLanguages, isEmpty);
+      },
+    );
+
+    testWidgets('does not sync title language change when signing out', (
+      tester,
+    ) async {
+      final syncedLanguages = <String?>[];
+      UserService.updateUserOptionsOverride =
+          ({String? titleLanguage, required String token}) async {
+            syncedLanguages.add(titleLanguage);
+            return UpdateUserOptionsResponse(
+              titleLanguage: titleLanguage ?? '',
+            );
+          };
+      var signOutCount = 0;
+
+      await tester.pumpWidget(buildTestApp(onSignOut: () => signOutCount++));
+
+      await tester.tap(find.byIcon(LucideIcons.settings));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('English'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Sign Out'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, 'Sign Out'));
+      await tester.pumpAndSettle();
+
+      expect(signOutCount, equals(1));
+      expect(syncedLanguages, isEmpty);
     });
   });
 }

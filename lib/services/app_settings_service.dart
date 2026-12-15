@@ -10,6 +10,36 @@ enum HandednessMode {
   left,
 }
 
+/// Preferred display language for media titles.
+enum TitleLanguage {
+  /// Displays the original native script title.
+  native,
+
+  /// Displays the romanized Japanese title.
+  romaji,
+
+  /// Displays the localized English title.
+  english;
+
+  /// Returns the corresponding AniList UserTitleLanguage enum value.
+  String get anilistValue => switch (this) {
+    TitleLanguage.native => 'NATIVE',
+    TitleLanguage.romaji => 'ROMAJI',
+    TitleLanguage.english => 'ENGLISH',
+  };
+
+  /// Parses a raw AniList title language string into a [TitleLanguage], or `null`.
+  static TitleLanguage? fromAnilistValue(String? raw) {
+    if (raw == null) return null;
+    return switch (raw.trim().toUpperCase()) {
+      'NATIVE' || 'NATIVE_STYLISED' => TitleLanguage.native,
+      'ROMAJI' || 'ROMAJI_STYLISED' => TitleLanguage.romaji,
+      'ENGLISH' || 'ENGLISH_STYLISED' => TitleLanguage.english,
+      _ => null,
+    };
+  }
+}
+
 /// Persistent application-wide UI settings service.
 class AppSettingsService {
   AppSettingsService._();
@@ -17,9 +47,16 @@ class AppSettingsService {
   /// SharedPreferences key storing the active handedness mode.
   static const String handednessPrefKey = 'app_handedness_mode';
 
+  /// SharedPreferences key storing the active media title language.
+  static const String titleLanguagePrefKey = 'app_title_language';
+
   /// Reactive handedness mode listened to by floating navigation controls.
   static final ValueNotifier<HandednessMode> handedness =
       ValueNotifier<HandednessMode>(HandednessMode.right);
+
+  /// Reactive media title language listened to by pages and media widgets.
+  static final ValueNotifier<TitleLanguage> titleLanguage =
+      ValueNotifier<TitleLanguage>(TitleLanguage.romaji);
 
   /// Whether left-handed layout mode is currently active.
   static bool get isLeftHanded => handedness.value == HandednessMode.left;
@@ -31,6 +68,9 @@ class AppSettingsService {
     handedness.value = stored == 'left'
         ? HandednessMode.left
         : HandednessMode.right;
+    final storedLang = prefs.getString(titleLanguagePrefKey);
+    titleLanguage.value =
+        TitleLanguage.fromAnilistValue(storedLang) ?? TitleLanguage.romaji;
   }
 
   /// Updates the active handedness mode and persists it to [SharedPreferences].
@@ -43,9 +83,30 @@ class AppSettingsService {
     );
   }
 
+  /// Updates the active media title language and persists it to [SharedPreferences].
+  static Future<void> setTitleLanguage(TitleLanguage language) async {
+    titleLanguage.value = language;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(titleLanguagePrefKey, language.anilistValue);
+  }
+
+  /// Seeds [titleLanguage] from viewer options without overwriting local prefs on cache reads.
+  static Future<void> seedTitleLanguageFromViewer(
+    String? raw, {
+    bool fromFreshNetwork = false,
+  }) async {
+    final parsed = TitleLanguage.fromAnilistValue(raw);
+    if (parsed == null) return;
+    final prefs = await SharedPreferences.getInstance();
+    if (!fromFreshNetwork && prefs.containsKey(titleLanguagePrefKey)) return;
+    titleLanguage.value = parsed;
+    await prefs.setString(titleLanguagePrefKey, parsed.anilistValue);
+  }
+
   /// Resets in-memory settings state back to defaults for tests.
   @visibleForTesting
   static void resetForTesting() {
     handedness.value = HandednessMode.right;
+    titleLanguage.value = TitleLanguage.romaji;
   }
 }

@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../api/ffi_core.dart';
 import '../../../proto/api.pb.dart';
+import '../../../services/app_settings_service.dart';
 import '../../../services/search_service.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
@@ -53,7 +54,12 @@ class _TopChartsTabState extends State<TopChartsTab>
       curve: kCurveEnter,
       reverseCurve: kCurveExit,
     );
+    AppSettingsService.titleLanguage.addListener(_onTitleLanguageChanged);
     unawaited(_loadFirstPage());
+  }
+
+  void _onTitleLanguageChanged() {
+    if (mounted) setState(() {});
   }
 
   void _onControllerChanged() {
@@ -62,6 +68,7 @@ class _TopChartsTabState extends State<TopChartsTab>
 
   @override
   void dispose() {
+    AppSettingsService.titleLanguage.removeListener(_onTitleLanguageChanged);
     _controller.removeListener(_onControllerChanged);
     _controller.dispose();
     _optionsController.dispose();

@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../api/ffi_core.dart';
 import '../../proto/api.pb.dart';
+import '../../services/app_settings_service.dart';
 import '../../services/genre_service.dart';
 import '../../services/search_service.dart';
 import '../../services/user_service.dart';
@@ -114,6 +115,7 @@ class _SearchPageState extends State<SearchPage>
     }
     _searchController.addListener(_onSearchChanged);
     AppNavigation.pendingFiltersVersion.addListener(_checkPendingFilters);
+    AppSettingsService.titleLanguage.addListener(_onTitleLanguageChanged);
     _filtersController = AnimationController(
       vsync: this,
       duration: kAnimStandard,
@@ -135,11 +137,26 @@ class _SearchPageState extends State<SearchPage>
     _retryTimer?.cancel();
     _searchController.removeListener(_onSearchChanged);
     AppNavigation.pendingFiltersVersion.removeListener(_checkPendingFilters);
+    AppSettingsService.titleLanguage.removeListener(_onTitleLanguageChanged);
     _searchController.dispose();
     _searchFocusNode.dispose();
     _filtersController.dispose();
     _scrollController.dispose();
     super.dispose();
+  }
+
+  void _onTitleLanguageChanged() {
+    if (!mounted) return;
+    setState(() {});
+    final isMediaType =
+        _filterState.searchType == 'ANIME' ||
+        _filterState.searchType == 'MANGA';
+    final isTitleSort =
+        _filterState.sortBy == 'title_romaji' ||
+        _filterState.sortBy == 'title_romaji_desc';
+    if (isMediaType && isTitleSort) {
+      unawaited(_performSearch());
+    }
   }
 
   Future<void> _loadGenresAndTags() async {

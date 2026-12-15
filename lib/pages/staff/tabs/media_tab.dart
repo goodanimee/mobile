@@ -43,7 +43,7 @@ class StaffMediaTab extends StatelessWidget {
         return RelationCard(
           imageUrl: media.coverImage.preferredUrl,
           title: media.title.displayTitle,
-          nativeTitle: media.title.native,
+          nativeTitle: media.title.secondaryTitle,
           format: format,
           subtitle: role,
           color: ColorUtils.tryFromHex(media.coverImage.color),

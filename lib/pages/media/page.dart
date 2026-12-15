@@ -5,6 +5,7 @@ import 'package:goodanime/utils/app_navigation.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../services/app_settings_service.dart';
 import '../../services/media_list_controller.dart';
 import '../../services/media_service.dart';
 import '../../theme/theme.dart';
@@ -56,12 +57,20 @@ class _MediaPageState extends State<MediaPage> {
   @override
   void initState() {
     super.initState();
+    AppSettingsService.titleLanguage.addListener(_onTitleLanguageChanged);
     _fetchMediaDetails();
     _scrollController.addListener(_scrollListener);
   }
 
+  void _onTitleLanguageChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
   @override
   void dispose() {
+    AppSettingsService.titleLanguage.removeListener(_onTitleLanguageChanged);
     _fetchController.dispose();
     _scrollController.removeListener(_scrollListener);
     _scrollController.dispose();

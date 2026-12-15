@@ -4,8 +4,11 @@ import 'package:goodanime/components/feedback/feedback.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../api/ffi_core.dart';
 import '../../services/app_settings_service.dart';
+import '../../services/user_service.dart';
 import '../../theme/theme.dart';
+import '../../utils/app_navigation.dart';
 import 'settings_segmented_control.dart';
 
 /// Modal bottom sheet displaying application settings and sign-out action.
@@ -27,8 +30,10 @@ class SettingsBottomSheet extends StatelessWidget {
   static Future<void> show(
     BuildContext context, {
     required VoidCallback onSignOut,
-  }) {
-    return showModalBottomSheet<void>(
+  }) async {
+    final initialTitleLanguage = AppSettingsService.titleLanguage.value;
+    var didSignOut = false;
+    await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -38,11 +43,26 @@ class SettingsBottomSheet extends StatelessWidget {
         maxChildSize: 0.92,
         expand: false,
         builder: (context, scrollController) => SettingsBottomSheet(
-          onSignOut: onSignOut,
+          onSignOut: () {
+            didSignOut = true;
+            onSignOut();
+          },
           scrollController: scrollController,
         ),
       ),
     );
+    final currentTitleLanguage = AppSettingsService.titleLanguage.value;
+    if (!didSignOut && currentTitleLanguage != initialTitleLanguage) {
+      unawaited(_syncTitleLanguage(currentTitleLanguage));
+    }
+  }
+
+  static Future<void> _syncTitleLanguage(TitleLanguage language) async {
+    try {
+      await UserService.updateUserOptions(titleLanguage: language);
+    } on RateLimitException {
+      AppNavigation.showRateLimitToast();
+    } catch (_) {}
   }
 
   Future<void> _handleSignOutTap(BuildContext context) async {
@@ -129,6 +149,37 @@ class SettingsBottomSheet extends StatelessWidget {
                           selectedValue: handedness,
                           onChanged: (selected) => unawaited(
                             AppSettingsService.setHandedness(selected),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+                const SizedBox(height: 20),
+                ValueListenableBuilder<TitleLanguage>(
+                  valueListenable: AppSettingsService.titleLanguage,
+                  builder: (context, titleLanguage, _) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Media Title Language',
+                          style: TextStyle(
+                            color: textPrimary,
+                            fontSize: fontMedium(context),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        SettingsSegmentedControl<TitleLanguage>(
+                          options: const [
+                            (value: TitleLanguage.native, label: 'Native'),
+                            (value: TitleLanguage.romaji, label: 'Romaji'),
+                            (value: TitleLanguage.english, label: 'English'),
+                          ],
+                          selectedValue: titleLanguage,
+                          onChanged: (selected) => unawaited(
+                            AppSettingsService.setTitleLanguage(selected),
                           ),
                         ),
                       ],

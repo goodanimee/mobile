@@ -10,6 +10,7 @@ import '../api/user_api.dart';
 import '../proto/api.pb.dart';
 import '../proto/user.pb.dart' as pb_user;
 import '../proto/viewer.pb.dart' as pb_viewer;
+import 'app_settings_service.dart';
 import 'auth_service.dart';
 import 'cache/cache.dart';
 import 'notification_service.dart';
@@ -89,6 +90,14 @@ class UserService {
   })?
   fetchUserStatisticsOverride;
 
+  /// Optional test override for updating user options.
+  @visibleForTesting
+  static Future<UpdateUserOptionsResponse> Function({
+    String? titleLanguage,
+    required String token,
+  })?
+  updateUserOptionsOverride;
+
   /// Restores test overrides to defaults.
   @visibleForTesting
   static void resetForTesting() {
@@ -100,6 +109,7 @@ class UserService {
     fetchUserFavouritesOverride = null;
     fetchUserSocialOverride = null;
     fetchUserStatisticsOverride = null;
+    updateUserOptionsOverride = null;
   }
 
   static String _profileKey({int? userId, String? username}) {
@@ -137,6 +147,9 @@ class UserService {
       if (cached != null) {
         final viewer = Viewer.fromProto(cached.value);
         NotificationService.seedUnreadCount(viewer.unreadNotificationCount);
+        unawaited(
+          AppSettingsService.seedTitleLanguageFromViewer(viewer.titleLanguage),
+        );
         if (!cached.isFresh && RateLimitGuard.canRunBackgroundRefresh()) {
           unawaited(_fetchAndCacheViewer().then((_) {}, onError: (_) {}));
         }
@@ -155,6 +168,9 @@ class UserService {
       if (stale != null) {
         final viewer = Viewer.fromProto(stale.value);
         NotificationService.seedUnreadCount(viewer.unreadNotificationCount);
+        unawaited(
+          AppSettingsService.seedTitleLanguageFromViewer(viewer.titleLanguage),
+        );
         return viewer;
       }
       rethrow;
@@ -167,6 +183,9 @@ class UserService {
       if (stale != null) {
         final viewer = Viewer.fromProto(stale.value);
         NotificationService.seedUnreadCount(viewer.unreadNotificationCount);
+        unawaited(
+          AppSettingsService.seedTitleLanguageFromViewer(viewer.titleLanguage),
+        );
         return viewer;
       }
       return null;
@@ -195,8 +214,48 @@ class UserService {
         viewer.unreadNotificationCount,
         fromFreshNetwork: true,
       );
+      unawaited(
+        AppSettingsService.seedTitleLanguageFromViewer(
+          viewer.titleLanguage,
+          fromFreshNetwork: true,
+        ),
+      );
       return viewer;
     });
+  }
+
+  /// Updates user options on AniList and patches the cached viewer profile.
+  static Future<void> updateUserOptions({TitleLanguage? titleLanguage}) async {
+    if (titleLanguage == null) return;
+    final token = updateUserOptionsOverride != null
+        ? (await AuthService.getRawToken() ?? '')
+        : await AuthService.getValidToken();
+    final resp = updateUserOptionsOverride != null
+        ? await updateUserOptionsOverride!(
+            titleLanguage: titleLanguage.anilistValue,
+            token: token,
+          )
+        : await UserApi.updateUserOptions(
+            titleLanguage: titleLanguage.anilistValue,
+            token: token,
+          );
+    final resolvedRaw = resp.titleLanguage.isNotEmpty
+        ? resp.titleLanguage
+        : titleLanguage.anilistValue;
+    final cached = await CacheStore.instance.readProto(
+      CacheNamespace.viewer,
+      _viewerCacheKey,
+      pb_viewer.Viewer.fromBuffer,
+    );
+    if (cached != null) {
+      final updated = cached.value.deepCopy()..titleLanguage = resolvedRaw;
+      await CacheStore.instance.writeProto(
+        CacheNamespace.viewer,
+        _viewerCacheKey,
+        updated,
+        now: cached.updatedAt,
+      );
+    }
   }
 
   /// Fetches a user profile by [userId] or [username] with 30m caching and SWR.

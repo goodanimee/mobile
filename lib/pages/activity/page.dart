@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../api/ffi_core.dart';
 import '../../services/activity_service.dart';
+import '../../services/app_settings_service.dart';
 import '../../services/media_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_navigation.dart';
@@ -61,10 +62,23 @@ class _ActivityPageState extends State<ActivityPage> {
   void initState() {
     super.initState();
     _activity = widget.initialActivity;
+    AppSettingsService.titleLanguage.addListener(_onTitleLanguageChanged);
     unawaited(_loadViewerId());
     if (_activity == null && widget.activityId != null) {
       _loadActivity();
     }
+  }
+
+  void _onTitleLanguageChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  @override
+  void dispose() {
+    AppSettingsService.titleLanguage.removeListener(_onTitleLanguageChanged);
+    super.dispose();
   }
 
   Future<void> _loadViewerId() async {

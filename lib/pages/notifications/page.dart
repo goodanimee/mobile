@@ -8,6 +8,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/ffi_core.dart';
+import '../../services/app_settings_service.dart';
 import '../../services/notification_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_navigation.dart';
@@ -35,7 +36,14 @@ class _NotificationsPageState extends State<NotificationsPage> {
     _sessionUnreadCount = NotificationService.unreadCount.value;
     _controller = PagedListController<AppNotification>(itemKey: (n) => n.id)
       ..addListener(_onControllerChanged);
+    AppSettingsService.titleLanguage.addListener(_onTitleLanguageChanged);
     unawaited(_loadFirstPage());
+  }
+
+  void _onTitleLanguageChanged() {
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   void _onControllerChanged() {
@@ -46,6 +54,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
 
   @override
   void dispose() {
+    AppSettingsService.titleLanguage.removeListener(_onTitleLanguageChanged);
     _controller.removeListener(_onControllerChanged);
     _controller.dispose();
     super.dispose();

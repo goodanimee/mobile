@@ -130,8 +130,8 @@ class _CurrentActivitySectionState extends State<CurrentActivitySection> {
         }
         final scoreCmp = b.score.compareTo(a.score);
         if (scoreCmp != 0) return scoreCmp;
-        final titleA = a.media.title.userPreferred.toLowerCase();
-        final titleB = b.media.title.userPreferred.toLowerCase();
+        final titleA = a.media.title.displayTitle.toLowerCase();
+        final titleB = b.media.title.displayTitle.toLowerCase();
         return titleA.compareTo(titleB);
       });
     return merged;
@@ -278,7 +278,7 @@ class _CurrentActivitySectionState extends State<CurrentActivitySection> {
             children: [
               MediaCard(
                 imageUrl: media.coverImage.large,
-                title: media.title.userPreferred,
+                title: media.title.displayTitle,
                 colorStr: media.coverImage.color,
                 isFavourite: media.isFavourite,
                 isAdult: media.isAdult,

@@ -9,6 +9,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/ffi_core.dart';
+import '../../services/app_settings_service.dart';
 import '../../services/auth_service.dart';
 import '../../services/cache/cache.dart';
 import '../../services/user_service.dart';
@@ -112,12 +113,20 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   void initState() {
     super.initState();
+    AppSettingsService.titleLanguage.addListener(_onTitleLanguageChanged);
     _scrollController.addListener(_onScroll);
     _loadProfile();
   }
 
+  void _onTitleLanguageChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
   @override
   void dispose() {
+    AppSettingsService.titleLanguage.removeListener(_onTitleLanguageChanged);
     _retryRunner.dispose();
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();

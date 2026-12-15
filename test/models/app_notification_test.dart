@@ -103,13 +103,13 @@ void main() {
       );
       expect(
         withContexts.formattedMessage,
-        'Episode 12 of Attack on Titan aired.',
+        'Episode 12 of Shingeki no Kyojin aired.',
       );
       expect(withContexts.messageSegments, const <NotificationTextSegment>[
         (text: 'Episode ', emphasized: false),
         (text: '12', emphasized: true),
         (text: ' of ', emphasized: false),
-        (text: 'Attack on Titan', emphasized: true),
+        (text: 'Shingeki no Kyojin', emphasized: true),
         (text: ' aired.', emphasized: false),
       ]);
 
@@ -120,7 +120,10 @@ void main() {
         contexts: <String>['Episode '],
         media: sampleMedia,
       );
-      expect(fallback.formattedMessage, 'Episode 5 of Attack on Titan aired.');
+      expect(
+        fallback.formattedMessage,
+        'Episode 5 of Shingeki no Kyojin aired.',
+      );
     });
 
     test('formats actor and thread notifications without double spaces', () {
@@ -173,7 +176,7 @@ void main() {
       );
       expect(
         merge.formattedMessage,
-        'Duplicate A, Duplicate B were merged into Attack on Titan',
+        'Duplicate A, Duplicate B were merged into Shingeki no Kyojin',
       );
       expect(merge.secondaryText, 'Duplicate entries consolidated');
 
@@ -210,7 +213,7 @@ void main() {
         );
         expect(
           mediaSubmission.formattedMessage,
-          'Your media submission for Attack on Titan has been approved.',
+          'Your media submission for Shingeki no Kyojin has been approved.',
         );
         expect(mediaSubmission.secondaryText, 'Looks good');
 

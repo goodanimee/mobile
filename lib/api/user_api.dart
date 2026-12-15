@@ -159,4 +159,22 @@ class UserApi {
         ? UserStatistics.fromProto(response.statistics)
         : const UserStatistics();
   }
+
+  /// Updates the authenticated user's options on AniList.
+  static Future<UpdateUserOptionsResponse> updateUserOptions({
+    String? titleLanguage,
+    required String token,
+  }) {
+    final request = UpdateUserOptionsRequest();
+    if (titleLanguage != null && titleLanguage.isNotEmpty) {
+      request.titleLanguage = titleLanguage;
+    }
+    return FfiCore.callProto(
+      'UpdateUserOptions',
+      request,
+      token,
+      UpdateUserOptionsResponse.fromBuffer,
+      (r) => r.error,
+    );
+  }
 }

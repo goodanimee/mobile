@@ -10,6 +10,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../services/app_settings_service.dart';
 import '../../services/auth_service.dart';
 import '../../services/cache/cache.dart';
 import '../../services/custom_list_service.dart';
@@ -85,6 +86,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     DeepLinkService.instance.init(onAuthenticated: _handleAuthenticated);
     _loadTokenAndPreferences();
     AppNavigation.currentTab.addListener(_onTabChanged);
+    AppSettingsService.titleLanguage.addListener(_onTitleLanguageChanged);
+  }
+
+  void _onTitleLanguageChanged() {
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   void _onTabChanged() {
@@ -110,6 +118,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     AppNavigation.currentTab.removeListener(_onTabChanged);
+    AppSettingsService.titleLanguage.removeListener(_onTitleLanguageChanged);
     super.dispose();
   }
 

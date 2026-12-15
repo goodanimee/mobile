@@ -9,6 +9,7 @@ import 'package:goodanime/models/media/media.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/ffi_core.dart';
+import '../../services/app_settings_service.dart';
 import '../../services/media_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_navigation.dart';
@@ -49,11 +50,19 @@ class _StudioPageState extends State<StudioPage> {
   @override
   void initState() {
     super.initState();
+    AppSettingsService.titleLanguage.addListener(_onTitleLanguageChanged);
     _fetchStudioDetails();
+  }
+
+  void _onTitleLanguageChanged() {
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   @override
   void dispose() {
+    AppSettingsService.titleLanguage.removeListener(_onTitleLanguageChanged);
     _fetchController.dispose();
     super.dispose();
   }

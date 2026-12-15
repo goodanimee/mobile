@@ -92,8 +92,8 @@ class MediaListSortUtils {
     switch (sortType) {
       case 'title':
         entries.sort((a, b) {
-          final tA = a.media.title.userPreferred.trim().toLowerCase();
-          final tB = b.media.title.userPreferred.trim().toLowerCase();
+          final tA = a.media.title.displayTitle.trim().toLowerCase();
+          final tB = b.media.title.displayTitle.trim().toLowerCase();
           if (tA.isEmpty && tB.isEmpty) return 0;
           if (tA.isEmpty) return -1;
           if (tB.isEmpty) return 1;

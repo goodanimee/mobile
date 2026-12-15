@@ -59,7 +59,7 @@ class CharacterMediaTab extends StatelessWidget {
         return RelationCard(
           imageUrl: media.coverImage.preferredUrl,
           title: media.title.displayTitle,
-          nativeTitle: media.title.native,
+          nativeTitle: media.title.secondaryTitle,
           format: hasVa ? formatText : format,
           subtitle: subtitle,
           rightImageUrl: hasVa ? (va.image?.large ?? va.image?.medium) : null,

@@ -170,7 +170,7 @@ class DiscoveryCarouselSection extends StatelessWidget {
                       children: [
                         MediaCard(
                           imageUrl: media.coverImage.large,
-                          title: media.title.userPreferred,
+                          title: media.title.displayTitle,
                           colorStr: media.coverImage.color,
                           isFavourite: media.isFavourite,
                           isAdult: media.isAdult,
@@ -235,7 +235,7 @@ class DiscoveryCarouselSection extends StatelessWidget {
                   width: cardWidth,
                   child: MediaCard(
                     imageUrl: media.coverImage.large,
-                    title: media.title.userPreferred,
+                    title: media.title.displayTitle,
                     colorStr: media.coverImage.color,
                     isFavourite: media.isFavourite,
                     isAdult: media.isAdult,

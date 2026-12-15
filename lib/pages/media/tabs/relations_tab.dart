@@ -136,7 +136,7 @@ class _MediaRelationsTabState extends State<MediaRelationsTab> {
                   return RelationCard(
                     imageUrl: node?.coverImage.preferredUrl ?? '',
                     title: title?.displayTitle ?? 'Unknown',
-                    nativeTitle: title?.native ?? '',
+                    nativeTitle: title?.secondaryTitle,
                     subtitle: '$format \u00B7 $relation',
                     color: ColorUtils.tryFromHex(node?.coverImage.color),
                     trailing: const Icon(
@@ -197,7 +197,7 @@ class _MediaRelationsTabState extends State<MediaRelationsTab> {
     return RelationCard(
       imageUrl: media?.coverImage.preferredUrl ?? '',
       title: title?.displayTitle ?? 'Unknown',
-      nativeTitle: title?.native ?? '',
+      nativeTitle: title?.secondaryTitle,
       subtitle: '$format \u00B7 $rating',
       subtitleIcon: const Icon(
         LucideIcons.thumbsUp,

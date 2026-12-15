@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/ffi_core.dart';
+import '../../services/app_settings_service.dart';
 import '../../services/character_service.dart';
 import '../../utils/app_navigation.dart';
 import '../../utils/detail_page_helpers.dart';
@@ -55,11 +56,19 @@ class _CharacterPageState extends State<CharacterPage> {
   @override
   void initState() {
     super.initState();
+    AppSettingsService.titleLanguage.addListener(_onTitleLanguageChanged);
     _fetchCharacterDetails();
+  }
+
+  void _onTitleLanguageChanged() {
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   @override
   void dispose() {
+    AppSettingsService.titleLanguage.removeListener(_onTitleLanguageChanged);
     _fetchController.dispose();
     _scrollController.dispose();
     super.dispose();

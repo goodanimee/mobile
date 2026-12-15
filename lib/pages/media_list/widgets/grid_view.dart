@@ -73,7 +73,7 @@ class MediaListGridView extends StatelessWidget {
 
                 return MediaCard(
                   imageUrl: media.coverImage.large,
-                  title: media.title.userPreferred,
+                  title: media.title.displayTitle,
                   colorStr: media.coverImage.color,
                   isAdult: media.isAdult,
                   isFavourite: media.isFavourite,

@@ -86,5 +86,147 @@ void main() {
         expect(AppSettingsService.isLeftHanded, isFalse);
       },
     );
+
+    test('titleLanguage defaults to romaji', () {
+      expect(
+        AppSettingsService.titleLanguage.value,
+        equals(TitleLanguage.romaji),
+      );
+    });
+
+    test(
+      'TitleLanguage.fromAnilistValue parses standard and stylised values',
+      () {
+        expect(
+          TitleLanguage.fromAnilistValue('NATIVE'),
+          equals(TitleLanguage.native),
+        );
+        expect(
+          TitleLanguage.fromAnilistValue('native_stylised'),
+          equals(TitleLanguage.native),
+        );
+        expect(
+          TitleLanguage.fromAnilistValue(' ROMAJI '),
+          equals(TitleLanguage.romaji),
+        );
+        expect(
+          TitleLanguage.fromAnilistValue('ROMAJI_STYLISED'),
+          equals(TitleLanguage.romaji),
+        );
+        expect(
+          TitleLanguage.fromAnilistValue('english'),
+          equals(TitleLanguage.english),
+        );
+        expect(
+          TitleLanguage.fromAnilistValue('ENGLISH_STYLISED'),
+          equals(TitleLanguage.english),
+        );
+        expect(TitleLanguage.fromAnilistValue('JAPANESE'), isNull);
+        expect(TitleLanguage.fromAnilistValue(''), isNull);
+        expect(TitleLanguage.fromAnilistValue(null), isNull);
+      },
+    );
+
+    test(
+      'setTitleLanguage updates notifier and persists to SharedPreferences',
+      () async {
+        await AppSettingsService.setTitleLanguage(TitleLanguage.english);
+        expect(
+          AppSettingsService.titleLanguage.value,
+          equals(TitleLanguage.english),
+        );
+
+        final prefs = await SharedPreferences.getInstance();
+        expect(
+          prefs.getString(AppSettingsService.titleLanguagePrefKey),
+          equals('ENGLISH'),
+        );
+
+        await AppSettingsService.setTitleLanguage(TitleLanguage.native);
+        expect(
+          AppSettingsService.titleLanguage.value,
+          equals(TitleLanguage.native),
+        );
+        expect(
+          prefs.getString(AppSettingsService.titleLanguagePrefKey),
+          equals('NATIVE'),
+        );
+      },
+    );
+
+    test(
+      'load restores persisted title language and falls back to romaji',
+      () async {
+        SharedPreferences.setMockInitialValues({
+          AppSettingsService.titleLanguagePrefKey: 'NATIVE',
+        });
+
+        await AppSettingsService.load();
+        expect(
+          AppSettingsService.titleLanguage.value,
+          equals(TitleLanguage.native),
+        );
+
+        SharedPreferences.setMockInitialValues({
+          AppSettingsService.titleLanguagePrefKey: 'INVALID',
+        });
+
+        await AppSettingsService.load();
+        expect(
+          AppSettingsService.titleLanguage.value,
+          equals(TitleLanguage.romaji),
+        );
+      },
+    );
+
+    test(
+      'seedTitleLanguageFromViewer respects existing local preference unless fromFreshNetwork is true',
+      () async {
+        SharedPreferences.setMockInitialValues({
+          AppSettingsService.titleLanguagePrefKey: 'ENGLISH',
+        });
+        await AppSettingsService.load();
+
+        await AppSettingsService.seedTitleLanguageFromViewer('NATIVE');
+        expect(
+          AppSettingsService.titleLanguage.value,
+          equals(TitleLanguage.english),
+        );
+
+        await AppSettingsService.seedTitleLanguageFromViewer(
+          'NATIVE',
+          fromFreshNetwork: true,
+        );
+        expect(
+          AppSettingsService.titleLanguage.value,
+          equals(TitleLanguage.native),
+        );
+
+        final prefs = await SharedPreferences.getInstance();
+        expect(
+          prefs.getString(AppSettingsService.titleLanguagePrefKey),
+          equals('NATIVE'),
+        );
+      },
+    );
+
+    test(
+      'seedTitleLanguageFromViewer seeds when no local preference exists',
+      () async {
+        await AppSettingsService.seedTitleLanguageFromViewer(
+          'ENGLISH_STYLISED',
+        );
+        expect(
+          AppSettingsService.titleLanguage.value,
+          equals(TitleLanguage.english),
+        );
+
+        final prefs = await SharedPreferences.getInstance();
+        expect(
+          prefs.getString(AppSettingsService.titleLanguagePrefKey),
+          equals('ENGLISH'),
+        );
+      },
+    );
   });
 }

@@ -99,7 +99,7 @@ class RelationCard extends StatelessWidget {
     this.onLongPress,
   }) : imageUrl = media.coverImage.preferredUrl,
        title = media.title.displayTitle,
-       nativeTitle = media.title.native,
+       nativeTitle = media.title.secondaryTitle,
        subtitle = subtitle ?? media.formatSubtitle,
        color = ColorUtils.tryFromHex(media.coverImage.color),
        subtitleIcon = null,

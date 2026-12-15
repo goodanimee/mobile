@@ -23,6 +23,9 @@ class Viewer {
   /// Number of unread notifications for the user
   final int unreadNotificationCount;
 
+  /// The user's preferred media title language
+  final String titleLanguage;
+
   /// Creates a viewer
   const Viewer({
     required this.id,
@@ -32,6 +35,7 @@ class Viewer {
     this.animeCustomLists = const [],
     this.mangaCustomLists = const [],
     this.unreadNotificationCount = 0,
+    this.titleLanguage = '',
   });
 
   /// Creates a viewer from a protobuf object
@@ -44,6 +48,7 @@ class Viewer {
       animeCustomLists: List<String>.from(pbObj.animeCustomLists),
       mangaCustomLists: List<String>.from(pbObj.mangaCustomLists),
       unreadNotificationCount: pbObj.unreadNotificationCount,
+      titleLanguage: pbObj.titleLanguage,
     );
   }
 
@@ -56,6 +61,7 @@ class Viewer {
       animeCustomLists: animeCustomLists,
       mangaCustomLists: mangaCustomLists,
       unreadNotificationCount: unreadNotificationCount,
+      titleLanguage: titleLanguage,
     );
     if (avatarMedium.isNotEmpty) {
       final avatarPb = pb.ViewerAvatar(medium: avatarMedium);

@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../api/ffi_core.dart';
+import '../../services/app_settings_service.dart';
 import '../../services/cache/cache.dart';
 import '../../services/media_list_service.dart';
 import '../../theme/theme.dart';
@@ -72,11 +73,19 @@ class _UserMediaListPageState extends State<UserMediaListPage> {
   @override
   void initState() {
     super.initState();
+    AppSettingsService.titleLanguage.addListener(_onTitleLanguageChanged);
     unawaited(_initPreferencesAndLists());
+  }
+
+  void _onTitleLanguageChanged() {
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   @override
   void dispose() {
+    AppSettingsService.titleLanguage.removeListener(_onTitleLanguageChanged);
     _scrollController.dispose();
     super.dispose();
   }
