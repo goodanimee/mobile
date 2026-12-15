@@ -38,6 +38,14 @@ class CacheStore {
     'cached_media_list_',
   ];
 
+  static const Set<String> _viewerStatePrefsKeys = <String>{
+    'cached_viewer',
+    'cached_viewer_at',
+    'seen_story_activity_ids_v1',
+    'cached_anime_custom_lists',
+    'cached_manga_custom_lists',
+  };
+
   /// Singleton instance of [CacheStore].
   static final CacheStore instance = CacheStore._();
 
@@ -290,9 +298,15 @@ class CacheStore {
   }
 
   /// Clears L1 memory, L2 disk directory, hooks, and legacy preference keys.
-  Future<void> clearAll() async {
+  Future<void> clearAll({
+    Set<CacheNamespace> preserveNamespaces = const <CacheNamespace>{},
+  }) async {
     _clearEpoch++;
-    _l1.clear();
+    if (preserveNamespaces.isEmpty) {
+      _l1.clear();
+    } else {
+      _l1.removeWhere((ns, _) => !preserveNamespaces.contains(ns));
+    }
     _inFlight.clear();
     for (final hook in _clearHooks.toList()) {
       hook();
@@ -302,12 +316,29 @@ class CacheStore {
 
     final root = await _resolveRootDir();
     if (root != null && await root.exists()) {
-      try {
-        await root.delete(recursive: true);
-      } catch (_) {}
+      if (preserveNamespaces.isEmpty) {
+        try {
+          await root.delete(recursive: true);
+        } catch (_) {}
+      } else {
+        final preservedNames = preserveNamespaces.map((ns) => ns.name).toSet();
+        try {
+          for (final entity in await root.list().toList()) {
+            final name = entity.uri.pathSegments.lastWhere(
+              (s) => s.isNotEmpty,
+              orElse: () => '',
+            );
+            if (!preservedNames.contains(name)) {
+              await entity.delete(recursive: true);
+            }
+          }
+        } catch (_) {}
+      }
     }
 
-    await _clearLegacyPrefsCaches();
+    await _clearLegacyPrefsCaches(
+      preserveViewer: preserveNamespaces.contains(CacheNamespace.viewer),
+    );
   }
 
   bool _isFresh(CacheNamespace ns, DateTime updatedAt) =>
@@ -376,10 +407,13 @@ class CacheStore {
     } catch (_) {}
   }
 
-  Future<void> _clearLegacyPrefsCaches() async {
+  Future<void> _clearLegacyPrefsCaches({bool preserveViewer = false}) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       for (final key in prefs.getKeys().toList()) {
+        if (preserveViewer && _viewerStatePrefsKeys.contains(key)) {
+          continue;
+        }
         if (_legacyExactKeys.contains(key) ||
             _legacyPrefixes.any(key.startsWith)) {
           await prefs.remove(key);
