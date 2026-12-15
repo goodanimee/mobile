@@ -13,8 +13,8 @@ import '../../services/user_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_navigation.dart';
 import 'adult_content_settings_card.dart';
-import 'anilist_sync_icon.dart';
 import 'settings_card.dart';
+import 'settings_controls.dart';
 import 'settings_segmented_control.dart';
 
 /// Modal bottom sheet displaying quick application settings and sign-out action.
@@ -321,10 +321,7 @@ class _SettingsBottomSheetState extends State<SettingsBottomSheet> {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _buildSettingHeader(
-                            context,
-                            title: 'Button position',
-                          ),
+                          const SettingsTitleHeader(title: 'Button position'),
                           const SizedBox(height: 10),
                           SettingsSegmentedControl<HandednessMode>(
                             options: const [
@@ -349,8 +346,7 @@ class _SettingsBottomSheetState extends State<SettingsBottomSheet> {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _buildSettingHeader(
-                            context,
+                          const SettingsTitleHeader(
                             title: 'Media Title Language',
                             syncsWithAnilist: true,
                           ),
@@ -379,8 +375,7 @@ class _SettingsBottomSheetState extends State<SettingsBottomSheet> {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _buildSettingHeader(
-                            context,
+                          const SettingsTitleHeader(
                             title: 'Staff & Character Names',
                             syncsWithAnilist: true,
                           ),
@@ -417,68 +412,12 @@ class _SettingsBottomSheetState extends State<SettingsBottomSheet> {
           ),
           Padding(
             padding: EdgeInsets.fromLTRB(20, 12, 20, bottomPadding),
-            child: Material(
-              color: Colors.redAccent.withValues(alpha: 0.14),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-                side: BorderSide(
-                  color: Colors.redAccent.withValues(alpha: 0.35),
-                ),
-              ),
-              child: InkWell(
-                onTap: () => _handleSignOutTap(context),
-                borderRadius: BorderRadius.circular(14),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(
-                        LucideIcons.logOut,
-                        color: Colors.redAccent,
-                        size: 18,
-                      ),
-                      const SizedBox(width: 10),
-                      Text(
-                        'Sign Out',
-                        style: TextStyle(
-                          color: Colors.redAccent,
-                          fontSize: fontMedium(context),
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+            child: SettingsSignOutButton(
+              onTap: () => _handleSignOutTap(context),
             ),
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildSettingHeader(
-    BuildContext context, {
-    required String title,
-    bool syncsWithAnilist = false,
-  }) {
-    final titleWidget = Text(
-      title,
-      style: TextStyle(
-        color: textPrimary,
-        fontSize: fontMedium(context),
-        fontWeight: FontWeight.w600,
-      ),
-    );
-    if (!syncsWithAnilist) {
-      return titleWidget;
-    }
-    return Wrap(
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 6,
-      runSpacing: 4,
-      children: [titleWidget, const AnilistSyncIcon()],
     );
   }
 }

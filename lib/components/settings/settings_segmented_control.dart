@@ -7,8 +7,11 @@ class SettingsSegmentedControl<T> extends StatelessWidget {
   /// Ordered list of selectable option values and labels.
   final List<({T value, String label})> options;
 
-  /// Currently active option value.
-  final T selectedValue;
+  /// Currently active option value, or `null` when no option is selected.
+  final T? selectedValue;
+
+  /// Background color of the segmented control track.
+  final Color backgroundColor;
 
   /// Callback invoked when the user taps an option.
   final ValueChanged<T> onChanged;
@@ -19,6 +22,7 @@ class SettingsSegmentedControl<T> extends StatelessWidget {
     required this.options,
     required this.selectedValue,
     required this.onChanged,
+    this.backgroundColor = surfaceElevated,
   });
 
   @override
@@ -27,15 +31,16 @@ class SettingsSegmentedControl<T> extends StatelessWidget {
       height: 40,
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: surfaceElevated,
+        color: backgroundColor,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: cardBorderColor),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final selectedIndex = options.indexWhere(
-            (o) => o.value == selectedValue,
-          );
+          final selectedIndex = selectedValue == null
+              ? -1
+              : options.indexWhere((o) => o.value == selectedValue);
+          final hasSelection = selectedIndex >= 0;
           final thumbAlignmentX = options.length > 1
               ? -1.0 +
                     (2.0 * selectedIndex.clamp(0, options.length - 1)) /
@@ -47,7 +52,7 @@ class SettingsSegmentedControl<T> extends StatelessWidget {
 
           return Stack(
             children: [
-              if (options.isNotEmpty)
+              if (options.isNotEmpty && hasSelection)
                 AnimatedAlign(
                   duration: kAnimFast,
                   curve: kCurveSymmetric,
@@ -64,20 +69,33 @@ class SettingsSegmentedControl<T> extends StatelessWidget {
                 ),
               Row(
                 children: options.map((option) {
-                  final isSelected = option.value == selectedValue;
+                  final isSelected =
+                      hasSelection && option.value == selectedValue;
                   return Expanded(
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: () => onChanged(option.value),
                       child: Center(
-                        child: Text(
-                          option.label,
-                          style: TextStyle(
-                            color: isSelected ? textPrimary : textMuted,
-                            fontSize: fontBody(context),
-                            fontWeight: isSelected
-                                ? FontWeight.w600
-                                : FontWeight.w500,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              option.label,
+                              maxLines: 1,
+                              softWrap: false,
+                              style: TextStyle(
+                                color: isSelected
+                                    ? textPrimary
+                                    : (hasSelection
+                                          ? textMuted
+                                          : textSecondary),
+                                fontSize: fontBody(context),
+                                fontWeight: isSelected
+                                    ? FontWeight.w600
+                                    : FontWeight.w500,
+                              ),
+                            ),
                           ),
                         ),
                       ),
