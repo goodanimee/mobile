@@ -31,18 +31,21 @@ class UpdateDialog extends StatelessWidget {
   }
 
   Future<void> _handleDownload(BuildContext context) async {
-    final targetUrl = release.apkDownloadUrl ?? release.htmlUrl;
+    final apkUrl = release.apkDownloadUrl?.trim() ?? '';
+    final targetUrl = apkUrl.isNotEmpty ? apkUrl : release.htmlUrl.trim();
     final uri = Uri.tryParse(targetUrl);
     if (context.mounted) {
       Navigator.of(context).pop();
     }
-    if (uri != null) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (uri != null && (uri.hasScheme || uri.host.isNotEmpty)) {
+      try {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      } catch (_) {}
     }
   }
 
+  /// Builds the update dialog widget.
   @override
-  /// Builds the update dialog widget
   Widget build(BuildContext context) {
     final version = SemVer.parse(release.tagName).toString();
 
@@ -75,76 +78,83 @@ class UpdateDialog extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 24),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                OutlinedButton(
-                  onPressed: () => _handleLater(context),
-                  style:
-                      OutlinedButton.styleFrom(
-                        foregroundColor: textSecondary,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 8,
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 12,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton(
+                    onPressed: () => _handleLater(context),
+                    style:
+                        OutlinedButton.styleFrom(
+                          foregroundColor: textSecondary,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          side: const BorderSide(color: cardBorderColor),
+                        ).copyWith(
+                          backgroundColor: WidgetStateProperty.resolveWith((
+                            states,
+                          ) {
+                            if (states.contains(WidgetState.pressed)) {
+                              return pressBgColor;
+                            }
+                            if (states.contains(WidgetState.hovered)) {
+                              return hoverBgColor;
+                            }
+                            return Colors.transparent;
+                          }),
                         ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        side: const BorderSide(color: cardBorderColor),
-                      ).copyWith(
-                        backgroundColor: WidgetStateProperty.resolveWith((
-                          states,
-                        ) {
-                          if (states.contains(WidgetState.pressed)) {
-                            return pressBgColor;
-                          }
-                          if (states.contains(WidgetState.hovered)) {
-                            return hoverBgColor;
-                          }
-                          return Colors.transparent;
-                        }),
+                    child: Text(
+                      'Later',
+                      style: TextStyle(
+                        color: textSecondary,
+                        fontSize: fontSmall(context),
                       ),
-                  child: const Text(
-                    'Later',
-                    style: TextStyle(color: textSecondary, fontSize: 13),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                ElevatedButton(
-                  onPressed: () => _handleDownload(context),
-                  style:
-                      ElevatedButton.styleFrom(
-                        foregroundColor: textPrimary,
-                        elevation: 0,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 8,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(6),
-                          side: const BorderSide(color: borderColor),
-                        ),
-                      ).copyWith(
-                        backgroundColor: WidgetStateProperty.resolveWith((
-                          states,
-                        ) {
-                          if (states.contains(WidgetState.pressed) ||
-                              states.contains(WidgetState.hovered)) {
-                            return paletteBlueDark;
-                          }
-                          return borderColor;
-                        }),
-                      ),
-                  child: const Text(
-                    'Download Now',
-                    style: TextStyle(
-                      color: textPrimary,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                ),
-              ],
+                  ElevatedButton(
+                    onPressed: () => _handleDownload(context),
+                    style:
+                        ElevatedButton.styleFrom(
+                          foregroundColor: textPrimary,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(6),
+                            side: const BorderSide(color: borderColor),
+                          ),
+                        ).copyWith(
+                          backgroundColor: WidgetStateProperty.resolveWith((
+                            states,
+                          ) {
+                            if (states.contains(WidgetState.pressed) ||
+                                states.contains(WidgetState.hovered)) {
+                              return paletteBlueDark;
+                            }
+                            return borderColor;
+                          }),
+                        ),
+                    child: Text(
+                      'Download Now',
+                      style: TextStyle(
+                        color: textPrimary,
+                        fontSize: fontSmall(context),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
