@@ -107,8 +107,11 @@ class _DiscoverTabState extends State<DiscoverTab> {
   @override
   void initState() {
     super.initState();
-    AppSettingsService.displayAdultContent.addListener(
-      _onDisplayAdultContentChanged,
+    AppSettingsService.adultDiscoverListenable.addListener(
+      _onAdultDiscoverChanged,
+    );
+    AppSettingsService.adultActivitiesListenable.addListener(
+      _onAdultActivitiesChanged,
     );
     if (widget.currentEntriesOverride == null) {
       MediaListController.anime.addListener(_onMediaListChanged);
@@ -144,8 +147,11 @@ class _DiscoverTabState extends State<DiscoverTab> {
 
   @override
   void dispose() {
-    AppSettingsService.displayAdultContent.removeListener(
-      _onDisplayAdultContentChanged,
+    AppSettingsService.adultDiscoverListenable.removeListener(
+      _onAdultDiscoverChanged,
+    );
+    AppSettingsService.adultActivitiesListenable.removeListener(
+      _onAdultActivitiesChanged,
     );
     _retryRunner.dispose();
     _deletedSub?.cancel();
@@ -157,9 +163,15 @@ class _DiscoverTabState extends State<DiscoverTab> {
     super.dispose();
   }
 
-  void _onDisplayAdultContentChanged() {
+  void _onAdultDiscoverChanged() {
     if (!mounted) return;
     unawaited(_loadData());
+  }
+
+  void _onAdultActivitiesChanged() {
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   void _onMediaListChanged() {
@@ -239,7 +251,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
         _data = currentData.appendSectionPage(
           section,
           result,
-          allowAdult: AppSettingsService.displayAdultContent.value,
+          allowAdult: AppSettingsService.effectiveIncludeAdultInDiscover,
         );
         _sectionPage[section] = result.currentPage > 0
             ? result.currentPage
@@ -389,7 +401,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
       _collectUserAnimeIds(
         _eligibleAiringStatuses,
         listsOverride: listsOverride,
-        skipAdult: !AppSettingsService.displayAdultContent.value,
+        skipAdult: !AppSettingsService.effectiveIncludeAdultInDiscover,
       );
 
   Set<int> _collectExcludedUserAnimeIds([List<MediaList>? listsOverride]) {
@@ -523,7 +535,10 @@ class _DiscoverTabState extends State<DiscoverTab> {
     }
 
     final data = _data ?? const HomeDiscoveryData();
-    final allowAdult = AppSettingsService.displayAdultContent.value;
+    final allowDiscoverAdult =
+        AppSettingsService.effectiveIncludeAdultInDiscover;
+    final allowActivityAdult =
+        AppSettingsService.effectiveDisplayAdultActivities;
     final now = _nowEpoch;
     final currentSeason = SeasonUtils.currentSeason(_nowDateTime);
     final nextSeason = SeasonUtils.nextSeason(_nowDateTime);
@@ -533,13 +548,13 @@ class _DiscoverTabState extends State<DiscoverTab> {
     final storyGroups = UserStoryGroup.groupActivities(
       data.stories,
       seenMaxActivityIdByUser: _seenStories,
-      allowAdult: allowAdult,
+      allowAdult: allowActivityAdult,
     );
     final userAiring = data.filterUserListAiringSoon(
       nowEpochSeconds: now,
       localUserAnimeIds: eligibleAnimeIds,
       excludedAnimeIds: excludedAnimeIds,
-      allowAdult: allowAdult,
+      allowAdult: allowDiscoverAdult,
     );
     final excludedAllAnimeIds = _collectAllUserMediaIds(
       MediaListController.anime.lists,
@@ -551,11 +566,11 @@ class _DiscoverTabState extends State<DiscoverTab> {
     );
     final recommendedAnime = data.filterRecommendedAnime(
       excludedMediaIds: excludedAllAnimeIds,
-      allowAdult: allowAdult,
+      allowAdult: allowDiscoverAdult,
     );
     final recommendedManga = data.filterRecommendedManga(
       excludedMediaIds: excludedAllMangaIds,
-      allowAdult: allowAdult,
+      allowAdult: allowDiscoverAdult,
     );
 
     final sections = <_CarouselSectionSpec>[
@@ -563,7 +578,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
         title: 'This Season',
         items: data.itemsForSection(
           DiscoveryCarouselSectionType.currentSeasonAnime,
-          allowAdult: allowAdult,
+          allowAdult: allowDiscoverAdult,
         ),
         section: DiscoveryCarouselSectionType.currentSeasonAnime,
         titleTrailing: SeasonBadge(seasonYear: currentSeason),
@@ -572,7 +587,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
         title: 'Coming Soon',
         items: data.itemsForSection(
           DiscoveryCarouselSectionType.nextSeasonAnime,
-          allowAdult: allowAdult,
+          allowAdult: allowDiscoverAdult,
         ),
         section: DiscoveryCarouselSectionType.nextSeasonAnime,
         titleTrailing: SeasonBadge(seasonYear: nextSeason),
@@ -581,7 +596,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
         title: 'Hot Manga',
         items: data.itemsForSection(
           DiscoveryCarouselSectionType.newThisYearManga,
-          allowAdult: allowAdult,
+          allowAdult: allowDiscoverAdult,
         ),
         section: DiscoveryCarouselSectionType.newThisYearManga,
         titleTrailing: YearBadge(year: _nowDateTime.year),
@@ -590,7 +605,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
         title: 'Recently Finished Manga',
         items: data.itemsForSection(
           DiscoveryCarouselSectionType.recentlyFinishedManga,
-          allowAdult: allowAdult,
+          allowAdult: allowDiscoverAdult,
         ),
         section: DiscoveryCarouselSectionType.recentlyFinishedManga,
       ),
@@ -598,7 +613,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
         title: 'Trending Anime',
         items: data.itemsForSection(
           DiscoveryCarouselSectionType.trendingAnime,
-          allowAdult: allowAdult,
+          allowAdult: allowDiscoverAdult,
         ),
         section: DiscoveryCarouselSectionType.trendingAnime,
       ),
@@ -606,7 +621,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
         title: 'Trending Manga',
         items: data.itemsForSection(
           DiscoveryCarouselSectionType.trendingManga,
-          allowAdult: allowAdult,
+          allowAdult: allowDiscoverAdult,
         ),
         section: DiscoveryCarouselSectionType.trendingManga,
       ),
@@ -616,7 +631,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
         title: 'Fresh Anime',
         items: data.itemsForSection(
           DiscoveryCarouselSectionType.newlyAddedAnime,
-          allowAdult: allowAdult,
+          allowAdult: allowDiscoverAdult,
         ),
         section: DiscoveryCarouselSectionType.newlyAddedAnime,
       ),
@@ -624,7 +639,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
         title: 'Fresh Manga',
         items: data.itemsForSection(
           DiscoveryCarouselSectionType.newlyAddedManga,
-          allowAdult: allowAdult,
+          allowAdult: allowDiscoverAdult,
         ),
         section: DiscoveryCarouselSectionType.newlyAddedManga,
       ),

@@ -96,6 +96,8 @@ class UserService {
     String? titleLanguage,
     String? staffNameLanguage,
     bool? displayAdultContent,
+    bool? includeAdultContentInSearch,
+    bool? displayAdultActivities,
     required String token,
   })?
   updateUserOptionsOverride;
@@ -161,6 +163,18 @@ class UserService {
     unawaited(
       AppSettingsService.seedDisplayAdultContentFromViewer(
         viewer.displayAdultContent,
+        fromFreshNetwork: fromFreshNetwork,
+      ),
+    );
+    unawaited(
+      AppSettingsService.seedIncludeAdultContentInSearchFromViewer(
+        viewer.includeAdultContentInSearch,
+        fromFreshNetwork: fromFreshNetwork,
+      ),
+    );
+    unawaited(
+      AppSettingsService.seedDisplayAdultActivitiesFromViewer(
+        viewer.displayAdultActivities,
         fromFreshNetwork: fromFreshNetwork,
       ),
     );
@@ -241,10 +255,14 @@ class UserService {
     TitleLanguage? titleLanguage,
     StaffNameLanguage? staffNameLanguage,
     bool? displayAdultContent,
+    bool? includeAdultContentInSearch,
+    bool? displayAdultActivities,
   }) async {
     if (titleLanguage == null &&
         staffNameLanguage == null &&
-        displayAdultContent == null) {
+        displayAdultContent == null &&
+        includeAdultContentInSearch == null &&
+        displayAdultActivities == null) {
       return;
     }
     final token = updateUserOptionsOverride != null
@@ -255,12 +273,16 @@ class UserService {
             titleLanguage: titleLanguage?.anilistValue,
             staffNameLanguage: staffNameLanguage?.anilistValue,
             displayAdultContent: displayAdultContent,
+            includeAdultContentInSearch: includeAdultContentInSearch,
+            displayAdultActivities: displayAdultActivities,
             token: token,
           )
         : await UserApi.updateUserOptions(
             titleLanguage: titleLanguage?.anilistValue,
             staffNameLanguage: staffNameLanguage?.anilistValue,
             displayAdultContent: displayAdultContent,
+            includeAdultContentInSearch: includeAdultContentInSearch,
+            displayAdultActivities: displayAdultActivities,
             token: token,
           );
     final cached = await CacheStore.instance.readProto(
@@ -284,6 +306,18 @@ class UserService {
         updated.displayAdultContent = resp.hasDisplayAdultContent()
             ? resp.displayAdultContent
             : displayAdultContent!;
+      }
+      if (includeAdultContentInSearch != null ||
+          resp.hasIncludeAdultContentInSearch()) {
+        updated.includeAdultContentInSearch =
+            resp.hasIncludeAdultContentInSearch()
+            ? resp.includeAdultContentInSearch
+            : includeAdultContentInSearch!;
+      }
+      if (displayAdultActivities != null || resp.hasDisplayAdultActivities()) {
+        updated.displayAdultActivities = resp.hasDisplayAdultActivities()
+            ? resp.displayAdultActivities
+            : displayAdultActivities!;
       }
       await CacheStore.instance.writeProto(
         CacheNamespace.viewer,

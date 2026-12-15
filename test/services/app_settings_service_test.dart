@@ -459,5 +459,95 @@ void main() {
         );
       },
     );
+
+    test(
+      'adult sub-options default to false and persist independently',
+      () async {
+        expect(AppSettingsService.includeAdultContentInSearch.value, isFalse);
+        expect(AppSettingsService.displayAdultActivities.value, isFalse);
+        expect(AppSettingsService.includeAdultContentInDiscover.value, isFalse);
+
+        await AppSettingsService.setIncludeAdultContentInSearch(true);
+        await AppSettingsService.setDisplayAdultActivities(true);
+        await AppSettingsService.setIncludeAdultContentInDiscover(true);
+
+        expect(AppSettingsService.includeAdultContentInSearch.value, isTrue);
+        expect(AppSettingsService.displayAdultActivities.value, isTrue);
+        expect(AppSettingsService.includeAdultContentInDiscover.value, isTrue);
+
+        final prefs = await SharedPreferences.getInstance();
+        expect(
+          prefs.getBool(AppSettingsService.includeAdultContentInSearchPrefKey),
+          isTrue,
+        );
+        expect(
+          prefs.getBool(AppSettingsService.displayAdultActivitiesPrefKey),
+          isTrue,
+        );
+        expect(
+          prefs.getBool(
+            AppSettingsService.includeAdultContentInDiscoverPrefKey,
+          ),
+          isTrue,
+        );
+
+        AppSettingsService.resetForTesting();
+        expect(AppSettingsService.includeAdultContentInSearch.value, isFalse);
+        expect(AppSettingsService.displayAdultActivities.value, isFalse);
+        expect(AppSettingsService.includeAdultContentInDiscover.value, isFalse);
+
+        await AppSettingsService.load();
+        expect(AppSettingsService.includeAdultContentInSearch.value, isTrue);
+        expect(AppSettingsService.displayAdultActivities.value, isTrue);
+        expect(AppSettingsService.includeAdultContentInDiscover.value, isTrue);
+      },
+    );
+
+    test(
+      'seeders for adult search and activities respect local prefs unless fromFreshNetwork is true',
+      () async {
+        SharedPreferences.setMockInitialValues({
+          AppSettingsService.includeAdultContentInSearchPrefKey: false,
+          AppSettingsService.displayAdultActivitiesPrefKey: false,
+        });
+        await AppSettingsService.load();
+
+        await AppSettingsService.seedIncludeAdultContentInSearchFromViewer(
+          true,
+        );
+        await AppSettingsService.seedDisplayAdultActivitiesFromViewer(true);
+        expect(AppSettingsService.includeAdultContentInSearch.value, isFalse);
+        expect(AppSettingsService.displayAdultActivities.value, isFalse);
+
+        await AppSettingsService.seedIncludeAdultContentInSearchFromViewer(
+          true,
+          fromFreshNetwork: true,
+        );
+        await AppSettingsService.seedDisplayAdultActivitiesFromViewer(
+          true,
+          fromFreshNetwork: true,
+        );
+        expect(AppSettingsService.includeAdultContentInSearch.value, isTrue);
+        expect(AppSettingsService.displayAdultActivities.value, isTrue);
+      },
+    );
+
+    test(
+      'effective adult getters gate sub-options by displayAdultContent',
+      () async {
+        await AppSettingsService.setIncludeAdultContentInSearch(true);
+        await AppSettingsService.setDisplayAdultActivities(true);
+        await AppSettingsService.setIncludeAdultContentInDiscover(true);
+
+        expect(AppSettingsService.effectiveIncludeAdultInSearch, isFalse);
+        expect(AppSettingsService.effectiveDisplayAdultActivities, isFalse);
+        expect(AppSettingsService.effectiveIncludeAdultInDiscover, isFalse);
+
+        await AppSettingsService.setDisplayAdultContent(true);
+        expect(AppSettingsService.effectiveIncludeAdultInSearch, isTrue);
+        expect(AppSettingsService.effectiveDisplayAdultActivities, isTrue);
+        expect(AppSettingsService.effectiveIncludeAdultInDiscover, isTrue);
+      },
+    );
   });
 }

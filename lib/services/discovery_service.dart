@@ -63,7 +63,7 @@ class DiscoveryService {
     bool? allowAdult,
   }) async {
     final resolvedAllowAdult =
-        allowAdult ?? AppSettingsService.displayAdultContent.value;
+        allowAdult ?? AppSettingsService.effectiveIncludeAdultInDiscover;
     final targetNow = (now ?? DateTime.now()).toUtc();
     final key = await _homeDiscoveryKey(
       viewerId: viewerId,
@@ -95,7 +95,7 @@ class DiscoveryService {
     bool? allowAdult,
   }) async {
     final resolvedAllowAdult =
-        allowAdult ?? AppSettingsService.displayAdultContent.value;
+        allowAdult ?? AppSettingsService.effectiveIncludeAdultInDiscover;
     final resolvedViewerId =
         viewerId ??
         await UserService.getCachedUserId() ??
@@ -167,7 +167,7 @@ class DiscoveryService {
     bool? allowAdult,
   }) async {
     final resolvedAllowAdult =
-        allowAdult ?? AppSettingsService.displayAdultContent.value;
+        allowAdult ?? AppSettingsService.effectiveIncludeAdultInDiscover;
     final targetNow = (now ?? DateTime.now()).toUtc();
     final key = await _homeDiscoveryKey(
       viewerId: viewerId,
@@ -270,7 +270,7 @@ class DiscoveryService {
     void Function(Object error)? onBackgroundError,
   }) async {
     final resolvedAllowAdult =
-        allowAdult ?? AppSettingsService.displayAdultContent.value;
+        allowAdult ?? AppSettingsService.effectiveIncludeAdultInDiscover;
     final targetNow = (now ?? DateTime.now()).toUtc();
     final currentSeason = SeasonUtils.currentSeason(targetNow);
     final upcomingSeason = SeasonUtils.nextSeason(targetNow);

@@ -96,6 +96,11 @@ class _SearchPageState extends State<SearchPage>
   @override
   void initState() {
     super.initState();
+    final defaultAdult = AppSettingsService.effectiveIncludeAdultInSearch
+        ? null
+        : false;
+    _filterState.defaultIsAdult = defaultAdult;
+    _filterState.isAdult = defaultAdult;
     _loadGenresAndTags();
     if (widget.onSelectEntityUrl != null) {
       UserService.getCachedUserId()
@@ -120,8 +125,8 @@ class _SearchPageState extends State<SearchPage>
       _onDisplayLanguageChanged,
     );
     AppSettingsService.titleLanguage.addListener(_onTitleLanguageChanged);
-    AppSettingsService.displayAdultContent.addListener(
-      _onDisplayAdultContentChanged,
+    AppSettingsService.adultSearchListenable.addListener(
+      _onAdultSearchSettingChanged,
     );
     _filtersController = AnimationController(
       vsync: this,
@@ -148,8 +153,8 @@ class _SearchPageState extends State<SearchPage>
       _onDisplayLanguageChanged,
     );
     AppSettingsService.titleLanguage.removeListener(_onTitleLanguageChanged);
-    AppSettingsService.displayAdultContent.removeListener(
-      _onDisplayAdultContentChanged,
+    AppSettingsService.adultSearchListenable.removeListener(
+      _onAdultSearchSettingChanged,
     );
     _searchController.dispose();
     _searchFocusNode.dispose();
@@ -177,32 +182,45 @@ class _SearchPageState extends State<SearchPage>
     }
   }
 
-  void _onDisplayAdultContentChanged() {
+  void _onAdultSearchSettingChanged() {
     if (!mounted) return;
-    final displayAdult = AppSettingsService.displayAdultContent.value;
-    if (displayAdult) {
-      setState(() {});
-      return;
-    }
-
-    setState(() {
-      for (final key in _filterState.genres.keys.toList()) {
-        if (isAdultGenre(key)) {
-          _filterState.genres[key] = null;
-        }
-      }
-      for (final tag in _allTags) {
-        if (tag.isAdult && _filterState.tags.containsKey(tag.id)) {
-          _filterState.tags[tag.id] = null;
-        }
-      }
-      _filterState.isAdult = false;
-    });
-
     final isMediaType =
         _filterState.searchType == 'ANIME' ||
         _filterState.searchType == 'MANGA';
-    if (isMediaType) {
+
+    if (!AppSettingsService.displayAdultContent.value) {
+      setState(() {
+        for (final key in _filterState.genres.keys.toList()) {
+          if (isAdultGenre(key)) {
+            _filterState.genres[key] = null;
+          }
+        }
+        for (final tag in _allTags) {
+          if (tag.isAdult && _filterState.tags.containsKey(tag.id)) {
+            _filterState.tags[tag.id] = null;
+          }
+        }
+        _filterState.defaultIsAdult = false;
+        _filterState.isAdult = false;
+      });
+      if (isMediaType) {
+        unawaited(_performSearch());
+      }
+      return;
+    }
+
+    final nextDefault = AppSettingsService.effectiveIncludeAdultInSearch
+        ? null
+        : false;
+    final prevDefault = _filterState.defaultIsAdult;
+    final shouldUpdateCurrent = _filterState.isAdult == prevDefault;
+    setState(() {
+      _filterState.defaultIsAdult = nextDefault;
+      if (shouldUpdateCurrent) {
+        _filterState.isAdult = nextDefault;
+      }
+    });
+    if (shouldUpdateCurrent && isMediaType) {
       unawaited(_performSearch());
     }
   }

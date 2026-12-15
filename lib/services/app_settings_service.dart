@@ -86,6 +86,18 @@ class AppSettingsService {
   /// SharedPreferences key storing whether 18+ adult content is displayed.
   static const String displayAdultContentPrefKey = 'app_display_adult_content';
 
+  /// SharedPreferences key storing whether 18+ adult content is included in search by default.
+  static const String includeAdultContentInSearchPrefKey =
+      'app_include_adult_content_in_search';
+
+  /// SharedPreferences key storing whether others' 18+ adult activities are displayed.
+  static const String displayAdultActivitiesPrefKey =
+      'app_display_adult_activities';
+
+  /// SharedPreferences key storing whether 18+ adult content is included in Discover and Top Charts.
+  static const String includeAdultContentInDiscoverPrefKey =
+      'app_include_adult_content_in_discover';
+
   /// Reactive handedness mode listened to by floating navigation controls.
   static final ValueNotifier<HandednessMode> handedness =
       ValueNotifier<HandednessMode>(HandednessMode.right);
@@ -103,11 +115,54 @@ class AppSettingsService {
     false,
   );
 
+  /// Reactive flag indicating whether 18+ content is included in search by default.
+  static final ValueNotifier<bool> includeAdultContentInSearch =
+      ValueNotifier<bool>(false);
+
+  /// Reactive flag indicating whether others' 18+ activities are shown.
+  static final ValueNotifier<bool> displayAdultActivities = ValueNotifier<bool>(
+    false,
+  );
+
+  /// Reactive flag indicating whether 18+ content is included in Discover and Top Charts.
+  static final ValueNotifier<bool> includeAdultContentInDiscover =
+      ValueNotifier<bool>(false);
+
   /// Combined listenable notifying when either media title or person name language changes.
   static final Listenable displayLanguageListenable = Listenable.merge([
     titleLanguage,
     staffNameLanguage,
   ]);
+
+  /// Combined listenable notifying when master 18+ or search adult default changes.
+  static final Listenable adultSearchListenable = Listenable.merge([
+    displayAdultContent,
+    includeAdultContentInSearch,
+  ]);
+
+  /// Combined listenable notifying when master 18+ or activity adult visibility changes.
+  static final Listenable adultActivitiesListenable = Listenable.merge([
+    displayAdultContent,
+    displayAdultActivities,
+  ]);
+
+  /// Combined listenable notifying when master 18+ or Discover adult visibility changes.
+  static final Listenable adultDiscoverListenable = Listenable.merge([
+    displayAdultContent,
+    includeAdultContentInDiscover,
+  ]);
+
+  /// Effective search default for 18+ content gated by [displayAdultContent].
+  static bool get effectiveIncludeAdultInSearch =>
+      displayAdultContent.value && includeAdultContentInSearch.value;
+
+  /// Effective visibility for others' 18+ activities gated by [displayAdultContent].
+  static bool get effectiveDisplayAdultActivities =>
+      displayAdultContent.value && displayAdultActivities.value;
+
+  /// Effective Discover and Top Charts 18+ inclusion gated by [displayAdultContent].
+  static bool get effectiveIncludeAdultInDiscover =>
+      displayAdultContent.value && includeAdultContentInDiscover.value;
 
   /// Whether left-handed layout mode is currently active.
   static bool get isLeftHanded => handedness.value == HandednessMode.left;
@@ -128,6 +183,12 @@ class AppSettingsService {
         StaffNameLanguage.romajiWestern;
     displayAdultContent.value =
         prefs.getBool(displayAdultContentPrefKey) ?? false;
+    includeAdultContentInSearch.value =
+        prefs.getBool(includeAdultContentInSearchPrefKey) ?? false;
+    displayAdultActivities.value =
+        prefs.getBool(displayAdultActivitiesPrefKey) ?? false;
+    includeAdultContentInDiscover.value =
+        prefs.getBool(includeAdultContentInDiscoverPrefKey) ?? false;
   }
 
   /// Updates the active handedness mode and persists it to [SharedPreferences].
@@ -182,25 +243,90 @@ class AppSettingsService {
     await prefs.setString(staffNameLanguagePrefKey, parsed.anilistValue);
   }
 
-  /// Updates whether 18+ adult content is displayed and persists it to [SharedPreferences].
-  static Future<void> setDisplayAdultContent(bool enabled) async {
-    displayAdultContent.value = enabled;
+  static Future<void> _setBoolSetting(
+    ValueNotifier<bool> notifier,
+    String prefKey,
+    bool enabled,
+  ) async {
+    notifier.value = enabled;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(displayAdultContentPrefKey, enabled);
+    await prefs.setBool(prefKey, enabled);
   }
+
+  static Future<void> _seedBoolSettingFromViewer(
+    ValueNotifier<bool> notifier,
+    String prefKey,
+    bool enabled, {
+    required bool fromFreshNetwork,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!fromFreshNetwork && prefs.containsKey(prefKey)) {
+      return;
+    }
+    notifier.value = enabled;
+    await prefs.setBool(prefKey, enabled);
+  }
+
+  /// Updates whether 18+ adult content is displayed and persists it to [SharedPreferences].
+  static Future<void> setDisplayAdultContent(bool enabled) =>
+      _setBoolSetting(displayAdultContent, displayAdultContentPrefKey, enabled);
 
   /// Seeds [displayAdultContent] from viewer options without overwriting local prefs on cache reads.
   static Future<void> seedDisplayAdultContentFromViewer(
     bool enabled, {
     bool fromFreshNetwork = false,
-  }) async {
-    final prefs = await SharedPreferences.getInstance();
-    if (!fromFreshNetwork && prefs.containsKey(displayAdultContentPrefKey)) {
-      return;
-    }
-    displayAdultContent.value = enabled;
-    await prefs.setBool(displayAdultContentPrefKey, enabled);
-  }
+  }) => _seedBoolSettingFromViewer(
+    displayAdultContent,
+    displayAdultContentPrefKey,
+    enabled,
+    fromFreshNetwork: fromFreshNetwork,
+  );
+
+  /// Updates whether 18+ content is included in search by default and persists it to [SharedPreferences].
+  static Future<void> setIncludeAdultContentInSearch(bool enabled) =>
+      _setBoolSetting(
+        includeAdultContentInSearch,
+        includeAdultContentInSearchPrefKey,
+        enabled,
+      );
+
+  /// Seeds [includeAdultContentInSearch] from viewer options without overwriting local prefs on cache reads.
+  static Future<void> seedIncludeAdultContentInSearchFromViewer(
+    bool enabled, {
+    bool fromFreshNetwork = false,
+  }) => _seedBoolSettingFromViewer(
+    includeAdultContentInSearch,
+    includeAdultContentInSearchPrefKey,
+    enabled,
+    fromFreshNetwork: fromFreshNetwork,
+  );
+
+  /// Updates whether others' 18+ activities are displayed and persists it to [SharedPreferences].
+  static Future<void> setDisplayAdultActivities(bool enabled) =>
+      _setBoolSetting(
+        displayAdultActivities,
+        displayAdultActivitiesPrefKey,
+        enabled,
+      );
+
+  /// Seeds [displayAdultActivities] from viewer options without overwriting local prefs on cache reads.
+  static Future<void> seedDisplayAdultActivitiesFromViewer(
+    bool enabled, {
+    bool fromFreshNetwork = false,
+  }) => _seedBoolSettingFromViewer(
+    displayAdultActivities,
+    displayAdultActivitiesPrefKey,
+    enabled,
+    fromFreshNetwork: fromFreshNetwork,
+  );
+
+  /// Updates whether 18+ content is included in Discover and Top Charts and persists it to [SharedPreferences].
+  static Future<void> setIncludeAdultContentInDiscover(bool enabled) =>
+      _setBoolSetting(
+        includeAdultContentInDiscover,
+        includeAdultContentInDiscoverPrefKey,
+        enabled,
+      );
 
   /// Resets in-memory settings state back to defaults for tests.
   @visibleForTesting
@@ -209,5 +335,8 @@ class AppSettingsService {
     titleLanguage.value = TitleLanguage.romaji;
     staffNameLanguage.value = StaffNameLanguage.romajiWestern;
     displayAdultContent.value = false;
+    includeAdultContentInSearch.value = false;
+    displayAdultActivities.value = false;
+    includeAdultContentInDiscover.value = false;
   }
 }

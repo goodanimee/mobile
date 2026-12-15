@@ -72,6 +72,19 @@ void main() {
       state.isAdult = null;
       expect(state.hasActiveFilters, isTrue);
       state.resetFilters();
+      expect(state.isAdult, isFalse);
+      expect(state.hasActiveFilters, isFalse);
+
+      final defaultNullState = SearchFilterState(
+        defaultIsAdult: null,
+        isAdult: null,
+      );
+      expect(defaultNullState.hasActiveFilters, isFalse);
+      defaultNullState.isAdult = false;
+      expect(defaultNullState.hasActiveFilters, isTrue);
+      defaultNullState.resetFilters();
+      expect(defaultNullState.isAdult, isNull);
+      expect(defaultNullState.hasActiveFilters, isFalse);
 
       state.isBirthday = true;
       expect(state.hasActiveFilters, isTrue);

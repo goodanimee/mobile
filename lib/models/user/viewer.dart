@@ -32,6 +32,12 @@ class Viewer {
   /// Whether the user has enabled 18+ adult content on AniList
   final bool displayAdultContent;
 
+  /// Whether 18+ adult content is included in search by default
+  final bool includeAdultContentInSearch;
+
+  /// Whether other users' 18+ adult activities are displayed
+  final bool displayAdultActivities;
+
   /// Creates a viewer
   const Viewer({
     required this.id,
@@ -44,6 +50,8 @@ class Viewer {
     this.titleLanguage = '',
     this.staffNameLanguage = '',
     this.displayAdultContent = false,
+    this.includeAdultContentInSearch = false,
+    this.displayAdultActivities = false,
   });
 
   /// Creates a viewer from a protobuf object
@@ -59,6 +67,8 @@ class Viewer {
       titleLanguage: pbObj.titleLanguage,
       staffNameLanguage: pbObj.staffNameLanguage,
       displayAdultContent: pbObj.displayAdultContent,
+      includeAdultContentInSearch: pbObj.includeAdultContentInSearch,
+      displayAdultActivities: pbObj.displayAdultActivities,
     );
   }
 
@@ -74,6 +84,8 @@ class Viewer {
       titleLanguage: titleLanguage,
       staffNameLanguage: staffNameLanguage,
       displayAdultContent: displayAdultContent,
+      includeAdultContentInSearch: includeAdultContentInSearch,
+      displayAdultActivities: displayAdultActivities,
     );
     if (avatarMedium.isNotEmpty) {
       final avatarPb = pb.ViewerAvatar(medium: avatarMedium);

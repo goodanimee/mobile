@@ -55,8 +55,8 @@ class _TopChartsTabState extends State<TopChartsTab>
       reverseCurve: kCurveExit,
     );
     AppSettingsService.titleLanguage.addListener(_onTitleLanguageChanged);
-    AppSettingsService.displayAdultContent.addListener(
-      _onDisplayAdultContentChanged,
+    AppSettingsService.adultDiscoverListenable.addListener(
+      _onAdultDiscoverChanged,
     );
     unawaited(_loadFirstPage());
   }
@@ -65,7 +65,7 @@ class _TopChartsTabState extends State<TopChartsTab>
     if (mounted) setState(() {});
   }
 
-  void _onDisplayAdultContentChanged() {
+  void _onAdultDiscoverChanged() {
     if (!mounted) return;
     unawaited(_loadFirstPage(clearBeforeLoad: true));
   }
@@ -77,8 +77,8 @@ class _TopChartsTabState extends State<TopChartsTab>
   @override
   void dispose() {
     AppSettingsService.titleLanguage.removeListener(_onTitleLanguageChanged);
-    AppSettingsService.displayAdultContent.removeListener(
-      _onDisplayAdultContentChanged,
+    AppSettingsService.adultDiscoverListenable.removeListener(
+      _onAdultDiscoverChanged,
     );
     _controller.removeListener(_onControllerChanged);
     _controller.dispose();
@@ -94,7 +94,7 @@ class _TopChartsTabState extends State<TopChartsTab>
   }) async {
     final request = activeFilter.toSearchRequest(
       page: page,
-      allowAdult: AppSettingsService.displayAdultContent.value,
+      allowAdult: AppSettingsService.effectiveIncludeAdultInDiscover,
     );
     final fetcher = widget.fetchPage;
     final result = fetcher != null

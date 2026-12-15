@@ -3,6 +3,9 @@ import 'package:goodanime/models/activity/activity.dart';
 import 'package:goodanime/models/common/common.dart';
 import 'package:goodanime/models/discovery/discovery.dart';
 import 'package:goodanime/models/media/media.dart';
+import 'package:goodanime/pages/home/tabs/discover_tab.dart';
+import 'package:goodanime/pages/home/tabs/feed_tab.dart';
+import 'package:goodanime/pages/home/tabs/top_charts_tab.dart';
 import 'package:goodanime/pages/search/page.dart';
 import 'package:goodanime/pages/search/widgets/filters/adult_row.dart';
 import 'package:goodanime/pages/search/widgets/filters/tri_state_filter_sheet.dart';
@@ -436,6 +439,204 @@ void main() {
         expect(recordedRequests.last.isAdult, isFalse);
         expect(recordedRequests.last.genreIn, isEmpty);
         expect(recordedRequests.last.tagIn, isEmpty);
+      },
+    );
+
+    testWidgets(
+      'defaults to isAdult=null when includeAdultContentInSearch is ON and preserves manual override on live change',
+      (tester) async {
+        await AppSettingsService.setDisplayAdultContent(true);
+        await AppSettingsService.setIncludeAdultContentInSearch(true);
+
+        final recordedRequests = <pb.FetchMediaSearchRequest>[];
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: SearchPage(
+              fetchGenresOverride: () async => const [],
+              fetchTagsOverride: () async => const [],
+              searchMediaOverride: (req) async {
+                recordedRequests.add(req);
+                return const SearchResult(
+                  media: [],
+                  pageInfo: PageInfo(currentPage: 1, hasNextPage: false),
+                );
+              },
+              onSelectEntityUrl: (_) {},
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(recordedRequests.last.hasIsAdult(), isFalse);
+
+        await AppSettingsService.setIncludeAdultContentInSearch(false);
+        await tester.pumpAndSettle();
+        expect(recordedRequests.last.hasIsAdult(), isTrue);
+        expect(recordedRequests.last.isAdult, isFalse);
+
+        await tester.tap(find.text('Adult'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Adult'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Apply'));
+        await tester.pumpAndSettle();
+        expect(recordedRequests.last.isAdult, isTrue);
+
+        await AppSettingsService.setIncludeAdultContentInSearch(true);
+        await tester.pumpAndSettle();
+        expect(recordedRequests.last.isAdult, isTrue);
+
+        await AppSettingsService.setDisplayAdultContent(false);
+        await tester.pumpAndSettle();
+        expect(recordedRequests.last.hasIsAdult(), isTrue);
+        expect(recordedRequests.last.isAdult, isFalse);
+      },
+    );
+  });
+
+  group('Granular Discover, Stories, TopCharts, and Feeds adult filtering', () {
+    testWidgets(
+      'DiscoverTab filters carousels by effectiveIncludeAdultInDiscover and stories by effectiveDisplayAdultActivities',
+      (tester) async {
+        const alice = UserActivityAuthor(id: 1, name: 'alice');
+        final sfwShow = _buildMedia(1, 'SFW Trending');
+        final adultShow = _buildMedia(2, 'Adult Trending', isAdult: true);
+        final adultStoryShow = _buildMedia(3, 'Adult Story', isAdult: true);
+
+        final discoveryPayload = HomeDiscoveryData(
+          stories: [
+            UserActivity(
+              id: 10,
+              type: 'ANIME_LIST',
+              createdAt: 1000,
+              status: 'watched episode',
+              progress: '1',
+              user: alice,
+              media: adultStoryShow,
+            ),
+          ],
+          trendingAnime: [sfwShow, adultShow],
+        );
+
+        await AppSettingsService.setDisplayAdultContent(true);
+        await AppSettingsService.setDisplayAdultActivities(true);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: DiscoverTab(
+                fetchDiscovery: () async => discoveryPayload,
+                loadSeenStories: () async => const <int, int>{},
+                currentEntriesOverride: const [],
+                nowEpochOverride: 1700000000,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('SFW Trending'), findsOneWidget);
+        expect(find.text('Adult Trending'), findsNothing);
+        expect(find.text('alice'), findsOneWidget);
+
+        await AppSettingsService.setIncludeAdultContentInDiscover(true);
+        await tester.pumpAndSettle();
+        expect(find.text('Adult Trending'), findsOneWidget);
+
+        await AppSettingsService.setDisplayAdultActivities(false);
+        await tester.pumpAndSettle();
+        expect(find.text('alice'), findsNothing);
+        expect(find.text('Adult Trending'), findsOneWidget);
+
+        await AppSettingsService.setDisplayAdultActivities(true);
+        await AppSettingsService.setDisplayAdultContent(false);
+        await tester.pumpAndSettle();
+        expect(find.text('Adult Trending'), findsNothing);
+        expect(find.text('alice'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'TopChartsTab follows effectiveIncludeAdultInDiscover and ActivityFeedTab follows effectiveDisplayAdultActivities',
+      (tester) async {
+        final recordedChartReqs = <pb.FetchMediaSearchRequest>[];
+        await AppSettingsService.setDisplayAdultContent(true);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: TopChartsTab(
+                fetchPage: (req) async {
+                  recordedChartReqs.add(req);
+                  return const SearchResult(
+                    media: [],
+                    pageInfo: PageInfo(currentPage: 1, hasNextPage: false),
+                  );
+                },
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(recordedChartReqs.last.hasIsAdult(), isTrue);
+        expect(recordedChartReqs.last.isAdult, isFalse);
+
+        await AppSettingsService.setIncludeAdultContentInDiscover(true);
+        await tester.pumpAndSettle();
+        expect(recordedChartReqs.last.hasIsAdult(), isFalse);
+
+        final adultActivity = UserActivity(
+          id: 99,
+          type: 'ANIME_LIST',
+          user: const UserActivityAuthor(id: 20, name: 'bob'),
+          media: _buildMedia(50, 'Adult Feed Show', isAdult: true),
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: ActivityFeedTab(
+                scope: ActivityFeedScope.global,
+                fetchFeed:
+                    ({
+                      required scope,
+                      required filter,
+                      required hasReplies,
+                      required page,
+                      required forceRefresh,
+                    }) async => UserActivityPage(
+                      pageInfo: const PageInfo(
+                        currentPage: 1,
+                        hasNextPage: false,
+                      ),
+                      activities: [adultActivity],
+                    ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.textContaining('Adult Feed Show', findRichText: true),
+          findsNothing,
+        );
+
+        await AppSettingsService.setDisplayAdultActivities(true);
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('Adult Feed Show', findRichText: true),
+          findsOneWidget,
+        );
+
+        await AppSettingsService.setDisplayAdultContent(false);
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('Adult Feed Show', findRichText: true),
+          findsNothing,
+        );
       },
     );
   });

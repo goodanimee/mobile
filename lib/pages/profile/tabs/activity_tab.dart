@@ -114,8 +114,8 @@ class ProfileActivityTabState extends State<ProfileActivityTab> {
           _selectedFilter.apiTypes.contains(activity.type.toUpperCase()),
       onItemsMutated: _syncCachedAllPage,
     )..addListener(_onControllerChanged);
-    AppSettingsService.displayAdultContent.addListener(
-      _onDisplayAdultContentChanged,
+    AppSettingsService.adultActivitiesListenable.addListener(
+      _onAdultActivitiesChanged,
     );
 
     if (widget.viewerId == null) {
@@ -127,7 +127,7 @@ class ProfileActivityTabState extends State<ProfileActivityTab> {
     }
   }
 
-  void _onDisplayAdultContentChanged() {
+  void _onAdultActivitiesChanged() {
     if (mounted) setState(() {});
   }
 
@@ -159,8 +159,8 @@ class ProfileActivityTabState extends State<ProfileActivityTab> {
 
   @override
   void dispose() {
-    AppSettingsService.displayAdultContent.removeListener(
-      _onDisplayAdultContentChanged,
+    AppSettingsService.adultActivitiesListenable.removeListener(
+      _onAdultActivitiesChanged,
     );
     _controller.removeListener(_onControllerChanged);
     _controller.dispose();
@@ -403,7 +403,7 @@ class ProfileActivityTabState extends State<ProfileActivityTab> {
 
   Widget _buildBodySliver() {
     final viewerId = _controller.viewerId;
-    final displayAdult = AppSettingsService.displayAdultContent.value;
+    final displayAdult = AppSettingsService.effectiveDisplayAdultActivities;
     final activities = _controller.activities
         .where(
           (a) => isActivityVisibleForAdultSetting(

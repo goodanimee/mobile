@@ -165,6 +165,8 @@ class UserApi {
     String? titleLanguage,
     String? staffNameLanguage,
     bool? displayAdultContent,
+    bool? includeAdultContentInSearch,
+    bool? displayAdultActivities,
     required String token,
   }) {
     final request = UpdateUserOptionsRequest();
@@ -176,6 +178,12 @@ class UserApi {
     }
     if (displayAdultContent != null) {
       request.displayAdultContent = displayAdultContent;
+    }
+    if (includeAdultContentInSearch != null) {
+      request.includeAdultContentInSearch = includeAdultContentInSearch;
+    }
+    if (displayAdultActivities != null) {
+      request.displayAdultActivities = displayAdultActivities;
     }
     return FfiCore.callProto(
       'UpdateUserOptions',

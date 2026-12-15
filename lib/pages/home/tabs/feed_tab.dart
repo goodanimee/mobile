@@ -87,14 +87,14 @@ class ActivityFeedTabState extends State<ActivityFeedTab> {
           !_hasReplies &&
           _selectedFilter.apiTypes.contains(activity.type.toUpperCase()),
     )..addListener(_onControllerChanged);
-    AppSettingsService.displayAdultContent.addListener(
-      _onDisplayAdultContentChanged,
+    AppSettingsService.adultActivitiesListenable.addListener(
+      _onAdultActivitiesChanged,
     );
     unawaited(_controller.loadViewerId());
     unawaited(_loadFirstPage());
   }
 
-  void _onDisplayAdultContentChanged() {
+  void _onAdultActivitiesChanged() {
     if (mounted) setState(() {});
   }
 
@@ -112,8 +112,8 @@ class ActivityFeedTabState extends State<ActivityFeedTab> {
 
   @override
   void dispose() {
-    AppSettingsService.displayAdultContent.removeListener(
-      _onDisplayAdultContentChanged,
+    AppSettingsService.adultActivitiesListenable.removeListener(
+      _onAdultActivitiesChanged,
     );
     _controller.removeListener(_onControllerChanged);
     _controller.dispose();
@@ -394,7 +394,7 @@ class ActivityFeedTabState extends State<ActivityFeedTab> {
   Widget _buildBody() {
     final rawActivities = _controller.activities;
     final viewerId = _controller.viewerId;
-    final displayAdult = AppSettingsService.displayAdultContent.value;
+    final displayAdult = AppSettingsService.effectiveDisplayAdultActivities;
     final activities = rawActivities
         .where(
           (a) => isActivityVisibleForAdultSetting(
