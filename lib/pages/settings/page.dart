@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../services/app_settings_service.dart';
 import '../../services/update_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_navigation.dart';
@@ -33,6 +34,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   bool _didSignOut = false;
   bool _isCheckingUpdates = false;
+  bool _isClearingCache = false;
   String _currentVersion = '';
 
   static final Listenable _updateListenable = Listenable.merge([
@@ -160,15 +162,21 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<void> _handleClearCacheTap() async {
+    if (_isClearingCache) return;
     final confirmed = await showAppConfirmationDialog(
       context,
       title: 'Clear App Cache',
-      message: 'Remove cached API responses and images from this device?',
+      message:
+          'Remove cached API responses and images from this device? You will stay signed in.',
       confirmLabel: 'Clear Cache',
       confirmColor: borderColor,
     );
     if (!confirmed || !mounted) return;
-    AppNavigation.showSnackBar('Cache clearing will be wired next');
+    setState(() => _isClearingCache = true);
+    await AppSettingsService.clearAppCache();
+    if (!mounted) return;
+    setState(() => _isClearingCache = false);
+    AppNavigation.showSnackBar('App cache cleared');
   }
 
   Future<void> _handleSignOutTap() async {
@@ -358,9 +366,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         ),
                       ),
                       const SizedBox(height: 24),
-                      const SettingsSectionHeader(
-                        title: 'App Version & System',
-                      ),
+                      const SettingsSectionHeader(title: 'System'),
                       SettingsCard(
                         child: AnimatedBuilder(
                           animation: _updateListenable,
@@ -430,8 +436,12 @@ class _SettingsPageState extends State<SettingsPage> {
                       const SizedBox(height: 12),
                       SettingsActionCard(
                         title: 'Clear App Cache',
-                        subtitle: 'Remove cached API responses and images',
-                        onTap: () => unawaited(_handleClearCacheTap()),
+                        subtitle: _isClearingCache
+                            ? 'Clearing cache...'
+                            : 'Remove cached API responses and images',
+                        onTap: _isClearingCache
+                            ? null
+                            : () => unawaited(_handleClearCacheTap()),
                       ),
                       const SizedBox(height: 20),
                       SettingsSignOutButton(

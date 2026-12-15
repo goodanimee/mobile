@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goodanime/components/feedback/feedback.dart';
@@ -10,6 +12,8 @@ import 'package:goodanime/pages/settings/page.dart';
 import 'package:goodanime/pages/settings/widgets/settings_ui_widgets.dart';
 import 'package:goodanime/proto/api.pb.dart';
 import 'package:goodanime/services/app_settings_service.dart';
+import 'package:goodanime/services/auth_service.dart';
+import 'package:goodanime/services/cache/cache.dart';
 import 'package:goodanime/services/update_service.dart';
 import 'package:goodanime/services/user_service.dart';
 import 'package:goodanime/theme/theme.dart';
@@ -123,7 +127,8 @@ void main() {
         expect(find.text('Restrict Messages to Following'), findsOneWidget);
 
         await scrollSettingsTo(tester, find.text('Sign Out'));
-        expect(find.text('App Version & System'), findsOneWidget);
+        expect(find.text('System'), findsOneWidget);
+        expect(find.text('App Version & System'), findsNothing);
         expect(find.text('App version'), findsOneWidget);
         expect(find.text('Check for updates'), findsOneWidget);
         expect(find.text('Current app version'), findsOneWidget);
@@ -477,6 +482,198 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'Clear App Cache confirms dialog, clears non-viewer cache while preserving viewer and token, and shows disabled progress state',
+      (tester) async {
+        tester.view.physicalSize = const Size(430, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        late Directory tempDir;
+        final store = CacheStore.instance;
+        await tester.runAsync(() async {
+          tempDir = await Directory.systemTemp.createTemp(
+            'goodanime_settings_page_cache_test_',
+          );
+          store.resetForTesting();
+          store.setCacheDirectoryForTesting(tempDir);
+          await AuthService.saveToken('keep-me', expiresInSeconds: 3600);
+          await store.writeRaw(
+            CacheNamespace.viewer,
+            'self',
+            Uint8List.fromList(<int>[7]),
+          );
+          await store.writeRaw(
+            CacheNamespace.mediaDetails,
+            '101',
+            Uint8List.fromList(<int>[9]),
+          );
+        });
+        addTearDown(() {
+          store.resetForTesting();
+          store.setCacheDirectoryForTesting(null);
+          if (tempDir.existsSync()) {
+            tempDir.deleteSync(recursive: true);
+          }
+        });
+
+        final started = Completer<void>();
+        final completer = Completer<void>();
+        var imageCacheCalls = 0;
+        AppSettingsService.clearDiskImageCacheOverride = () {
+          imageCacheCalls++;
+          if (!started.isCompleted) {
+            started.complete();
+          }
+          return completer.future;
+        };
+
+        await openSettingsPage(tester);
+        await scrollSettingsTo(tester, find.text('Sign Out'));
+
+        await tester.tap(find.text('Clear App Cache'));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text(
+            'Remove cached API responses and images from this device? You will stay signed in.',
+          ),
+          findsOneWidget,
+        );
+
+        await tester.tap(find.widgetWithText(TextButton, 'Clear Cache'));
+        await tester.pumpAndSettle();
+        for (var i = 0; i < 100 && !started.isCompleted; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 5)),
+          );
+          await tester.pump();
+        }
+        expect(started.isCompleted, isTrue);
+
+        expect(imageCacheCalls, equals(1));
+        expect(find.text('Clearing cache...'), findsOneWidget);
+        final clearingCard = tester.widget<SettingsActionCard>(
+          find.ancestor(
+            of: find.text('Clear App Cache'),
+            matching: find.byType(SettingsActionCard),
+          ),
+        );
+        expect(clearingCard.onTap, isNull);
+
+        completer.complete();
+        await tester.pumpAndSettle();
+
+        expect(find.text('App cache cleared'), findsOneWidget);
+        expect(
+          find.text('Remove cached API responses and images'),
+          findsOneWidget,
+        );
+        expect(await AuthService.getRawToken(), equals('keep-me'));
+        final clearedMedia = await tester.runAsync(
+          () => store.readRaw(CacheNamespace.mediaDetails, '101'),
+        );
+        final preservedViewer = await tester.runAsync(
+          () => store.readRaw(CacheNamespace.viewer, 'self'),
+        );
+        expect(clearedMedia, isNull);
+        expect(preservedViewer?.bytes, equals(<int>[7]));
+      },
+    );
+
+    testWidgets(
+      'Clear App Cache disposes safely while clearing is still pending',
+      (tester) async {
+        tester.view.physicalSize = const Size(430, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final completer = Completer<void>();
+        AppSettingsService.clearDiskImageCacheOverride = () => completer.future;
+
+        await openSettingsPage(tester);
+        await scrollSettingsTo(tester, find.text('Sign Out'));
+
+        await tester.tap(find.text('Clear App Cache'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(TextButton, 'Clear Cache'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Clearing cache...'), findsOneWidget);
+
+        await tester.tap(find.byIcon(LucideIcons.arrowLeft));
+        await tester.pumpAndSettle();
+        expect(find.byType(SettingsPage), findsNothing);
+
+        completer.complete();
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'cancelling or dismissing Clear App Cache dialog leaves cache intact without showing snackbar',
+      (tester) async {
+        tester.view.physicalSize = const Size(430, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        late Directory tempDir;
+        final store = CacheStore.instance;
+        await tester.runAsync(() async {
+          tempDir = await Directory.systemTemp.createTemp(
+            'goodanime_settings_page_cancel_cache_test_',
+          );
+          store.resetForTesting();
+          store.setCacheDirectoryForTesting(tempDir);
+          await store.writeRaw(
+            CacheNamespace.mediaDetails,
+            '101',
+            Uint8List.fromList(<int>[9]),
+          );
+        });
+        addTearDown(() {
+          store.resetForTesting();
+          store.setCacheDirectoryForTesting(null);
+          if (tempDir.existsSync()) {
+            tempDir.deleteSync(recursive: true);
+          }
+        });
+
+        var imageCacheCalls = 0;
+        AppSettingsService.clearDiskImageCacheOverride = () async {
+          imageCacheCalls++;
+        };
+
+        await openSettingsPage(tester);
+        await scrollSettingsTo(tester, find.text('Sign Out'));
+
+        await tester.tap(find.text('Clear App Cache'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+
+        expect(imageCacheCalls, equals(0));
+        expect(find.text('App cache cleared'), findsNothing);
+
+        await tester.tap(find.text('Clear App Cache'));
+        await tester.pumpAndSettle();
+        await tester.tapAt(const Offset(10, 10));
+        await tester.pumpAndSettle();
+
+        expect(imageCacheCalls, equals(0));
+        expect(find.text('App cache cleared'), findsNothing);
+        final cachedMedia = await tester.runAsync(
+          () => store.readRaw(CacheNamespace.mediaDetails, '101'),
+        );
+        expect(cachedMedia?.bytes, equals(<int>[9]));
       },
     );
   });
