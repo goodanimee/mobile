@@ -557,7 +557,8 @@ class _ProfilePageState extends State<ProfilePage> {
 
   @override
   Widget build(BuildContext context) {
-    final canPop = widget.showFloatingNav ?? Navigator.of(context).canPop();
+    final canPop =
+        widget.showFloatingNav ?? (ModalRoute.of(context)?.canPop ?? false);
 
     if (_isLoading) {
       return Scaffold(
@@ -627,7 +628,9 @@ class _ProfilePageState extends State<ProfilePage> {
             child: ProfileStickyHeader(
               profile: profile,
               showStickyBar: _showStickyBar,
-              onBack: canPop ? () => Navigator.of(context).pop() : null,
+              onBack: (!_isSelf && canPop)
+                  ? () => Navigator.of(context).pop()
+                  : null,
             ),
           ),
           if (canPop)
