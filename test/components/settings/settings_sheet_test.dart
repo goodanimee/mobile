@@ -43,8 +43,8 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(SettingsBottomSheet), findsOneWidget);
-        expect(find.text('Settings'), findsOneWidget);
-        expect(find.text('Handedness'), findsOneWidget);
+        expect(find.text('App Settings'), findsOneWidget);
+        expect(find.text('Button position'), findsOneWidget);
         expect(find.text('Left'), findsOneWidget);
         expect(find.text('Right'), findsOneWidget);
         expect(find.text('Sign Out'), findsOneWidget);
@@ -276,7 +276,7 @@ void main() {
             .height;
         expect(initialHeight, closeTo(560.0, 2.0));
 
-        await tester.drag(find.text('Settings'), const Offset(0, -140));
+        await tester.drag(find.text('App Settings'), const Offset(0, -140));
         await tester.pumpAndSettle();
 
         final expandedHeight = tester
@@ -284,7 +284,7 @@ void main() {
             .height;
         expect(expandedHeight, greaterThan(initialHeight));
 
-        await tester.drag(find.text('Settings'), const Offset(0, 100));
+        await tester.drag(find.text('App Settings'), const Offset(0, 100));
         await tester.pumpAndSettle();
 
         final shrunkHeight = tester
@@ -294,7 +294,7 @@ void main() {
         expect(find.byType(SettingsBottomSheet), findsOneWidget);
 
         await tester.fling(
-          find.text('Settings'),
+          find.text('App Settings'),
           const Offset(0, 300),
           1000,
         );

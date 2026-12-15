@@ -100,7 +100,7 @@ class SettingsBottomSheet extends StatelessWidget {
           child: Row(
             children: [
               Text(
-                'Settings',
+                'App Settings',
                 style: TextStyle(
                   color: textPrimary,
                   fontSize: fontLarge(context),
@@ -145,7 +145,7 @@ class SettingsBottomSheet extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Handedness',
+                          'Button position',
                           style: TextStyle(
                             color: textPrimary,
                             fontSize: fontMedium(context),
