@@ -2,20 +2,28 @@ import 'dart:async';
 
 import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/components/feedback/feedback.dart';
+import 'package:goodanime/models/common/common.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/ffi_core.dart';
 import '../../services/app_settings_service.dart';
+import '../../services/update_service.dart';
 import '../../services/user_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_navigation.dart';
+import 'adult_content_settings_card.dart';
+import 'anilist_sync_icon.dart';
+import 'settings_card.dart';
 import 'settings_segmented_control.dart';
 
-/// Modal bottom sheet displaying application settings and sign-out action.
-class SettingsBottomSheet extends StatelessWidget {
+/// Modal bottom sheet displaying quick application settings and sign-out action.
+class SettingsBottomSheet extends StatefulWidget {
   /// Callback invoked after the user confirms sign out.
   final VoidCallback onSignOut;
+
+  /// Callback invoked when the user opens the full settings page.
+  final VoidCallback? onOpenAllSettings;
 
   /// Optional scroll controller provided by the parent scrollable sheet.
   final ScrollController? scrollController;
@@ -23,34 +31,25 @@ class SettingsBottomSheet extends StatelessWidget {
   /// Optional sheet controller enabling drag-handle resizing.
   final DraggableScrollableController? sheetController;
 
-  /// Creates a settings bottom sheet.
+  /// Creates a quick settings bottom sheet.
   const SettingsBottomSheet({
     super.key,
     required this.onSignOut,
+    this.onOpenAllSettings,
     this.scrollController,
     this.sheetController,
   });
 
-  static final Listenable _adultSettingsListenable = Listenable.merge([
-    AppSettingsService.displayAdultContent,
-    AppSettingsService.includeAdultContentInSearch,
-    AppSettingsService.displayAdultActivities,
-    AppSettingsService.includeAdultContentInDiscover,
-  ]);
-
-  /// Displays the settings modal bottom sheet.
+  /// Displays the quick settings modal bottom sheet.
   static Future<void> show(
     BuildContext context, {
     required VoidCallback onSignOut,
+    VoidCallback? onOpenAllSettings,
   }) async {
     final initialTitleLanguage = AppSettingsService.titleLanguage.value;
     final initialStaffNameLanguage = AppSettingsService.staffNameLanguage.value;
     final initialDisplayAdultContent =
         AppSettingsService.displayAdultContent.value;
-    final initialIncludeAdultInSearch =
-        AppSettingsService.includeAdultContentInSearch.value;
-    final initialDisplayAdultActivities =
-        AppSettingsService.displayAdultActivities.value;
     var didSignOut = false;
     await showModalBottomSheet<void>(
       context: context,
@@ -61,6 +60,7 @@ class SettingsBottomSheet extends StatelessWidget {
           didSignOut = true;
           onSignOut();
         },
+        onOpenAllSettings: onOpenAllSettings,
       ),
     );
     if (didSignOut) return;
@@ -68,10 +68,6 @@ class SettingsBottomSheet extends StatelessWidget {
     final currentStaffNameLanguage = AppSettingsService.staffNameLanguage.value;
     final currentDisplayAdultContent =
         AppSettingsService.displayAdultContent.value;
-    final currentIncludeAdultInSearch =
-        AppSettingsService.includeAdultContentInSearch.value;
-    final currentDisplayAdultActivities =
-        AppSettingsService.displayAdultActivities.value;
     final changedTitle = currentTitleLanguage != initialTitleLanguage
         ? currentTitleLanguage
         : null;
@@ -82,26 +78,12 @@ class SettingsBottomSheet extends StatelessWidget {
         currentDisplayAdultContent != initialDisplayAdultContent
         ? currentDisplayAdultContent
         : null;
-    final changedAdultSearch =
-        currentIncludeAdultInSearch != initialIncludeAdultInSearch
-        ? currentIncludeAdultInSearch
-        : null;
-    final changedAdultActivities =
-        currentDisplayAdultActivities != initialDisplayAdultActivities
-        ? currentDisplayAdultActivities
-        : null;
-    if (changedTitle != null ||
-        changedStaff != null ||
-        changedAdult != null ||
-        changedAdultSearch != null ||
-        changedAdultActivities != null) {
+    if (changedTitle != null || changedStaff != null || changedAdult != null) {
       unawaited(
         _syncUserOptions(
           titleLanguage: changedTitle,
           staffNameLanguage: changedStaff,
           displayAdultContent: changedAdult,
-          includeAdultContentInSearch: changedAdultSearch,
-          displayAdultActivities: changedAdultActivities,
         ),
       );
     }
@@ -111,20 +93,35 @@ class SettingsBottomSheet extends StatelessWidget {
     TitleLanguage? titleLanguage,
     StaffNameLanguage? staffNameLanguage,
     bool? displayAdultContent,
-    bool? includeAdultContentInSearch,
-    bool? displayAdultActivities,
   }) async {
     try {
       await UserService.updateUserOptions(
         titleLanguage: titleLanguage,
         staffNameLanguage: staffNameLanguage,
         displayAdultContent: displayAdultContent,
-        includeAdultContentInSearch: includeAdultContentInSearch,
-        displayAdultActivities: displayAdultActivities,
       );
     } on RateLimitException {
       AppNavigation.showRateLimitToast();
     } catch (_) {}
+  }
+
+  @override
+  State<SettingsBottomSheet> createState() => _SettingsBottomSheetState();
+}
+
+class _SettingsBottomSheetState extends State<SettingsBottomSheet> {
+  String _currentVersion = '';
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadCurrentVersion());
+  }
+
+  Future<void> _loadCurrentVersion() async {
+    final version = await UpdateService.getCurrentVersion();
+    if (!mounted || version.isEmpty) return;
+    setState(() => _currentVersion = version);
   }
 
   Future<void> _handleSignOutTap(BuildContext context) async {
@@ -137,7 +134,12 @@ class SettingsBottomSheet extends StatelessWidget {
     if (!confirmed || !context.mounted) return;
 
     Navigator.of(context).pop();
-    onSignOut();
+    widget.onSignOut();
+  }
+
+  void _handleOpenAllSettings(BuildContext context) {
+    Navigator.of(context).pop();
+    widget.onOpenAllSettings?.call();
   }
 
   @override
@@ -160,15 +162,125 @@ class SettingsBottomSheet extends StatelessWidget {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+          padding: const EdgeInsets.fromLTRB(20, 8, 12, 16),
           child: Row(
             children: [
-              Text(
-                'App Settings',
-                style: TextStyle(
-                  color: textPrimary,
-                  fontSize: fontLarge(context),
-                  fontWeight: FontWeight.bold,
+              Expanded(
+                child: ValueListenableBuilder<ReleaseInfo?>(
+                  valueListenable: UpdateService.availableUpdate,
+                  builder: (context, release, _) {
+                    const headerTextHeightBehavior = TextHeightBehavior(
+                      applyHeightToFirstAscent: false,
+                      applyHeightToLastDescent: false,
+                    );
+                    return Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: [
+                        Text(
+                          'Quick Settings',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textHeightBehavior: headerTextHeightBehavior,
+                          style: TextStyle(
+                            color: textPrimary,
+                            fontSize: fontLarge(context),
+                            fontWeight: FontWeight.bold,
+                            height: 1.0,
+                            leadingDistribution: TextLeadingDistribution.even,
+                          ),
+                        ),
+                        if (_currentVersion.isNotEmpty)
+                          Text(
+                            '(v$_currentVersion)',
+                            textHeightBehavior: headerTextHeightBehavior,
+                            style: TextStyle(
+                              color: textMuted,
+                              fontSize: fontSmall(context),
+                              fontWeight: FontWeight.w500,
+                              height: 1.0,
+                              leadingDistribution: TextLeadingDistribution.even,
+                            ),
+                          ),
+                        if (release != null)
+                          Material(
+                            color: borderColor.withValues(alpha: 0.18),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(999),
+                              side: const BorderSide(color: borderColor),
+                            ),
+                            child: InkWell(
+                              onTap: () => unawaited(
+                                UpdateDialog.show(context, release),
+                              ),
+                              borderRadius: BorderRadius.circular(999),
+                              child: const Padding(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 4,
+                                ),
+                                child: Text(
+                                  'UPDATE',
+                                  textHeightBehavior: headerTextHeightBehavior,
+                                  style: TextStyle(
+                                    color: textPrimary,
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    height: 1.0,
+                                    leadingDistribution:
+                                        TextLeadingDistribution.even,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(width: 8),
+              Material(
+                color: Colors.transparent,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  side: const BorderSide(color: cardBorderColor),
+                ),
+                child: InkWell(
+                  onTap: () => _handleOpenAllSettings(context),
+                  borderRadius: BorderRadius.circular(10),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'All Settings',
+                          textHeightBehavior: const TextHeightBehavior(
+                            applyHeightToFirstAscent: false,
+                            applyHeightToLastDescent: false,
+                          ),
+                          style: TextStyle(
+                            color: textPrimary,
+                            fontSize: fontMedium(context),
+                            fontWeight: FontWeight.w600,
+                            height: 1.0,
+                            leadingDistribution: TextLeadingDistribution.even,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        const Icon(
+                          LucideIcons.chevronRight,
+                          size: 16,
+                          color: textSecondary,
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -186,9 +298,9 @@ class SettingsBottomSheet extends StatelessWidget {
       ),
       child: Column(
         children: [
-          if (sheetController != null)
+          if (widget.sheetController != null)
             BottomSheetDragHeader(
-              controller: sheetController!,
+              controller: widget.sheetController!,
               minChildSize: 0.4,
               maxChildSize: 0.92,
               child: header,
@@ -198,197 +310,108 @@ class SettingsBottomSheet extends StatelessWidget {
           const Divider(height: 1, color: cardBorderColor),
           Expanded(
             child: ListView(
-              controller: scrollController,
+              controller: widget.scrollController,
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
               children: [
-                ValueListenableBuilder<HandednessMode>(
-                  valueListenable: AppSettingsService.handedness,
-                  builder: (context, handedness, _) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Button position',
-                          style: TextStyle(
-                            color: textPrimary,
-                            fontSize: fontMedium(context),
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        SettingsSegmentedControl<HandednessMode>(
-                          options: const [
-                            (value: HandednessMode.left, label: 'Left'),
-                            (value: HandednessMode.right, label: 'Right'),
-                          ],
-                          selectedValue: handedness,
-                          onChanged: (selected) => unawaited(
-                            AppSettingsService.setHandedness(selected),
-                          ),
-                        ),
-                      ],
-                    );
-                  },
-                ),
-                const SizedBox(height: 20),
-                ValueListenableBuilder<TitleLanguage>(
-                  valueListenable: AppSettingsService.titleLanguage,
-                  builder: (context, titleLanguage, _) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Media Title Language',
-                          style: TextStyle(
-                            color: textPrimary,
-                            fontSize: fontMedium(context),
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        SettingsSegmentedControl<TitleLanguage>(
-                          options: const [
-                            (value: TitleLanguage.native, label: 'Native'),
-                            (value: TitleLanguage.romaji, label: 'Romaji'),
-                            (value: TitleLanguage.english, label: 'English'),
-                          ],
-                          selectedValue: titleLanguage,
-                          onChanged: (selected) => unawaited(
-                            AppSettingsService.setTitleLanguage(selected),
-                          ),
-                        ),
-                      ],
-                    );
-                  },
-                ),
-                const SizedBox(height: 20),
-                ValueListenableBuilder<StaffNameLanguage>(
-                  valueListenable: AppSettingsService.staffNameLanguage,
-                  builder: (context, staffNameLanguage, _) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Staff & Character Names',
-                          style: TextStyle(
-                            color: textPrimary,
-                            fontSize: fontMedium(context),
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        SettingsSegmentedControl<StaffNameLanguage>(
-                          options: const [
-                            (value: StaffNameLanguage.native, label: 'Native'),
-                            (value: StaffNameLanguage.romaji, label: 'Romaji'),
-                            (
-                              value: StaffNameLanguage.romajiWestern,
-                              label: 'Western',
-                            ),
-                          ],
-                          selectedValue: staffNameLanguage,
-                          onChanged: (selected) => unawaited(
-                            AppSettingsService.setStaffNameLanguage(selected),
-                          ),
-                        ),
-                      ],
-                    );
-                  },
-                ),
-                const SizedBox(height: 20),
-                AnimatedBuilder(
-                  animation: _adultSettingsListenable,
-                  builder: (context, _) {
-                    final displayAdult =
-                        AppSettingsService.displayAdultContent.value;
-                    return Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: bgColor,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: cardBorderColor),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                SettingsCard(
+                  child: ValueListenableBuilder<HandednessMode>(
+                    valueListenable: AppSettingsService.handedness,
+                    builder: (context, handedness, _) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _SettingsSwitchRow(
-                            title: 'Show 18+ Content',
-                            subtitle:
-                                'Enable adult anime and manga across the app',
-                            value: displayAdult,
-                            onChanged: (value) => unawaited(
-                              AppSettingsService.setDisplayAdultContent(value),
-                            ),
+                          _buildSettingHeader(
+                            context,
+                            title: 'Button position',
                           ),
-                          AnimatedSize(
-                            duration: kAnimFast,
-                            curve: kCurveSymmetric,
-                            alignment: Alignment.topCenter,
-                            child: displayAdult
-                                ? Column(
-                                    children: [
-                                      _buildTreeGap(20.0, topInset: 4.0),
-                                      _buildSubSwitchRow(
-                                        context,
-                                        title: 'Include in Search by Default',
-                                        subtitle:
-                                            'Show 18+ results without toggling the Adult filter',
-                                        value: AppSettingsService
-                                            .includeAdultContentInSearch
-                                            .value,
-                                        onChanged: (value) => unawaited(
-                                          AppSettingsService.setIncludeAdultContentInSearch(
-                                            value,
-                                          ),
-                                        ),
-                                        isLast: false,
-                                      ),
-                                      _buildTreeGap(12.0),
-                                      _buildSubSwitchRow(
-                                        context,
-                                        title: "Show Others' 18+ Activities",
-                                        subtitle:
-                                            "Show other users' adult updates in feeds and stories",
-                                        value: AppSettingsService
-                                            .displayAdultActivities
-                                            .value,
-                                        onChanged: (value) => unawaited(
-                                          AppSettingsService.setDisplayAdultActivities(
-                                            value,
-                                          ),
-                                        ),
-                                        isLast: false,
-                                      ),
-                                      _buildTreeGap(12.0),
-                                      _buildSubSwitchRow(
-                                        context,
-                                        title:
-                                            'Include in Discover & Top Charts',
-                                        subtitle:
-                                            'Allow 18+ media in Home Discover and Top Charts',
-                                        value: AppSettingsService
-                                            .includeAdultContentInDiscover
-                                            .value,
-                                        onChanged: (value) => unawaited(
-                                          AppSettingsService.setIncludeAdultContentInDiscover(
-                                            value,
-                                          ),
-                                        ),
-                                        isLast: true,
-                                      ),
-                                    ],
-                                  )
-                                : const SizedBox.shrink(),
+                          const SizedBox(height: 10),
+                          SettingsSegmentedControl<HandednessMode>(
+                            options: const [
+                              (value: HandednessMode.left, label: 'Left'),
+                              (value: HandednessMode.right, label: 'Right'),
+                            ],
+                            selectedValue: handedness,
+                            onChanged: (selected) => unawaited(
+                              AppSettingsService.setHandedness(selected),
+                            ),
                           ),
                         ],
-                      ),
-                    );
-                  },
+                      );
+                    },
+                  ),
                 ),
+                const SizedBox(height: 12),
+                SettingsCard(
+                  child: ValueListenableBuilder<TitleLanguage>(
+                    valueListenable: AppSettingsService.titleLanguage,
+                    builder: (context, titleLanguage, _) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildSettingHeader(
+                            context,
+                            title: 'Media Title Language',
+                            syncsWithAnilist: true,
+                          ),
+                          const SizedBox(height: 10),
+                          SettingsSegmentedControl<TitleLanguage>(
+                            options: const [
+                              (value: TitleLanguage.native, label: 'Native'),
+                              (value: TitleLanguage.romaji, label: 'Romaji'),
+                              (value: TitleLanguage.english, label: 'English'),
+                            ],
+                            selectedValue: titleLanguage,
+                            onChanged: (selected) => unawaited(
+                              AppSettingsService.setTitleLanguage(selected),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 12),
+                SettingsCard(
+                  child: ValueListenableBuilder<StaffNameLanguage>(
+                    valueListenable: AppSettingsService.staffNameLanguage,
+                    builder: (context, staffNameLanguage, _) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildSettingHeader(
+                            context,
+                            title: 'Staff & Character Names',
+                            syncsWithAnilist: true,
+                          ),
+                          const SizedBox(height: 10),
+                          SettingsSegmentedControl<StaffNameLanguage>(
+                            options: const [
+                              (
+                                value: StaffNameLanguage.native,
+                                label: 'Native',
+                              ),
+                              (
+                                value: StaffNameLanguage.romaji,
+                                label: 'Romaji',
+                              ),
+                              (
+                                value: StaffNameLanguage.romajiWestern,
+                                label: 'Western',
+                              ),
+                            ],
+                            selectedValue: staffNameLanguage,
+                            onChanged: (selected) => unawaited(
+                              AppSettingsService.setStaffNameLanguage(selected),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const AdultContentSettingsCard(showSubOptions: false),
               ],
             ),
           ),
@@ -435,267 +458,36 @@ class SettingsBottomSheet extends StatelessWidget {
     );
   }
 
-  Widget _buildTreeGap(double height, {double topInset = 0.0}) {
-    return SizedBox(
-      height: height,
-      child: Row(
-        children: [
-          SizedBox(
-            width: 26.0,
-            height: double.infinity,
-            child: CustomPaint(painter: _TreeStemPainter(topInset: topInset)),
-          ),
-          const Expanded(child: SizedBox.shrink()),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSubSwitchRow(
+  Widget _buildSettingHeader(
     BuildContext context, {
     required String title,
-    required String subtitle,
-    required bool value,
-    required ValueChanged<bool> onChanged,
-    required bool isLast,
+    bool syncsWithAnilist = false,
   }) {
-    final firstLineCenterY =
-        (MediaQuery.textScalerOf(context).scale(fontMedium(context)) * 1.25) /
-        2;
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: const [
-                      SizedBox(
-                        width: 26.0,
-                        child: CustomPaint(painter: _TreeStemPainter()),
-                      ),
-                    ],
-                  ),
-                ),
-                IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SizedBox(
-                        width: 26.0,
-                        child: CustomPaint(
-                          painter: _TreeBranchPainter(
-                            isLast: isLast,
-                            branchY: firstLineCenterY,
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        child: _buildSwitchTextColumn(
-                          context,
-                          title: title,
-                          subtitle: subtitle,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SizedBox(
-                        width: 26.0,
-                        child: isLast
-                            ? null
-                            : const CustomPaint(painter: _TreeStemPainter()),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          Center(
-            child: _buildSettingsSwitch(value: value, onChanged: onChanged),
-          ),
-        ],
+    final titleWidget = Text(
+      title,
+      style: TextStyle(
+        color: textPrimary,
+        fontSize: fontMedium(context),
+        fontWeight: FontWeight.w600,
       ),
     );
-  }
-}
-
-Widget _buildSwitchTextColumn(
-  BuildContext context, {
-  required String title,
-  required String subtitle,
-}) {
-  return Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        title,
-        style: TextStyle(
-          color: textPrimary,
-          fontSize: fontMedium(context),
-          fontWeight: FontWeight.w600,
-          height: 1.25,
-        ),
-      ),
-      const SizedBox(height: 2),
-      Text(
-        subtitle,
-        style: TextStyle(color: textMuted, fontSize: fontSmall(context)),
-      ),
-    ],
-  );
-}
-
-Widget _buildSettingsSwitch({
-  required bool value,
-  required ValueChanged<bool> onChanged,
-}) {
-  return Switch(
-    value: value,
-    onChanged: onChanged,
-    activeThumbColor: textPrimary,
-    activeTrackColor: borderColor,
-    inactiveThumbColor: textMuted,
-    inactiveTrackColor: bgColor,
-    trackOutlineColor: WidgetStateProperty.resolveWith<Color?>((states) {
-      if (states.contains(WidgetState.selected)) {
-        return borderColor;
-      }
-      return cardBorderColor;
-    }),
-  );
-}
-
-class _SettingsSwitchRow extends StatelessWidget {
-  final String title;
-  final String subtitle;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  const _SettingsSwitchRow({
-    required this.title,
-    required this.subtitle,
-    required this.value,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: _buildSwitchTextColumn(
-            context,
-            title: title,
-            subtitle: subtitle,
-          ),
-        ),
-        const SizedBox(width: 12),
-        _buildSettingsSwitch(value: value, onChanged: onChanged),
-      ],
-    );
-  }
-}
-
-/// Returns the branch Y offset when [painter] is a tree branch painter.
-@visibleForTesting
-double? treeBranchYForTesting(CustomPainter? painter) =>
-    painter is _TreeBranchPainter ? painter.branchY : null;
-
-Paint _treeConnectorPaint() {
-  return Paint()
-    ..color = Color.alphaBlend(textMuted.withValues(alpha: 0.45), bgColor)
-    ..strokeWidth = 1.5
-    ..strokeCap = StrokeCap.butt
-    ..style = PaintingStyle.stroke;
-}
-
-class _TreeStemPainter extends CustomPainter {
-  final double topInset;
-
-  const _TreeStemPainter({this.topInset = 0.0});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (size.height <= 0) return;
-    const x = 8.0;
-    final paint = _treeConnectorPaint();
-    canvas.drawLine(
-      Offset(x, topInset > 0 ? topInset : -0.5),
-      Offset(x, size.height + 0.5),
-      paint,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_TreeStemPainter oldDelegate) =>
-      oldDelegate.topInset != topInset;
-}
-
-class _TreeBranchPainter extends CustomPainter {
-  final bool isLast;
-  final double branchY;
-
-  const _TreeBranchPainter({required this.isLast, required this.branchY});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (size.height <= 0) return;
-    const x = 8.0;
-    const maxRadius = 9.0;
-    const endX = 21.0;
-    final radius = branchY.clamp(0.0, maxRadius);
-    final arcStartY = branchY - radius;
-    final paint = _treeConnectorPaint();
-
-    if (isLast) {
-      final path = Path()
-        ..moveTo(x, -0.5)
-        ..lineTo(x, arcStartY)
-        ..arcToPoint(
-          Offset(x + radius, branchY),
-          radius: Radius.circular(radius),
-          clockwise: false,
-        )
-        ..lineTo(endX, branchY);
-      canvas.drawPath(path, paint);
-      return;
+    if (!syncsWithAnilist) {
+      return titleWidget;
     }
-
-    final stemPath = Path()
-      ..moveTo(x, -0.5)
-      ..lineTo(x, size.height + 0.5);
-    final branchPath = Path()
-      ..moveTo(x, arcStartY)
-      ..arcToPoint(
-        Offset(x + radius, branchY),
-        radius: Radius.circular(radius),
-        clockwise: false,
-      )
-      ..lineTo(endX, branchY);
-    canvas.drawPath(stemPath, paint);
-    canvas.drawPath(branchPath, paint);
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 6,
+      runSpacing: 4,
+      children: [titleWidget, const AnilistSyncIcon()],
+    );
   }
-
-  @override
-  bool shouldRepaint(_TreeBranchPainter oldDelegate) =>
-      oldDelegate.isLast != isLast || oldDelegate.branchY != branchY;
 }
 
 class _SettingsSheetModal extends StatefulWidget {
   final VoidCallback onSignOut;
+  final VoidCallback? onOpenAllSettings;
 
-  const _SettingsSheetModal({required this.onSignOut});
+  const _SettingsSheetModal({required this.onSignOut, this.onOpenAllSettings});
 
   @override
   State<_SettingsSheetModal> createState() => _SettingsSheetModalState();
@@ -726,6 +518,7 @@ class _SettingsSheetModalState extends State<_SettingsSheetModal> {
       expand: false,
       builder: (context, scrollController) => SettingsBottomSheet(
         onSignOut: widget.onSignOut,
+        onOpenAllSettings: widget.onOpenAllSettings,
         scrollController: scrollController,
         sheetController: _sheetController,
       ),

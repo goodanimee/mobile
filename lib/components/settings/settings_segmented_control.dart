@@ -27,7 +27,7 @@ class SettingsSegmentedControl<T> extends StatelessWidget {
       height: 40,
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: bgColor,
+        color: surfaceElevated,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: cardBorderColor),
       ),

@@ -1,6 +1,7 @@
 /// Shared settings bottom sheet and related components.
 library;
 
+export 'adult_content_settings_card.dart';
 export 'anilist_sync_icon.dart';
 export 'settings_card.dart';
 export 'settings_segmented_control.dart';

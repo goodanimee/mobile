@@ -1,8 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:goodanime/components/feedback/feedback.dart';
 import 'package:goodanime/components/settings/settings.dart';
+import 'package:goodanime/models/common/common.dart';
 import 'package:goodanime/pages/profile/widgets/profile_fab.dart';
 import 'package:goodanime/proto/api.pb.dart';
 import 'package:goodanime/services/app_settings_service.dart';
+import 'package:goodanime/services/update_service.dart';
 import 'package:goodanime/services/user_service.dart';
 import 'package:goodanime/theme/theme.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -22,11 +25,14 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     AppSettingsService.resetForTesting();
+    UpdateService.resetForTesting();
+    UpdateService.currentVersionOverride = () async => '0.11.0';
     UserService.resetForTesting();
   });
 
   tearDown(() {
     AppSettingsService.resetForTesting();
+    UpdateService.resetForTesting();
     UserService.resetForTesting();
   });
 
@@ -43,11 +49,49 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(SettingsBottomSheet), findsOneWidget);
-        expect(find.text('App Settings'), findsOneWidget);
+        expect(find.text('Quick Settings'), findsOneWidget);
+        expect(find.text('All Settings'), findsOneWidget);
+        expect(find.text('(v0.11.0)'), findsOneWidget);
+        expect(find.text('UPDATE'), findsNothing);
         expect(find.text('Button position'), findsOneWidget);
         expect(find.text('Left'), findsOneWidget);
         expect(find.text('Right'), findsOneWidget);
+        expect(find.text('App-only'), findsNothing);
+        expect(find.text('AniList'), findsNothing);
         expect(find.text('Sign Out'), findsOneWidget);
+
+        final buttonPosColumn = find.ancestor(
+          of: find.text('Button position'),
+          matching: find.byType(Column),
+        );
+        expect(
+          find.descendant(
+            of: buttonPosColumn.first,
+            matching: find.byType(AnilistSyncIcon),
+          ),
+          findsNothing,
+        );
+
+        final sheetScrollable = find.descendant(
+          of: find.byType(SettingsBottomSheet),
+          matching: find.byType(Scrollable),
+        );
+        await tester.scrollUntilVisible(
+          find.text('Show 18+ Content'),
+          100,
+          scrollable: sheetScrollable,
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Show 18+ Content'), findsOneWidget);
+        expect(find.text('AniList'), findsNothing);
+        expect(find.text('App-only'), findsNothing);
+        expect(
+          find.descendant(
+            of: find.byType(SettingsBottomSheet),
+            matching: find.byType(AnilistSyncIcon),
+          ),
+          findsNWidgets(3),
+        );
       },
     );
 
@@ -371,6 +415,8 @@ void main() {
           SettingsSegmentedControl<StaffNameLanguage>,
         );
 
+        await tester.ensureVisible(staffControl);
+        await tester.pumpAndSettle();
         await tester.tap(
           find.descendant(of: staffControl, matching: find.text('Romaji')),
         );
@@ -381,6 +427,8 @@ void main() {
         );
         expect(syncedCalls, isEmpty);
 
+        await tester.ensureVisible(titleControl);
+        await tester.pumpAndSettle();
         await tester.tap(
           find.descendant(of: titleControl, matching: find.text('Native')),
         );
@@ -391,6 +439,8 @@ void main() {
         );
         expect(syncedCalls, isEmpty);
 
+        await tester.ensureVisible(staffControl);
+        await tester.pumpAndSettle();
         await tester.tap(
           find.descendant(of: staffControl, matching: find.text('Native')),
         );
@@ -445,6 +495,8 @@ void main() {
         final staffControl = find.byType(
           SettingsSegmentedControl<StaffNameLanguage>,
         );
+        await tester.ensureVisible(staffControl);
+        await tester.pumpAndSettle();
         await tester.tap(
           find.descendant(of: staffControl, matching: find.text('Romaji')),
         );
@@ -459,6 +511,8 @@ void main() {
         expect(syncedCalls, isEmpty);
 
         await tester.tap(find.byIcon(LucideIcons.settings));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(staffControl);
         await tester.pumpAndSettle();
         await tester.tap(
           find.descendant(of: staffControl, matching: find.text('Native')),
@@ -492,7 +546,7 @@ void main() {
             .height;
         expect(initialHeight, closeTo(560.0, 2.0));
 
-        await tester.drag(find.text('App Settings'), const Offset(0, -140));
+        await tester.drag(find.text('Quick Settings'), const Offset(0, -140));
         await tester.pumpAndSettle();
 
         final expandedHeight = tester
@@ -500,7 +554,7 @@ void main() {
             .height;
         expect(expandedHeight, greaterThan(initialHeight));
 
-        await tester.drag(find.text('App Settings'), const Offset(0, 100));
+        await tester.drag(find.text('Quick Settings'), const Offset(0, 100));
         await tester.pumpAndSettle();
 
         final shrunkHeight = tester
@@ -510,7 +564,7 @@ void main() {
         expect(find.byType(SettingsBottomSheet), findsOneWidget);
 
         await tester.fling(
-          find.text('App Settings'),
+          find.text('Quick Settings'),
           const Offset(0, 300),
           1000,
         );
@@ -521,7 +575,293 @@ void main() {
     );
 
     testWidgets(
-      'renders Show 18+ Content switch, updates immediately, and syncs on close',
+      'renders All Settings button, Update chip, and zero overflow at 360x780',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 780);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        UpdateService.availableUpdate.value = const ReleaseInfo(
+          tagName: 'v0.12.0',
+          htmlUrl: 'https://example.com/release',
+        );
+        var openAllSettingsCount = 0;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: ElevatedButton(
+                    onPressed: () => SettingsBottomSheet.show(
+                      context,
+                      onSignOut: () {},
+                      onOpenAllSettings: () => openAllSettingsCount++,
+                    ),
+                    child: const Text('Open'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('Open'));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('Quick Settings'), findsOneWidget);
+        expect(find.text('All Settings'), findsOneWidget);
+        expect(find.text('(v0.11.0)'), findsOneWidget);
+        expect(find.text('UPDATE'), findsOneWidget);
+
+        final allSettingsMaterial = tester.widget<Material>(
+          find
+              .ancestor(
+                of: find.text('All Settings'),
+                matching: find.byType(Material),
+              )
+              .first,
+        );
+        expect(allSettingsMaterial.color, equals(Colors.transparent));
+        expect(
+          allSettingsMaterial.shape,
+          equals(
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+              side: const BorderSide(color: cardBorderColor),
+            ),
+          ),
+        );
+
+        final quickSettingsRect = tester.getRect(find.text('Quick Settings'));
+        final versionRect = tester.getRect(find.text('(v0.11.0)'));
+        final updateTextRect = tester.getRect(find.text('UPDATE'));
+        final updateChipRect = tester.getRect(
+          find
+              .ancestor(
+                of: find.text('UPDATE'),
+                matching: find.byType(Material),
+              )
+              .first,
+        );
+        final allSettingsRect = tester.getRect(find.text('All Settings'));
+        expect(allSettingsRect.left, greaterThan(quickSettingsRect.right));
+        expect(
+          updateChipRect.left > versionRect.right ||
+              updateChipRect.top >= versionRect.bottom,
+          isTrue,
+        );
+        expect(
+          allSettingsRect.left,
+          greaterThanOrEqualTo(updateChipRect.right),
+        );
+        expect(
+          updateTextRect.center.dy,
+          closeTo(updateChipRect.center.dy, 0.5),
+        );
+
+        await tester.tap(find.text('All Settings'));
+        await tester.pumpAndSettle();
+
+        expect(openAllSettingsCount, equals(1));
+        expect(find.byType(SettingsBottomSheet), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'positions version and UPDATE chip between Quick Settings and All Settings when wide enough',
+      (tester) async {
+        tester.view.physicalSize = const Size(800, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        UpdateService.availableUpdate.value = const ReleaseInfo(
+          tagName: 'v0.12.0',
+          htmlUrl: 'https://example.com/release',
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SettingsBottomSheet(
+                onSignOut: () {},
+                onOpenAllSettings: () {},
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final quickSettingsRect = tester.getRect(find.text('Quick Settings'));
+        final versionRect = tester.getRect(find.text('(v0.11.0)'));
+        final updateTextRect = tester.getRect(find.text('UPDATE'));
+        final updateChipRect = tester.getRect(
+          find
+              .ancestor(
+                of: find.text('UPDATE'),
+                matching: find.byType(Material),
+              )
+              .first,
+        );
+        final allSettingsRect = tester.getRect(find.text('All Settings'));
+
+        expect(allSettingsRect.left, greaterThan(quickSettingsRect.right));
+        expect(versionRect.left, greaterThan(quickSettingsRect.right));
+        expect(updateChipRect.left, greaterThan(versionRect.right));
+        expect(updateChipRect.right, lessThan(allSettingsRect.left));
+        expect(
+          updateTextRect.center.dy,
+          closeTo(updateChipRect.center.dy, 0.5),
+        );
+        expect(
+          updateChipRect.center.dy,
+          closeTo(quickSettingsRect.center.dy, 1.5),
+        );
+        expect(updateChipRect.center.dy, closeTo(versionRect.center.dy, 1.5));
+      },
+    );
+
+    testWidgets(
+      'wraps all 4 Quick Settings items in matching SettingsCard containers',
+      (tester) async {
+        tester.view.physicalSize = const Size(400, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SettingsBottomSheet(
+                onSignOut: () {},
+                onOpenAllSettings: () {},
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final cards = find.descendant(
+          of: find.byType(SettingsBottomSheet),
+          matching: find.byType(SettingsCard),
+        );
+        expect(cards, findsNWidgets(4));
+
+        for (final label in [
+          'Button position',
+          'Media Title Language',
+          'Staff & Character Names',
+          'Show 18+ Content',
+        ]) {
+          expect(
+            find.ancestor(
+              of: find.text(label),
+              matching: find.byType(SettingsCard),
+            ),
+            findsOneWidget,
+          );
+        }
+
+        for (var i = 0; i < 4; i++) {
+          final container = tester.widget<Container>(
+            find
+                .descendant(of: cards.at(i), matching: find.byType(Container))
+                .first,
+          );
+          final decoration = container.decoration! as BoxDecoration;
+          expect(decoration.color, equals(bgColor));
+          expect(decoration.borderRadius, equals(BorderRadius.circular(12)));
+          expect(decoration.border, equals(Border.all(color: cardBorderColor)));
+          expect(
+            container.padding,
+            equals(const EdgeInsets.symmetric(horizontal: 14, vertical: 12)),
+          );
+        }
+
+        final trackContainer = tester.widget<Container>(
+          find
+              .descendant(
+                of: find.byType(SettingsSegmentedControl<HandednessMode>),
+                matching: find.byType(Container),
+              )
+              .first,
+        );
+        final trackDecoration = trackContainer.decoration! as BoxDecoration;
+        expect(trackDecoration.color, equals(surfaceElevated));
+      },
+    );
+
+    testWidgets(
+      'tapping AnilistSyncIcon shows frosted tooltip and dismisses on tap again, outside tap, and after 3s',
+      (tester) async {
+        await tester.pumpWidget(buildTestApp(onSignOut: () {}));
+        await tester.tap(find.byIcon(LucideIcons.settings));
+        await tester.pumpAndSettle();
+
+        final syncIcon = find.byType(AnilistSyncIcon).first;
+        await tester.tap(syncIcon);
+        await tester.pumpAndSettle();
+
+        const tooltipText = 'This setting syncs with your Anilist account';
+        expect(find.text(tooltipText), findsOneWidget);
+        expect(
+          find.ancestor(
+            of: find.text(tooltipText),
+            matching: find.byType(BackdropFilter),
+          ),
+          findsOneWidget,
+        );
+
+        await tester.tap(syncIcon);
+        await tester.pumpAndSettle();
+        expect(find.text(tooltipText), findsNothing);
+
+        await tester.tap(syncIcon);
+        await tester.pumpAndSettle();
+        expect(find.text(tooltipText), findsOneWidget);
+
+        await tester.tap(find.text('Quick Settings'));
+        await tester.pumpAndSettle();
+        expect(find.text(tooltipText), findsNothing);
+
+        await tester.tap(syncIcon);
+        await tester.pumpAndSettle();
+        expect(find.text(tooltipText), findsOneWidget);
+
+        await tester.pump(const Duration(seconds: 3));
+        await tester.pumpAndSettle();
+        expect(find.text(tooltipText), findsNothing);
+      },
+    );
+
+    testWidgets('tapping UPDATE chip launches UpdateDialog', (tester) async {
+      UpdateService.availableUpdate.value = const ReleaseInfo(
+        tagName: 'v0.12.0',
+        htmlUrl: 'https://example.com/release',
+      );
+
+      await tester.pumpWidget(buildTestApp(onSignOut: () {}));
+      await tester.tap(find.byIcon(LucideIcons.settings));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('UPDATE'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(UpdateDialog), findsOneWidget);
+      expect(find.text('You can now update to version 0.12.0'), findsOneWidget);
+
+      await tester.tap(find.text('Later'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(UpdateDialog), findsNothing);
+      expect(find.byType(SettingsBottomSheet), findsOneWidget);
+    });
+
+    testWidgets(
+      'renders only master Show 18+ Content switch in Quick Settings, updates immediately, and syncs on close',
       (tester) async {
         final syncedCalls =
             <
@@ -576,8 +916,11 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(AppSettingsService.displayAdultContent.value, isTrue);
-        expect(find.byType(Switch), findsNWidgets(4));
-        expect(tester.widget<Switch>(adultSwitch.first).value, isTrue);
+        expect(find.byType(Switch), findsOneWidget);
+        expect(find.text('Include in Search by Default'), findsNothing);
+        expect(find.text("Show Others' 18+ Activities"), findsNothing);
+        expect(find.text('Include in Discover & Top Charts'), findsNothing);
+        expect(tester.widget<Switch>(adultSwitch).value, isTrue);
         expect(syncedCalls, isEmpty);
 
         await tester.tapAt(const Offset(10, 10));
@@ -661,55 +1004,27 @@ void main() {
         expect(syncedCalls, isEmpty);
       },
     );
+  });
 
+  group('AdultContentSettingsCard', () {
     testWidgets(
-      'hides 18+ sub-options when master is OFF, aligns switches and tree gaps when ON, and syncs only AniList-backed changes',
+      'hides 18+ sub-options when master is OFF, aligns switches and tree gaps when ON, and shows AniList sync icons',
       (tester) async {
-        final syncedCalls =
-            <
-              ({
-                bool? displayAdultContent,
-                bool? includeAdultContentInSearch,
-                bool? displayAdultActivities,
-              })
-            >[];
-        UserService.updateUserOptionsOverride =
-            ({
-              String? titleLanguage,
-              String? staffNameLanguage,
-              bool? displayAdultContent,
-              bool? includeAdultContentInSearch,
-              bool? displayAdultActivities,
-              required String token,
-            }) async {
-              syncedCalls.add((
-                displayAdultContent: displayAdultContent,
-                includeAdultContentInSearch: includeAdultContentInSearch,
-                displayAdultActivities: displayAdultActivities,
-              ));
-              return UpdateUserOptionsResponse(
-                displayAdultContent: displayAdultContent ?? false,
-                includeAdultContentInSearch:
-                    includeAdultContentInSearch ?? false,
-                displayAdultActivities: displayAdultActivities ?? false,
-              );
-            };
-
-        await tester.pumpWidget(buildTestApp(onSignOut: () {}));
-        await tester.tap(find.byIcon(LucideIcons.settings));
-        await tester.pumpAndSettle();
-
-        final sheetScrollable = find.descendant(
-          of: find.byType(SettingsBottomSheet),
-          matching: find.byType(Scrollable),
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                padding: EdgeInsets.all(20),
+                child: AdultContentSettingsCard(),
+              ),
+            ),
+          ),
         );
-        await tester.scrollUntilVisible(
-          find.text('Show 18+ Content'),
-          100,
-          scrollable: sheetScrollable,
-        );
-        await tester.pumpAndSettle();
 
+        expect(find.text('Show 18+ Content'), findsOneWidget);
+        expect(find.byType(AnilistSyncIcon), findsOneWidget);
+        expect(find.text('AniList'), findsNothing);
+        expect(find.text('App-only'), findsNothing);
         expect(find.text('Include in Search by Default'), findsNothing);
         expect(find.text("Show Others' 18+ Activities"), findsNothing);
         expect(find.text('Include in Discover & Top Charts'), findsNothing);
@@ -717,16 +1032,27 @@ void main() {
 
         await tester.tap(find.byType(Switch).first);
         await tester.pumpAndSettle();
-        await tester.scrollUntilVisible(
-          find.text('Include in Discover & Top Charts'),
-          100,
-          scrollable: sheetScrollable,
-        );
-        await tester.pumpAndSettle();
 
         expect(find.text('Include in Search by Default'), findsOneWidget);
         expect(find.text("Show Others' 18+ Activities"), findsOneWidget);
         expect(find.text('Include in Discover & Top Charts'), findsOneWidget);
+        expect(find.byType(AnilistSyncIcon), findsNWidgets(3));
+        expect(find.text('AniList'), findsNothing);
+        expect(find.text('App-only'), findsNothing);
+
+        final discoverRow = find
+            .ancestor(
+              of: find.text('Include in Discover & Top Charts'),
+              matching: find.byType(Column),
+            )
+            .first;
+        expect(
+          find.descendant(
+            of: discoverRow,
+            matching: find.byType(AnilistSyncIcon),
+          ),
+          findsNothing,
+        );
 
         final switches = find.byType(Switch);
         expect(switches, findsNWidgets(4));
@@ -843,40 +1169,11 @@ void main() {
 
         await tester.tap(switches.at(1));
         await tester.pumpAndSettle();
+        expect(AppSettingsService.includeAdultContentInSearch.value, isTrue);
+
         await tester.tap(switches.at(2));
         await tester.pumpAndSettle();
-
-        await tester.tapAt(const Offset(10, 10));
-        await tester.pumpAndSettle();
-
-        expect(
-          syncedCalls,
-          equals([
-            (
-              displayAdultContent: true,
-              includeAdultContentInSearch: true,
-              displayAdultActivities: true,
-            ),
-          ]),
-        );
-
-        syncedCalls.clear();
-        await tester.tap(find.byIcon(LucideIcons.settings));
-        await tester.pumpAndSettle();
-        await tester.scrollUntilVisible(
-          find.text('Include in Discover & Top Charts'),
-          100,
-          scrollable: sheetScrollable,
-        );
-        await tester.pumpAndSettle();
-        await tester.tap(find.byType(Switch).at(3));
-        await tester.pumpAndSettle();
-        expect(AppSettingsService.includeAdultContentInDiscover.value, isFalse);
-
-        await tester.tapAt(const Offset(10, 10));
-        await tester.pumpAndSettle();
-
-        expect(syncedCalls, isEmpty);
+        expect(AppSettingsService.displayAdultActivities.value, isTrue);
       },
     );
   });
