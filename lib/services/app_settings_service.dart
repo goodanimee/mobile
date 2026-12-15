@@ -1,5 +1,15 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../utils/markdown/markdown.dart';
+import 'auth_service.dart';
+import 'cache/cache.dart';
+import 'custom_list_service.dart';
+import 'deep_link_service.dart';
+import 'media_list_controller.dart';
+import 'notification_service.dart';
 
 /// Handedness layout preference for floating navigation and action buttons.
 enum HandednessMode {
@@ -328,9 +338,44 @@ class AppSettingsService {
         enabled,
       );
 
+  /// Optional test override for clearing the disk image cache.
+  @visibleForTesting
+  static Future<void> Function()? clearDiskImageCacheOverride;
+
+  /// Clears cached API responses, parsed markdown, and images while keeping viewer identity.
+  static Future<void> clearAppCache() async {
+    await CacheStore.instance.clearAll(
+      preserveNamespaces: const <CacheNamespace>{CacheNamespace.viewer},
+    );
+    AnilistMarkdown.clearCache();
+    try {
+      if (clearDiskImageCacheOverride != null) {
+        await clearDiskImageCacheOverride!();
+      } else {
+        await CachedNetworkImageProvider.defaultCacheManager.emptyCache();
+      }
+    } catch (_) {}
+    try {
+      PaintingBinding.instance.imageCache.clear();
+      PaintingBinding.instance.imageCache.clearLiveImages();
+    } catch (_) {}
+  }
+
+  /// Clears authentication, cached session data, and in-memory controllers on sign out.
+  static Future<void> clearSessionForSignOut() async {
+    await AuthService.clearToken();
+    await CacheStore.instance.clearAll();
+    AnilistMarkdown.clearCache();
+    DeepLinkService.instance.markUnauthenticated();
+    MediaListController.resetAll();
+    CustomListService.instance.reset();
+    NotificationService.clear();
+  }
+
   /// Resets in-memory settings state back to defaults for tests.
   @visibleForTesting
   static void resetForTesting() {
+    clearDiskImageCacheOverride = null;
     handedness.value = HandednessMode.right;
     titleLanguage.value = TitleLanguage.romaji;
     staffNameLanguage.value = StaffNameLanguage.romajiWestern;

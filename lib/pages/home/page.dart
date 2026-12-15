@@ -12,14 +12,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../services/app_settings_service.dart';
 import '../../services/auth_service.dart';
-import '../../services/cache/cache.dart';
 import '../../services/custom_list_service.dart';
 import '../../services/deep_link_service.dart';
-import '../../services/discovery_service.dart';
-import '../../services/media_list_controller.dart';
 import '../../services/notification_service.dart';
 import '../../services/update_service.dart';
-import '../../services/user_service.dart';
 import '../../theme/theme.dart';
 import '../login/page.dart';
 import '../media_list/page.dart';
@@ -188,16 +184,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   /// Resets state on sign out
   Future<void> _handleSignOut() async {
-    await AuthService.clearToken();
-    await UserService.clearCache();
-    await DiscoveryService.clearSeenStoryActivityIds();
-    await CacheStore.instance.clearAll();
+    await AppSettingsService.clearSessionForSignOut();
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(HomePage.keyLastHomeTab);
-    DeepLinkService.instance.markUnauthenticated();
-    MediaListController.resetAll();
-    CustomListService.instance.reset();
-    NotificationService.clear();
     AppNavigation.currentTab.value = 0;
     if (mounted) {
       setState(() {

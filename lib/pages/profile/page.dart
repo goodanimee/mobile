@@ -11,7 +11,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../api/ffi_core.dart';
 import '../../services/app_settings_service.dart';
 import '../../services/auth_service.dart';
-import '../../services/cache/cache.dart';
 import '../../services/user_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_navigation.dart';
@@ -358,9 +357,7 @@ class _ProfilePageState extends State<ProfilePage> {
       widget.onSignOut!();
       return;
     }
-    await AuthService.clearToken();
-    await UserService.clearCache();
-    await CacheStore.instance.clearAll();
+    await AppSettingsService.clearSessionForSignOut();
     if (mounted && Navigator.of(context).canPop()) {
       Navigator.of(context).popUntil((route) => route.isFirst);
     }

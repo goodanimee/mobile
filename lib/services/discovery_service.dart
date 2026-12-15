@@ -379,10 +379,4 @@ class DiscoveryService {
     }
     return seen;
   }
-
-  /// Clears all persisted seen story activity markers.
-  static Future<void> clearSeenStoryActivityIds() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(keySeenStoryActivityIds);
-  }
 }

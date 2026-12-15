@@ -1,5 +1,11 @@
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goodanime/services/app_settings_service.dart';
+import 'package:goodanime/services/auth_service.dart';
+import 'package:goodanime/services/cache/cache.dart';
+import 'package:goodanime/utils/markdown/markdown.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -547,6 +553,119 @@ void main() {
         expect(AppSettingsService.effectiveIncludeAdultInSearch, isTrue);
         expect(AppSettingsService.effectiveDisplayAdultActivities, isTrue);
         expect(AppSettingsService.effectiveIncludeAdultInDiscover, isTrue);
+      },
+    );
+
+    test(
+      'clearAppCache clears non-viewer caches, markdown cache, and disk image cache while preserving auth token, settings, and viewer cache',
+      () async {
+        final tempDir = await Directory.systemTemp.createTemp(
+          'goodanime_settings_cache_test_',
+        );
+        final store = CacheStore.instance;
+        store.resetForTesting();
+        store.setCacheDirectoryForTesting(tempDir);
+        addTearDown(() async {
+          store.resetForTesting();
+          store.setCacheDirectoryForTesting(null);
+          if (await tempDir.exists()) {
+            await tempDir.delete(recursive: true);
+          }
+        });
+
+        await AuthService.saveToken('secret-token', expiresInSeconds: 3600);
+        await AppSettingsService.setHandedness(HandednessMode.left);
+        await AppSettingsService.setTitleLanguage(TitleLanguage.english);
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('seen_story_activity_ids_v1', '{"42":10}');
+        await prefs.setStringList('cached_anime_custom_lists', <String>['Fav']);
+        await prefs.setStringList('cached_manga_custom_lists', <String>[
+          'Read',
+        ]);
+        await prefs.setString('cached_viewer_profile', 'legacy');
+
+        await store.writeRaw(
+          CacheNamespace.viewer,
+          'self',
+          Uint8List.fromList(<int>[42]),
+        );
+        await store.writeRaw(
+          CacheNamespace.mediaDetails,
+          '101',
+          Uint8List.fromList(<int>[1, 2, 3]),
+        );
+
+        final docBefore = AnilistMarkdown.parseMarkdown('Hello **world**');
+        expect(
+          identical(
+            docBefore,
+            AnilistMarkdown.parseMarkdown('Hello **world**'),
+          ),
+          isTrue,
+        );
+
+        var diskImageCacheCleared = false;
+        AppSettingsService.clearDiskImageCacheOverride = () async {
+          diskImageCacheCleared = true;
+        };
+
+        await AppSettingsService.clearAppCache();
+
+        expect(diskImageCacheCleared, isTrue);
+        expect(await AuthService.getRawToken(), equals('secret-token'));
+        expect(
+          AppSettingsService.handedness.value,
+          equals(HandednessMode.left),
+        );
+        expect(
+          AppSettingsService.titleLanguage.value,
+          equals(TitleLanguage.english),
+        );
+
+        expect(
+          prefs.getString(AppSettingsService.handednessPrefKey),
+          equals('left'),
+        );
+        expect(
+          prefs.getString(AppSettingsService.titleLanguagePrefKey),
+          equals('ENGLISH'),
+        );
+        expect(prefs.getString('seen_story_activity_ids_v1'), '{"42":10}');
+        expect(prefs.getStringList('cached_anime_custom_lists'), <String>[
+          'Fav',
+        ]);
+        expect(prefs.getStringList('cached_manga_custom_lists'), <String>[
+          'Read',
+        ]);
+        expect(prefs.containsKey('cached_viewer_profile'), isFalse);
+
+        expect(
+          identical(
+            docBefore,
+            AnilistMarkdown.parseMarkdown('Hello **world**'),
+          ),
+          isFalse,
+        );
+
+        expect(await store.readRaw(CacheNamespace.mediaDetails, '101'), isNull);
+        expect(
+          (await store.readRaw(CacheNamespace.viewer, 'self'))?.bytes,
+          equals(<int>[42]),
+        );
+
+        store.resetForTesting();
+        expect(await store.readRaw(CacheNamespace.mediaDetails, '101'), isNull);
+        expect(
+          (await store.readRaw(CacheNamespace.viewer, 'self'))?.bytes,
+          equals(<int>[42]),
+        );
+
+        await AppSettingsService.clearSessionForSignOut();
+        expect(await AuthService.getRawToken(), isNull);
+        expect(await store.readRaw(CacheNamespace.viewer, 'self'), isNull);
+        expect(prefs.containsKey('seen_story_activity_ids_v1'), isFalse);
+        expect(prefs.containsKey('cached_anime_custom_lists'), isFalse);
+        expect(prefs.containsKey('cached_manga_custom_lists'), isFalse);
       },
     );
   });
