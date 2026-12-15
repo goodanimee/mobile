@@ -42,6 +42,8 @@ func UpdateUserOptions(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C
 		setPtr(variables, "titleLanguage", req.TitleLanguage)
 		setPtr(variables, "staffNameLanguage", req.StaffNameLanguage)
 		setPtr(variables, "displayAdultContent", req.DisplayAdultContent)
+		setPtr(variables, "includeAdultContentInSearch", req.IncludeAdultContentInSearch)
+		setPtr(variables, "displayAdultActivities", req.DisplayAdultActivities)
 		if len(variables) == 0 {
 			return nil
 		}
@@ -52,8 +54,12 @@ func UpdateUserOptions(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C
 		if data.UpdateUser.Options != nil {
 			resp.TitleLanguage = data.UpdateUser.Options.TitleLanguage
 			resp.StaffNameLanguage = data.UpdateUser.Options.StaffNameLanguage
-			val := data.UpdateUser.Options.DisplayAdultContent
-			resp.DisplayAdultContent = &val
+			displayAdult := data.UpdateUser.Options.DisplayAdultContent
+			resp.DisplayAdultContent = &displayAdult
+			includeAdultInSearch := data.UpdateUser.Options.IncludeAdultContentInSearch
+			resp.IncludeAdultContentInSearch = &includeAdultInSearch
+			displayAdultActivities := data.UpdateUser.Options.DisplayAdultActivities
+			resp.DisplayAdultActivities = &displayAdultActivities
 		}
 		return nil
 	})

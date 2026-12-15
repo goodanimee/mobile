@@ -2586,11 +2586,31 @@ const UpdateUserOptionsRequest$json = {
       '10': 'displayAdultContent',
       '17': true
     },
+    {
+      '1': 'include_adult_content_in_search',
+      '3': 4,
+      '4': 1,
+      '5': 8,
+      '9': 3,
+      '10': 'includeAdultContentInSearch',
+      '17': true
+    },
+    {
+      '1': 'display_adult_activities',
+      '3': 5,
+      '4': 1,
+      '5': 8,
+      '9': 4,
+      '10': 'displayAdultActivities',
+      '17': true
+    },
   ],
   '8': [
     {'1': '_title_language'},
     {'1': '_staff_name_language'},
     {'1': '_display_adult_content'},
+    {'1': '_include_adult_content_in_search'},
+    {'1': '_display_adult_activities'},
   ],
 };
 
@@ -2599,8 +2619,12 @@ final $typed_data.Uint8List updateUserOptionsRequestDescriptor = $convert.base64
     'ChhVcGRhdGVVc2VyT3B0aW9uc1JlcXVlc3QSKgoOdGl0bGVfbGFuZ3VhZ2UYASABKAlIAFINdG'
     'l0bGVMYW5ndWFnZYgBARIzChNzdGFmZl9uYW1lX2xhbmd1YWdlGAIgASgJSAFSEXN0YWZmTmFt'
     'ZUxhbmd1YWdliAEBEjcKFWRpc3BsYXlfYWR1bHRfY29udGVudBgDIAEoCEgCUhNkaXNwbGF5QW'
-    'R1bHRDb250ZW50iAEBQhEKD190aXRsZV9sYW5ndWFnZUIWChRfc3RhZmZfbmFtZV9sYW5ndWFn'
-    'ZUIYChZfZGlzcGxheV9hZHVsdF9jb250ZW50');
+    'R1bHRDb250ZW50iAEBEkkKH2luY2x1ZGVfYWR1bHRfY29udGVudF9pbl9zZWFyY2gYBCABKAhI'
+    'A1IbaW5jbHVkZUFkdWx0Q29udGVudEluU2VhcmNoiAEBEj0KGGRpc3BsYXlfYWR1bHRfYWN0aX'
+    'ZpdGllcxgFIAEoCEgEUhZkaXNwbGF5QWR1bHRBY3Rpdml0aWVziAEBQhEKD190aXRsZV9sYW5n'
+    'dWFnZUIWChRfc3RhZmZfbmFtZV9sYW5ndWFnZUIYChZfZGlzcGxheV9hZHVsdF9jb250ZW50Qi'
+    'IKIF9pbmNsdWRlX2FkdWx0X2NvbnRlbnRfaW5fc2VhcmNoQhsKGV9kaXNwbGF5X2FkdWx0X2Fj'
+    'dGl2aXRpZXM=');
 
 @$core.Deprecated('Use updateUserOptionsResponseDescriptor instead')
 const UpdateUserOptionsResponse$json = {
@@ -2624,9 +2648,29 @@ const UpdateUserOptionsResponse$json = {
       '10': 'displayAdultContent',
       '17': true
     },
+    {
+      '1': 'include_adult_content_in_search',
+      '3': 5,
+      '4': 1,
+      '5': 8,
+      '9': 1,
+      '10': 'includeAdultContentInSearch',
+      '17': true
+    },
+    {
+      '1': 'display_adult_activities',
+      '3': 6,
+      '4': 1,
+      '5': 8,
+      '9': 2,
+      '10': 'displayAdultActivities',
+      '17': true
+    },
   ],
   '8': [
     {'1': '_display_adult_content'},
+    {'1': '_include_adult_content_in_search'},
+    {'1': '_display_adult_activities'},
   ],
 };
 
@@ -2635,4 +2679,8 @@ final $typed_data.Uint8List updateUserOptionsResponseDescriptor = $convert.base6
     'ChlVcGRhdGVVc2VyT3B0aW9uc1Jlc3BvbnNlEiUKDnRpdGxlX2xhbmd1YWdlGAEgASgJUg10aX'
     'RsZUxhbmd1YWdlEhQKBWVycm9yGAIgASgJUgVlcnJvchIuChNzdGFmZl9uYW1lX2xhbmd1YWdl'
     'GAMgASgJUhFzdGFmZk5hbWVMYW5ndWFnZRI3ChVkaXNwbGF5X2FkdWx0X2NvbnRlbnQYBCABKA'
-    'hIAFITZGlzcGxheUFkdWx0Q29udGVudIgBAUIYChZfZGlzcGxheV9hZHVsdF9jb250ZW50');
+    'hIAFITZGlzcGxheUFkdWx0Q29udGVudIgBARJJCh9pbmNsdWRlX2FkdWx0X2NvbnRlbnRfaW5f'
+    'c2VhcmNoGAUgASgISAFSG2luY2x1ZGVBZHVsdENvbnRlbnRJblNlYXJjaIgBARI9ChhkaXNwbG'
+    'F5X2FkdWx0X2FjdGl2aXRpZXMYBiABKAhIAlIWZGlzcGxheUFkdWx0QWN0aXZpdGllc4gBAUIY'
+    'ChZfZGlzcGxheV9hZHVsdF9jb250ZW50QiIKIF9pbmNsdWRlX2FkdWx0X2NvbnRlbnRfaW5fc2'
+    'VhcmNoQhsKGV9kaXNwbGF5X2FkdWx0X2FjdGl2aXRpZXM=');

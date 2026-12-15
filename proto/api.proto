@@ -638,6 +638,8 @@ message UpdateUserOptionsRequest {
   optional string title_language = 1;
   optional string staff_name_language = 2;
   optional bool display_adult_content = 3;
+  optional bool include_adult_content_in_search = 4;
+  optional bool display_adult_activities = 5;
 }
 
 message UpdateUserOptionsResponse {
@@ -645,6 +647,8 @@ message UpdateUserOptionsResponse {
   string error = 2;
   string staff_name_language = 3;
   optional bool display_adult_content = 4;
+  optional bool include_adult_content_in_search = 5;
+  optional bool display_adult_activities = 6;
 }
 
 

@@ -1,10 +1,12 @@
-mutation UpdateUserOptions($titleLanguage: UserTitleLanguage, $staffNameLanguage: UserStaffNameLanguage, $displayAdultContent: Boolean) {
-  UpdateUser(titleLanguage: $titleLanguage, staffNameLanguage: $staffNameLanguage, displayAdultContent: $displayAdultContent) {
+mutation UpdateUserOptions($titleLanguage: UserTitleLanguage, $staffNameLanguage: UserStaffNameLanguage, $displayAdultContent: Boolean, $includeAdultContentInSearch: Boolean, $displayAdultActivities: Boolean) {
+  UpdateUser(titleLanguage: $titleLanguage, staffNameLanguage: $staffNameLanguage, displayAdultContent: $displayAdultContent, includeAdultContentInSearch: $includeAdultContentInSearch, displayAdultActivities: $displayAdultActivities) {
     id
     options {
       titleLanguage
       staffNameLanguage
       displayAdultContent
+      includeAdultContentInSearch
+      displayAdultActivities
     }
   }
 }

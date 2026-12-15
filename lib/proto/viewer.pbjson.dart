@@ -78,6 +78,20 @@ const Viewer$json = {
       '5': 8,
       '10': 'displayAdultContent'
     },
+    {
+      '1': 'include_adult_content_in_search',
+      '3': 11,
+      '4': 1,
+      '5': 8,
+      '10': 'includeAdultContentInSearch'
+    },
+    {
+      '1': 'display_adult_activities',
+      '3': 12,
+      '4': 1,
+      '5': 8,
+      '10': 'displayAdultActivities'
+    },
   ],
 };
 
@@ -90,4 +104,6 @@ final $typed_data.Uint8List viewerDescriptor = $convert.base64Decode(
     'cmVhZF9ub3RpZmljYXRpb25fY291bnQYByABKAVSF3VucmVhZE5vdGlmaWNhdGlvbkNvdW50Ei'
     'UKDnRpdGxlX2xhbmd1YWdlGAggASgJUg10aXRsZUxhbmd1YWdlEi4KE3N0YWZmX25hbWVfbGFu'
     'Z3VhZ2UYCSABKAlSEXN0YWZmTmFtZUxhbmd1YWdlEjIKFWRpc3BsYXlfYWR1bHRfY29udGVudB'
-    'gKIAEoCFITZGlzcGxheUFkdWx0Q29udGVudA==');
+    'gKIAEoCFITZGlzcGxheUFkdWx0Q29udGVudBJECh9pbmNsdWRlX2FkdWx0X2NvbnRlbnRfaW5f'
+    'c2VhcmNoGAsgASgIUhtpbmNsdWRlQWR1bHRDb250ZW50SW5TZWFyY2gSOAoYZGlzcGxheV9hZH'
+    'VsdF9hY3Rpdml0aWVzGAwgASgIUhZkaXNwbGF5QWR1bHRBY3Rpdml0aWVz');

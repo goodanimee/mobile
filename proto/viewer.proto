@@ -19,4 +19,6 @@ message Viewer {
   string title_language = 8;
   string staff_name_language = 9;
   bool display_adult_content = 10;
+  bool include_adult_content_in_search = 11;
+  bool display_adult_activities = 12;
 }

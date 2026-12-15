@@ -8423,12 +8423,18 @@ class UpdateUserOptionsRequest extends $pb.GeneratedMessage {
     $core.String? titleLanguage,
     $core.String? staffNameLanguage,
     $core.bool? displayAdultContent,
+    $core.bool? includeAdultContentInSearch,
+    $core.bool? displayAdultActivities,
   }) {
     final result = UpdateUserOptionsRequest._();
     if (titleLanguage != null) result.titleLanguage = titleLanguage;
     if (staffNameLanguage != null) result.staffNameLanguage = staffNameLanguage;
     if (displayAdultContent != null)
       result.displayAdultContent = displayAdultContent;
+    if (includeAdultContentInSearch != null)
+      result.includeAdultContentInSearch = includeAdultContentInSearch;
+    if (displayAdultActivities != null)
+      result.displayAdultActivities = displayAdultActivities;
     return result;
   }
 
@@ -8448,6 +8454,8 @@ class UpdateUserOptionsRequest extends $pb.GeneratedMessage {
     ..aOS(1, _omitFieldNames ? '' : 'titleLanguage')
     ..aOS(2, _omitFieldNames ? '' : 'staffNameLanguage')
     ..aOB(3, _omitFieldNames ? '' : 'displayAdultContent')
+    ..aOB(4, _omitFieldNames ? '' : 'includeAdultContentInSearch')
+    ..aOB(5, _omitFieldNames ? '' : 'displayAdultActivities')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -8501,6 +8509,24 @@ class UpdateUserOptionsRequest extends $pb.GeneratedMessage {
   $core.bool hasDisplayAdultContent() => $_has(2);
   @$pb.TagNumber(3)
   void clearDisplayAdultContent() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.bool get includeAdultContentInSearch => $_getBF(3);
+  @$pb.TagNumber(4)
+  set includeAdultContentInSearch($core.bool value) => $_setBool(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasIncludeAdultContentInSearch() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearIncludeAdultContentInSearch() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.bool get displayAdultActivities => $_getBF(4);
+  @$pb.TagNumber(5)
+  set displayAdultActivities($core.bool value) => $_setBool(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasDisplayAdultActivities() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearDisplayAdultActivities() => $_clearField(5);
 }
 
 class UpdateUserOptionsResponse extends $pb.GeneratedMessage {
@@ -8509,6 +8535,8 @@ class UpdateUserOptionsResponse extends $pb.GeneratedMessage {
     $core.String? error,
     $core.String? staffNameLanguage,
     $core.bool? displayAdultContent,
+    $core.bool? includeAdultContentInSearch,
+    $core.bool? displayAdultActivities,
   }) {
     final result = UpdateUserOptionsResponse._();
     if (titleLanguage != null) result.titleLanguage = titleLanguage;
@@ -8516,6 +8544,10 @@ class UpdateUserOptionsResponse extends $pb.GeneratedMessage {
     if (staffNameLanguage != null) result.staffNameLanguage = staffNameLanguage;
     if (displayAdultContent != null)
       result.displayAdultContent = displayAdultContent;
+    if (includeAdultContentInSearch != null)
+      result.includeAdultContentInSearch = includeAdultContentInSearch;
+    if (displayAdultActivities != null)
+      result.displayAdultActivities = displayAdultActivities;
     return result;
   }
 
@@ -8536,6 +8568,8 @@ class UpdateUserOptionsResponse extends $pb.GeneratedMessage {
     ..aOS(2, _omitFieldNames ? '' : 'error')
     ..aOS(3, _omitFieldNames ? '' : 'staffNameLanguage')
     ..aOB(4, _omitFieldNames ? '' : 'displayAdultContent')
+    ..aOB(5, _omitFieldNames ? '' : 'includeAdultContentInSearch')
+    ..aOB(6, _omitFieldNames ? '' : 'displayAdultActivities')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -8599,6 +8633,24 @@ class UpdateUserOptionsResponse extends $pb.GeneratedMessage {
   $core.bool hasDisplayAdultContent() => $_has(3);
   @$pb.TagNumber(4)
   void clearDisplayAdultContent() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.bool get includeAdultContentInSearch => $_getBF(4);
+  @$pb.TagNumber(5)
+  set includeAdultContentInSearch($core.bool value) => $_setBool(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasIncludeAdultContentInSearch() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearIncludeAdultContentInSearch() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.bool get displayAdultActivities => $_getBF(5);
+  @$pb.TagNumber(6)
+  set displayAdultActivities($core.bool value) => $_setBool(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasDisplayAdultActivities() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearDisplayAdultActivities() => $_clearField(6);
 }
 
 const $core.bool _omitFieldNames =

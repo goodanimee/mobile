@@ -11,6 +11,8 @@ query Viewer {
       titleLanguage
       staffNameLanguage
       displayAdultContent
+      includeAdultContentInSearch
+      displayAdultActivities
     }
     mediaListOptions {
       animeList {

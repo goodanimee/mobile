@@ -85,6 +85,8 @@ class Viewer extends $pb.GeneratedMessage {
     $core.String? titleLanguage,
     $core.String? staffNameLanguage,
     $core.bool? displayAdultContent,
+    $core.bool? includeAdultContentInSearch,
+    $core.bool? displayAdultActivities,
   }) {
     final result = Viewer._();
     if (id != null) result.id = id;
@@ -101,6 +103,10 @@ class Viewer extends $pb.GeneratedMessage {
     if (staffNameLanguage != null) result.staffNameLanguage = staffNameLanguage;
     if (displayAdultContent != null)
       result.displayAdultContent = displayAdultContent;
+    if (includeAdultContentInSearch != null)
+      result.includeAdultContentInSearch = includeAdultContentInSearch;
+    if (displayAdultActivities != null)
+      result.displayAdultActivities = displayAdultActivities;
     return result;
   }
 
@@ -128,6 +134,8 @@ class Viewer extends $pb.GeneratedMessage {
     ..aOS(8, _omitFieldNames ? '' : 'titleLanguage')
     ..aOS(9, _omitFieldNames ? '' : 'staffNameLanguage')
     ..aOB(10, _omitFieldNames ? '' : 'displayAdultContent')
+    ..aOB(11, _omitFieldNames ? '' : 'includeAdultContentInSearch')
+    ..aOB(12, _omitFieldNames ? '' : 'displayAdultActivities')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -229,6 +237,24 @@ class Viewer extends $pb.GeneratedMessage {
   $core.bool hasDisplayAdultContent() => $_has(9);
   @$pb.TagNumber(10)
   void clearDisplayAdultContent() => $_clearField(10);
+
+  @$pb.TagNumber(11)
+  $core.bool get includeAdultContentInSearch => $_getBF(10);
+  @$pb.TagNumber(11)
+  set includeAdultContentInSearch($core.bool value) => $_setBool(10, value);
+  @$pb.TagNumber(11)
+  $core.bool hasIncludeAdultContentInSearch() => $_has(10);
+  @$pb.TagNumber(11)
+  void clearIncludeAdultContentInSearch() => $_clearField(11);
+
+  @$pb.TagNumber(12)
+  $core.bool get displayAdultActivities => $_getBF(11);
+  @$pb.TagNumber(12)
+  set displayAdultActivities($core.bool value) => $_setBool(11, value);
+  @$pb.TagNumber(12)
+  $core.bool hasDisplayAdultActivities() => $_has(11);
+  @$pb.TagNumber(12)
+  void clearDisplayAdultActivities() => $_clearField(12);
 }
 
 const $core.bool _omitFieldNames =
