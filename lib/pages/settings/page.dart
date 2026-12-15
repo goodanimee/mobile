@@ -3,204 +3,18 @@ import 'dart:async';
 import 'package:goodanime/components/feedback/feedback.dart';
 import 'package:goodanime/components/navigation/navigation.dart';
 import 'package:goodanime/components/settings/settings.dart';
-import 'package:goodanime/models/common/common.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../api/ffi_core.dart';
-import '../../services/app_settings_service.dart';
 import '../../services/update_service.dart';
-import '../../services/user_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_navigation.dart';
 import '../../utils/semver.dart';
+import 'utils/settings_options.dart';
 import 'widgets/discover_layout_sheet.dart';
 import 'widgets/notification_preferences_sheet.dart';
 import 'widgets/settings_ui_widgets.dart';
-
-const List<SettingsPickerOption> _activityMergeTimeOptions = [
-  (value: '0', label: 'Never', subtitle: null),
-  (value: '30', label: '30 minutes', subtitle: null),
-  (value: '60', label: '1 hour', subtitle: null),
-  (value: '120', label: '2 hours', subtitle: null),
-  (value: '180', label: '3 hours', subtitle: null),
-  (value: '360', label: '6 hours', subtitle: null),
-  (value: '720', label: '12 hours', subtitle: null),
-  (value: '1440', label: '1 day', subtitle: null),
-  (value: '2880', label: '2 days', subtitle: null),
-  (value: '4320', label: '3 days', subtitle: null),
-  (value: '10080', label: '1 week', subtitle: null),
-  (value: '20160', label: '2 weeks', subtitle: null),
-  (value: 'always', label: 'Always', subtitle: null),
-];
-
-const List<SettingsPickerOption> _defaultLaunchTabOptions = [
-  (value: 'resume', label: 'Resume Last', subtitle: null),
-  (value: 'home', label: 'Home', subtitle: null),
-  (value: 'anime', label: 'Anime List', subtitle: null),
-  (value: 'manga', label: 'Manga List', subtitle: null),
-  (value: 'search', label: 'Search', subtitle: null),
-  (value: 'profile', label: 'Profile', subtitle: null),
-];
-
-const List<SettingsPickerOption> _timezoneOptions = [
-  (
-    value: 'device',
-    label: 'Use Device Timezone',
-    subtitle: 'Follow your system clock offset automatically',
-  ),
-  (
-    value: '-12:00',
-    label: 'UTC-12:00 (IDLW)',
-    subtitle: 'Baker Island, Howland Island',
-  ),
-  (value: '-11:00', label: 'UTC-11:00 (SST)', subtitle: 'American Samoa, Niue'),
-  (value: '-10:00', label: 'UTC-10:00 (HST)', subtitle: 'Hawaii, Honolulu'),
-  (value: '-09:00', label: 'UTC-09:00 (AKST)', subtitle: 'Alaska, Anchorage'),
-  (
-    value: '-08:00',
-    label: 'UTC-08:00 (PST)',
-    subtitle: 'Pacific Time - Los Angeles, Vancouver',
-  ),
-  (
-    value: '-07:00',
-    label: 'UTC-07:00 (MST)',
-    subtitle: 'Mountain Time - Denver, Phoenix',
-  ),
-  (
-    value: '-06:00',
-    label: 'UTC-06:00 (CST)',
-    subtitle: 'Central Time - Chicago, Mexico City',
-  ),
-  (
-    value: '-05:00',
-    label: 'UTC-05:00 (EST)',
-    subtitle: 'Eastern Time - New York, Toronto',
-  ),
-  (
-    value: '-04:00',
-    label: 'UTC-04:00 (AST)',
-    subtitle: 'Atlantic Time - Halifax, Santiago',
-  ),
-  (
-    value: '-03:30',
-    label: 'UTC-03:30 (NST)',
-    subtitle: "Newfoundland - St. John's",
-  ),
-  (
-    value: '-03:00',
-    label: 'UTC-03:00 (BRT/ART)',
-    subtitle: 'Sao Paulo, Buenos Aires',
-  ),
-  (
-    value: '-02:00',
-    label: 'UTC-02:00 (GST)',
-    subtitle: 'South Georgia, Fernando de Noronha',
-  ),
-  (value: '-01:00', label: 'UTC-01:00 (AZOT)', subtitle: 'Azores, Cape Verde'),
-  (
-    value: '+00:00',
-    label: 'UTC+00:00 (UTC/GMT)',
-    subtitle: 'London, Dublin, Lisbon',
-  ),
-  (
-    value: '+01:00',
-    label: 'UTC+01:00 (CET)',
-    subtitle: 'Central European - Paris, Berlin, Madrid',
-  ),
-  (
-    value: '+02:00',
-    label: 'UTC+02:00 (EET)',
-    subtitle: 'Eastern European - Athens, Cairo, Johannesburg',
-  ),
-  (
-    value: '+03:00',
-    label: 'UTC+03:00 (MSK/AST)',
-    subtitle: 'Moscow, Istanbul, Riyadh',
-  ),
-  (
-    value: '+03:30',
-    label: 'UTC+03:30 (IRST)',
-    subtitle: 'Iran Standard Time - Tehran',
-  ),
-  (
-    value: '+04:00',
-    label: 'UTC+04:00 (GST)',
-    subtitle: 'Gulf Standard Time - Dubai, Baku',
-  ),
-  (
-    value: '+04:30',
-    label: 'UTC+04:30 (AFT)',
-    subtitle: 'Afghanistan Time - Kabul',
-  ),
-  (
-    value: '+05:00',
-    label: 'UTC+05:00 (PKT)',
-    subtitle: 'Pakistan Standard Time - Karachi, Tashkent',
-  ),
-  (
-    value: '+05:30',
-    label: 'UTC+05:30 (IST)',
-    subtitle: 'India Standard Time - Mumbai, New Delhi',
-  ),
-  (
-    value: '+05:45',
-    label: 'UTC+05:45 (NPT)',
-    subtitle: 'Nepal Time - Kathmandu',
-  ),
-  (
-    value: '+06:00',
-    label: 'UTC+06:00 (BST)',
-    subtitle: 'Bangladesh Standard Time - Dhaka, Almaty',
-  ),
-  (
-    value: '+06:30',
-    label: 'UTC+06:30 (MMT)',
-    subtitle: 'Myanmar Time - Yangon',
-  ),
-  (
-    value: '+07:00',
-    label: 'UTC+07:00 (ICT)',
-    subtitle: 'Indochina Time - Bangkok, Jakarta, Hanoi',
-  ),
-  (
-    value: '+08:00',
-    label: 'UTC+08:00 (CST/SGT)',
-    subtitle: 'Beijing, Singapore, Manila, Perth',
-  ),
-  (
-    value: '+09:00',
-    label: 'UTC+09:00 (JST/KST)',
-    subtitle: 'Japan & Korea - Tokyo, Seoul',
-  ),
-  (
-    value: '+09:30',
-    label: 'UTC+09:30 (ACST)',
-    subtitle: 'Australian Central - Adelaide, Darwin',
-  ),
-  (
-    value: '+10:00',
-    label: 'UTC+10:00 (AEST)',
-    subtitle: 'Australian Eastern - Sydney, Melbourne',
-  ),
-  (
-    value: '+11:00',
-    label: 'UTC+11:00 (SBT)',
-    subtitle: 'Solomon Islands, Noumea',
-  ),
-  (
-    value: '+12:00',
-    label: 'UTC+12:00 (NZST)',
-    subtitle: 'New Zealand - Auckland, Fiji',
-  ),
-  (value: '+13:00', label: 'UTC+13:00 (TOT)', subtitle: 'Tonga, Samoa'),
-  (
-    value: '+14:00',
-    label: 'UTC+14:00 (LINT)',
-    subtitle: 'Line Islands - Kiritimati',
-  ),
-];
 
 /// Full application settings page organized by Appearance, Behavior, Privacy, and System.
 class SettingsPage extends StatefulWidget {
@@ -215,14 +29,16 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
-  late final TitleLanguage _initialTitleLanguage;
-  late final StaffNameLanguage _initialStaffNameLanguage;
-  late final bool _initialDisplayAdultContent;
-  late final bool _initialIncludeAdultContentInSearch;
-  late final bool _initialDisplayAdultActivities;
+  late final AnilistSettingsSyncSnapshot _syncSnapshot;
 
   bool _didSignOut = false;
+  bool _isCheckingUpdates = false;
   String _currentVersion = '';
+
+  static final Listenable _updateListenable = Listenable.merge([
+    UpdateService.availableUpdate,
+    UpdateService.latestCheckedVersion,
+  ]);
 
   String _displaySize = 'normal';
   String _timezone = 'device';
@@ -236,82 +52,16 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   void initState() {
     super.initState();
-    _initialTitleLanguage = AppSettingsService.titleLanguage.value;
-    _initialStaffNameLanguage = AppSettingsService.staffNameLanguage.value;
-    _initialDisplayAdultContent = AppSettingsService.displayAdultContent.value;
-    _initialIncludeAdultContentInSearch =
-        AppSettingsService.includeAdultContentInSearch.value;
-    _initialDisplayAdultActivities =
-        AppSettingsService.displayAdultActivities.value;
+    _syncSnapshot = AnilistSettingsSyncSnapshot.capture();
     unawaited(_loadCurrentVersion());
   }
 
   @override
   void dispose() {
     if (!_didSignOut) {
-      final currentTitle = AppSettingsService.titleLanguage.value;
-      final currentStaff = AppSettingsService.staffNameLanguage.value;
-      final currentAdult = AppSettingsService.displayAdultContent.value;
-      final currentAdultSearch =
-          AppSettingsService.includeAdultContentInSearch.value;
-      final currentAdultActivities =
-          AppSettingsService.displayAdultActivities.value;
-
-      final changedTitle = currentTitle != _initialTitleLanguage
-          ? currentTitle
-          : null;
-      final changedStaff = currentStaff != _initialStaffNameLanguage
-          ? currentStaff
-          : null;
-      final changedAdult = currentAdult != _initialDisplayAdultContent
-          ? currentAdult
-          : null;
-      final changedAdultSearch =
-          currentAdultSearch != _initialIncludeAdultContentInSearch
-          ? currentAdultSearch
-          : null;
-      final changedAdultActivities =
-          currentAdultActivities != _initialDisplayAdultActivities
-          ? currentAdultActivities
-          : null;
-
-      if (changedTitle != null ||
-          changedStaff != null ||
-          changedAdult != null ||
-          changedAdultSearch != null ||
-          changedAdultActivities != null) {
-        unawaited(
-          _syncUserOptions(
-            titleLanguage: changedTitle,
-            staffNameLanguage: changedStaff,
-            displayAdultContent: changedAdult,
-            includeAdultContentInSearch: changedAdultSearch,
-            displayAdultActivities: changedAdultActivities,
-          ),
-        );
-      }
+      unawaited(_syncSnapshot.syncIfChanged());
     }
     super.dispose();
-  }
-
-  static Future<void> _syncUserOptions({
-    TitleLanguage? titleLanguage,
-    StaffNameLanguage? staffNameLanguage,
-    bool? displayAdultContent,
-    bool? includeAdultContentInSearch,
-    bool? displayAdultActivities,
-  }) async {
-    try {
-      await UserService.updateUserOptions(
-        titleLanguage: titleLanguage,
-        staffNameLanguage: staffNameLanguage,
-        displayAdultContent: displayAdultContent,
-        includeAdultContentInSearch: includeAdultContentInSearch,
-        displayAdultActivities: displayAdultActivities,
-      );
-    } on RateLimitException {
-      AppNavigation.showRateLimitToast();
-    } catch (_) {}
   }
 
   Future<void> _loadCurrentVersion() async {
@@ -332,7 +82,7 @@ class _SettingsPageState extends State<SettingsPage> {
       context,
       title: 'Timezone',
       syncsWithAnilist: true,
-      options: _timezoneOptions,
+      options: timezoneOptions,
       selectedValue: _timezone,
     );
     if (!mounted || selected == null) return;
@@ -344,7 +94,7 @@ class _SettingsPageState extends State<SettingsPage> {
       context,
       title: 'Activity Merge Time',
       syncsWithAnilist: true,
-      options: _activityMergeTimeOptions,
+      options: activityMergeTimeOptions,
       selectedValue: _activityMergeTime,
     );
     if (!mounted || selected == null) return;
@@ -355,7 +105,7 @@ class _SettingsPageState extends State<SettingsPage> {
     final selected = await SettingsOptionPickerSheet.show(
       context,
       title: 'Default Launch Tab',
-      options: _defaultLaunchTabOptions,
+      options: defaultLaunchTabOptions,
       selectedValue: _defaultLaunchTab,
     );
     if (!mounted || selected == null) return;
@@ -389,8 +139,24 @@ class _SettingsPageState extends State<SettingsPage> {
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
-  void _handleCheckForUpdates() {
-    AppNavigation.showSnackBar('Check for updates will be wired next');
+  Future<void> _handleCheckForUpdates() async {
+    if (_isCheckingUpdates) return;
+    setState(() => _isCheckingUpdates = true);
+    final result = await UpdateService.checkForUpdateManually();
+    if (!mounted) return;
+    setState(() => _isCheckingUpdates = false);
+    switch (result.status) {
+      case UpdateCheckStatus.updateAvailable:
+        if (result.release != null) {
+          unawaited(UpdateDialog.show(context, result.release!));
+        }
+      case UpdateCheckStatus.upToDate:
+        AppNavigation.showSnackBar('You are on the latest version');
+      case UpdateCheckStatus.failed:
+        AppNavigation.showSnackBar(
+          'Could not check for updates. Please try again.',
+        );
+    }
   }
 
   Future<void> _handleClearCacheTap() async {
@@ -510,123 +276,19 @@ class _SettingsPageState extends State<SettingsPage> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      SettingsCard(
-                        child: ValueListenableBuilder<HandednessMode>(
-                          valueListenable: AppSettingsService.handedness,
-                          builder: (context, handedness, _) {
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const SettingsTitleHeader(
-                                  title: 'Button position',
-                                ),
-                                const SizedBox(height: 10),
-                                SettingsSegmentedControl<HandednessMode>(
-                                  options: const [
-                                    (value: HandednessMode.left, label: 'Left'),
-                                    (
-                                      value: HandednessMode.right,
-                                      label: 'Right',
-                                    ),
-                                  ],
-                                  selectedValue: handedness,
-                                  onChanged: (selected) => unawaited(
-                                    AppSettingsService.setHandedness(selected),
-                                  ),
-                                ),
-                              ],
-                            );
-                          },
-                        ),
-                      ),
+                      const ButtonPositionSettingsCard(),
                       const SizedBox(height: 24),
                       const SettingsSectionHeader(title: 'Behavior'),
-                      SettingsCard(
-                        child: ValueListenableBuilder<TitleLanguage>(
-                          valueListenable: AppSettingsService.titleLanguage,
-                          builder: (context, titleLanguage, _) {
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const SettingsTitleHeader(
-                                  title: 'Media Title Language',
-                                  syncsWithAnilist: true,
-                                ),
-                                const SizedBox(height: 10),
-                                SettingsSegmentedControl<TitleLanguage>(
-                                  options: const [
-                                    (
-                                      value: TitleLanguage.native,
-                                      label: 'Native',
-                                    ),
-                                    (
-                                      value: TitleLanguage.romaji,
-                                      label: 'Romaji',
-                                    ),
-                                    (
-                                      value: TitleLanguage.english,
-                                      label: 'English',
-                                    ),
-                                  ],
-                                  selectedValue: titleLanguage,
-                                  onChanged: (selected) => unawaited(
-                                    AppSettingsService.setTitleLanguage(
-                                      selected,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            );
-                          },
-                        ),
-                      ),
+                      const TitleLanguageSettingsCard(),
                       const SizedBox(height: 12),
-                      SettingsCard(
-                        child: ValueListenableBuilder<StaffNameLanguage>(
-                          valueListenable: AppSettingsService.staffNameLanguage,
-                          builder: (context, staffNameLanguage, _) {
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const SettingsTitleHeader(
-                                  title: 'Staff & Character Names',
-                                  syncsWithAnilist: true,
-                                ),
-                                const SizedBox(height: 10),
-                                SettingsSegmentedControl<StaffNameLanguage>(
-                                  options: const [
-                                    (
-                                      value: StaffNameLanguage.native,
-                                      label: 'Native',
-                                    ),
-                                    (
-                                      value: StaffNameLanguage.romaji,
-                                      label: 'Romaji',
-                                    ),
-                                    (
-                                      value: StaffNameLanguage.romajiWestern,
-                                      label: 'Western',
-                                    ),
-                                  ],
-                                  selectedValue: staffNameLanguage,
-                                  onChanged: (selected) => unawaited(
-                                    AppSettingsService.setStaffNameLanguage(
-                                      selected,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            );
-                          },
-                        ),
-                      ),
+                      const StaffNameLanguageSettingsCard(),
                       const SizedBox(height: 12),
                       const AdultContentSettingsCard(),
                       const SizedBox(height: 12),
                       SettingsActionCard(
                         title: 'Timezone',
                         syncsWithAnilist: true,
-                        valueText: _labelForOption(_timezoneOptions, _timezone),
+                        valueText: _labelForOption(timezoneOptions, _timezone),
                         onTap: () => unawaited(_pickTimezone()),
                       ),
                       const SizedBox(height: 12),
@@ -634,7 +296,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         title: 'Activity Merge Time',
                         syncsWithAnilist: true,
                         valueText: _labelForOption(
-                          _activityMergeTimeOptions,
+                          activityMergeTimeOptions,
                           _activityMergeTime,
                         ),
                         onTap: () => unawaited(_pickActivityMergeTime()),
@@ -643,7 +305,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       SettingsActionCard(
                         title: 'Default Launch Tab',
                         valueText: _labelForOption(
-                          _defaultLaunchTabOptions,
+                          defaultLaunchTabOptions,
                           _defaultLaunchTab,
                         ),
                         onTap: () => unawaited(_pickDefaultLaunchTab()),
@@ -700,15 +362,21 @@ class _SettingsPageState extends State<SettingsPage> {
                         title: 'App Version & System',
                       ),
                       SettingsCard(
-                        child: ValueListenableBuilder<ReleaseInfo?>(
-                          valueListenable: UpdateService.availableUpdate,
-                          builder: (context, release, _) {
+                        child: AnimatedBuilder(
+                          animation: _updateListenable,
+                          builder: (context, _) {
+                            final release = UpdateService.availableUpdate.value;
+                            final latestChecked =
+                                UpdateService.latestCheckedVersion.value;
                             final currentLabel = _currentVersion.isNotEmpty
                                 ? 'v$_currentVersion'
                                 : '-';
                             final latestLabel = release != null
                                 ? 'v${SemVer.parse(release.tagName)}'
-                                : 'Not checked';
+                                : (latestChecked != null &&
+                                      latestChecked.isNotEmpty)
+                                ? 'v$latestChecked'
+                                : currentLabel;
 
                             return Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -729,10 +397,16 @@ class _SettingsPageState extends State<SettingsPage> {
                                           UpdateDialog.show(context, release),
                                         ),
                                       )
+                                    else if (_isCheckingUpdates)
+                                      const SettingsOutlineButton(
+                                        label: 'Checking...',
+                                        onTap: null,
+                                      )
                                     else
                                       SettingsOutlineButton(
                                         label: 'Check for updates',
-                                        onTap: _handleCheckForUpdates,
+                                        onTap: () =>
+                                            unawaited(_handleCheckForUpdates()),
                                       ),
                                   ],
                                 ),

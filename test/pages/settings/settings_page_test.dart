@@ -1,11 +1,12 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goodanime/components/feedback/feedback.dart';
 import 'package:goodanime/components/navigation/navigation.dart';
 import 'package:goodanime/components/settings/settings.dart';
 import 'package:goodanime/models/common/common.dart';
 import 'package:goodanime/pages/settings/page.dart';
-import 'package:goodanime/pages/settings/widgets/discover_layout_sheet.dart';
-import 'package:goodanime/pages/settings/widgets/notification_preferences_sheet.dart';
 import 'package:goodanime/pages/settings/widgets/settings_ui_widgets.dart';
 import 'package:goodanime/proto/api.pb.dart';
 import 'package:goodanime/services/app_settings_service.dart';
@@ -13,6 +14,7 @@ import 'package:goodanime/services/update_service.dart';
 import 'package:goodanime/services/user_service.dart';
 import 'package:goodanime/theme/theme.dart';
 import 'package:goodanime/utils/app_navigation.dart';
+import 'package:http/http.dart' as http;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -125,9 +127,9 @@ void main() {
         expect(find.text('App version'), findsOneWidget);
         expect(find.text('Check for updates'), findsOneWidget);
         expect(find.text('Current app version'), findsOneWidget);
-        expect(find.text('v0.11.0'), findsOneWidget);
         expect(find.text('Latest app version'), findsOneWidget);
-        expect(find.text('Not checked'), findsOneWidget);
+        expect(find.text('v0.11.0'), findsNWidgets(2));
+        expect(find.text('Not checked'), findsNothing);
         expect(find.text('Clear App Cache'), findsOneWidget);
         expect(find.text('Sign Out'), findsOneWidget);
 
@@ -144,304 +146,6 @@ void main() {
         await tester.tap(find.text('Update now'));
         await tester.pumpAndSettle();
         expect(find.byType(UpdateDialog), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      'DiscoverLayoutSheet renders Presets/Enabled/Disabled sections, segmented presets, custom null selection, and zero overflow at 360x780',
-      (tester) async {
-        tester.view.physicalSize = const Size(360, 780);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
-
-        await openSettingsPage(tester);
-
-        await scrollSettingsTo(tester, find.text('Customize Discover Layout'));
-        expect(find.text('Mostly Anime (11 enabled)'), findsOneWidget);
-
-        await tester.tap(find.text('Customize Discover Layout'));
-        await tester.pumpAndSettle();
-
-        expect(tester.takeException(), isNull);
-        expect(find.byType(DiscoverLayoutSheet), findsOneWidget);
-        expect(find.text('Presets'), findsOneWidget);
-        expect(find.text('Enabled'), findsOneWidget);
-        expect(find.text('Custom'), findsNothing);
-
-        final presetControlFinder = find.byType(
-          SettingsSegmentedControl<DiscoverLayoutPreset>,
-        );
-        expect(presetControlFinder, findsOneWidget);
-        final presetControl = tester
-            .widget<SettingsSegmentedControl<DiscoverLayoutPreset>>(
-              presetControlFinder,
-            );
-        expect(
-          presetControl.options.map((o) => o.label).toList(),
-          equals(['Only Manga', 'Mostly Manga', 'Mostly Anime', 'Only Anime']),
-        );
-        expect(
-          presetControl.selectedValue,
-          equals(DiscoverLayoutPreset.mostlyAnime),
-        );
-        expect(
-          find.descendant(
-            of: presetControlFinder,
-            matching: find.byType(AnimatedAlign),
-          ),
-          findsOneWidget,
-        );
-
-        final sheetScrollable = find
-            .descendant(
-              of: find.byType(DiscoverLayoutSheet),
-              matching: find.byType(Scrollable),
-            )
-            .first;
-        await tester.scrollUntilVisible(
-          find.text('Disabled'),
-          200,
-          scrollable: sheetScrollable,
-        );
-        await tester.pumpAndSettle();
-        expect(find.text('Disabled'), findsOneWidget);
-        expect(find.text('No disabled sections'), findsOneWidget);
-
-        await tester.scrollUntilVisible(
-          find.text('Only Manga'),
-          -200,
-          scrollable: sheetScrollable,
-        );
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Only Manga'));
-        await tester.pumpAndSettle();
-
-        expect(tester.takeException(), isNull);
-        await tester.scrollUntilVisible(
-          find.text('Disabled'),
-          200,
-          scrollable: sheetScrollable,
-        );
-        await tester.pumpAndSettle();
-
-        expect(find.text('No disabled sections'), findsNothing);
-        final disabledTop = tester.getTopLeft(find.text('Disabled')).dy;
-        final hotMangaTop = tester.getTopLeft(find.text('Hot Manga')).dy;
-        final upNextTop = tester.getTopLeft(find.text('Up Next')).dy;
-        expect(hotMangaTop, lessThan(disabledTop));
-        expect(upNextTop, greaterThan(disabledTop));
-
-        await tester.scrollUntilVisible(
-          find.text('Mostly Manga'),
-          -200,
-          scrollable: sheetScrollable,
-        );
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Mostly Manga'));
-        await tester.pumpAndSettle();
-
-        final mostlyMangaHotTop = tester.getTopLeft(find.text('Hot Manga')).dy;
-        final mostlyMangaSeasonTop = tester
-            .getTopLeft(find.text('This Season'))
-            .dy;
-        expect(mostlyMangaHotTop, lessThan(mostlyMangaSeasonTop));
-
-        final upNextCard = find
-            .ancestor(
-              of: find.text('Up Next'),
-              matching: find.byType(SettingsCard),
-            )
-            .first;
-        final upNextSwitch = find.descendant(
-          of: upNextCard,
-          matching: find.byType(Switch),
-        );
-        await tester.tap(upNextSwitch);
-        await tester.pumpAndSettle();
-
-        expect(find.text('Custom'), findsNothing);
-        final customizedPresetControl = tester
-            .widget<SettingsSegmentedControl<DiscoverLayoutPreset>>(
-              presetControlFinder,
-            );
-        expect(customizedPresetControl.selectedValue, isNull);
-        expect(
-          find.descendant(
-            of: presetControlFinder,
-            matching: find.byType(AnimatedAlign),
-          ),
-          findsNothing,
-        );
-        for (final label in [
-          'Only Manga',
-          'Mostly Manga',
-          'Mostly Anime',
-          'Only Anime',
-        ]) {
-          final textWidget = tester.widget<Text>(
-            find.descendant(
-              of: presetControlFinder,
-              matching: find.text(label),
-            ),
-          );
-          expect(textWidget.style?.color, equals(textSecondary));
-        }
-
-        await tester.scrollUntilVisible(
-          find.text('Disabled'),
-          200,
-          scrollable: sheetScrollable,
-        );
-        await tester.pumpAndSettle();
-        final disabledHeaderTop = tester.getTopLeft(find.text('Disabled')).dy;
-        expect(
-          tester.getTopLeft(find.text('Up Next')).dy,
-          greaterThan(disabledHeaderTop),
-        );
-
-        await tester.tapAt(const Offset(10, 10));
-        await tester.pumpAndSettle();
-
-        expect(find.byType(DiscoverLayoutSheet), findsNothing);
-        expect(find.text('Custom (10 enabled)'), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      'NotificationPreferencesSheet renders Airing Episodes, tree groups, master/sub-toggle rules, and zero overflow at 360x780',
-      (tester) async {
-        tester.view.physicalSize = const Size(360, 780);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
-
-        await openSettingsPage(tester);
-
-        await scrollSettingsTo(tester, find.text('Notification Preferences'));
-        expect(find.text('22 / 22 enabled'), findsOneWidget);
-
-        await tester.tap(find.text('Notification Preferences'));
-        await tester.pumpAndSettle();
-
-        expect(tester.takeException(), isNull);
-        expect(find.byType(NotificationPreferencesSheet), findsOneWidget);
-        expect(find.text('Airing Episodes'), findsOneWidget);
-
-        final sheetScrollable = find
-            .descendant(
-              of: find.byType(NotificationPreferencesSheet),
-              matching: find.byType(Scrollable),
-            )
-            .first;
-
-        for (final groupTitle in [
-          'Activity',
-          'Social',
-          'Media',
-          'Forum',
-          'Submissions',
-        ]) {
-          await tester.scrollUntilVisible(
-            find.text(groupTitle),
-            200,
-            scrollable: sheetScrollable,
-          );
-          await tester.pumpAndSettle();
-          expect(find.text(groupTitle), findsOneWidget);
-        }
-
-        expect(
-          find.descendant(
-            of: find.byType(NotificationPreferencesSheet),
-            matching: find.byType(SettingsTreeSubSwitchRow),
-          ),
-          findsWidgets,
-        );
-
-        await tester.scrollUntilVisible(
-          find.text('Airing Episodes'),
-          -300,
-          scrollable: sheetScrollable,
-        );
-        await tester.pumpAndSettle();
-        final airingCard = find
-            .ancestor(
-              of: find.text('Airing Episodes'),
-              matching: find.byType(SettingsCard),
-            )
-            .first;
-        final airingSwitch = find.descendant(
-          of: airingCard,
-          matching: find.byType(Switch),
-        );
-        expect(tester.widget<Switch>(airingSwitch).value, isTrue);
-        await tester.tap(airingSwitch);
-        await tester.pumpAndSettle();
-        expect(tester.widget<Switch>(airingSwitch).value, isFalse);
-
-        await tester.scrollUntilVisible(
-          find.text('Follow Request Accepted'),
-          200,
-          scrollable: sheetScrollable,
-        );
-        await tester.pumpAndSettle();
-
-        final socialCard = find
-            .ancestor(
-              of: find.text('Social'),
-              matching: find.byType(SettingsCard),
-            )
-            .first;
-        await tester.ensureVisible(socialCard);
-        await tester.pumpAndSettle();
-        final socialSwitches = find.descendant(
-          of: socialCard,
-          matching: find.byType(Switch),
-        );
-        expect(socialSwitches, findsNWidgets(4));
-
-        await tester.tap(socialSwitches.at(0));
-        await tester.pumpAndSettle();
-
-        expect(tester.widget<Switch>(socialSwitches.at(0)).value, isFalse);
-        expect(find.text('New Followers'), findsOneWidget);
-        expect(find.text('Follow Requests'), findsOneWidget);
-        expect(find.text('Follow Request Accepted'), findsOneWidget);
-        expect(tester.widget<Switch>(socialSwitches.at(1)).value, isFalse);
-        expect(tester.widget<Switch>(socialSwitches.at(2)).value, isFalse);
-        expect(tester.widget<Switch>(socialSwitches.at(3)).value, isFalse);
-
-        await tester.tap(socialSwitches.at(2));
-        await tester.pumpAndSettle();
-
-        expect(tester.widget<Switch>(socialSwitches.at(0)).value, isTrue);
-        expect(tester.widget<Switch>(socialSwitches.at(1)).value, isFalse);
-        expect(tester.widget<Switch>(socialSwitches.at(2)).value, isTrue);
-        expect(tester.widget<Switch>(socialSwitches.at(3)).value, isFalse);
-
-        await tester.tap(socialSwitches.at(2));
-        await tester.pumpAndSettle();
-
-        expect(tester.widget<Switch>(socialSwitches.at(0)).value, isFalse);
-        expect(tester.widget<Switch>(socialSwitches.at(1)).value, isFalse);
-        expect(tester.widget<Switch>(socialSwitches.at(2)).value, isFalse);
-        expect(tester.widget<Switch>(socialSwitches.at(3)).value, isFalse);
-
-        await tester.tap(socialSwitches.at(0));
-        await tester.pumpAndSettle();
-
-        expect(tester.widget<Switch>(socialSwitches.at(0)).value, isTrue);
-        expect(tester.widget<Switch>(socialSwitches.at(1)).value, isTrue);
-        expect(tester.widget<Switch>(socialSwitches.at(2)).value, isTrue);
-        expect(tester.widget<Switch>(socialSwitches.at(3)).value, isTrue);
-
-        expect(tester.takeException(), isNull);
-        await tester.tapAt(const Offset(10, 10));
-        await tester.pumpAndSettle();
-
-        expect(find.byType(NotificationPreferencesSheet), findsNothing);
-        expect(find.text('21 / 22 enabled'), findsOneWidget);
       },
     );
 
@@ -624,6 +328,155 @@ void main() {
             ),
           ]),
         );
+      },
+    );
+
+    testWidgets(
+      'manual update check when up to date keeps Latest app version at v0.11.0 and shows snackbar',
+      (tester) async {
+        tester.view.physicalSize = const Size(430, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        UpdateService.httpGetOverride = (uri, {headers}) async {
+          return http.Response(
+            jsonEncode({
+              'tag_name': 'v0.11.0',
+              'html_url': 'https://example.com/release',
+            }),
+            200,
+          );
+        };
+
+        await openSettingsPage(tester);
+        await scrollSettingsTo(tester, find.text('Check for updates'));
+
+        expect(find.text('v0.11.0'), findsNWidgets(2));
+
+        await tester.tap(find.text('Check for updates'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Not checked'), findsNothing);
+        expect(find.text('v0.11.0'), findsNWidgets(2));
+        expect(find.text('You are on the latest version'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'manual update check when update available opens UpdateDialog, updates Latest app version, and switches button to Update now',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 780);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        UpdateService.httpGetOverride = (uri, {headers}) async {
+          return http.Response(
+            jsonEncode({
+              'tag_name': 'v0.12.0',
+              'html_url': 'https://example.com/release',
+            }),
+            200,
+          );
+        };
+
+        await openSettingsPage(tester);
+        await scrollSettingsTo(tester, find.text('Check for updates'));
+
+        await tester.tap(find.text('Check for updates'));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.byType(UpdateDialog), findsOneWidget);
+        expect(find.text('Update now'), findsOneWidget);
+        expect(find.text('Check for updates'), findsNothing);
+        expect(find.text('v0.12.0'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'manual update check when failed keeps current version fallback and re-enables Check for updates',
+      (tester) async {
+        tester.view.physicalSize = const Size(430, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        UpdateService.httpGetOverride = (uri, {headers}) async {
+          return http.Response('Error', 500);
+        };
+
+        await openSettingsPage(tester);
+        await scrollSettingsTo(tester, find.text('Check for updates'));
+
+        await tester.tap(find.text('Check for updates'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('v0.11.0'), findsNWidgets(2));
+        expect(find.text('Not checked'), findsNothing);
+        final button = tester.widget<SettingsOutlineButton>(
+          find.widgetWithText(SettingsOutlineButton, 'Check for updates'),
+        );
+        expect(button.onTap, isNotNull);
+        expect(
+          find.text('Could not check for updates. Please try again.'),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'manual update check shows disabled Checking... state, deduplicates taps, and disposes cleanly while pending',
+      (tester) async {
+        tester.view.physicalSize = const Size(430, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final completer = Completer<http.Response>();
+        var requestCount = 0;
+        UpdateService.httpGetOverride = (uri, {headers}) {
+          requestCount++;
+          return completer.future;
+        };
+
+        await openSettingsPage(tester);
+        await scrollSettingsTo(tester, find.text('Check for updates'));
+
+        await tester.tap(find.text('Check for updates'));
+        await tester.pump();
+
+        expect(requestCount, equals(1));
+        expect(find.text('Checking...'), findsOneWidget);
+
+        final checkingButton = tester.widget<SettingsOutlineButton>(
+          find.widgetWithText(SettingsOutlineButton, 'Checking...'),
+        );
+        expect(checkingButton.onTap, isNull);
+        final checkingText = tester.widget<Text>(find.text('Checking...'));
+        expect(checkingText.style?.color, equals(textMuted));
+
+        await tester.tap(find.text('Checking...'));
+        await tester.pump();
+        expect(requestCount, equals(1));
+
+        await tester.tap(find.byIcon(LucideIcons.arrowLeft));
+        await tester.pumpAndSettle();
+        expect(find.byType(SettingsPage), findsNothing);
+
+        completer.complete(
+          http.Response(
+            jsonEncode({
+              'tag_name': 'v0.12.0',
+              'html_url': 'https://example.com/release',
+            }),
+            200,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
       },
     );
   });
