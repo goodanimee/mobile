@@ -38,6 +38,9 @@ class Viewer {
   /// Whether other users' 18+ adult activities are displayed
   final bool displayAdultActivities;
 
+  /// Whether profile messages are restricted to users the viewer follows
+  final bool restrictMessagesToFollowing;
+
   /// Creates a viewer
   const Viewer({
     required this.id,
@@ -52,6 +55,7 @@ class Viewer {
     this.displayAdultContent = false,
     this.includeAdultContentInSearch = false,
     this.displayAdultActivities = false,
+    this.restrictMessagesToFollowing = false,
   });
 
   /// Creates a viewer from a protobuf object
@@ -69,6 +73,7 @@ class Viewer {
       displayAdultContent: pbObj.displayAdultContent,
       includeAdultContentInSearch: pbObj.includeAdultContentInSearch,
       displayAdultActivities: pbObj.displayAdultActivities,
+      restrictMessagesToFollowing: pbObj.restrictMessagesToFollowing,
     );
   }
 
@@ -86,6 +91,7 @@ class Viewer {
       displayAdultContent: displayAdultContent,
       includeAdultContentInSearch: includeAdultContentInSearch,
       displayAdultActivities: displayAdultActivities,
+      restrictMessagesToFollowing: restrictMessagesToFollowing,
     );
     if (avatarMedium.isNotEmpty) {
       final avatarPb = pb.ViewerAvatar(medium: avatarMedium);

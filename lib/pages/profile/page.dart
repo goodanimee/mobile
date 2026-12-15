@@ -396,7 +396,10 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Widget? _buildComposeFab(BuildContext context) {
-    if (_selectedTabIndex != 1 || _profile == null || _viewerId == null) {
+    if (_selectedTabIndex != 1 ||
+        _profile == null ||
+        _viewerId == null ||
+        (!_isSelf && !_profile!.canReceiveMessagesFromViewer)) {
       return null;
     }
     return AppFab(
@@ -464,6 +467,7 @@ class _ProfilePageState extends State<ProfilePage> {
         initialPage: _tabCache.activitiesPage,
         onInitialPageLoaded: (page) => _tabCache.activitiesPage = page,
         isSelf: _isSelf,
+        canCompose: _isSelf || profile.canReceiveMessagesFromViewer,
         viewerId: _viewerId,
         profileUsername: profile.name,
         onActivityUpserted: (act) {

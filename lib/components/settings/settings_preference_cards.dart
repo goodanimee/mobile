@@ -127,6 +127,7 @@ class AnilistSettingsSyncSnapshot {
   final bool _initialDisplayAdultContent;
   final bool _initialIncludeAdultContentInSearch;
   final bool _initialDisplayAdultActivities;
+  final bool _initialRestrictMessagesToFollowing;
 
   const AnilistSettingsSyncSnapshot._({
     required TitleLanguage titleLanguage,
@@ -134,11 +135,13 @@ class AnilistSettingsSyncSnapshot {
     required bool displayAdultContent,
     required bool includeAdultContentInSearch,
     required bool displayAdultActivities,
+    required bool restrictMessagesToFollowing,
   }) : _initialTitleLanguage = titleLanguage,
        _initialStaffNameLanguage = staffNameLanguage,
        _initialDisplayAdultContent = displayAdultContent,
        _initialIncludeAdultContentInSearch = includeAdultContentInSearch,
-       _initialDisplayAdultActivities = displayAdultActivities;
+       _initialDisplayAdultActivities = displayAdultActivities,
+       _initialRestrictMessagesToFollowing = restrictMessagesToFollowing;
 
   /// Captures the current AniList-synced settings from [AppSettingsService].
   factory AnilistSettingsSyncSnapshot.capture() {
@@ -149,6 +152,8 @@ class AnilistSettingsSyncSnapshot {
       includeAdultContentInSearch:
           AppSettingsService.includeAdultContentInSearch.value,
       displayAdultActivities: AppSettingsService.displayAdultActivities.value,
+      restrictMessagesToFollowing:
+          AppSettingsService.restrictMessagesToFollowing.value,
     );
   }
 
@@ -161,6 +166,8 @@ class AnilistSettingsSyncSnapshot {
         AppSettingsService.includeAdultContentInSearch.value;
     final currentAdultActivities =
         AppSettingsService.displayAdultActivities.value;
+    final currentRestrictMessages =
+        AppSettingsService.restrictMessagesToFollowing.value;
 
     final changedTitle = currentTitle != _initialTitleLanguage
         ? currentTitle
@@ -179,12 +186,17 @@ class AnilistSettingsSyncSnapshot {
         currentAdultActivities != _initialDisplayAdultActivities
         ? currentAdultActivities
         : null;
+    final changedRestrictMessages =
+        currentRestrictMessages != _initialRestrictMessagesToFollowing
+        ? currentRestrictMessages
+        : null;
 
     if (changedTitle == null &&
         changedStaff == null &&
         changedAdult == null &&
         changedAdultSearch == null &&
-        changedAdultActivities == null) {
+        changedAdultActivities == null &&
+        changedRestrictMessages == null) {
       return;
     }
 
@@ -195,6 +207,7 @@ class AnilistSettingsSyncSnapshot {
         displayAdultContent: changedAdult,
         includeAdultContentInSearch: changedAdultSearch,
         displayAdultActivities: changedAdultActivities,
+        restrictMessagesToFollowing: changedRestrictMessages,
       );
     } on RateLimitException {
       AppNavigation.showRateLimitToast();

@@ -108,6 +108,10 @@ class AppSettingsService {
   static const String includeAdultContentInDiscoverPrefKey =
       'app_include_adult_content_in_discover';
 
+  /// SharedPreferences key storing whether profile messages are restricted to followed users.
+  static const String restrictMessagesToFollowingPrefKey =
+      'app_restrict_messages_to_following';
+
   /// Reactive handedness mode listened to by floating navigation controls.
   static final ValueNotifier<HandednessMode> handedness =
       ValueNotifier<HandednessMode>(HandednessMode.right);
@@ -136,6 +140,10 @@ class AppSettingsService {
 
   /// Reactive flag indicating whether 18+ content is included in Discover and Top Charts.
   static final ValueNotifier<bool> includeAdultContentInDiscover =
+      ValueNotifier<bool>(false);
+
+  /// Reactive flag indicating whether profile messages are restricted to followed users.
+  static final ValueNotifier<bool> restrictMessagesToFollowing =
       ValueNotifier<bool>(false);
 
   /// Combined listenable notifying when either media title or person name language changes.
@@ -199,6 +207,8 @@ class AppSettingsService {
         prefs.getBool(displayAdultActivitiesPrefKey) ?? false;
     includeAdultContentInDiscover.value =
         prefs.getBool(includeAdultContentInDiscoverPrefKey) ?? false;
+    restrictMessagesToFollowing.value =
+        prefs.getBool(restrictMessagesToFollowingPrefKey) ?? false;
   }
 
   /// Updates the active handedness mode and persists it to [SharedPreferences].
@@ -338,6 +348,25 @@ class AppSettingsService {
         enabled,
       );
 
+  /// Updates whether profile messages are restricted to followed users and persists it to [SharedPreferences].
+  static Future<void> setRestrictMessagesToFollowing(bool enabled) =>
+      _setBoolSetting(
+        restrictMessagesToFollowing,
+        restrictMessagesToFollowingPrefKey,
+        enabled,
+      );
+
+  /// Seeds [restrictMessagesToFollowing] from viewer options without overwriting local prefs on cache reads.
+  static Future<void> seedRestrictMessagesToFollowingFromViewer(
+    bool enabled, {
+    bool fromFreshNetwork = false,
+  }) => _seedBoolSettingFromViewer(
+    restrictMessagesToFollowing,
+    restrictMessagesToFollowingPrefKey,
+    enabled,
+    fromFreshNetwork: fromFreshNetwork,
+  );
+
   /// Optional test override for clearing the disk image cache.
   @visibleForTesting
   static Future<void> Function()? clearDiskImageCacheOverride;
@@ -383,5 +412,6 @@ class AppSettingsService {
     includeAdultContentInSearch.value = false;
     displayAdultActivities.value = false;
     includeAdultContentInDiscover.value = false;
+    restrictMessagesToFollowing.value = false;
   }
 }

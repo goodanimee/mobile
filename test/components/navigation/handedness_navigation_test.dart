@@ -758,6 +758,7 @@ void main() {
               bool? displayAdultContent,
               bool? includeAdultContentInSearch,
               bool? displayAdultActivities,
+              bool? restrictMessagesToFollowing,
               required String token,
             }) async => UpdateUserOptionsResponse(
               titleLanguage: titleLanguage ?? '',

@@ -62,6 +62,9 @@ class ProfileActivityTab extends StatefulWidget {
   /// Whether the displayed profile belongs to the signed-in viewer.
   final bool isSelf;
 
+  /// Whether the viewer can compose a post or message on this profile.
+  final bool canCompose;
+
   /// Authenticated viewer ID used for compose/edit/delete permissions.
   final int? viewerId;
 
@@ -87,6 +90,7 @@ class ProfileActivityTab extends StatefulWidget {
     this.onOpenMedia,
     this.onOpenUser,
     this.isSelf = false,
+    this.canCompose = true,
     this.viewerId,
     this.profileUsername,
     this.onActivityUpserted,
@@ -170,7 +174,7 @@ class ProfileActivityTabState extends State<ProfileActivityTab> {
 
   /// Opens the status or message composer for this profile and prepends on success.
   Future<void> openComposer() async {
-    if (_controller.viewerId == null) return;
+    if (!widget.canCompose || _controller.viewerId == null) return;
     final saved = await AppNavigation.toActivityComposer(
       context,
       mode: widget.isSelf
@@ -338,7 +342,7 @@ class ProfileActivityTabState extends State<ProfileActivityTab> {
 
   @override
   Widget build(BuildContext context) {
-    final showPrompt = _controller.viewerId != null;
+    final showPrompt = widget.canCompose && _controller.viewerId != null;
 
     return SliverPadding(
       padding: const EdgeInsets.symmetric(horizontal: 20),

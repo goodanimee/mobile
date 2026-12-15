@@ -167,6 +167,7 @@ class UserApi {
     bool? displayAdultContent,
     bool? includeAdultContentInSearch,
     bool? displayAdultActivities,
+    bool? restrictMessagesToFollowing,
     required String token,
   }) {
     final request = UpdateUserOptionsRequest();
@@ -184,6 +185,9 @@ class UserApi {
     }
     if (displayAdultActivities != null) {
       request.displayAdultActivities = displayAdultActivities;
+    }
+    if (restrictMessagesToFollowing != null) {
+      request.restrictMessagesToFollowing = restrictMessagesToFollowing;
     }
     return FfiCore.callProto(
       'UpdateUserOptions',

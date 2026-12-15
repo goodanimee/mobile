@@ -26,6 +26,9 @@ class UserProfile {
   /// Whether this user follows the authenticated viewer.
   final bool isFollower;
 
+  /// Whether this user restricts profile messages to users they follow.
+  final bool restrictMessagesToFollowing;
+
   /// Account creation epoch timestamp.
   final int createdAt;
 
@@ -51,6 +54,7 @@ class UserProfile {
     this.bannerImage = '',
     this.isFollowing = false,
     this.isFollower = false,
+    this.restrictMessagesToFollowing = false,
     this.createdAt = 0,
     this.followersCount = 0,
     this.followingCount = 0,
@@ -60,6 +64,10 @@ class UserProfile {
 
   /// Preferred non-empty avatar URL (`avatarLarge -> avatarMedium`).
   String get avatarUrl => avatarLarge.isNotEmpty ? avatarLarge : avatarMedium;
+
+  /// Whether the authenticated viewer can send profile messages to this user.
+  bool get canReceiveMessagesFromViewer =>
+      !restrictMessagesToFollowing || isFollower;
 
   /// Creates a user profile from a protobuf object.
   factory UserProfile.fromProto(pb.UserProfile pbObj) {
@@ -72,6 +80,7 @@ class UserProfile {
       bannerImage: pbObj.bannerImage,
       isFollowing: pbObj.isFollowing,
       isFollower: pbObj.isFollower,
+      restrictMessagesToFollowing: pbObj.restrictMessagesToFollowing,
       createdAt: pbObj.createdAt,
       followersCount: pbObj.followersCount,
       followingCount: pbObj.followingCount,
@@ -89,6 +98,7 @@ class UserProfile {
       bannerImage: bannerImage,
       isFollowing: isFollowing,
       isFollower: isFollower,
+      restrictMessagesToFollowing: restrictMessagesToFollowing,
       createdAt: createdAt,
       followersCount: followersCount,
       followingCount: followingCount,
@@ -111,6 +121,7 @@ class UserProfile {
     String? bannerImage,
     bool? isFollowing,
     bool? isFollower,
+    bool? restrictMessagesToFollowing,
     int? createdAt,
     int? followersCount,
     int? followingCount,
@@ -126,6 +137,8 @@ class UserProfile {
       bannerImage: bannerImage ?? this.bannerImage,
       isFollowing: isFollowing ?? this.isFollowing,
       isFollower: isFollower ?? this.isFollower,
+      restrictMessagesToFollowing:
+          restrictMessagesToFollowing ?? this.restrictMessagesToFollowing,
       createdAt: createdAt ?? this.createdAt,
       followersCount: followersCount ?? this.followersCount,
       followingCount: followingCount ?? this.followingCount,

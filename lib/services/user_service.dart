@@ -98,6 +98,7 @@ class UserService {
     bool? displayAdultContent,
     bool? includeAdultContentInSearch,
     bool? displayAdultActivities,
+    bool? restrictMessagesToFollowing,
     required String token,
   })?
   updateUserOptionsOverride;
@@ -175,6 +176,12 @@ class UserService {
     unawaited(
       AppSettingsService.seedDisplayAdultActivitiesFromViewer(
         viewer.displayAdultActivities,
+        fromFreshNetwork: fromFreshNetwork,
+      ),
+    );
+    unawaited(
+      AppSettingsService.seedRestrictMessagesToFollowingFromViewer(
+        viewer.restrictMessagesToFollowing,
         fromFreshNetwork: fromFreshNetwork,
       ),
     );
@@ -257,12 +264,14 @@ class UserService {
     bool? displayAdultContent,
     bool? includeAdultContentInSearch,
     bool? displayAdultActivities,
+    bool? restrictMessagesToFollowing,
   }) async {
     if (titleLanguage == null &&
         staffNameLanguage == null &&
         displayAdultContent == null &&
         includeAdultContentInSearch == null &&
-        displayAdultActivities == null) {
+        displayAdultActivities == null &&
+        restrictMessagesToFollowing == null) {
       return;
     }
     final token = updateUserOptionsOverride != null
@@ -275,6 +284,7 @@ class UserService {
             displayAdultContent: displayAdultContent,
             includeAdultContentInSearch: includeAdultContentInSearch,
             displayAdultActivities: displayAdultActivities,
+            restrictMessagesToFollowing: restrictMessagesToFollowing,
             token: token,
           )
         : await UserApi.updateUserOptions(
@@ -283,49 +293,76 @@ class UserService {
             displayAdultContent: displayAdultContent,
             includeAdultContentInSearch: includeAdultContentInSearch,
             displayAdultActivities: displayAdultActivities,
+            restrictMessagesToFollowing: restrictMessagesToFollowing,
             token: token,
           );
-    final cached = await CacheStore.instance.readProto(
+    await CacheStore.instance.patchProto<pb_viewer.Viewer>(
       CacheNamespace.viewer,
       _viewerCacheKey,
       pb_viewer.Viewer.fromBuffer,
+      (current) {
+        final updated = current.deepCopy();
+        var changed = false;
+        if (titleLanguage != null || resp.titleLanguage.isNotEmpty) {
+          final nextTitle = resp.titleLanguage.isNotEmpty
+              ? resp.titleLanguage
+              : titleLanguage!.anilistValue;
+          if (updated.titleLanguage != nextTitle) {
+            updated.titleLanguage = nextTitle;
+            changed = true;
+          }
+        }
+        if (staffNameLanguage != null || resp.staffNameLanguage.isNotEmpty) {
+          final nextStaff = resp.staffNameLanguage.isNotEmpty
+              ? resp.staffNameLanguage
+              : staffNameLanguage!.anilistValue;
+          if (updated.staffNameLanguage != nextStaff) {
+            updated.staffNameLanguage = nextStaff;
+            changed = true;
+          }
+        }
+        if (displayAdultContent != null || resp.hasDisplayAdultContent()) {
+          final nextAdult = resp.hasDisplayAdultContent()
+              ? resp.displayAdultContent
+              : displayAdultContent!;
+          if (updated.displayAdultContent != nextAdult) {
+            updated.displayAdultContent = nextAdult;
+            changed = true;
+          }
+        }
+        if (includeAdultContentInSearch != null ||
+            resp.hasIncludeAdultContentInSearch()) {
+          final nextSearch = resp.hasIncludeAdultContentInSearch()
+              ? resp.includeAdultContentInSearch
+              : includeAdultContentInSearch!;
+          if (updated.includeAdultContentInSearch != nextSearch) {
+            updated.includeAdultContentInSearch = nextSearch;
+            changed = true;
+          }
+        }
+        if (displayAdultActivities != null ||
+            resp.hasDisplayAdultActivities()) {
+          final nextActivities = resp.hasDisplayAdultActivities()
+              ? resp.displayAdultActivities
+              : displayAdultActivities!;
+          if (updated.displayAdultActivities != nextActivities) {
+            updated.displayAdultActivities = nextActivities;
+            changed = true;
+          }
+        }
+        if (restrictMessagesToFollowing != null ||
+            resp.hasRestrictMessagesToFollowing()) {
+          final nextRestrict = resp.hasRestrictMessagesToFollowing()
+              ? resp.restrictMessagesToFollowing
+              : restrictMessagesToFollowing!;
+          if (updated.restrictMessagesToFollowing != nextRestrict) {
+            updated.restrictMessagesToFollowing = nextRestrict;
+            changed = true;
+          }
+        }
+        return changed ? updated : null;
+      },
     );
-    if (cached != null) {
-      final updated = cached.value.deepCopy();
-      if (titleLanguage != null || resp.titleLanguage.isNotEmpty) {
-        updated.titleLanguage = resp.titleLanguage.isNotEmpty
-            ? resp.titleLanguage
-            : titleLanguage!.anilistValue;
-      }
-      if (staffNameLanguage != null || resp.staffNameLanguage.isNotEmpty) {
-        updated.staffNameLanguage = resp.staffNameLanguage.isNotEmpty
-            ? resp.staffNameLanguage
-            : staffNameLanguage!.anilistValue;
-      }
-      if (displayAdultContent != null || resp.hasDisplayAdultContent()) {
-        updated.displayAdultContent = resp.hasDisplayAdultContent()
-            ? resp.displayAdultContent
-            : displayAdultContent!;
-      }
-      if (includeAdultContentInSearch != null ||
-          resp.hasIncludeAdultContentInSearch()) {
-        updated.includeAdultContentInSearch =
-            resp.hasIncludeAdultContentInSearch()
-            ? resp.includeAdultContentInSearch
-            : includeAdultContentInSearch!;
-      }
-      if (displayAdultActivities != null || resp.hasDisplayAdultActivities()) {
-        updated.displayAdultActivities = resp.hasDisplayAdultActivities()
-            ? resp.displayAdultActivities
-            : displayAdultActivities!;
-      }
-      await CacheStore.instance.writeProto(
-        CacheNamespace.viewer,
-        _viewerCacheKey,
-        updated,
-        now: cached.updatedAt,
-      );
-    }
   }
 
   /// Fetches a user profile by [userId] or [username] with 30m caching and SWR.

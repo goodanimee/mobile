@@ -49,7 +49,6 @@ class _SettingsPageState extends State<SettingsPage> {
   DiscoverLayoutState _discoverLayout = DiscoverLayoutState.mostlyAnime();
   NotificationPreferencesState _notificationPreferences =
       NotificationPreferencesState.defaults();
-  bool _restrictMessagesToFollowing = false;
 
   @override
   void initState() {
@@ -355,15 +354,23 @@ class _SettingsPageState extends State<SettingsPage> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      SettingsSwitchCard(
-                        title: 'Restrict Messages to Following',
-                        subtitle:
-                            'Only allow profile messages from users you follow',
-                        syncsWithAnilist: true,
-                        value: _restrictMessagesToFollowing,
-                        onChanged: (value) => setState(
-                          () => _restrictMessagesToFollowing = value,
-                        ),
+                      ValueListenableBuilder<bool>(
+                        valueListenable:
+                            AppSettingsService.restrictMessagesToFollowing,
+                        builder: (context, restrictMessages, _) {
+                          return SettingsSwitchCard(
+                            title: 'Restrict Messages to Following',
+                            subtitle:
+                                'Only allow profile messages from users you follow',
+                            syncsWithAnilist: true,
+                            value: restrictMessages,
+                            onChanged: (value) => unawaited(
+                              AppSettingsService.setRestrictMessagesToFollowing(
+                                value,
+                              ),
+                            ),
+                          );
+                        },
                       ),
                       const SizedBox(height: 24),
                       const SettingsSectionHeader(title: 'System'),
