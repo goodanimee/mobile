@@ -257,5 +257,51 @@ void main() {
       expect(signOutCount, equals(1));
       expect(syncedLanguages, isEmpty);
     });
+
+    testWidgets(
+      'dragging top handle resizes SettingsBottomSheet and fling down closes it',
+      (tester) async {
+        tester.view.physicalSize = const Size(400, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(buildTestApp(onSignOut: () {}));
+
+        await tester.tap(find.byIcon(LucideIcons.settings));
+        await tester.pumpAndSettle();
+
+        final initialHeight = tester
+            .getSize(find.byType(SettingsBottomSheet))
+            .height;
+        expect(initialHeight, closeTo(560.0, 2.0));
+
+        await tester.drag(find.text('Settings'), const Offset(0, -140));
+        await tester.pumpAndSettle();
+
+        final expandedHeight = tester
+            .getSize(find.byType(SettingsBottomSheet))
+            .height;
+        expect(expandedHeight, greaterThan(initialHeight));
+
+        await tester.drag(find.text('Settings'), const Offset(0, 100));
+        await tester.pumpAndSettle();
+
+        final shrunkHeight = tester
+            .getSize(find.byType(SettingsBottomSheet))
+            .height;
+        expect(shrunkHeight, lessThan(expandedHeight));
+        expect(find.byType(SettingsBottomSheet), findsOneWidget);
+
+        await tester.fling(
+          find.text('Settings'),
+          const Offset(0, 300),
+          1000,
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(SettingsBottomSheet), findsNothing);
+      },
+    );
   });
 }

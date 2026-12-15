@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/components/feedback/feedback.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,11 +20,15 @@ class SettingsBottomSheet extends StatelessWidget {
   /// Optional scroll controller provided by the parent scrollable sheet.
   final ScrollController? scrollController;
 
+  /// Optional sheet controller enabling drag-handle resizing.
+  final DraggableScrollableController? sheetController;
+
   /// Creates a settings bottom sheet.
   const SettingsBottomSheet({
     super.key,
     required this.onSignOut,
     this.scrollController,
+    this.sheetController,
   });
 
   /// Displays the settings modal bottom sheet.
@@ -37,18 +42,11 @@ class SettingsBottomSheet extends StatelessWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => DraggableScrollableSheet(
-        initialChildSize: 0.7,
-        minChildSize: 0.4,
-        maxChildSize: 0.92,
-        expand: false,
-        builder: (context, scrollController) => SettingsBottomSheet(
-          onSignOut: () {
-            didSignOut = true;
-            onSignOut();
-          },
-          scrollController: scrollController,
-        ),
+      builder: (context) => _SettingsSheetModal(
+        onSignOut: () {
+          didSignOut = true;
+          onSignOut();
+        },
       ),
     );
     final currentTitleLanguage = AppSettingsService.titleLanguage.value;
@@ -81,6 +79,39 @@ class SettingsBottomSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bottomPadding = MediaQuery.of(context).padding.bottom + 20;
+    final header = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 12, bottom: 4),
+          child: Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.2),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+          child: Row(
+            children: [
+              Text(
+                'Settings',
+                style: TextStyle(
+                  color: textPrimary,
+                  fontSize: fontLarge(context),
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
 
     return Container(
       width: double.infinity,
@@ -91,34 +122,15 @@ class SettingsBottomSheet extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 12, bottom: 4),
-            child: Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-            child: Row(
-              children: [
-                Text(
-                  'Settings',
-                  style: TextStyle(
-                    color: textPrimary,
-                    fontSize: fontLarge(context),
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-          ),
+          if (sheetController != null)
+            BottomSheetDragHeader(
+              controller: sheetController!,
+              minChildSize: 0.4,
+              maxChildSize: 0.92,
+              child: header,
+            )
+          else
+            header,
           const Divider(height: 1, color: cardBorderColor),
           Expanded(
             child: ListView(
@@ -228,6 +240,47 @@ class SettingsBottomSheet extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _SettingsSheetModal extends StatefulWidget {
+  final VoidCallback onSignOut;
+
+  const _SettingsSheetModal({required this.onSignOut});
+
+  @override
+  State<_SettingsSheetModal> createState() => _SettingsSheetModalState();
+}
+
+class _SettingsSheetModalState extends State<_SettingsSheetModal> {
+  late final DraggableScrollableController _sheetController;
+
+  @override
+  void initState() {
+    super.initState();
+    _sheetController = DraggableScrollableController();
+  }
+
+  @override
+  void dispose() {
+    _sheetController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return DraggableScrollableSheet(
+      controller: _sheetController,
+      initialChildSize: 0.7,
+      minChildSize: 0.4,
+      maxChildSize: 0.92,
+      expand: false,
+      builder: (context, scrollController) => SettingsBottomSheet(
+        onSignOut: widget.onSignOut,
+        scrollController: scrollController,
+        sheetController: _sheetController,
       ),
     );
   }

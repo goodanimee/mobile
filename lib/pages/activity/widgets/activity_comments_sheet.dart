@@ -550,29 +550,10 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
                 ),
                 child: Column(
                   children: [
-                    GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onVerticalDragUpdate: (details) {
-                        final screenHeight = MediaQuery.of(context).size.height;
-                        if (screenHeight <= 0) return;
-                        final delta = details.primaryDelta ?? 0;
-                        final currentSize = _sheetController.size;
-                        final newSize = (currentSize - (delta / screenHeight))
-                            .clamp(0.35, 0.95);
-                        _sheetController.jumpTo(newSize);
-                      },
-                      onVerticalDragEnd: (details) {
-                        final velocity = details.primaryVelocity ?? 0;
-                        if (velocity > 600 || _sheetController.size < 0.38) {
-                          Navigator.of(context).pop();
-                        } else if (velocity < -600) {
-                          _sheetController.animateTo(
-                            0.95,
-                            duration: const Duration(milliseconds: 200),
-                            curve: Curves.easeOut,
-                          );
-                        }
-                      },
+                    BottomSheetDragHeader(
+                      controller: _sheetController,
+                      minChildSize: 0.35,
+                      maxChildSize: 0.95,
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
