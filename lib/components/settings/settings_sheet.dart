@@ -1,21 +1,15 @@
 import 'dart:async';
 
-import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/components/feedback/feedback.dart';
 import 'package:goodanime/models/common/common.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../api/ffi_core.dart';
-import '../../services/app_settings_service.dart';
 import '../../services/update_service.dart';
-import '../../services/user_service.dart';
 import '../../theme/theme.dart';
-import '../../utils/app_navigation.dart';
 import 'adult_content_settings_card.dart';
-import 'settings_card.dart';
 import 'settings_controls.dart';
-import 'settings_segmented_control.dart';
+import 'settings_preference_cards.dart';
 
 /// Modal bottom sheet displaying quick application settings and sign-out action.
 class SettingsBottomSheet extends StatefulWidget {
@@ -46,10 +40,7 @@ class SettingsBottomSheet extends StatefulWidget {
     required VoidCallback onSignOut,
     VoidCallback? onOpenAllSettings,
   }) async {
-    final initialTitleLanguage = AppSettingsService.titleLanguage.value;
-    final initialStaffNameLanguage = AppSettingsService.staffNameLanguage.value;
-    final initialDisplayAdultContent =
-        AppSettingsService.displayAdultContent.value;
+    final syncSnapshot = AnilistSettingsSyncSnapshot.capture();
     var didSignOut = false;
     await showModalBottomSheet<void>(
       context: context,
@@ -64,45 +55,7 @@ class SettingsBottomSheet extends StatefulWidget {
       ),
     );
     if (didSignOut) return;
-    final currentTitleLanguage = AppSettingsService.titleLanguage.value;
-    final currentStaffNameLanguage = AppSettingsService.staffNameLanguage.value;
-    final currentDisplayAdultContent =
-        AppSettingsService.displayAdultContent.value;
-    final changedTitle = currentTitleLanguage != initialTitleLanguage
-        ? currentTitleLanguage
-        : null;
-    final changedStaff = currentStaffNameLanguage != initialStaffNameLanguage
-        ? currentStaffNameLanguage
-        : null;
-    final changedAdult =
-        currentDisplayAdultContent != initialDisplayAdultContent
-        ? currentDisplayAdultContent
-        : null;
-    if (changedTitle != null || changedStaff != null || changedAdult != null) {
-      unawaited(
-        _syncUserOptions(
-          titleLanguage: changedTitle,
-          staffNameLanguage: changedStaff,
-          displayAdultContent: changedAdult,
-        ),
-      );
-    }
-  }
-
-  static Future<void> _syncUserOptions({
-    TitleLanguage? titleLanguage,
-    StaffNameLanguage? staffNameLanguage,
-    bool? displayAdultContent,
-  }) async {
-    try {
-      await UserService.updateUserOptions(
-        titleLanguage: titleLanguage,
-        staffNameLanguage: staffNameLanguage,
-        displayAdultContent: displayAdultContent,
-      );
-    } on RateLimitException {
-      AppNavigation.showRateLimitToast();
-    } catch (_) {}
+    unawaited(syncSnapshot.syncIfChanged());
   }
 
   @override
@@ -148,19 +101,7 @@ class _SettingsBottomSheetState extends State<SettingsBottomSheet> {
     final header = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 12, bottom: 4),
-          child: Center(
-            child: Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ),
-        ),
+        const SettingsDragHandlePill(),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 12, 16),
           child: Row(
@@ -215,8 +156,8 @@ class _SettingsBottomSheetState extends State<SettingsBottomSheet> {
                                 UpdateDialog.show(context, release),
                               ),
                               borderRadius: BorderRadius.circular(999),
-                              child: const Padding(
-                                padding: EdgeInsets.symmetric(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
                                   horizontal: 7,
                                   vertical: 4,
                                 ),
@@ -225,7 +166,7 @@ class _SettingsBottomSheetState extends State<SettingsBottomSheet> {
                                   textHeightBehavior: headerTextHeightBehavior,
                                   style: TextStyle(
                                     color: textPrimary,
-                                    fontSize: 10.5,
+                                    fontSize: fontMini(context),
                                     fontWeight: FontWeight.w700,
                                     height: 1.0,
                                     leadingDistribution:
@@ -289,134 +230,26 @@ class _SettingsBottomSheetState extends State<SettingsBottomSheet> {
       ],
     );
 
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: surfaceElevated,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24.0)),
-        border: Border.all(color: cardBorderColor),
-      ),
-      child: Column(
-        children: [
-          if (widget.sheetController != null)
-            BottomSheetDragHeader(
-              controller: widget.sheetController!,
-              minChildSize: 0.4,
-              maxChildSize: 0.92,
-              child: header,
-            )
-          else
-            header,
-          const Divider(height: 1, color: cardBorderColor),
-          Expanded(
-            child: ListView(
-              controller: widget.scrollController,
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-              children: [
-                SettingsCard(
-                  child: ValueListenableBuilder<HandednessMode>(
-                    valueListenable: AppSettingsService.handedness,
-                    builder: (context, handedness, _) {
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const SettingsTitleHeader(title: 'Button position'),
-                          const SizedBox(height: 10),
-                          SettingsSegmentedControl<HandednessMode>(
-                            options: const [
-                              (value: HandednessMode.left, label: 'Left'),
-                              (value: HandednessMode.right, label: 'Right'),
-                            ],
-                            selectedValue: handedness,
-                            onChanged: (selected) => unawaited(
-                              AppSettingsService.setHandedness(selected),
-                            ),
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 12),
-                SettingsCard(
-                  child: ValueListenableBuilder<TitleLanguage>(
-                    valueListenable: AppSettingsService.titleLanguage,
-                    builder: (context, titleLanguage, _) {
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const SettingsTitleHeader(
-                            title: 'Media Title Language',
-                            syncsWithAnilist: true,
-                          ),
-                          const SizedBox(height: 10),
-                          SettingsSegmentedControl<TitleLanguage>(
-                            options: const [
-                              (value: TitleLanguage.native, label: 'Native'),
-                              (value: TitleLanguage.romaji, label: 'Romaji'),
-                              (value: TitleLanguage.english, label: 'English'),
-                            ],
-                            selectedValue: titleLanguage,
-                            onChanged: (selected) => unawaited(
-                              AppSettingsService.setTitleLanguage(selected),
-                            ),
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 12),
-                SettingsCard(
-                  child: ValueListenableBuilder<StaffNameLanguage>(
-                    valueListenable: AppSettingsService.staffNameLanguage,
-                    builder: (context, staffNameLanguage, _) {
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const SettingsTitleHeader(
-                            title: 'Staff & Character Names',
-                            syncsWithAnilist: true,
-                          ),
-                          const SizedBox(height: 10),
-                          SettingsSegmentedControl<StaffNameLanguage>(
-                            options: const [
-                              (
-                                value: StaffNameLanguage.native,
-                                label: 'Native',
-                              ),
-                              (
-                                value: StaffNameLanguage.romaji,
-                                label: 'Romaji',
-                              ),
-                              (
-                                value: StaffNameLanguage.romajiWestern,
-                                label: 'Western',
-                              ),
-                            ],
-                            selectedValue: staffNameLanguage,
-                            onChanged: (selected) => unawaited(
-                              AppSettingsService.setStaffNameLanguage(selected),
-                            ),
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 12),
-                const AdultContentSettingsCard(showSubOptions: false),
-              ],
-            ),
-          ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(20, 12, 20, bottomPadding),
-            child: SettingsSignOutButton(
-              onTap: () => _handleSignOutTap(context),
-            ),
-          ),
+    return SettingsSheetFrame(
+      header: header,
+      sheetController: widget.sheetController,
+      body: ListView(
+        controller: widget.scrollController,
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        children: const [
+          ButtonPositionSettingsCard(),
+          SizedBox(height: 12),
+          TitleLanguageSettingsCard(),
+          SizedBox(height: 12),
+          StaffNameLanguageSettingsCard(),
+          SizedBox(height: 12),
+          AdultContentSettingsCard(showSubOptions: false),
         ],
+      ),
+      footer: Padding(
+        padding: EdgeInsets.fromLTRB(20, 12, 20, bottomPadding),
+        child: SettingsSignOutButton(onTap: () => _handleSignOutTap(context)),
       ),
     );
   }

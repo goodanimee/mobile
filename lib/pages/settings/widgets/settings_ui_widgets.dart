@@ -1,4 +1,3 @@
-import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/components/settings/settings.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -177,6 +176,12 @@ class SettingsOutlineButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDisabled = onTap == null;
+    final labelColor = isDisabled ? textMuted : textPrimary;
+    final iconColor = isDisabled
+        ? textMuted
+        : (accent ? textPrimary : textSecondary);
+
     return Material(
       color: accent ? borderColor.withValues(alpha: 0.18) : Colors.transparent,
       shape: RoundedRectangleBorder(
@@ -192,17 +197,13 @@ class SettingsOutlineButton extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (icon != null) ...[
-                Icon(
-                  icon,
-                  size: 14,
-                  color: accent ? textPrimary : textSecondary,
-                ),
+                Icon(icon, size: 14, color: iconColor),
                 const SizedBox(width: 6),
               ],
               Text(
                 label,
                 style: TextStyle(
-                  color: textPrimary,
+                  color: labelColor,
                   fontSize: fontSmall(context),
                   fontWeight: FontWeight.w600,
                 ),
@@ -277,19 +278,7 @@ class _SettingsModalSheetShellState extends State<SettingsModalSheetShell> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 12, bottom: 4),
-          child: Center(
-            child: Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ),
-        ),
+        const SettingsDragHandlePill(),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
           child: Column(
@@ -334,25 +323,12 @@ class _SettingsModalSheetShellState extends State<SettingsModalSheetShell> {
       maxChildSize: widget.maxChildSize,
       expand: false,
       builder: (context, scrollController) {
-        return Container(
-          width: double.infinity,
-          decoration: BoxDecoration(
-            color: surfaceElevated,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-            border: Border.all(color: cardBorderColor),
-          ),
-          child: Column(
-            children: [
-              BottomSheetDragHeader(
-                controller: _sheetController,
-                minChildSize: widget.minChildSize,
-                maxChildSize: widget.maxChildSize,
-                child: header,
-              ),
-              const Divider(height: 1, color: cardBorderColor),
-              Expanded(child: widget.bodyBuilder(context, scrollController)),
-            ],
-          ),
+        return SettingsSheetFrame(
+          header: header,
+          sheetController: _sheetController,
+          minChildSize: widget.minChildSize,
+          maxChildSize: widget.maxChildSize,
+          body: widget.bodyBuilder(context, scrollController),
         );
       },
     );
