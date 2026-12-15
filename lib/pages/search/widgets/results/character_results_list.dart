@@ -54,7 +54,7 @@ class CharacterResultsList extends StatelessWidget {
         child: RelationCard(
           imageUrl: character.image?.large ?? '',
           title: character.name?.displayName ?? 'Unknown',
-          nativeTitle: character.name?.native,
+          nativeTitle: character.name?.secondaryName,
           subtitle: '',
           trailing: (character.favourites != null && character.favourites! > 0)
               ? CompactIconCount(

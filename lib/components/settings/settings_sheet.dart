@@ -37,6 +37,7 @@ class SettingsBottomSheet extends StatelessWidget {
     required VoidCallback onSignOut,
   }) async {
     final initialTitleLanguage = AppSettingsService.titleLanguage.value;
+    final initialStaffNameLanguage = AppSettingsService.staffNameLanguage.value;
     var didSignOut = false;
     await showModalBottomSheet<void>(
       context: context,
@@ -49,15 +50,34 @@ class SettingsBottomSheet extends StatelessWidget {
         },
       ),
     );
+    if (didSignOut) return;
     final currentTitleLanguage = AppSettingsService.titleLanguage.value;
-    if (!didSignOut && currentTitleLanguage != initialTitleLanguage) {
-      unawaited(_syncTitleLanguage(currentTitleLanguage));
+    final currentStaffNameLanguage = AppSettingsService.staffNameLanguage.value;
+    final changedTitle = currentTitleLanguage != initialTitleLanguage
+        ? currentTitleLanguage
+        : null;
+    final changedStaff = currentStaffNameLanguage != initialStaffNameLanguage
+        ? currentStaffNameLanguage
+        : null;
+    if (changedTitle != null || changedStaff != null) {
+      unawaited(
+        _syncUserLanguages(
+          titleLanguage: changedTitle,
+          staffNameLanguage: changedStaff,
+        ),
+      );
     }
   }
 
-  static Future<void> _syncTitleLanguage(TitleLanguage language) async {
+  static Future<void> _syncUserLanguages({
+    TitleLanguage? titleLanguage,
+    StaffNameLanguage? staffNameLanguage,
+  }) async {
     try {
-      await UserService.updateUserOptions(titleLanguage: language);
+      await UserService.updateUserOptions(
+        titleLanguage: titleLanguage,
+        staffNameLanguage: staffNameLanguage,
+      );
     } on RateLimitException {
       AppNavigation.showRateLimitToast();
     } catch (_) {}
@@ -192,6 +212,40 @@ class SettingsBottomSheet extends StatelessWidget {
                           selectedValue: titleLanguage,
                           onChanged: (selected) => unawaited(
                             AppSettingsService.setTitleLanguage(selected),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+                const SizedBox(height: 20),
+                ValueListenableBuilder<StaffNameLanguage>(
+                  valueListenable: AppSettingsService.staffNameLanguage,
+                  builder: (context, staffNameLanguage, _) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Staff & Character Names',
+                          style: TextStyle(
+                            color: textPrimary,
+                            fontSize: fontMedium(context),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        SettingsSegmentedControl<StaffNameLanguage>(
+                          options: const [
+                            (value: StaffNameLanguage.native, label: 'Native'),
+                            (value: StaffNameLanguage.romaji, label: 'Romaji'),
+                            (
+                              value: StaffNameLanguage.romajiWestern,
+                              label: 'Western',
+                            ),
+                          ],
+                          selectedValue: staffNameLanguage,
+                          onChanged: (selected) => unawaited(
+                            AppSettingsService.setStaffNameLanguage(selected),
                           ),
                         ),
                       ],

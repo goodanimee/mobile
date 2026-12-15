@@ -228,5 +228,157 @@ void main() {
         );
       },
     );
+
+    test('staffNameLanguage defaults to romajiWestern', () {
+      expect(
+        AppSettingsService.staffNameLanguage.value,
+        equals(StaffNameLanguage.romajiWestern),
+      );
+    });
+
+    test(
+      'StaffNameLanguage.fromAnilistValue parses valid and invalid values',
+      () {
+        expect(
+          StaffNameLanguage.fromAnilistValue('NATIVE'),
+          equals(StaffNameLanguage.native),
+        );
+        expect(
+          StaffNameLanguage.fromAnilistValue(' native '),
+          equals(StaffNameLanguage.native),
+        );
+        expect(
+          StaffNameLanguage.fromAnilistValue('ROMAJI'),
+          equals(StaffNameLanguage.romaji),
+        );
+        expect(
+          StaffNameLanguage.fromAnilistValue('romaji_western'),
+          equals(StaffNameLanguage.romajiWestern),
+        );
+        expect(StaffNameLanguage.fromAnilistValue('ENGLISH'), isNull);
+        expect(StaffNameLanguage.fromAnilistValue(''), isNull);
+        expect(StaffNameLanguage.fromAnilistValue(null), isNull);
+      },
+    );
+
+    test(
+      'setStaffNameLanguage updates notifier and persists to SharedPreferences',
+      () async {
+        await AppSettingsService.setStaffNameLanguage(StaffNameLanguage.romaji);
+        expect(
+          AppSettingsService.staffNameLanguage.value,
+          equals(StaffNameLanguage.romaji),
+        );
+
+        final prefs = await SharedPreferences.getInstance();
+        expect(
+          prefs.getString(AppSettingsService.staffNameLanguagePrefKey),
+          equals('ROMAJI'),
+        );
+
+        await AppSettingsService.setStaffNameLanguage(StaffNameLanguage.native);
+        expect(
+          AppSettingsService.staffNameLanguage.value,
+          equals(StaffNameLanguage.native),
+        );
+        expect(
+          prefs.getString(AppSettingsService.staffNameLanguagePrefKey),
+          equals('NATIVE'),
+        );
+      },
+    );
+
+    test(
+      'load restores persisted staff name language and falls back to romajiWestern',
+      () async {
+        SharedPreferences.setMockInitialValues({
+          AppSettingsService.staffNameLanguagePrefKey: 'ROMAJI',
+        });
+
+        await AppSettingsService.load();
+        expect(
+          AppSettingsService.staffNameLanguage.value,
+          equals(StaffNameLanguage.romaji),
+        );
+
+        SharedPreferences.setMockInitialValues({
+          AppSettingsService.staffNameLanguagePrefKey: 'INVALID',
+        });
+
+        await AppSettingsService.load();
+        expect(
+          AppSettingsService.staffNameLanguage.value,
+          equals(StaffNameLanguage.romajiWestern),
+        );
+      },
+    );
+
+    test(
+      'seedStaffNameLanguageFromViewer respects existing local preference unless fromFreshNetwork is true',
+      () async {
+        SharedPreferences.setMockInitialValues({
+          AppSettingsService.staffNameLanguagePrefKey: 'ROMAJI_WESTERN',
+        });
+        await AppSettingsService.load();
+
+        await AppSettingsService.seedStaffNameLanguageFromViewer('NATIVE');
+        expect(
+          AppSettingsService.staffNameLanguage.value,
+          equals(StaffNameLanguage.romajiWestern),
+        );
+
+        await AppSettingsService.seedStaffNameLanguageFromViewer(
+          'NATIVE',
+          fromFreshNetwork: true,
+        );
+        expect(
+          AppSettingsService.staffNameLanguage.value,
+          equals(StaffNameLanguage.native),
+        );
+
+        final prefs = await SharedPreferences.getInstance();
+        expect(
+          prefs.getString(AppSettingsService.staffNameLanguagePrefKey),
+          equals('NATIVE'),
+        );
+      },
+    );
+
+    test(
+      'seedStaffNameLanguageFromViewer seeds when no local preference exists',
+      () async {
+        await AppSettingsService.seedStaffNameLanguageFromViewer('ROMAJI');
+        expect(
+          AppSettingsService.staffNameLanguage.value,
+          equals(StaffNameLanguage.romaji),
+        );
+
+        final prefs = await SharedPreferences.getInstance();
+        expect(
+          prefs.getString(AppSettingsService.staffNameLanguagePrefKey),
+          equals('ROMAJI'),
+        );
+      },
+    );
+
+    test(
+      'displayLanguageListenable notifies when either title or staff name language changes',
+      () async {
+        var notifications = 0;
+        void listener() => notifications++;
+        AppSettingsService.displayLanguageListenable.addListener(listener);
+        addTearDown(
+          () => AppSettingsService.displayLanguageListenable.removeListener(
+            listener,
+          ),
+        );
+
+        await AppSettingsService.setTitleLanguage(TitleLanguage.english);
+        expect(notifications, equals(1));
+
+        await AppSettingsService.setStaffNameLanguage(StaffNameLanguage.native);
+        expect(notifications, equals(2));
+      },
+    );
   });
 }

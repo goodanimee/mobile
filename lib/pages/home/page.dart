@@ -86,10 +86,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     DeepLinkService.instance.init(onAuthenticated: _handleAuthenticated);
     _loadTokenAndPreferences();
     AppNavigation.currentTab.addListener(_onTabChanged);
-    AppSettingsService.titleLanguage.addListener(_onTitleLanguageChanged);
+    AppSettingsService.displayLanguageListenable.addListener(
+      _onDisplayLanguageChanged,
+    );
   }
 
-  void _onTitleLanguageChanged() {
+  void _onDisplayLanguageChanged() {
     if (mounted) {
       setState(() {});
     }
@@ -118,7 +120,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     AppNavigation.currentTab.removeListener(_onTabChanged);
-    AppSettingsService.titleLanguage.removeListener(_onTitleLanguageChanged);
+    AppSettingsService.displayLanguageListenable.removeListener(
+      _onDisplayLanguageChanged,
+    );
     super.dispose();
   }
 
@@ -297,6 +301,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       ),
       3 => const SearchPage(),
       4 => ProfilePage(
+        showFloatingNav: false,
         onSignOut: _handleSignOut,
         onQuickNavChanged: _handleProfileQuickNavChanged,
         onComposeFabChanged: _handleProfileComposeFabChanged,

@@ -50,11 +50,13 @@ class _StudioPageState extends State<StudioPage> {
   @override
   void initState() {
     super.initState();
-    AppSettingsService.titleLanguage.addListener(_onTitleLanguageChanged);
+    AppSettingsService.displayLanguageListenable.addListener(
+      _onDisplayLanguageChanged,
+    );
     _fetchStudioDetails();
   }
 
-  void _onTitleLanguageChanged() {
+  void _onDisplayLanguageChanged() {
     if (mounted) {
       setState(() {});
     }
@@ -62,7 +64,9 @@ class _StudioPageState extends State<StudioPage> {
 
   @override
   void dispose() {
-    AppSettingsService.titleLanguage.removeListener(_onTitleLanguageChanged);
+    AppSettingsService.displayLanguageListenable.removeListener(
+      _onDisplayLanguageChanged,
+    );
     _fetchController.dispose();
     super.dispose();
   }

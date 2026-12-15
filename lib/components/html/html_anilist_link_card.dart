@@ -231,7 +231,7 @@ class _HtmlAnilistLinkCardState extends State<HtmlAnilistLinkCard> {
       child: RelationCard(
         imageUrl: character.image?.large ?? '',
         title: character.name?.displayName ?? 'Unknown',
-        nativeTitle: character.name?.native,
+        nativeTitle: character.name?.secondaryName,
         subtitle: 'CHARACTER',
         trailing: (character.favourites != null && character.favourites! > 0)
             ? CompactIconCount(
@@ -259,7 +259,7 @@ class _HtmlAnilistLinkCardState extends State<HtmlAnilistLinkCard> {
       child: RelationCard(
         imageUrl: staff.image?.large ?? '',
         title: staff.name?.displayName ?? 'Unknown',
-        nativeTitle: staff.name?.native,
+        nativeTitle: staff.name?.secondaryName,
         format: primaryOccupations,
         subtitle: 'STAFF',
         trailing: (staff.favourites != null && staff.favourites! > 0)

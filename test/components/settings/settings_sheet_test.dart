@@ -160,12 +160,21 @@ void main() {
     testWidgets(
       'updates title language immediately while open and syncs once on close with final value',
       (tester) async {
-        final syncedLanguages = <String?>[];
+        final syncedCalls =
+            <({String? titleLanguage, String? staffNameLanguage})>[];
         UserService.updateUserOptionsOverride =
-            ({String? titleLanguage, required String token}) async {
-              syncedLanguages.add(titleLanguage);
+            ({
+              String? titleLanguage,
+              String? staffNameLanguage,
+              required String token,
+            }) async {
+              syncedCalls.add((
+                titleLanguage: titleLanguage,
+                staffNameLanguage: staffNameLanguage,
+              ));
               return UpdateUserOptionsResponse(
                 titleLanguage: titleLanguage ?? '',
+                staffNameLanguage: staffNameLanguage ?? '',
               );
             };
 
@@ -174,39 +183,58 @@ void main() {
         await tester.tap(find.byIcon(LucideIcons.settings));
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text('Native'));
+        final titleControl = find.byType(
+          SettingsSegmentedControl<TitleLanguage>,
+        );
+        await tester.tap(
+          find.descendant(of: titleControl, matching: find.text('Native')),
+        );
         await tester.pumpAndSettle();
         expect(
           AppSettingsService.titleLanguage.value,
           equals(TitleLanguage.native),
         );
-        expect(syncedLanguages, isEmpty);
+        expect(syncedCalls, isEmpty);
 
-        await tester.tap(find.text('English'));
+        await tester.tap(
+          find.descendant(of: titleControl, matching: find.text('English')),
+        );
         await tester.pumpAndSettle();
         expect(
           AppSettingsService.titleLanguage.value,
           equals(TitleLanguage.english),
         );
-        expect(syncedLanguages, isEmpty);
+        expect(syncedCalls, isEmpty);
 
         await tester.tapAt(const Offset(10, 10));
         await tester.pumpAndSettle();
 
         expect(find.byType(SettingsBottomSheet), findsNothing);
-        expect(syncedLanguages, equals(['ENGLISH']));
+        expect(
+          syncedCalls,
+          equals([(titleLanguage: 'ENGLISH', staffNameLanguage: null)]),
+        );
       },
     );
 
     testWidgets(
       'does not sync when reverted to initial title language before closing',
       (tester) async {
-        final syncedLanguages = <String?>[];
+        final syncedCalls =
+            <({String? titleLanguage, String? staffNameLanguage})>[];
         UserService.updateUserOptionsOverride =
-            ({String? titleLanguage, required String token}) async {
-              syncedLanguages.add(titleLanguage);
+            ({
+              String? titleLanguage,
+              String? staffNameLanguage,
+              required String token,
+            }) async {
+              syncedCalls.add((
+                titleLanguage: titleLanguage,
+                staffNameLanguage: staffNameLanguage,
+              ));
               return UpdateUserOptionsResponse(
                 titleLanguage: titleLanguage ?? '',
+                staffNameLanguage: staffNameLanguage ?? '',
               );
             };
 
@@ -215,28 +243,44 @@ void main() {
         await tester.tap(find.byIcon(LucideIcons.settings));
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text('English'));
+        final titleControl = find.byType(
+          SettingsSegmentedControl<TitleLanguage>,
+        );
+        await tester.tap(
+          find.descendant(of: titleControl, matching: find.text('English')),
+        );
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Romaji'));
+        await tester.tap(
+          find.descendant(of: titleControl, matching: find.text('Romaji')),
+        );
         await tester.pumpAndSettle();
 
         await tester.tapAt(const Offset(10, 10));
         await tester.pumpAndSettle();
 
         expect(find.byType(SettingsBottomSheet), findsNothing);
-        expect(syncedLanguages, isEmpty);
+        expect(syncedCalls, isEmpty);
       },
     );
 
     testWidgets('does not sync title language change when signing out', (
       tester,
     ) async {
-      final syncedLanguages = <String?>[];
+      final syncedCalls =
+          <({String? titleLanguage, String? staffNameLanguage})>[];
       UserService.updateUserOptionsOverride =
-          ({String? titleLanguage, required String token}) async {
-            syncedLanguages.add(titleLanguage);
+          ({
+            String? titleLanguage,
+            String? staffNameLanguage,
+            required String token,
+          }) async {
+            syncedCalls.add((
+              titleLanguage: titleLanguage,
+              staffNameLanguage: staffNameLanguage,
+            ));
             return UpdateUserOptionsResponse(
               titleLanguage: titleLanguage ?? '',
+              staffNameLanguage: staffNameLanguage ?? '',
             );
           };
       var signOutCount = 0;
@@ -255,8 +299,165 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(signOutCount, equals(1));
-      expect(syncedLanguages, isEmpty);
+      expect(syncedCalls, isEmpty);
     });
+
+    testWidgets(
+      'renders Staff & Character Names options in order Native, Romaji, Western',
+      (tester) async {
+        await tester.pumpWidget(buildTestApp(onSignOut: () {}));
+
+        await tester.tap(find.byIcon(LucideIcons.settings));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Staff & Character Names'), findsOneWidget);
+        final control = tester
+            .widget<SettingsSegmentedControl<StaffNameLanguage>>(
+              find.byType(SettingsSegmentedControl<StaffNameLanguage>),
+            );
+        expect(
+          control.options.map((o) => (o.value, o.label)).toList(),
+          equals([
+            (StaffNameLanguage.native, 'Native'),
+            (StaffNameLanguage.romaji, 'Romaji'),
+            (StaffNameLanguage.romajiWestern, 'Western'),
+          ]),
+        );
+      },
+    );
+
+    testWidgets(
+      'updates staff name language immediately while open and batches both language changes into one sync on close',
+      (tester) async {
+        final syncedCalls =
+            <({String? titleLanguage, String? staffNameLanguage})>[];
+        UserService.updateUserOptionsOverride =
+            ({
+              String? titleLanguage,
+              String? staffNameLanguage,
+              required String token,
+            }) async {
+              syncedCalls.add((
+                titleLanguage: titleLanguage,
+                staffNameLanguage: staffNameLanguage,
+              ));
+              return UpdateUserOptionsResponse(
+                titleLanguage: titleLanguage ?? '',
+                staffNameLanguage: staffNameLanguage ?? '',
+              );
+            };
+
+        await tester.pumpWidget(buildTestApp(onSignOut: () {}));
+
+        await tester.tap(find.byIcon(LucideIcons.settings));
+        await tester.pumpAndSettle();
+
+        final titleControl = find.byType(
+          SettingsSegmentedControl<TitleLanguage>,
+        );
+        final staffControl = find.byType(
+          SettingsSegmentedControl<StaffNameLanguage>,
+        );
+
+        await tester.tap(
+          find.descendant(of: staffControl, matching: find.text('Romaji')),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          AppSettingsService.staffNameLanguage.value,
+          equals(StaffNameLanguage.romaji),
+        );
+        expect(syncedCalls, isEmpty);
+
+        await tester.tap(
+          find.descendant(of: titleControl, matching: find.text('Native')),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          AppSettingsService.titleLanguage.value,
+          equals(TitleLanguage.native),
+        );
+        expect(syncedCalls, isEmpty);
+
+        await tester.tap(
+          find.descendant(of: staffControl, matching: find.text('Native')),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          AppSettingsService.staffNameLanguage.value,
+          equals(StaffNameLanguage.native),
+        );
+        expect(syncedCalls, isEmpty);
+
+        await tester.tapAt(const Offset(10, 10));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(SettingsBottomSheet), findsNothing);
+        expect(
+          syncedCalls,
+          equals([(titleLanguage: 'NATIVE', staffNameLanguage: 'NATIVE')]),
+        );
+      },
+    );
+
+    testWidgets(
+      'does not sync when staff and title languages are reverted or signed out',
+      (tester) async {
+        final syncedCalls =
+            <({String? titleLanguage, String? staffNameLanguage})>[];
+        UserService.updateUserOptionsOverride =
+            ({
+              String? titleLanguage,
+              String? staffNameLanguage,
+              required String token,
+            }) async {
+              syncedCalls.add((
+                titleLanguage: titleLanguage,
+                staffNameLanguage: staffNameLanguage,
+              ));
+              return UpdateUserOptionsResponse(
+                titleLanguage: titleLanguage ?? '',
+                staffNameLanguage: staffNameLanguage ?? '',
+              );
+            };
+        var signOutCount = 0;
+
+        await tester.pumpWidget(buildTestApp(onSignOut: () => signOutCount++));
+
+        await tester.tap(find.byIcon(LucideIcons.settings));
+        await tester.pumpAndSettle();
+
+        final staffControl = find.byType(
+          SettingsSegmentedControl<StaffNameLanguage>,
+        );
+        await tester.tap(
+          find.descendant(of: staffControl, matching: find.text('Romaji')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.descendant(of: staffControl, matching: find.text('Western')),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tapAt(const Offset(10, 10));
+        await tester.pumpAndSettle();
+        expect(syncedCalls, isEmpty);
+
+        await tester.tap(find.byIcon(LucideIcons.settings));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.descendant(of: staffControl, matching: find.text('Native')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Sign Out'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(TextButton, 'Sign Out'));
+        await tester.pumpAndSettle();
+
+        expect(signOutCount, equals(1));
+        expect(syncedCalls, isEmpty);
+      },
+    );
 
     testWidgets(
       'dragging top handle resizes SettingsBottomSheet and fling down closes it',

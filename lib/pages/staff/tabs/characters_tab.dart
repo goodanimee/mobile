@@ -49,7 +49,7 @@ class StaffCharactersTab extends StatelessWidget {
       itemBuilder: (context, item) {
         final char = item.character;
         final media = item.media;
-        final charName = char.name?.userPreferred ?? 'Unknown Character';
+        final charName = char.name?.displayName ?? 'Unknown Character';
         final role = item.role ?? '';
 
         return RelationCard(
@@ -68,8 +68,12 @@ class StaffCharactersTab extends StatelessWidget {
                 id: char.id,
                 name: char.name != null
                     ? CharacterName(
-                        full: char.name?.userPreferred ?? '',
+                        full: char.name?.full ?? char.name?.userPreferred ?? '',
+                        native: char.name?.native,
                         userPreferred: char.name?.userPreferred,
+                        first: char.name?.first,
+                        middle: char.name?.middle,
+                        last: char.name?.last,
                         alternative: const [],
                         alternativeSpoiler: const [],
                       )

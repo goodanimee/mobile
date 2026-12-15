@@ -49,11 +49,13 @@ class _StaffPageState extends State<StaffPage> {
   @override
   void initState() {
     super.initState();
-    AppSettingsService.titleLanguage.addListener(_onTitleLanguageChanged);
+    AppSettingsService.displayLanguageListenable.addListener(
+      _onDisplayLanguageChanged,
+    );
     _fetchStaffDetails();
   }
 
-  void _onTitleLanguageChanged() {
+  void _onDisplayLanguageChanged() {
     if (mounted) {
       setState(() {});
     }
@@ -61,7 +63,9 @@ class _StaffPageState extends State<StaffPage> {
 
   @override
   void dispose() {
-    AppSettingsService.titleLanguage.removeListener(_onTitleLanguageChanged);
+    AppSettingsService.displayLanguageListenable.removeListener(
+      _onDisplayLanguageChanged,
+    );
     _fetchController.dispose();
     _scrollController.dispose();
     super.dispose();

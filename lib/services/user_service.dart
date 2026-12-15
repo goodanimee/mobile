@@ -94,6 +94,7 @@ class UserService {
   @visibleForTesting
   static Future<UpdateUserOptionsResponse> Function({
     String? titleLanguage,
+    String? staffNameLanguage,
     required String token,
   })?
   updateUserOptionsOverride;
@@ -150,6 +151,11 @@ class UserService {
         unawaited(
           AppSettingsService.seedTitleLanguageFromViewer(viewer.titleLanguage),
         );
+        unawaited(
+          AppSettingsService.seedStaffNameLanguageFromViewer(
+            viewer.staffNameLanguage,
+          ),
+        );
         if (!cached.isFresh && RateLimitGuard.canRunBackgroundRefresh()) {
           unawaited(_fetchAndCacheViewer().then((_) {}, onError: (_) {}));
         }
@@ -171,6 +177,11 @@ class UserService {
         unawaited(
           AppSettingsService.seedTitleLanguageFromViewer(viewer.titleLanguage),
         );
+        unawaited(
+          AppSettingsService.seedStaffNameLanguageFromViewer(
+            viewer.staffNameLanguage,
+          ),
+        );
         return viewer;
       }
       rethrow;
@@ -185,6 +196,11 @@ class UserService {
         NotificationService.seedUnreadCount(viewer.unreadNotificationCount);
         unawaited(
           AppSettingsService.seedTitleLanguageFromViewer(viewer.titleLanguage),
+        );
+        unawaited(
+          AppSettingsService.seedStaffNameLanguageFromViewer(
+            viewer.staffNameLanguage,
+          ),
         );
         return viewer;
       }
@@ -220,35 +236,53 @@ class UserService {
           fromFreshNetwork: true,
         ),
       );
+      unawaited(
+        AppSettingsService.seedStaffNameLanguageFromViewer(
+          viewer.staffNameLanguage,
+          fromFreshNetwork: true,
+        ),
+      );
       return viewer;
     });
   }
 
   /// Updates user options on AniList and patches the cached viewer profile.
-  static Future<void> updateUserOptions({TitleLanguage? titleLanguage}) async {
-    if (titleLanguage == null) return;
+  static Future<void> updateUserOptions({
+    TitleLanguage? titleLanguage,
+    StaffNameLanguage? staffNameLanguage,
+  }) async {
+    if (titleLanguage == null && staffNameLanguage == null) return;
     final token = updateUserOptionsOverride != null
         ? (await AuthService.getRawToken() ?? '')
         : await AuthService.getValidToken();
     final resp = updateUserOptionsOverride != null
         ? await updateUserOptionsOverride!(
-            titleLanguage: titleLanguage.anilistValue,
+            titleLanguage: titleLanguage?.anilistValue,
+            staffNameLanguage: staffNameLanguage?.anilistValue,
             token: token,
           )
         : await UserApi.updateUserOptions(
-            titleLanguage: titleLanguage.anilistValue,
+            titleLanguage: titleLanguage?.anilistValue,
+            staffNameLanguage: staffNameLanguage?.anilistValue,
             token: token,
           );
-    final resolvedRaw = resp.titleLanguage.isNotEmpty
-        ? resp.titleLanguage
-        : titleLanguage.anilistValue;
     final cached = await CacheStore.instance.readProto(
       CacheNamespace.viewer,
       _viewerCacheKey,
       pb_viewer.Viewer.fromBuffer,
     );
     if (cached != null) {
-      final updated = cached.value.deepCopy()..titleLanguage = resolvedRaw;
+      final updated = cached.value.deepCopy();
+      if (titleLanguage != null || resp.titleLanguage.isNotEmpty) {
+        updated.titleLanguage = resp.titleLanguage.isNotEmpty
+            ? resp.titleLanguage
+            : titleLanguage!.anilistValue;
+      }
+      if (staffNameLanguage != null || resp.staffNameLanguage.isNotEmpty) {
+        updated.staffNameLanguage = resp.staffNameLanguage.isNotEmpty
+            ? resp.staffNameLanguage
+            : staffNameLanguage!.anilistValue;
+      }
       await CacheStore.instance.writeProto(
         CacheNamespace.viewer,
         _viewerCacheKey,

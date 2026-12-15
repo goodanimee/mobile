@@ -36,11 +36,13 @@ class _NotificationsPageState extends State<NotificationsPage> {
     _sessionUnreadCount = NotificationService.unreadCount.value;
     _controller = PagedListController<AppNotification>(itemKey: (n) => n.id)
       ..addListener(_onControllerChanged);
-    AppSettingsService.titleLanguage.addListener(_onTitleLanguageChanged);
+    AppSettingsService.displayLanguageListenable.addListener(
+      _onDisplayLanguageChanged,
+    );
     unawaited(_loadFirstPage());
   }
 
-  void _onTitleLanguageChanged() {
+  void _onDisplayLanguageChanged() {
     if (mounted) {
       setState(() {});
     }
@@ -54,7 +56,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
 
   @override
   void dispose() {
-    AppSettingsService.titleLanguage.removeListener(_onTitleLanguageChanged);
+    AppSettingsService.displayLanguageListenable.removeListener(
+      _onDisplayLanguageChanged,
+    );
     _controller.removeListener(_onControllerChanged);
     _controller.dispose();
     super.dispose();

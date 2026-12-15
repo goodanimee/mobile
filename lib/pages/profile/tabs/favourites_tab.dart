@@ -360,7 +360,7 @@ class _ProfileFavouritesTabState extends State<ProfileFavouritesTab> {
                 imageUrl:
                     character.image?.large ?? character.image?.medium ?? '',
                 name: character.name?.displayName ?? 'Unknown',
-                nativeName: character.name?.native,
+                nativeName: character.name?.secondaryName,
                 subtitle: subtitle,
                 onTap: () {
                   if ((character.id ?? 0) <= 0) return;
@@ -392,7 +392,7 @@ class _ProfileFavouritesTabState extends State<ProfileFavouritesTab> {
               return EntityCard(
                 imageUrl: staff.image?.large ?? staff.image?.medium ?? '',
                 name: staff.name?.displayName ?? 'Unknown',
-                nativeName: staff.name?.native,
+                nativeName: staff.name?.secondaryName,
                 subtitle: subtitle,
                 onTap: () {
                   if (staff.id <= 0) return;

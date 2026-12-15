@@ -195,15 +195,15 @@ class _MediaPeopleTabState extends State<MediaPeopleTab> {
                 onLoadMore: _loadMoreCharacters,
                 itemBuilder: (context, edge, index) {
                   final node = edge.node;
-                  final fullName = node?.name?.full ?? edge.name;
-                  final nativeName = node?.name?.native ?? '';
+                  final displayName = node?.name?.displayName ?? edge.name;
+                  final secondaryName = node?.name?.secondaryName;
                   final role = edge.role;
                   final charImageUrl = node?.image?.large ?? '';
 
                   return EntityCard(
                     imageUrl: charImageUrl,
-                    name: fullName,
-                    nativeName: nativeName,
+                    name: displayName,
+                    nativeName: secondaryName,
                     subtitle: role,
                     onTap: node != null
                         ? () => AppNavigation.toCharacter(
@@ -232,8 +232,8 @@ class _MediaPeopleTabState extends State<MediaPeopleTab> {
                 onLoadMore: _loadMoreStaff,
                 itemBuilder: (context, edge, index) {
                   final node = edge.node;
-                  final fullName = node?.name?.full ?? '';
-                  final nativeName = node?.name?.native ?? '';
+                  final displayName = node?.name?.displayName ?? '';
+                  final secondaryName = node?.name?.secondaryName;
                   final role = edge.role.isNotEmpty
                       ? edge.role
                       : 'Unknown Role';
@@ -241,8 +241,8 @@ class _MediaPeopleTabState extends State<MediaPeopleTab> {
 
                   return EntityCard(
                     imageUrl: imageUrl,
-                    name: fullName,
-                    nativeName: nativeName,
+                    name: displayName,
+                    nativeName: secondaryName,
                     subtitle: role,
                     onTap: node != null
                         ? () => AppNavigation.toStaff(context, node)

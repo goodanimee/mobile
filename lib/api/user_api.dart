@@ -163,11 +163,15 @@ class UserApi {
   /// Updates the authenticated user's options on AniList.
   static Future<UpdateUserOptionsResponse> updateUserOptions({
     String? titleLanguage,
+    String? staffNameLanguage,
     required String token,
   }) {
     final request = UpdateUserOptionsRequest();
     if (titleLanguage != null && titleLanguage.isNotEmpty) {
       request.titleLanguage = titleLanguage;
+    }
+    if (staffNameLanguage != null && staffNameLanguage.isNotEmpty) {
+      request.staffNameLanguage = staffNameLanguage;
     }
     return FfiCore.callProto(
       'UpdateUserOptions',

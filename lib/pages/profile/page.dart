@@ -113,12 +113,14 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   void initState() {
     super.initState();
-    AppSettingsService.titleLanguage.addListener(_onTitleLanguageChanged);
+    AppSettingsService.displayLanguageListenable.addListener(
+      _onDisplayLanguageChanged,
+    );
     _scrollController.addListener(_onScroll);
     _loadProfile();
   }
 
-  void _onTitleLanguageChanged() {
+  void _onDisplayLanguageChanged() {
     if (mounted) {
       setState(() {});
     }
@@ -126,7 +128,9 @@ class _ProfilePageState extends State<ProfilePage> {
 
   @override
   void dispose() {
-    AppSettingsService.titleLanguage.removeListener(_onTitleLanguageChanged);
+    AppSettingsService.displayLanguageListenable.removeListener(
+      _onDisplayLanguageChanged,
+    );
     _retryRunner.dispose();
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();

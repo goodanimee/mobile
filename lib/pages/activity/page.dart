@@ -62,14 +62,16 @@ class _ActivityPageState extends State<ActivityPage> {
   void initState() {
     super.initState();
     _activity = widget.initialActivity;
-    AppSettingsService.titleLanguage.addListener(_onTitleLanguageChanged);
+    AppSettingsService.displayLanguageListenable.addListener(
+      _onDisplayLanguageChanged,
+    );
     unawaited(_loadViewerId());
     if (_activity == null && widget.activityId != null) {
       _loadActivity();
     }
   }
 
-  void _onTitleLanguageChanged() {
+  void _onDisplayLanguageChanged() {
     if (mounted) {
       setState(() {});
     }
@@ -77,7 +79,9 @@ class _ActivityPageState extends State<ActivityPage> {
 
   @override
   void dispose() {
-    AppSettingsService.titleLanguage.removeListener(_onTitleLanguageChanged);
+    AppSettingsService.displayLanguageListenable.removeListener(
+      _onDisplayLanguageChanged,
+    );
     super.dispose();
   }
 

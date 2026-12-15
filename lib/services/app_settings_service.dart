@@ -40,6 +40,36 @@ enum TitleLanguage {
   }
 }
 
+/// Preferred display language for staff and character names.
+enum StaffNameLanguage {
+  /// Displays the native script name.
+  native,
+
+  /// Displays the romanized name in family-first order.
+  romaji,
+
+  /// Displays the romanized name in given-first Western order.
+  romajiWestern;
+
+  /// Returns the corresponding AniList UserStaffNameLanguage enum value.
+  String get anilistValue => switch (this) {
+    StaffNameLanguage.native => 'NATIVE',
+    StaffNameLanguage.romaji => 'ROMAJI',
+    StaffNameLanguage.romajiWestern => 'ROMAJI_WESTERN',
+  };
+
+  /// Parses a raw AniList staff name language string into a [StaffNameLanguage], or `null`.
+  static StaffNameLanguage? fromAnilistValue(String? raw) {
+    if (raw == null) return null;
+    return switch (raw.trim().toUpperCase()) {
+      'NATIVE' => StaffNameLanguage.native,
+      'ROMAJI' => StaffNameLanguage.romaji,
+      'ROMAJI_WESTERN' => StaffNameLanguage.romajiWestern,
+      _ => null,
+    };
+  }
+}
+
 /// Persistent application-wide UI settings service.
 class AppSettingsService {
   AppSettingsService._();
@@ -50,6 +80,9 @@ class AppSettingsService {
   /// SharedPreferences key storing the active media title language.
   static const String titleLanguagePrefKey = 'app_title_language';
 
+  /// SharedPreferences key storing the active staff and character name language.
+  static const String staffNameLanguagePrefKey = 'app_staff_name_language';
+
   /// Reactive handedness mode listened to by floating navigation controls.
   static final ValueNotifier<HandednessMode> handedness =
       ValueNotifier<HandednessMode>(HandednessMode.right);
@@ -57,6 +90,16 @@ class AppSettingsService {
   /// Reactive media title language listened to by pages and media widgets.
   static final ValueNotifier<TitleLanguage> titleLanguage =
       ValueNotifier<TitleLanguage>(TitleLanguage.romaji);
+
+  /// Reactive staff and character name language listened to by pages and person widgets.
+  static final ValueNotifier<StaffNameLanguage> staffNameLanguage =
+      ValueNotifier<StaffNameLanguage>(StaffNameLanguage.romajiWestern);
+
+  /// Combined listenable notifying when either media title or person name language changes.
+  static final Listenable displayLanguageListenable = Listenable.merge([
+    titleLanguage,
+    staffNameLanguage,
+  ]);
 
   /// Whether left-handed layout mode is currently active.
   static bool get isLeftHanded => handedness.value == HandednessMode.left;
@@ -71,6 +114,10 @@ class AppSettingsService {
     final storedLang = prefs.getString(titleLanguagePrefKey);
     titleLanguage.value =
         TitleLanguage.fromAnilistValue(storedLang) ?? TitleLanguage.romaji;
+    final storedStaffLang = prefs.getString(staffNameLanguagePrefKey);
+    staffNameLanguage.value =
+        StaffNameLanguage.fromAnilistValue(storedStaffLang) ??
+        StaffNameLanguage.romajiWestern;
   }
 
   /// Updates the active handedness mode and persists it to [SharedPreferences].
@@ -103,10 +150,33 @@ class AppSettingsService {
     await prefs.setString(titleLanguagePrefKey, parsed.anilistValue);
   }
 
+  /// Updates the active staff and character name language and persists it to [SharedPreferences].
+  static Future<void> setStaffNameLanguage(StaffNameLanguage language) async {
+    staffNameLanguage.value = language;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(staffNameLanguagePrefKey, language.anilistValue);
+  }
+
+  /// Seeds [staffNameLanguage] from viewer options without overwriting local prefs on cache reads.
+  static Future<void> seedStaffNameLanguageFromViewer(
+    String? raw, {
+    bool fromFreshNetwork = false,
+  }) async {
+    final parsed = StaffNameLanguage.fromAnilistValue(raw);
+    if (parsed == null) return;
+    final prefs = await SharedPreferences.getInstance();
+    if (!fromFreshNetwork && prefs.containsKey(staffNameLanguagePrefKey)) {
+      return;
+    }
+    staffNameLanguage.value = parsed;
+    await prefs.setString(staffNameLanguagePrefKey, parsed.anilistValue);
+  }
+
   /// Resets in-memory settings state back to defaults for tests.
   @visibleForTesting
   static void resetForTesting() {
     handedness.value = HandednessMode.right;
     titleLanguage.value = TitleLanguage.romaji;
+    staffNameLanguage.value = StaffNameLanguage.romajiWestern;
   }
 }

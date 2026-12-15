@@ -58,7 +58,7 @@ class StaffResultsList extends StatelessWidget {
           child: RelationCard(
             imageUrl: staff.image?.large ?? '',
             title: staff.name?.displayName ?? 'Unknown',
-            nativeTitle: staff.name?.native,
+            nativeTitle: staff.name?.secondaryName,
             format: primaryOccupations,
             subtitle: '',
             trailing: (staff.favourites != null && staff.favourites! > 0)

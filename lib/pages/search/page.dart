@@ -115,6 +115,9 @@ class _SearchPageState extends State<SearchPage>
     }
     _searchController.addListener(_onSearchChanged);
     AppNavigation.pendingFiltersVersion.addListener(_checkPendingFilters);
+    AppSettingsService.displayLanguageListenable.addListener(
+      _onDisplayLanguageChanged,
+    );
     AppSettingsService.titleLanguage.addListener(_onTitleLanguageChanged);
     _filtersController = AnimationController(
       vsync: this,
@@ -137,6 +140,9 @@ class _SearchPageState extends State<SearchPage>
     _retryTimer?.cancel();
     _searchController.removeListener(_onSearchChanged);
     AppNavigation.pendingFiltersVersion.removeListener(_checkPendingFilters);
+    AppSettingsService.displayLanguageListenable.removeListener(
+      _onDisplayLanguageChanged,
+    );
     AppSettingsService.titleLanguage.removeListener(_onTitleLanguageChanged);
     _searchController.dispose();
     _searchFocusNode.dispose();
@@ -145,9 +151,14 @@ class _SearchPageState extends State<SearchPage>
     super.dispose();
   }
 
+  void _onDisplayLanguageChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
   void _onTitleLanguageChanged() {
     if (!mounted) return;
-    setState(() {});
     final isMediaType =
         _filterState.searchType == 'ANIME' ||
         _filterState.searchType == 'MANGA';

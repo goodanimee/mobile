@@ -13,3 +13,4 @@ export 'media_review.dart';
 export 'media_staff.dart';
 export 'media_studio.dart';
 export 'media_trend.dart';
+export 'person_name_utils.dart';

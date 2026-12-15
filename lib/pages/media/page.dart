@@ -57,12 +57,14 @@ class _MediaPageState extends State<MediaPage> {
   @override
   void initState() {
     super.initState();
-    AppSettingsService.titleLanguage.addListener(_onTitleLanguageChanged);
+    AppSettingsService.displayLanguageListenable.addListener(
+      _onDisplayLanguageChanged,
+    );
     _fetchMediaDetails();
     _scrollController.addListener(_scrollListener);
   }
 
-  void _onTitleLanguageChanged() {
+  void _onDisplayLanguageChanged() {
     if (mounted) {
       setState(() {});
     }
@@ -70,7 +72,9 @@ class _MediaPageState extends State<MediaPage> {
 
   @override
   void dispose() {
-    AppSettingsService.titleLanguage.removeListener(_onTitleLanguageChanged);
+    AppSettingsService.displayLanguageListenable.removeListener(
+      _onDisplayLanguageChanged,
+    );
     _fetchController.dispose();
     _scrollController.removeListener(_scrollListener);
     _scrollController.dispose();
