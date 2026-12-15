@@ -10,6 +10,7 @@ import '../pages/media/page.dart';
 import '../pages/notifications/page.dart';
 import '../pages/profile/page.dart';
 import '../pages/profile/user_media_list_page.dart';
+import '../pages/settings/page.dart';
 import '../pages/staff/page.dart';
 import '../pages/studio/page.dart';
 import '../services/media_list_controller.dart';
@@ -241,6 +242,17 @@ class AppNavigation {
     await Navigator.push<void>(
       context,
       _buildPageRoute(const NotificationsPage()),
+    );
+  }
+
+  /// Navigates to the full application settings page.
+  static Future<void> toSettings(
+    BuildContext context, {
+    required VoidCallback onSignOut,
+  }) async {
+    await Navigator.push<void>(
+      context,
+      _buildPageRoute(SettingsPage(onSignOut: onSignOut)),
     );
   }
 

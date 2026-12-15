@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/components/settings/settings.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../theme/theme.dart';
+import '../../../utils/app_navigation.dart';
 
 /// Floating action button for user profile actions such as follow and settings.
 class ProfileFab extends StatelessWidget {
@@ -45,7 +48,13 @@ class ProfileFab extends StatelessWidget {
 
     if (isSelf) {
       return AppFab(
-        onTap: () => SettingsBottomSheet.show(context, onSignOut: onSignOut!),
+        onTap: () => SettingsBottomSheet.show(
+          context,
+          onSignOut: onSignOut!,
+          onOpenAllSettings: () => unawaited(
+            AppNavigation.toSettings(context, onSignOut: onSignOut!),
+          ),
+        ),
         tooltip: 'Settings',
         child: Icon(LucideIcons.settings, color: textPrimary, size: iconSize),
       );
