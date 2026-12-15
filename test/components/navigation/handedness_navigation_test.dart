@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/components/custom_lists/custom_lists.dart';
@@ -491,6 +492,87 @@ void main() {
 
         expect(find.byType(AppErrorView), findsOneWidget);
         expect(find.byType(FloatingNav), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'long-pressing Menu FAB shows FabDragOverlay and dragging across center switches handedness',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Stack(
+                children: [
+                  Positioned.fill(
+                    child: FloatingControlsDock(
+                      children: [FloatingNav(selectedIndex: 0, onTap: (_) {})],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+
+        final screenWidth =
+            tester.view.physicalSize.width / tester.view.devicePixelRatio;
+        Finder menuFabFinder() => find.ancestor(
+          of: find.byIcon(LucideIcons.menu),
+          matching: find.byType(AppFab),
+        );
+
+        expect(
+          tester.getTopRight(menuFabFinder()).dx,
+          equals(screenWidth - 20.0),
+        );
+
+        final dragToLeft = await tester.startGesture(
+          tester.getCenter(menuFabFinder()),
+        );
+        await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+        await tester.pump();
+
+        expect(find.byType(FabDragOverlay), findsOneWidget);
+        expect(find.byType(BackdropFilter), findsOneWidget);
+
+        await dragToLeft.moveTo(
+          Offset(100, tester.getCenter(menuFabFinder()).dy),
+        );
+        await tester.pump();
+        await dragToLeft.up();
+        await tester.pumpAndSettle();
+
+        expect(find.byType(FabDragOverlay), findsNothing);
+        expect(
+          AppSettingsService.handedness.value,
+          equals(HandednessMode.left),
+        );
+        expect(tester.getTopLeft(menuFabFinder()).dx, equals(20.0));
+
+        final dragToRight = await tester.startGesture(
+          tester.getCenter(menuFabFinder()),
+        );
+        await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+        await tester.pump();
+
+        expect(find.byType(FabDragOverlay), findsOneWidget);
+
+        await dragToRight.moveTo(
+          Offset(screenWidth - 100, tester.getCenter(menuFabFinder()).dy),
+        );
+        await tester.pump();
+        await dragToRight.up();
+        await tester.pumpAndSettle();
+
+        expect(find.byType(FabDragOverlay), findsNothing);
+        expect(
+          AppSettingsService.handedness.value,
+          equals(HandednessMode.right),
+        );
+        expect(
+          tester.getTopRight(menuFabFinder()).dx,
+          equals(screenWidth - 20.0),
+        );
       },
     );
   });

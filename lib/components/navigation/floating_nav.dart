@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/components/custom_lists/custom_lists.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -11,6 +12,7 @@ import '../../services/media_list_controller.dart';
 import '../../services/notification_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_navigation.dart';
+import 'fab_drag_overlay.dart';
 
 /// Represents a section in the quick navigation menu
 class QuickNavSection {
@@ -145,6 +147,13 @@ class FloatingNav extends StatefulWidget {
 /// State for FloatingNav
 class _FloatingNavState extends State<FloatingNav>
     with SingleTickerProviderStateMixin {
+  final GlobalKey _fabKey = GlobalKey();
+  OverlayEntry? _dragOverlayEntry;
+  bool _isDraggingFab = false;
+  Offset _dragCenter = Offset.zero;
+  Offset _dragGrabOffset = Offset.zero;
+  double _dragBottomInset = 24.0;
+  HandednessMode _dragTargetMode = HandednessMode.right;
   bool _expanded = false;
   bool _localPanelOpen = false;
   late final AnimationController _controller;
@@ -194,9 +203,98 @@ class _FloatingNavState extends State<FloatingNav>
 
   @override
   void dispose() {
+    _removeDragOverlay();
     CustomListService.instance.removeListener(_onCustomListServiceChanged);
     _controller.dispose();
     super.dispose();
+  }
+
+  void _removeDragOverlay() {
+    _dragOverlayEntry?.remove();
+    _dragOverlayEntry = null;
+  }
+
+  void _onFabLongPressStart(LongPressStartDetails details) {
+    if (_expanded) {
+      _toggle();
+    }
+    final screenSize = MediaQuery.of(context).size;
+    final fabSize = getResponsiveSize(context, _fabSize);
+    final renderObject = _fabKey.currentContext?.findRenderObject();
+    final Offset initialCenter;
+    if (renderObject is RenderBox && renderObject.hasSize) {
+      final fabTopLeft = renderObject.localToGlobal(Offset.zero);
+      initialCenter =
+          fabTopLeft +
+          Offset(renderObject.size.width / 2, renderObject.size.height / 2);
+      _dragBottomInset =
+          (screenSize.height - (fabTopLeft.dy + renderObject.size.height))
+              .clamp(24.0, screenSize.height);
+    } else {
+      initialCenter = details.globalPosition;
+      _dragBottomInset = 24.0;
+    }
+
+    _dragGrabOffset = details.globalPosition - initialCenter;
+    _dragCenter = initialCenter;
+    _dragTargetMode = initialCenter.dx < screenSize.width / 2
+        ? HandednessMode.left
+        : HandednessMode.right;
+
+    unawaited(HapticFeedback.mediumImpact());
+    setState(() => _isDraggingFab = true);
+
+    _removeDragOverlay();
+    _dragOverlayEntry = OverlayEntry(
+      builder: (_) => FabDragOverlay(
+        center: _dragCenter,
+        fabSize: fabSize,
+        iconSize: getResponsiveSize(context, 22.0),
+        bottomInset: _dragBottomInset,
+        targetMode: _dragTargetMode,
+      ),
+    );
+    Overlay.of(context, rootOverlay: true).insert(_dragOverlayEntry!);
+  }
+
+  void _onFabLongPressMoveUpdate(LongPressMoveUpdateDetails details) {
+    if (!_isDraggingFab) return;
+    final screenSize = MediaQuery.of(context).size;
+    final halfFab = getResponsiveSize(context, _fabSize) / 2;
+    final rawCenter = details.globalPosition - _dragGrabOffset;
+    _dragCenter = Offset(
+      rawCenter.dx.clamp(
+        halfFab,
+        (screenSize.width - halfFab).clamp(halfFab, double.infinity),
+      ),
+      rawCenter.dy.clamp(
+        halfFab,
+        (screenSize.height - halfFab).clamp(halfFab, double.infinity),
+      ),
+    );
+    final nextMode = _dragCenter.dx < screenSize.width / 2
+        ? HandednessMode.left
+        : HandednessMode.right;
+    if (nextMode != _dragTargetMode) {
+      _dragTargetMode = nextMode;
+      unawaited(HapticFeedback.selectionClick());
+    }
+    _dragOverlayEntry?.markNeedsBuild();
+  }
+
+  void _onFabLongPressEnd(LongPressEndDetails details) {
+    if (!_isDraggingFab) return;
+    final targetMode = _dragTargetMode;
+    _removeDragOverlay();
+    setState(() => _isDraggingFab = false);
+    unawaited(AppSettingsService.setHandedness(targetMode));
+  }
+
+  void _onFabLongPressCancel() {
+    _removeDragOverlay();
+    if (mounted && _isDraggingFab) {
+      setState(() => _isDraggingFab = false);
+    }
   }
 
   /// Toggles the expansion state
@@ -389,17 +487,27 @@ class _FloatingNavState extends State<FloatingNav>
   /// Builds the main floating action button
   Widget _buildFab() {
     final double iconSize = getResponsiveSize(context, 22.0);
-    return AppFab(
-      onTap: _toggle,
-      child: AnimatedSwitcher(
-        duration: kAnimFast,
-        transitionBuilder: (child, anim) =>
-            ScaleTransition(scale: anim, child: child),
-        child: Icon(
-          _expanded ? LucideIcons.x : LucideIcons.menu,
-          key: ValueKey(_expanded),
-          color: Colors.white,
-          size: iconSize,
+    return GestureDetector(
+      key: _fabKey,
+      onLongPressStart: _onFabLongPressStart,
+      onLongPressMoveUpdate: _onFabLongPressMoveUpdate,
+      onLongPressEnd: _onFabLongPressEnd,
+      onLongPressCancel: _onFabLongPressCancel,
+      child: Opacity(
+        opacity: _isDraggingFab ? 0.0 : 1.0,
+        child: AppFab(
+          onTap: _toggle,
+          child: AnimatedSwitcher(
+            duration: kAnimFast,
+            transitionBuilder: (child, anim) =>
+                ScaleTransition(scale: anim, child: child),
+            child: Icon(
+              _expanded ? LucideIcons.x : LucideIcons.menu,
+              key: ValueKey(_expanded),
+              color: Colors.white,
+              size: iconSize,
+            ),
+          ),
         ),
       ),
     );
