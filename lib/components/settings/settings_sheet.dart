@@ -25,6 +25,15 @@ class SettingsBottomSheet extends StatefulWidget {
   /// Optional sheet controller enabling drag-handle resizing.
   final DraggableScrollableController? sheetController;
 
+  /// Minimum fractional height when enclosed in a draggable sheet.
+  final double? minChildSize;
+
+  /// Maximum fractional height when enclosed in a draggable sheet.
+  final double? maxChildSize;
+
+  /// Callback invoked with the measured total height required to display all content.
+  final ValueChanged<double>? onMeasuredHeight;
+
   /// Creates a quick settings bottom sheet.
   const SettingsBottomSheet({
     super.key,
@@ -32,6 +41,9 @@ class SettingsBottomSheet extends StatefulWidget {
     this.onOpenAllSettings,
     this.scrollController,
     this.sheetController,
+    this.minChildSize,
+    this.maxChildSize,
+    this.onMeasuredHeight,
   });
 
   /// Displays the quick settings modal bottom sheet.
@@ -45,6 +57,7 @@ class SettingsBottomSheet extends StatefulWidget {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (context) => _SettingsSheetModal(
         onSignOut: () {
@@ -63,18 +76,78 @@ class SettingsBottomSheet extends StatefulWidget {
 }
 
 class _SettingsBottomSheetState extends State<SettingsBottomSheet> {
+  final GlobalKey _headerKey = GlobalKey();
+  final GlobalKey _contentKey = GlobalKey();
+  final GlobalKey _footerKey = GlobalKey();
   String _currentVersion = '';
+  double? _lastReportedHeight;
+  bool _measurementScheduled = false;
 
   @override
   void initState() {
     super.initState();
+    UpdateService.availableUpdate.addListener(_handleHeaderChanged);
     unawaited(_loadCurrentVersion());
+  }
+
+  @override
+  void didUpdateWidget(covariant SettingsBottomSheet oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.onMeasuredHeight != widget.onMeasuredHeight) {
+      _lastReportedHeight = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    UpdateService.availableUpdate.removeListener(_handleHeaderChanged);
+    super.dispose();
+  }
+
+  void _handleHeaderChanged() {
+    if (!mounted) return;
+    _scheduleHeightMeasurement();
   }
 
   Future<void> _loadCurrentVersion() async {
     final version = await UpdateService.getCurrentVersion();
     if (!mounted || version.isEmpty) return;
     setState(() => _currentVersion = version);
+  }
+
+  void _scheduleHeightMeasurement() {
+    if (widget.onMeasuredHeight == null || _measurementScheduled) return;
+    _measurementScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _measurementScheduled = false;
+      if (!mounted) return;
+      final headerBox =
+          _headerKey.currentContext?.findRenderObject() as RenderBox?;
+      final contentBox =
+          _contentKey.currentContext?.findRenderObject() as RenderBox?;
+      final footerBox =
+          _footerKey.currentContext?.findRenderObject() as RenderBox?;
+      if (headerBox == null ||
+          contentBox == null ||
+          footerBox == null ||
+          !headerBox.hasSize ||
+          !contentBox.hasSize ||
+          !footerBox.hasSize) {
+        return;
+      }
+      final totalHeight =
+          headerBox.size.height +
+          1.0 +
+          contentBox.size.height +
+          footerBox.size.height +
+          2.0;
+      if (totalHeight > 0 &&
+          (_lastReportedHeight == null ||
+              (totalHeight - _lastReportedHeight!).abs() > 0.5)) {
+        _lastReportedHeight = totalHeight;
+        widget.onMeasuredHeight?.call(totalHeight);
+      }
+    });
   }
 
   Future<void> _handleSignOutTap(BuildContext context) async {
@@ -97,159 +170,179 @@ class _SettingsBottomSheetState extends State<SettingsBottomSheet> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.onMeasuredHeight != null) {
+      _scheduleHeightMeasurement();
+    }
     final bottomPadding = MediaQuery.of(context).padding.bottom + 20;
-    final header = Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const SettingsDragHandlePill(),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 12, 16),
-          child: Row(
-            children: [
-              Expanded(
-                child: ValueListenableBuilder<ReleaseInfo?>(
-                  valueListenable: UpdateService.availableUpdate,
-                  builder: (context, release, _) {
-                    const headerTextHeightBehavior = TextHeightBehavior(
-                      applyHeightToFirstAscent: false,
-                      applyHeightToLastDescent: false,
-                    );
-                    return Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 6,
-                      runSpacing: 4,
-                      children: [
-                        Text(
-                          'Quick Settings',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textHeightBehavior: headerTextHeightBehavior,
-                          style: TextStyle(
-                            color: textPrimary,
-                            fontSize: fontLarge(context),
-                            fontWeight: FontWeight.bold,
-                            height: 1.0,
-                            leadingDistribution: TextLeadingDistribution.even,
-                          ),
-                        ),
-                        if (_currentVersion.isNotEmpty)
+    final header = KeyedSubtree(
+      key: _headerKey,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SettingsDragHandlePill(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 12, 16),
+            child: Row(
+              children: [
+                Expanded(
+                  child: ValueListenableBuilder<ReleaseInfo?>(
+                    valueListenable: UpdateService.availableUpdate,
+                    builder: (context, release, _) {
+                      const headerTextHeightBehavior = TextHeightBehavior(
+                        applyHeightToFirstAscent: false,
+                        applyHeightToLastDescent: false,
+                      );
+                      return Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
                           Text(
-                            '(v$_currentVersion)',
+                            'Quick Settings',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             textHeightBehavior: headerTextHeightBehavior,
                             style: TextStyle(
-                              color: textMuted,
-                              fontSize: fontSmall(context),
-                              fontWeight: FontWeight.w500,
+                              color: textPrimary,
+                              fontSize: fontLarge(context),
+                              fontWeight: FontWeight.bold,
                               height: 1.0,
                               leadingDistribution: TextLeadingDistribution.even,
                             ),
                           ),
-                        if (release != null)
-                          Material(
-                            color: borderColor.withValues(alpha: 0.18),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(999),
-                              side: const BorderSide(color: borderColor),
-                            ),
-                            child: InkWell(
-                              onTap: () => unawaited(
-                                UpdateDialog.show(context, release),
+                          if (_currentVersion.isNotEmpty)
+                            Text(
+                              '(v$_currentVersion)',
+                              textHeightBehavior: headerTextHeightBehavior,
+                              style: TextStyle(
+                                color: textMuted,
+                                fontSize: fontSmall(context),
+                                fontWeight: FontWeight.w500,
+                                height: 1.0,
+                                leadingDistribution:
+                                    TextLeadingDistribution.even,
                               ),
-                              borderRadius: BorderRadius.circular(999),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 7,
-                                  vertical: 4,
+                            ),
+                          if (release != null)
+                            Material(
+                              color: borderColor.withValues(alpha: 0.18),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(999),
+                                side: const BorderSide(color: borderColor),
+                              ),
+                              child: InkWell(
+                                onTap: () => unawaited(
+                                  UpdateDialog.show(context, release),
                                 ),
-                                child: Text(
-                                  'UPDATE',
-                                  textHeightBehavior: headerTextHeightBehavior,
-                                  style: TextStyle(
-                                    color: textPrimary,
-                                    fontSize: fontMini(context),
-                                    fontWeight: FontWeight.w700,
-                                    height: 1.0,
-                                    leadingDistribution:
-                                        TextLeadingDistribution.even,
+                                borderRadius: BorderRadius.circular(999),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 4,
+                                  ),
+                                  child: Text(
+                                    'UPDATE',
+                                    textHeightBehavior:
+                                        headerTextHeightBehavior,
+                                    style: TextStyle(
+                                      color: textPrimary,
+                                      fontSize: fontMini(context),
+                                      fontWeight: FontWeight.w700,
+                                      height: 1.0,
+                                      leadingDistribution:
+                                          TextLeadingDistribution.even,
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                      ],
-                    );
-                  },
+                        ],
+                      );
+                    },
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Material(
-                color: Colors.transparent,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  side: const BorderSide(color: cardBorderColor),
-                ),
-                child: InkWell(
-                  onTap: () => _handleOpenAllSettings(context),
-                  borderRadius: BorderRadius.circular(10),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'All Settings',
-                          textHeightBehavior: const TextHeightBehavior(
-                            applyHeightToFirstAscent: false,
-                            applyHeightToLastDescent: false,
+                const SizedBox(width: 8),
+                Material(
+                  color: Colors.transparent,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    side: const BorderSide(color: cardBorderColor),
+                  ),
+                  child: InkWell(
+                    onTap: () => _handleOpenAllSettings(context),
+                    borderRadius: BorderRadius.circular(10),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'All Settings',
+                            textHeightBehavior: const TextHeightBehavior(
+                              applyHeightToFirstAscent: false,
+                              applyHeightToLastDescent: false,
+                            ),
+                            style: TextStyle(
+                              color: textPrimary,
+                              fontSize: fontMedium(context),
+                              fontWeight: FontWeight.w600,
+                              height: 1.0,
+                              leadingDistribution: TextLeadingDistribution.even,
+                            ),
                           ),
-                          style: TextStyle(
-                            color: textPrimary,
-                            fontSize: fontMedium(context),
-                            fontWeight: FontWeight.w600,
-                            height: 1.0,
-                            leadingDistribution: TextLeadingDistribution.even,
+                          const SizedBox(width: 4),
+                          const Icon(
+                            LucideIcons.chevronRight,
+                            size: 16,
+                            color: textSecondary,
                           ),
-                        ),
-                        const SizedBox(width: 4),
-                        const Icon(
-                          LucideIcons.chevronRight,
-                          size: 16,
-                          color: textSecondary,
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
 
     return SettingsSheetFrame(
       header: header,
       sheetController: widget.sheetController,
-      body: ListView(
+      minChildSize: widget.minChildSize ?? 0.25,
+      maxChildSize: widget.maxChildSize ?? 1.0,
+      body: SingleChildScrollView(
         controller: widget.scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        children: const [
-          ButtonPositionSettingsCard(),
-          SizedBox(height: 12),
-          TitleLanguageSettingsCard(),
-          SizedBox(height: 12),
-          StaffNameLanguageSettingsCard(),
-          SizedBox(height: 12),
-          AdultContentSettingsCard(showSubOptions: false),
-        ],
+        child: Padding(
+          key: _contentKey,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          child: const Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ButtonPositionSettingsCard(),
+              SizedBox(height: 12),
+              TitleLanguageSettingsCard(),
+              SizedBox(height: 12),
+              StaffNameLanguageSettingsCard(),
+              SizedBox(height: 12),
+              AdultContentSettingsCard(showSubOptions: false),
+            ],
+          ),
+        ),
       ),
-      footer: Padding(
-        padding: EdgeInsets.fromLTRB(20, 12, 20, bottomPadding),
-        child: SettingsSignOutButton(onTap: () => _handleSignOutTap(context)),
+      footer: KeyedSubtree(
+        key: _footerKey,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(20, 12, 20, bottomPadding),
+          child: SettingsSignOutButton(onTap: () => _handleSignOutTap(context)),
+        ),
       ),
     );
   }
@@ -266,34 +359,94 @@ class _SettingsSheetModal extends StatefulWidget {
 }
 
 class _SettingsSheetModalState extends State<_SettingsSheetModal> {
+  static const double _fallbackInitialSize = 0.65;
+
+  final double _minChildSize = 0.25;
+  final double _maxChildSize = 1.0;
+
   late final DraggableScrollableController _sheetController;
+  double? _measuredHeight;
+  double _availableHeight = 0;
+  double? _lastAutoSize;
+  bool _userDragged = false;
+  bool _applyScheduled = false;
 
   @override
   void initState() {
     super.initState();
-    _sheetController = DraggableScrollableController();
+    _sheetController = DraggableScrollableController()
+      ..addListener(_handleSheetSizeChanged);
   }
 
   @override
   void dispose() {
+    _sheetController.removeListener(_handleSheetSizeChanged);
     _sheetController.dispose();
     super.dispose();
   }
 
+  void _handleSheetSizeChanged() {
+    if (!_sheetController.isAttached || _lastAutoSize == null) return;
+    if ((_sheetController.size - _lastAutoSize!).abs() > 0.005) {
+      _userDragged = true;
+    }
+  }
+
+  void _handleMeasuredHeight(double height) {
+    _measuredHeight = height;
+    _applyFittedSize();
+  }
+
+  void _applyFittedSize() {
+    if (_userDragged ||
+        _measuredHeight == null ||
+        _availableHeight <= 0 ||
+        !_sheetController.isAttached) {
+      return;
+    }
+    final targetSize = (_measuredHeight! / _availableHeight).clamp(
+      _minChildSize,
+      _maxChildSize,
+    );
+    _lastAutoSize = targetSize;
+    if ((_sheetController.size - targetSize).abs() > 0.002) {
+      _sheetController.jumpTo(targetSize);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return DraggableScrollableSheet(
-      controller: _sheetController,
-      initialChildSize: 0.7,
-      minChildSize: 0.4,
-      maxChildSize: 0.92,
-      expand: false,
-      builder: (context, scrollController) => SettingsBottomSheet(
-        onSignOut: widget.onSignOut,
-        onOpenAllSettings: widget.onOpenAllSettings,
-        scrollController: scrollController,
-        sheetController: _sheetController,
-      ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final nextAvailable = constraints.maxHeight;
+        if ((nextAvailable - _availableHeight).abs() > 0.5) {
+          _availableHeight = nextAvailable;
+          if (!_userDragged && !_applyScheduled) {
+            _applyScheduled = true;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              _applyScheduled = false;
+              if (!mounted) return;
+              _applyFittedSize();
+            });
+          }
+        }
+        return DraggableScrollableSheet(
+          controller: _sheetController,
+          initialChildSize: _fallbackInitialSize,
+          minChildSize: _minChildSize,
+          maxChildSize: _maxChildSize,
+          expand: false,
+          builder: (context, scrollController) => SettingsBottomSheet(
+            onSignOut: widget.onSignOut,
+            onOpenAllSettings: widget.onOpenAllSettings,
+            scrollController: scrollController,
+            sheetController: _sheetController,
+            minChildSize: _minChildSize,
+            maxChildSize: _maxChildSize,
+            onMeasuredHeight: _handleMeasuredHeight,
+          ),
+        );
+      },
     );
   }
 }

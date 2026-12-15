@@ -21,6 +21,43 @@ void main() {
     );
   }
 
+  void setSurface(
+    WidgetTester tester,
+    Size size, {
+    FakeViewPadding? padding,
+    double? textScale,
+  }) {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    if (padding != null) {
+      tester.view.padding = padding;
+      addTearDown(tester.view.resetPadding);
+    }
+    if (textScale != null) {
+      tester.platformDispatcher.textScaleFactorTestValue = textScale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    }
+  }
+
+  Future<void> openSheet(WidgetTester tester, {VoidCallback? onSignOut}) async {
+    await tester.pumpWidget(buildTestApp(onSignOut: onSignOut ?? () {}));
+    await tester.tap(find.byIcon(LucideIcons.settings));
+    await tester.pumpAndSettle();
+  }
+
+  ScrollPosition sheetScrollPosition(WidgetTester tester) {
+    final scrollable = find.descendant(
+      of: find.byType(SettingsBottomSheet),
+      matching: find.byType(SingleChildScrollView),
+    );
+    return tester
+        .widget<SingleChildScrollView>(scrollable)
+        .controller!
+        .position;
+  }
+
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     AppSettingsService.resetForTesting();
@@ -97,10 +134,7 @@ void main() {
     testWidgets(
       'tapping Left in Handedness updates AppSettingsService to left-handed mode',
       (tester) async {
-        await tester.pumpWidget(buildTestApp(onSignOut: () {}));
-
-        await tester.tap(find.byIcon(LucideIcons.settings));
-        await tester.pumpAndSettle();
+        await openSheet(tester);
 
         expect(
           AppSettingsService.handedness.value,
@@ -136,10 +170,7 @@ void main() {
       (tester) async {
         var signOutCount = 0;
 
-        await tester.pumpWidget(buildTestApp(onSignOut: () => signOutCount++));
-
-        await tester.tap(find.byIcon(LucideIcons.settings));
-        await tester.pumpAndSettle();
+        await openSheet(tester, onSignOut: () => signOutCount++);
 
         await tester.tap(find.text('Sign Out'));
         await tester.pumpAndSettle();
@@ -160,10 +191,7 @@ void main() {
     ) async {
       var signOutCount = 0;
 
-      await tester.pumpWidget(buildTestApp(onSignOut: () => signOutCount++));
-
-      await tester.tap(find.byIcon(LucideIcons.settings));
-      await tester.pumpAndSettle();
+      await openSheet(tester, onSignOut: () => signOutCount++);
 
       await tester.tap(find.text('Sign Out'));
       await tester.pumpAndSettle();
@@ -180,10 +208,7 @@ void main() {
     testWidgets(
       'renders Media Title Language options in order Native, Romaji, English',
       (tester) async {
-        await tester.pumpWidget(buildTestApp(onSignOut: () {}));
-
-        await tester.tap(find.byIcon(LucideIcons.settings));
-        await tester.pumpAndSettle();
+        await openSheet(tester);
 
         expect(find.text('Media Title Language'), findsOneWidget);
         final control = tester.widget<SettingsSegmentedControl<TitleLanguage>>(
@@ -203,10 +228,7 @@ void main() {
     testWidgets(
       'renders Staff & Character Names options in order Native, Romaji, Western',
       (tester) async {
-        await tester.pumpWidget(buildTestApp(onSignOut: () {}));
-
-        await tester.tap(find.byIcon(LucideIcons.settings));
-        await tester.pumpAndSettle();
+        await openSheet(tester);
 
         expect(find.text('Staff & Character Names'), findsOneWidget);
         final control = tester
@@ -227,20 +249,14 @@ void main() {
     testWidgets(
       'dragging top handle resizes SettingsBottomSheet and fling down closes it',
       (tester) async {
-        tester.view.physicalSize = const Size(400, 800);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
-
-        await tester.pumpWidget(buildTestApp(onSignOut: () {}));
-
-        await tester.tap(find.byIcon(LucideIcons.settings));
-        await tester.pumpAndSettle();
+        setSurface(tester, const Size(400, 800));
+        await openSheet(tester);
 
         final initialHeight = tester
             .getSize(find.byType(SettingsBottomSheet))
             .height;
-        expect(initialHeight, closeTo(560.0, 2.0));
+        expect(initialHeight, greaterThan(0.0));
+        expect(initialHeight, lessThan(800.0));
 
         await tester.drag(find.text('Quick Settings'), const Offset(0, -140));
         await tester.pumpAndSettle();
@@ -273,10 +289,7 @@ void main() {
     testWidgets(
       'renders All Settings button, Update chip, and zero overflow at 360x780',
       (tester) async {
-        tester.view.physicalSize = const Size(360, 780);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
+        setSurface(tester, const Size(360, 780));
 
         UpdateService.availableUpdate.value = const ReleaseInfo(
           tagName: 'v0.12.0',
@@ -369,10 +382,7 @@ void main() {
     testWidgets(
       'positions version and UPDATE chip between Quick Settings and All Settings when wide enough',
       (tester) async {
-        tester.view.physicalSize = const Size(800, 800);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
+        setSurface(tester, const Size(800, 800));
 
         UpdateService.availableUpdate.value = const ReleaseInfo(
           tagName: 'v0.12.0',
@@ -423,10 +433,7 @@ void main() {
     testWidgets(
       'wraps all 4 Quick Settings items in matching SettingsCard containers',
       (tester) async {
-        tester.view.physicalSize = const Size(400, 900);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
+        setSurface(tester, const Size(400, 900));
 
         await tester.pumpWidget(
           MaterialApp(
@@ -555,5 +562,127 @@ void main() {
       expect(find.byType(UpdateDialog), findsNothing);
       expect(find.byType(SettingsBottomSheet), findsOneWidget);
     });
+
+    testWidgets(
+      'fits tightly to content without dead space or scrolling on tall viewport 400x1000',
+      (tester) async {
+        setSurface(
+          tester,
+          const Size(400, 1000),
+          padding: const FakeViewPadding(top: 24, bottom: 20),
+        );
+
+        await openSheet(tester);
+
+        expect(tester.takeException(), isNull);
+        final sheetHeight = tester
+            .getSize(find.byType(SettingsBottomSheet))
+            .height;
+        expect(sheetHeight, lessThan(700.0));
+        expect(sheetScrollPosition(tester).maxScrollExtent, equals(0.0));
+
+        for (final label in [
+          'Button position',
+          'Media Title Language',
+          'Staff & Character Names',
+          'Show 18+ Content',
+          'Sign Out',
+        ]) {
+          expect(find.text(label), findsOneWidget);
+          expect(
+            tester.getRect(find.text(label)).bottom,
+            lessThanOrEqualTo(980.0),
+          );
+        }
+      },
+    );
+
+    testWidgets(
+      'expands to full safe-area height and scrolls cleanly on small zoomed viewport 360x480',
+      (tester) async {
+        setSurface(
+          tester,
+          const Size(360, 480),
+          padding: const FakeViewPadding(top: 24, bottom: 20),
+          textScale: 1.4,
+        );
+
+        await openSheet(tester);
+
+        expect(tester.takeException(), isNull);
+        final sheetHeight = tester
+            .getSize(find.byType(SettingsBottomSheet))
+            .height;
+        expect(sheetHeight, closeTo(456.0, 2.0));
+        expect(sheetScrollPosition(tester).maxScrollExtent, greaterThan(0.0));
+
+        await tester.scrollUntilVisible(
+          find.text('Show 18+ Content'),
+          100,
+          scrollable: find.descendant(
+            of: find.byType(SettingsBottomSheet),
+            matching: find.byType(Scrollable),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Show 18+ Content'), findsOneWidget);
+        expect(find.text('Sign Out'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'dynamically resizes sheet when header grows unless user already dragged',
+      (tester) async {
+        setSurface(tester, const Size(340, 900));
+
+        await openSheet(tester);
+
+        final initialHeight = tester
+            .getSize(find.byType(SettingsBottomSheet))
+            .height;
+        expect(sheetScrollPosition(tester).maxScrollExtent, equals(0.0));
+
+        UpdateService.availableUpdate.value = const ReleaseInfo(
+          tagName: 'v0.12.0',
+          htmlUrl: 'https://example.com/release',
+        );
+        await tester.pumpAndSettle();
+
+        final grownHeight = tester
+            .getSize(find.byType(SettingsBottomSheet))
+            .height;
+        expect(find.text('UPDATE'), findsOneWidget);
+        expect(grownHeight, greaterThan(initialHeight));
+        expect(sheetScrollPosition(tester).maxScrollExtent, equals(0.0));
+
+        await tester.tapAt(const Offset(10, 10));
+        await tester.pumpAndSettle();
+        UpdateService.availableUpdate.value = null;
+
+        await tester.tap(find.byIcon(LucideIcons.settings));
+        await tester.pumpAndSettle();
+
+        await tester.drag(find.text('Quick Settings'), const Offset(0, -140));
+        await tester.pumpAndSettle();
+        final draggedHeight = tester
+            .getSize(find.byType(SettingsBottomSheet))
+            .height;
+        expect(draggedHeight, greaterThan(grownHeight));
+
+        UpdateService.availableUpdate.value = const ReleaseInfo(
+          tagName: 'v0.12.0',
+          htmlUrl: 'https://example.com/release',
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('UPDATE'), findsOneWidget);
+        expect(
+          tester.getSize(find.byType(SettingsBottomSheet)).height,
+          closeTo(draggedHeight, 1.0),
+        );
+      },
+    );
   });
 }
