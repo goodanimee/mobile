@@ -25,10 +25,12 @@ class SettingsSegmentedControl<T> extends StatelessWidget {
     this.backgroundColor = surfaceElevated,
   });
 
+  /// Builds the segmented control.
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 40,
+      height:
+          MediaQuery.textScalerOf(context).scale(1.0).clamp(0.85, 1.35) * 40.0,
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         color: backgroundColor,

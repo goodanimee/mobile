@@ -25,6 +25,7 @@ class SettingsPage extends StatefulWidget {
   /// Creates the full settings page.
   const SettingsPage({super.key, required this.onSignOut});
 
+  /// Creates the mutable state for [SettingsPage].
   @override
   State<SettingsPage> createState() => _SettingsPageState();
 }
@@ -42,7 +43,6 @@ class _SettingsPageState extends State<SettingsPage> {
     UpdateService.latestCheckedVersion,
   ]);
 
-  String _displaySize = 'normal';
   String _timezone = 'device';
   String _activityMergeTime = '0';
   String _defaultLaunchTab = 'resume';
@@ -193,8 +193,8 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Widget _buildHeader(BuildContext context) {
     return Container(
-      height: 56,
-      padding: const EdgeInsets.symmetric(horizontal: 4),
+      constraints: const BoxConstraints(minHeight: 56),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
       decoration: const BoxDecoration(
         color: bgColor,
         border: Border(bottom: BorderSide(color: cardBorderColor)),
@@ -245,6 +245,7 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
+  /// Builds the settings page.
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -263,23 +264,34 @@ class _SettingsPageState extends State<SettingsPage> {
                     children: [
                       const SettingsSectionHeader(title: 'Appearance'),
                       SettingsCard(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const SettingsTitleHeader(title: 'Display Size'),
-                            const SizedBox(height: 10),
-                            SettingsSegmentedControl<String>(
-                              options: const [
-                                (value: 'small', label: 'Small'),
-                                (value: 'normal', label: 'Normal'),
-                                (value: 'large', label: 'Large'),
-                                (value: 'huge', label: 'Huge'),
+                        child: ValueListenableBuilder<DisplaySize>(
+                          valueListenable: AppSettingsService.displaySize,
+                          builder: (context, displaySize, _) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const SettingsTitleHeader(
+                                  title: 'Display Size',
+                                ),
+                                const SizedBox(height: 10),
+                                SettingsSegmentedControl<DisplaySize>(
+                                  options: const [
+                                    (value: DisplaySize.small, label: 'Small'),
+                                    (
+                                      value: DisplaySize.normal,
+                                      label: 'Normal',
+                                    ),
+                                    (value: DisplaySize.large, label: 'Large'),
+                                    (value: DisplaySize.huge, label: 'Huge'),
+                                  ],
+                                  selectedValue: displaySize,
+                                  onChanged: (selected) => unawaited(
+                                    AppSettingsService.setDisplaySize(selected),
+                                  ),
+                                ),
                               ],
-                              selectedValue: _displaySize,
-                              onChanged: (selected) =>
-                                  setState(() => _displaySize = selected),
-                            ),
-                          ],
+                            );
+                          },
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -334,23 +346,27 @@ class _SettingsPageState extends State<SettingsPage> {
                       const SizedBox(height: 24),
                       const SettingsSectionHeader(title: 'Privacy'),
                       SettingsCard(
-                        child: Row(
-                          children: [
-                            const Expanded(
-                              child: SettingsSwitchTextColumn(
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 12,
+                            runSpacing: 10,
+                            children: [
+                              const SettingsSwitchTextColumn(
                                 title: 'Account Privacy',
                                 subtitle: 'Public',
                                 syncsWithAnilist: true,
                               ),
-                            ),
-                            const SizedBox(width: 12),
-                            SettingsOutlineButton(
-                              label: 'Manage on AniList',
-                              icon: LucideIcons.externalLink,
-                              onTap: () =>
-                                  unawaited(_openAnilistAccountSettings()),
-                            ),
-                          ],
+                              SettingsOutlineButton(
+                                label: 'Manage on AniList',
+                                icon: LucideIcons.externalLink,
+                                onTap: () =>
+                                    unawaited(_openAnilistAccountSettings()),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -394,34 +410,40 @@ class _SettingsPageState extends State<SettingsPage> {
                             return Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Row(
-                                  children: [
-                                    const Expanded(
-                                      child: SettingsTitleHeader(
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: Wrap(
+                                    alignment: WrapAlignment.spaceBetween,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    spacing: 12,
+                                    runSpacing: 8,
+                                    children: [
+                                      const SettingsTitleHeader(
                                         title: 'App version',
                                       ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    if (release != null)
-                                      SettingsOutlineButton(
-                                        label: 'Update now',
-                                        accent: true,
-                                        onTap: () => unawaited(
-                                          UpdateDialog.show(context, release),
+                                      if (release != null)
+                                        SettingsOutlineButton(
+                                          label: 'Update now',
+                                          accent: true,
+                                          onTap: () => unawaited(
+                                            UpdateDialog.show(context, release),
+                                          ),
+                                        )
+                                      else if (_isCheckingUpdates)
+                                        const SettingsOutlineButton(
+                                          label: 'Checking...',
+                                          onTap: null,
+                                        )
+                                      else
+                                        SettingsOutlineButton(
+                                          label: 'Check for updates',
+                                          onTap: () => unawaited(
+                                            _handleCheckForUpdates(),
+                                          ),
                                         ),
-                                      )
-                                    else if (_isCheckingUpdates)
-                                      const SettingsOutlineButton(
-                                        label: 'Checking...',
-                                        onTap: null,
-                                      )
-                                    else
-                                      SettingsOutlineButton(
-                                        label: 'Check for updates',
-                                        onTap: () =>
-                                            unawaited(_handleCheckForUpdates()),
-                                      ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                                 const SizedBox(height: 12),
                                 _buildVersionDetailRow(

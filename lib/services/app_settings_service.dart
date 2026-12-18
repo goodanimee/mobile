@@ -11,6 +11,37 @@ import 'deep_link_service.dart';
 import 'media_list_controller.dart';
 import 'notification_service.dart';
 
+/// Application-wide text and UI display scale preference.
+enum DisplaySize {
+  /// Compact 80% scale.
+  small(0.80),
+
+  /// Default 100% scale.
+  normal(1.00),
+
+  /// Large 120% scale.
+  large(1.20),
+
+  /// Huge 150% scale.
+  huge(1.50);
+
+  /// Multiplier applied to the ambient text scale factor.
+  final double scaleFactor;
+
+  const DisplaySize(this.scaleFactor);
+
+  /// Parses a stored string into a [DisplaySize], defaulting to [DisplaySize.normal].
+  static DisplaySize fromStorageValue(String? value) {
+    if (value == null) return DisplaySize.normal;
+    return switch (value.trim().toLowerCase()) {
+      'small' => DisplaySize.small,
+      'large' => DisplaySize.large,
+      'huge' => DisplaySize.huge,
+      _ => DisplaySize.normal,
+    };
+  }
+}
+
 /// Handedness layout preference for floating navigation and action buttons.
 enum HandednessMode {
   /// Anchors floating controls to the bottom-right corner.
@@ -84,6 +115,9 @@ enum StaffNameLanguage {
 class AppSettingsService {
   AppSettingsService._();
 
+  /// SharedPreferences key storing the active display size preference.
+  static const String displaySizePrefKey = 'app_display_size';
+
   /// SharedPreferences key storing the active handedness mode.
   static const String handednessPrefKey = 'app_handedness_mode';
 
@@ -111,6 +145,10 @@ class AppSettingsService {
   /// SharedPreferences key storing whether profile messages are restricted to followed users.
   static const String restrictMessagesToFollowingPrefKey =
       'app_restrict_messages_to_following';
+
+  /// Reactive display size listened to by the root application wrapper.
+  static final ValueNotifier<DisplaySize> displaySize =
+      ValueNotifier<DisplaySize>(DisplaySize.normal);
 
   /// Reactive handedness mode listened to by floating navigation controls.
   static final ValueNotifier<HandednessMode> handedness =
@@ -188,6 +226,9 @@ class AppSettingsService {
   /// Loads persisted settings from [SharedPreferences].
   static Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
+    displaySize.value = DisplaySize.fromStorageValue(
+      prefs.getString(displaySizePrefKey),
+    );
     final stored = prefs.getString(handednessPrefKey);
     handedness.value = stored == 'left'
         ? HandednessMode.left
@@ -209,6 +250,13 @@ class AppSettingsService {
         prefs.getBool(includeAdultContentInDiscoverPrefKey) ?? false;
     restrictMessagesToFollowing.value =
         prefs.getBool(restrictMessagesToFollowingPrefKey) ?? false;
+  }
+
+  /// Updates the active display size and persists it to [SharedPreferences].
+  static Future<void> setDisplaySize(DisplaySize value) async {
+    displaySize.value = value;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(displaySizePrefKey, value.name);
   }
 
   /// Updates the active handedness mode and persists it to [SharedPreferences].
@@ -405,6 +453,7 @@ class AppSettingsService {
   @visibleForTesting
   static void resetForTesting() {
     clearDiskImageCacheOverride = null;
+    displaySize.value = DisplaySize.normal;
     handedness.value = HandednessMode.right;
     titleLanguage.value = TitleLanguage.romaji;
     staffNameLanguage.value = StaffNameLanguage.romajiWestern;

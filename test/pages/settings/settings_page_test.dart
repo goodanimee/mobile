@@ -90,13 +90,22 @@ void main() {
         expect(find.text('Appearance'), findsOneWidget);
         expect(find.text('Display Size'), findsOneWidget);
         final displaySizeControl = tester
-            .widget<SettingsSegmentedControl<String>>(
-              find.byType(SettingsSegmentedControl<String>),
+            .widget<SettingsSegmentedControl<DisplaySize>>(
+              find.byType(SettingsSegmentedControl<DisplaySize>),
             );
-        expect(displaySizeControl.selectedValue, equals('normal'));
+        expect(displaySizeControl.selectedValue, equals(DisplaySize.normal));
         expect(
           displaySizeControl.options.map((o) => o.label).toList(),
           equals(['Small', 'Normal', 'Large', 'Huge']),
+        );
+        expect(
+          displaySizeControl.options.map((o) => o.value).toList(),
+          equals([
+            DisplaySize.small,
+            DisplaySize.normal,
+            DisplaySize.large,
+            DisplaySize.huge,
+          ]),
         );
         expect(find.text('Button position'), findsOneWidget);
         expect(find.text('Behavior'), findsOneWidget);
