@@ -176,3 +176,33 @@ const loveGradient = [paletteRed, _paletteRedDark];
 
 /// Standard shadow style for cards
 const cardShadow = BoxShadow(color: Color(0x80000000), blurRadius: 4.0);
+
+/// Translucent fill color for glass cards
+const cardGlassFill = Color.fromRGBO(255, 255, 255, 0.03);
+
+/// Translucent border color for glass cards
+const cardGlassBorder = Colors.white12;
+
+/// Subtle text color for secondary native names
+const textSubtle = Colors.white38;
+
+/// Gold rank badge color
+const rankGold = Color(0xFFFACC15);
+
+/// Silver rank badge color
+const rankSilver = Color(0xFFE2E8F0);
+
+/// Bronze rank badge color
+const rankBronze = Color(0xFFFB923C);
+
+/// Translucent fill color for the stories see-all button
+const storySeeAllFill = Color.fromRGBO(255, 255, 255, 0.06);
+
+/// Translucent border color for the stories see-all button
+const storySeeAllBorder = Color.fromRGBO(255, 255, 255, 0.16);
+
+/// Highlighted link text color
+final linkAccentColor = Color.lerp(paletteBlue, textPrimary, 0.35)!;
+
+/// Deep danger background color for error snackbars
+const dangerBgColor = Color(0xFFD50000);
