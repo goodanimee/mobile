@@ -23,6 +23,7 @@ class SkeletonShimmer extends StatefulWidget {
   /// Creates a shimmer wrapper
   const SkeletonShimmer({super.key, required this.child});
 
+  /// Creates the mutable state for [SkeletonShimmer].
   @override
   State<SkeletonShimmer> createState() => _SkeletonShimmerState();
 }
@@ -44,6 +45,7 @@ class _SkeletonShimmerState extends State<SkeletonShimmer>
     super.dispose();
   }
 
+  /// Builds the shimmer scope widget.
   @override
   Widget build(BuildContext context) {
     return _SkeletonScope(animation: _controller, child: widget.child);
@@ -73,6 +75,7 @@ class SkeletonBox extends StatelessWidget {
     this.margin,
   });
 
+  /// Builds the skeleton placeholder box.
   @override
   Widget build(BuildContext context) {
     final scope = _SkeletonScope.of(context);
@@ -270,13 +273,18 @@ class Skeleton extends StatelessWidget {
           shrinkWrap: true,
           padding:
               padding ??
-              const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              const EdgeInsets.symmetric(
+                horizontal: kPageHorizontalPadding,
+                vertical: 16,
+              ),
           itemCount: count,
           itemBuilder: (context, index) {
             return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
+              padding: const EdgeInsets.symmetric(
+                vertical: kHorizontalCardVerticalGap,
+              ),
               child: SizedBox(
-                height: 110,
+                height: horizontalMediaCardHeight(context),
                 child: Container(
                   decoration: BoxDecoration(
                     color: surfaceBackground,
@@ -284,14 +292,14 @@ class Skeleton extends StatelessWidget {
                     border: Border.all(color: cardBorderColor),
                   ),
                   child: Row(
-                    children: const [
+                    children: [
                       SkeletonBox(
-                        width: 80,
+                        width: horizontalMediaCardImageWidth(context),
                         height: double.infinity,
                         borderRadius: 11,
                       ),
-                      SizedBox(width: 14),
-                      Expanded(
+                      const SizedBox(width: 14),
+                      const Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -308,7 +316,7 @@ class Skeleton extends StatelessWidget {
                           ],
                         ),
                       ),
-                      SizedBox(width: 14),
+                      const SizedBox(width: 14),
                     ],
                   ),
                 ),
@@ -349,9 +357,15 @@ class Skeleton extends StatelessWidget {
     return Skeleton._(
       Builder(
         builder: (context) {
-          final avatarSize = getResponsiveSize(context, 62);
-          final cardWidth = getResponsiveSize(context, 126);
-          final cardHeight = getResponsiveSize(context, 184);
+          final avatarScale = displayScale(
+            context,
+            minScale: 0.85,
+            maxScale: 1.25,
+          );
+          final avatarSize = getResponsiveSize(context, 62) * avatarScale;
+          final cardSize = discoveryCardSize(context);
+          final cardWidth = cardSize.width;
+          final cardHeight = cardSize.height;
 
           return SkeletonShimmer(
             child: SingleChildScrollView(
@@ -365,7 +379,7 @@ class Skeleton extends StatelessWidget {
                     child: SkeletonBox(width: 140, height: 20),
                   ),
                   SizedBox(
-                    height: getResponsiveSize(context, 90),
+                    height: getResponsiveSize(context, 90) * avatarScale,
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
                       physics: const NeverScrollableScrollPhysics(),
@@ -422,6 +436,7 @@ class Skeleton extends StatelessWidget {
     );
   }
 
+  /// Builds the selected skeleton layout.
   @override
   Widget build(BuildContext context) {
     return _content;

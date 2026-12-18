@@ -28,6 +28,19 @@ class StudioCard extends StatelessWidget {
     this.compact = false,
   });
 
+  /// Returns the scaled card height for [StudioCard] at the active text scale.
+  static double preferredHeight(BuildContext context, {bool compact = false}) {
+    final scaler = MediaQuery.textScalerOf(context);
+    if (compact) {
+      final nameHeight = scaler.scale(fontBody(context)) * 1.25 * 2;
+      return (nameHeight + 24.0).clamp(52.0, 96.0);
+    }
+    final titleHeight = scaler.scale(fontSizeLarge) * 1.25;
+    final subtitleHeight = scaler.scale(fontSizeSmall) * 1.25;
+    return (titleHeight + subtitleHeight + 23.0).clamp(52.0, 110.0);
+  }
+
+  /// Builds the studio card.
   @override
   Widget build(BuildContext context) {
     final favCount = studio.favourites ?? 0;
@@ -42,9 +55,9 @@ class StudioCard extends StatelessWidget {
             ? const EdgeInsets.symmetric(horizontal: 12)
             : const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.03),
+          color: cardGlassFill,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.white12),
+          border: Border.all(color: cardGlassBorder),
         ),
         child: Row(
           children: [
@@ -65,8 +78,8 @@ class StudioCard extends StatelessWidget {
                             height: 1.2,
                           )
                         : const TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
+                            color: textPrimary,
+                            fontSize: fontSizeLarge,
                             fontWeight: FontWeight.bold,
                           ),
                   ),
@@ -74,9 +87,9 @@ class StudioCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       subtitle!,
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.7),
-                        fontSize: 12,
+                      style: const TextStyle(
+                        color: textSecondary,
+                        fontSize: fontSizeSmall,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -98,8 +111,8 @@ class StudioCard extends StatelessWidget {
                             fontWeight: FontWeight.w600,
                           )
                         : const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 14,
+                            color: textSecondary,
+                            fontSize: fontSizeParagraph,
                             fontWeight: FontWeight.bold,
                           ),
                   ),
@@ -123,7 +136,7 @@ class StudioCard extends StatelessWidget {
       ).createShader(bounds),
       child: LucideHeartIcon(
         isFilled: false,
-        color: Colors.white,
+        color: textPrimary,
         size: iconSize,
       ),
     );
