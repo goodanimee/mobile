@@ -3,6 +3,7 @@ import 'package:goodanime/components/feedback/feedback.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
 
 /// A grid view component representing a list of media items
@@ -37,9 +38,16 @@ class MediaListGridView extends StatelessWidget {
     this.emptyLabel = 'No anime',
   });
 
+  /// Returns the number of grid columns for the active [scale].
+  static int crossAxisCountForScale(double scale) =>
+      posterGridCrossAxisCount(scale);
+
+  /// Builds the media list grid view widget.
   @override
-  /// Builds the media list grid view widget
   Widget build(BuildContext context) {
+    final scale = displayScale(context);
+    final crossAxisCount = crossAxisCountForScale(scale);
+    final childAspectRatio = posterGridAspectRatio(scale);
     return CustomScrollView(
       controller: scrollController,
       physics: const AlwaysScrollableScrollPhysics(),
@@ -55,17 +63,17 @@ class MediaListGridView extends StatelessWidget {
         else
           SliverPadding(
             padding: const EdgeInsets.only(
-              left: 16,
-              right: 16,
+              left: kPageHorizontalPadding,
+              right: kPageHorizontalPadding,
               top: 12,
               bottom: 100,
             ),
             sliver: SliverGrid(
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3,
-                mainAxisSpacing: 8,
-                crossAxisSpacing: 8,
-                childAspectRatio: 0.7,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: crossAxisCount,
+                mainAxisSpacing: kPosterGridSpacing,
+                crossAxisSpacing: kPosterGridSpacing,
+                childAspectRatio: childAspectRatio,
               ),
               delegate: SliverChildBuilderDelegate((context, index) {
                 final entry = entries[index];

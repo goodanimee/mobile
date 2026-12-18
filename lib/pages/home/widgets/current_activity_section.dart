@@ -34,6 +34,7 @@ class CurrentActivitySection extends StatefulWidget {
     this.onOpenMedia,
   });
 
+  /// Creates the mutable state for [CurrentActivitySection].
   @override
   State<CurrentActivitySection> createState() => _CurrentActivitySectionState();
 }
@@ -206,6 +207,7 @@ class _CurrentActivitySectionState extends State<CurrentActivitySection> {
     unawaited(AppNavigation.toMedia(context, mediaId));
   }
 
+  /// Builds the current activity carousel section.
   @override
   Widget build(BuildContext context) {
     final entries = _resolveEntries();
@@ -223,21 +225,24 @@ class _CurrentActivitySectionState extends State<CurrentActivitySection> {
       return const SizedBox.shrink();
     }
 
-    final totalHeight = getResponsiveSize(context, 224);
-    final itemWidth = getResponsiveSize(context, 134);
+    final cardSize = continueCardSize(context);
+    final totalHeight = cardSize.height;
+    final itemWidth = cardSize.width;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16),
+          padding: EdgeInsets.symmetric(horizontal: kPageHorizontalPadding),
           child: SectionTitle(title: 'Continue', bottomPadding: 12),
         ),
         SizedBox(
           height: totalHeight,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(
+              horizontal: kPageHorizontalPadding,
+            ),
             itemCount: entries.length,
             separatorBuilder: (context, index) => const SizedBox(width: 12),
             itemBuilder: (context, index) {
@@ -288,23 +293,29 @@ class _CurrentActivitySectionState extends State<CurrentActivitySection> {
               Positioned(
                 top: 6,
                 left: 6,
+                right: media.isFavourite ? 34 : 6,
                 child: IgnorePointer(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: surfaceBackgroundDeep,
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: cardBorderColor),
-                    ),
-                    child: Text(
-                      badgeText,
-                      style: TextStyle(
-                        color: textPrimary,
-                        fontSize: fontMini(context),
-                        fontWeight: FontWeight.w700,
+                  child: Align(
+                    alignment: Alignment.topLeft,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: surfaceBackgroundDeep,
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: cardBorderColor),
+                      ),
+                      child: Text(
+                        badgeText,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: textPrimary,
+                          fontSize: fontMini(context),
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ),
@@ -313,26 +324,32 @@ class _CurrentActivitySectionState extends State<CurrentActivitySection> {
             ],
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: kContinueProgressGap),
         Container(
-          height: getResponsiveSize(context, 32),
-          padding: const EdgeInsets.symmetric(horizontal: 8),
+          constraints: BoxConstraints(
+            minHeight: continueProgressBarHeight(context),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
           decoration: BoxDecoration(
             color: hoverBgColor,
             borderRadius: BorderRadius.circular(8),
             border: Border.all(color: cardBorderColor),
           ),
           child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Expanded(
-                child: Text(
-                  progressText,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: textSecondary,
-                    fontSize: fontMini(context),
-                    fontWeight: FontWeight.w600,
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    progressText,
+                    maxLines: 1,
+                    style: TextStyle(
+                      color: textSecondary,
+                      fontSize: fontMini(context),
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ),
@@ -346,8 +363,8 @@ class _CurrentActivitySectionState extends State<CurrentActivitySection> {
                   behavior: HitTestBehavior.opaque,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
+                      horizontal: 6,
+                      vertical: 2,
                     ),
                     decoration: BoxDecoration(
                       color: paletteBlue.withValues(alpha: 0.22),
@@ -382,15 +399,21 @@ class _CurrentActivitySectionState extends State<CurrentActivitySection> {
   }
 
   Widget _buildLoadingSkeleton(BuildContext context) {
-    final totalHeight = getResponsiveSize(context, 224);
-    final itemWidth = getResponsiveSize(context, 134);
+    final cardSize = continueCardSize(context);
+    final totalHeight = cardSize.height;
+    final itemWidth = cardSize.width;
 
     return SkeletonShimmer(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Padding(
-            padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
+            padding: EdgeInsets.fromLTRB(
+              kPageHorizontalPadding,
+              0,
+              kPageHorizontalPadding,
+              12,
+            ),
             child: SkeletonBox(width: 140, height: 20),
           ),
           SizedBox(
@@ -398,7 +421,9 @@ class _CurrentActivitySectionState extends State<CurrentActivitySection> {
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               physics: const NeverScrollableScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(
+                horizontal: kPageHorizontalPadding,
+              ),
               itemCount: 4,
               separatorBuilder: (context, index) => const SizedBox(width: 12),
               itemBuilder: (context, index) {

@@ -57,12 +57,12 @@ class SearchResultsShell<T> extends StatelessWidget {
     onSelectEntityUrl(url);
   }
 
+  /// Builds the search results shell.
   @override
   Widget build(BuildContext context) {
-    final double paddingVal = getResponsiveSize(context, 16.0);
     if (isSearching) {
       return Skeleton.list(
-        padding: EdgeInsets.symmetric(horizontal: paddingVal),
+        padding: const EdgeInsets.symmetric(horizontal: kPageHorizontalPadding),
       );
     }
     if (searchError != null) {
@@ -86,13 +86,15 @@ class SearchResultsShell<T> extends StatelessWidget {
     }
 
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: paddingVal),
+      padding: const EdgeInsets.symmetric(horizontal: kPageHorizontalPadding),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           for (final item in items)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
+              padding: const EdgeInsets.symmetric(
+                vertical: kHorizontalCardVerticalGap,
+              ),
               child: itemBuilder(context, item),
             ),
           if (isSearchingMore)

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:goodanime/components/cards/cards.dart';
 import 'package:goodanime/components/common/common.dart';
@@ -69,6 +68,7 @@ class ProfileFavouritesTab extends StatefulWidget {
     this.onOpenStudio,
   });
 
+  /// Creates the mutable state for [ProfileFavouritesTab].
   @override
   State<ProfileFavouritesTab> createState() => _ProfileFavouritesTabState();
 }
@@ -275,45 +275,11 @@ class _ProfileFavouritesTabState extends State<ProfileFavouritesTab> {
     }
   }
 
-  double _mediaRowHeight(BuildContext context) {
-    final scaler = MediaQuery.textScalerOf(context);
-    final titleHeight = scaler.scale(18) * 1.25 * 2;
-    final nativeHeight = scaler.scale(15) * 1.25;
-    final subHeight = scaler.scale(12) * 1.25;
-    return (titleHeight + nativeHeight + subHeight + 28).clamp(110.0, 168.0);
-  }
-
-  double _cardWidth(double availableWidth, {required bool hasMultiCols}) {
-    if (availableWidth <= 0) return 280.0;
-    if (!hasMultiCols) {
-      return math.min(availableWidth, 320.0);
-    }
-    return math.min(
-      availableWidth,
-      (availableWidth * 0.85).clamp(240.0, 320.0),
-    );
-  }
-
-  double _entityRowHeight(BuildContext context) {
-    final scaler = MediaQuery.textScalerOf(context);
-    final titleHeight = scaler.scale(fontTitle(context)) * 1.25 * 2;
-    final nativeHeight = scaler.scale(fontMedium(context)) * 1.25;
-    final subHeight = scaler.scale(fontSmall(context)) * 1.25;
-    return (titleHeight + nativeHeight + subHeight + 28).clamp(88.0, 156.0);
-  }
-
-  double _studioRowHeight(BuildContext context) {
-    final scaler = MediaQuery.textScalerOf(context);
-    final nameHeight = scaler.scale(fontBody(context)) * 1.25 * 2;
-    return (nameHeight + 24).clamp(52.0, 96.0);
-  }
-
+  /// Builds the profile favourites tab.
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.sizeOf(context).width;
-    final horizontalPadding = screenWidth < 360 ? 14.0 : 20.0;
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+      padding: const EdgeInsets.symmetric(horizontal: kPageHorizontalPadding),
       child: _buildBody(context),
     );
   }
@@ -374,21 +340,21 @@ class _ProfileFavouritesTabState extends State<ProfileFavouritesTab> {
             context,
             category: category,
             slice: favourites.anime,
-            rowHeight: _mediaRowHeight(context),
+            rowHeight: RelationCard.preferredHeight(context),
             itemBuilder: (media) => _buildMediaFavouriteCard(context, media),
           ),
           FavouriteCategory.manga => _buildPagedCarousel<MediaMin>(
             context,
             category: category,
             slice: favourites.manga,
-            rowHeight: _mediaRowHeight(context),
+            rowHeight: RelationCard.preferredHeight(context),
             itemBuilder: (media) => _buildMediaFavouriteCard(context, media),
           ),
           FavouriteCategory.characters => _buildPagedCarousel<Character>(
             context,
             category: FavouriteCategory.characters,
             slice: favourites.characters,
-            rowHeight: _entityRowHeight(context),
+            rowHeight: EntityCard.preferredHeight(context),
             itemBuilder: (character) {
               final favCount = character.favourites ?? 0;
               final subtitle = favCount > 0
@@ -419,7 +385,7 @@ class _ProfileFavouritesTabState extends State<ProfileFavouritesTab> {
             context,
             category: FavouriteCategory.staff,
             slice: favourites.staff,
-            rowHeight: _entityRowHeight(context),
+            rowHeight: EntityCard.preferredHeight(context),
             itemBuilder: (staff) {
               final favCount = staff.favourites ?? 0;
               final subtitle = staff.primaryOccupations.isNotEmpty
@@ -448,7 +414,7 @@ class _ProfileFavouritesTabState extends State<ProfileFavouritesTab> {
             context,
             category: FavouriteCategory.studios,
             slice: favourites.studios,
-            rowHeight: _studioRowHeight(context),
+            rowHeight: StudioCard.preferredHeight(context, compact: true),
             loadingTailWidth: 64,
             itemBuilder: (studio) => StudioCard(
               studio: studio,
@@ -525,10 +491,21 @@ class _ProfileFavouritesTabState extends State<ProfileFavouritesTab> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final cardWidth = _cardWidth(
-          constraints.maxWidth,
-          hasMultiCols: items.length > crossAxisCount,
-        );
+        final hasMultiCols = items.length > crossAxisCount;
+        final isEntityCategory =
+            category == FavouriteCategory.characters ||
+            category == FavouriteCategory.staff;
+        final cardWidth = isEntityCategory
+            ? entityCarouselCardWidth(
+                context,
+                constraints.maxWidth,
+                hasMultiCols: hasMultiCols,
+              )
+            : relationCarouselCardWidth(
+                context,
+                constraints.maxWidth,
+                hasMultiCols: hasMultiCols,
+              );
 
         return SizedBox(
           height: carouselHeight,

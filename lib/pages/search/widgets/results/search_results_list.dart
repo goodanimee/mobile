@@ -42,6 +42,7 @@ class SearchResultsList extends StatelessWidget {
     this.onSelectEntityUrl,
   });
 
+  /// Builds the media search results list.
   @override
   Widget build(BuildContext context) {
     return SearchResultsShell<MediaMin>(
@@ -51,7 +52,7 @@ class SearchResultsList extends StatelessWidget {
       searchError: searchError,
       onRetry: onRetry,
       itemBuilder: (context, media) => SizedBox(
-        height: 110,
+        height: RelationCard.preferredHeight(context),
         child: RelationCard.fromMedia(
           media: media,
           trailing: media.averageScore > 0

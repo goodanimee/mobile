@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/models/discovery/discovery.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -28,12 +30,19 @@ class StoriesBar extends StatelessWidget {
     this.onOpenFollowingFeed,
   });
 
+  /// Builds the stories bar.
   @override
   Widget build(BuildContext context) {
-    final barHeight = getResponsiveSize(context, 96);
-    final itemWidth = getResponsiveSize(context, 70);
-    final avatarOuterSize = getResponsiveSize(context, 66);
-    final avatarInnerSize = getResponsiveSize(context, 56);
+    final avatarScale = displayScale(context, minScale: 0.85, maxScale: 1.25);
+    final avatarOuterSize = getResponsiveSize(context, 66) * avatarScale;
+    final avatarInnerSize = getResponsiveSize(context, 56) * avatarScale;
+    final itemWidth = getResponsiveSize(context, 70) * avatarScale;
+    final labelHeight =
+        MediaQuery.textScalerOf(context).scale(fontMini(context)) * 1.4;
+    final barHeight = math.max(
+      getResponsiveSize(context, 96) * avatarScale,
+      avatarOuterSize + 6 + labelHeight + 4,
+    );
     final showSeeAll = onOpenFollowingFeed != null;
 
     return Column(
@@ -64,7 +73,7 @@ class StoriesBar extends StatelessWidget {
                     child: Text(
                       'See full feed',
                       style: TextStyle(
-                        color: Color.lerp(paletteBlue, Colors.white, 0.35),
+                        color: linkAccentColor,
                         fontSize: fontBody(context),
                         fontWeight: FontWeight.w600,
                       ),
@@ -98,10 +107,10 @@ class StoriesBar extends StatelessWidget {
                               width: avatarOuterSize,
                               height: avatarOuterSize,
                               decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.06),
+                                color: storySeeAllFill,
                                 shape: BoxShape.circle,
                                 border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.16),
+                                  color: storySeeAllBorder,
                                   width: 1.5,
                                 ),
                               ),

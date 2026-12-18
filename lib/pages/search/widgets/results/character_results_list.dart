@@ -41,6 +41,7 @@ class CharacterResultsList extends StatelessWidget {
     this.onSelectEntityUrl,
   });
 
+  /// Builds the character search results list.
   @override
   Widget build(BuildContext context) {
     return SearchResultsShell<Character>(
@@ -50,7 +51,7 @@ class CharacterResultsList extends StatelessWidget {
       searchError: searchError,
       onRetry: onRetry,
       itemBuilder: (context, character) => SizedBox(
-        height: 110,
+        height: RelationCard.preferredHeight(context),
         child: RelationCard(
           imageUrl: character.image?.large ?? '',
           title: character.name?.displayName ?? 'Unknown',

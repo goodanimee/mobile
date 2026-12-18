@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:goodanime/components/cards/cards.dart';
 import 'package:goodanime/components/common/common.dart';
@@ -38,6 +39,7 @@ class MediaRelationsTab extends StatefulWidget {
     this.isParentMediaAdult = false,
   });
 
+  /// Creates the mutable state for [MediaRelationsTab].
   @override
   State<MediaRelationsTab> createState() => _MediaRelationsTabState();
 }
@@ -95,6 +97,7 @@ class _MediaRelationsTabState extends State<MediaRelationsTab> {
     );
   }
 
+  /// Builds the relations and recommendations tab.
   @override
   Widget build(BuildContext context) {
     final showAdult =
@@ -126,9 +129,12 @@ class _MediaRelationsTabState extends State<MediaRelationsTab> {
                 color: textHint.withValues(alpha: 0.33),
               ),
               const SizedBox(height: 16),
-              const Text(
+              Text(
                 'No relations or recommendations found',
-                style: TextStyle(color: textMuted, fontSize: 15),
+                style: TextStyle(
+                  color: textMuted,
+                  fontSize: fontMedium(context),
+                ),
               ),
             ],
           ),
@@ -136,8 +142,23 @@ class _MediaRelationsTabState extends State<MediaRelationsTab> {
       );
     }
 
-    const cardWidth = 320.0;
-    const carouselHeight = 245.0;
+    final screenWidth = MediaQuery.of(context).size.width;
+    final availableWidth = math.max(
+      0.0,
+      screenWidth - kPageHorizontalPadding * 2,
+    );
+    final relationsCardWidth = relationCarouselCardWidth(
+      context,
+      availableWidth,
+      hasMultiCols: relationEdges.length > 2,
+    );
+    final recommendationsCardWidth = relationCarouselCardWidth(
+      context,
+      availableWidth,
+      hasMultiCols: recommendations.length > 2,
+    );
+    final rowHeight = horizontalMediaCardHeight(context);
+    final carouselHeight = rowHeight * 2 + 12.0;
 
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -150,7 +171,7 @@ class _MediaRelationsTabState extends State<MediaRelationsTab> {
               TwoRowHorizontalCarousel<MediaEdge>(
                 items: relationEdges,
                 height: carouselHeight,
-                cardWidth: cardWidth,
+                cardWidth: relationsCardWidth,
                 itemBuilder: (context, edge, index) {
                   final node = edge.node;
                   final title = node?.title;
@@ -192,7 +213,7 @@ class _MediaRelationsTabState extends State<MediaRelationsTab> {
               TwoRowHorizontalCarousel<RecommendationEdge>(
                 items: recommendations,
                 height: carouselHeight,
-                cardWidth: cardWidth,
+                cardWidth: recommendationsCardWidth,
                 hasMore: _recommendationsController.hasNextPage,
                 isLoadingMore: _recommendationsController.isLoadingMore,
                 onLoadMore: _loadMoreRecommendations,
@@ -206,7 +227,7 @@ class _MediaRelationsTabState extends State<MediaRelationsTab> {
     );
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.symmetric(horizontal: kPageHorizontalPadding),
       child: content,
     );
   }

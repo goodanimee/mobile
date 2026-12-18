@@ -27,6 +27,7 @@ class TopChartsTab extends StatefulWidget {
   /// Creates the Top Charts tab.
   const TopChartsTab({super.key, this.fetchPage});
 
+  /// Creates the mutable state for [TopChartsTab].
   @override
   State<TopChartsTab> createState() => _TopChartsTabState();
 }
@@ -174,19 +175,20 @@ class _TopChartsTabState extends State<TopChartsTab>
 
   Color _rankColor(int rank) {
     return switch (rank) {
-      1 => const Color(0xFFFACC15),
-      2 => const Color(0xFFE2E8F0),
-      3 => const Color(0xFFFB923C),
+      1 => rankGold,
+      2 => rankSilver,
+      3 => rankBronze,
       _ => textMuted,
     };
   }
 
+  /// Builds the Top Charts tab.
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildHeader(),
+        _buildHeader(context),
         Expanded(
           child: RefreshIndicator(
             onRefresh: () => _loadFirstPage(forceRefresh: true),
@@ -198,7 +200,12 @@ class _TopChartsTabState extends State<TopChartsTab>
               onLoadMore: _loadNextPage,
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
+                padding: const EdgeInsets.fromLTRB(
+                  kPageHorizontalPadding,
+                  12,
+                  kPageHorizontalPadding,
+                  120,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -215,14 +222,14 @@ class _TopChartsTabState extends State<TopChartsTab>
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader(BuildContext context) {
     return Container(
-      height: 56,
+      constraints: const BoxConstraints(minHeight: 56),
       decoration: const BoxDecoration(
         color: bgColor,
         border: Border(bottom: BorderSide(color: cardBorderColor)),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       child: Row(
         children: [
           Expanded(
@@ -230,11 +237,11 @@ class _TopChartsTabState extends State<TopChartsTab>
               _filter.subheading,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 color: textPrimary,
-                fontSize: 20,
+                fontSize: fontTitle(context),
                 fontWeight: FontWeight.bold,
-                height: 1.0,
+                height: 1.1,
               ),
             ),
           ),
@@ -485,9 +492,9 @@ class _TopChartsTabState extends State<TopChartsTab>
     final rank = index + 1;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: kHorizontalCardVerticalGap),
       child: SizedBox(
-        height: 110,
+        height: RelationCard.preferredHeight(context),
         child: RelationCard.fromMedia(
           media: media,
           trailing: Row(
@@ -497,7 +504,7 @@ class _TopChartsTabState extends State<TopChartsTab>
                 '#$rank',
                 style: TextStyle(
                   color: _rankColor(rank),
-                  fontSize: 13,
+                  fontSize: fontSizeCaption,
                   fontWeight: FontWeight.w700,
                 ),
               ),
