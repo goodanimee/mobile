@@ -168,6 +168,8 @@ void main() {
               bool? includeAdultContentInSearch,
               bool? displayAdultActivities,
               bool? restrictMessagesToFollowing,
+              String? timezone,
+              int? activityMergeTime,
               required String token,
             }) async => UpdateUserOptionsResponse(
               restrictMessagesToFollowing: restrictMessagesToFollowing ?? false,
@@ -237,6 +239,8 @@ void main() {
               bool? includeAdultContentInSearch,
               bool? displayAdultActivities,
               bool? restrictMessagesToFollowing,
+              String? timezone,
+              int? activityMergeTime,
               required String token,
             }) async {
               syncedValues.add(restrictMessagesToFollowing);

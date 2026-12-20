@@ -43,8 +43,6 @@ class _SettingsPageState extends State<SettingsPage> {
     UpdateService.latestCheckedVersion,
   ]);
 
-  String _timezone = 'device';
-  String _activityMergeTime = '0';
   String _defaultLaunchTab = 'resume';
   DiscoverLayoutState _discoverLayout = DiscoverLayoutState.mostlyAnime();
   NotificationPreferencesState _notificationPreferences =
@@ -84,10 +82,10 @@ class _SettingsPageState extends State<SettingsPage> {
       title: 'Timezone',
       syncsWithAnilist: true,
       options: timezoneOptions,
-      selectedValue: _timezone,
+      selectedValue: AppSettingsService.timezone.value,
     );
     if (!mounted || selected == null) return;
-    setState(() => _timezone = selected);
+    await AppSettingsService.setTimezone(selected);
   }
 
   Future<void> _pickActivityMergeTime() async {
@@ -96,10 +94,10 @@ class _SettingsPageState extends State<SettingsPage> {
       title: 'Activity Merge Time',
       syncsWithAnilist: true,
       options: activityMergeTimeOptions,
-      selectedValue: _activityMergeTime,
+      selectedValue: AppSettingsService.activityMergeTime.value,
     );
     if (!mounted || selected == null) return;
-    setState(() => _activityMergeTime = selected);
+    await AppSettingsService.setActivityMergeTime(selected);
   }
 
   Future<void> _pickDefaultLaunchTab() async {
@@ -308,21 +306,28 @@ class _SettingsPageState extends State<SettingsPage> {
                       const SizedBox(height: 12),
                       const AdultContentSettingsCard(),
                       const SizedBox(height: 12),
-                      SettingsActionCard(
-                        title: 'Timezone',
-                        syncsWithAnilist: true,
-                        valueText: _labelForOption(timezoneOptions, _timezone),
-                        onTap: () => unawaited(_pickTimezone()),
+                      ValueListenableBuilder<String>(
+                        valueListenable: AppSettingsService.timezone,
+                        builder: (context, timezone, _) {
+                          return SettingsActionCard(
+                            title: 'Timezone',
+                            syncsWithAnilist: true,
+                            valueText: formatTimezoneLabel(timezone),
+                            onTap: () => unawaited(_pickTimezone()),
+                          );
+                        },
                       ),
                       const SizedBox(height: 12),
-                      SettingsActionCard(
-                        title: 'Activity Merge Time',
-                        syncsWithAnilist: true,
-                        valueText: _labelForOption(
-                          activityMergeTimeOptions,
-                          _activityMergeTime,
-                        ),
-                        onTap: () => unawaited(_pickActivityMergeTime()),
+                      ValueListenableBuilder<String>(
+                        valueListenable: AppSettingsService.activityMergeTime,
+                        builder: (context, mergeTime, _) {
+                          return SettingsActionCard(
+                            title: 'Activity Merge Time',
+                            syncsWithAnilist: true,
+                            valueText: formatActivityMergeTimeLabel(mergeTime),
+                            onTap: () => unawaited(_pickActivityMergeTime()),
+                          );
+                        },
                       ),
                       const SizedBox(height: 12),
                       SettingsActionCard(
@@ -358,10 +363,16 @@ class _SettingsPageState extends State<SettingsPage> {
                             spacing: 12,
                             runSpacing: 10,
                             children: [
-                              const SettingsSwitchTextColumn(
-                                title: 'Account Privacy',
-                                subtitle: 'Public',
-                                syncsWithAnilist: true,
+                              ValueListenableBuilder<AccountPrivacy>(
+                                valueListenable:
+                                    AppSettingsService.accountPrivacy,
+                                builder: (context, privacy, _) {
+                                  return SettingsSwitchTextColumn(
+                                    title: 'Account Privacy',
+                                    subtitle: privacy.label,
+                                    syncsWithAnilist: true,
+                                  );
+                                },
                               ),
                               SettingsOutlineButton(
                                 label: 'Manage on AniList',

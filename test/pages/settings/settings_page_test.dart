@@ -285,6 +285,8 @@ void main() {
               bool? includeAdultContentInSearch,
               bool? displayAdultActivities,
               bool? restrictMessagesToFollowing,
+              String? timezone,
+              int? activityMergeTime,
               required String token,
             }) async {
               syncedCalls.add((

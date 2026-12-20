@@ -185,3 +185,26 @@ const List<SettingsPickerOption> timezoneOptions = [
     subtitle: 'Line Islands - Kiritimati',
   ),
 ];
+
+/// Returns the display label for an activity merge time option value.
+String formatActivityMergeTimeLabel(String value) {
+  for (final option in activityMergeTimeOptions) {
+    if (option.value == value) return option.label;
+  }
+  final parsed = int.tryParse(value);
+  if (parsed != null && parsed > 0) {
+    return parsed == 1 ? '1 minute' : '$parsed minutes';
+  }
+  return value;
+}
+
+/// Returns the display label for a timezone option value.
+String formatTimezoneLabel(String value) {
+  for (final option in timezoneOptions) {
+    if (option.value == value) return option.label;
+  }
+  if (value.startsWith('+') || value.startsWith('-')) {
+    return 'UTC$value';
+  }
+  return value;
+}

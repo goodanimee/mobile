@@ -17,6 +17,7 @@ class ButtonPositionSettingsCard extends StatelessWidget {
   /// Creates a button position settings card.
   const ButtonPositionSettingsCard({super.key});
 
+  /// Builds the button position settings card.
   @override
   Widget build(BuildContext context) {
     return SettingsCard(
@@ -50,6 +51,7 @@ class TitleLanguageSettingsCard extends StatelessWidget {
   /// Creates a title language settings card.
   const TitleLanguageSettingsCard({super.key});
 
+  /// Builds the title language settings card.
   @override
   Widget build(BuildContext context) {
     return SettingsCard(
@@ -87,6 +89,7 @@ class StaffNameLanguageSettingsCard extends StatelessWidget {
   /// Creates a staff and character name language settings card.
   const StaffNameLanguageSettingsCard({super.key});
 
+  /// Builds the staff and character name language settings card.
   @override
   Widget build(BuildContext context) {
     return SettingsCard(
@@ -128,6 +131,8 @@ class AnilistSettingsSyncSnapshot {
   final bool _initialIncludeAdultContentInSearch;
   final bool _initialDisplayAdultActivities;
   final bool _initialRestrictMessagesToFollowing;
+  final String _initialTimezone;
+  final String _initialActivityMergeTime;
 
   const AnilistSettingsSyncSnapshot._({
     required TitleLanguage titleLanguage,
@@ -136,12 +141,16 @@ class AnilistSettingsSyncSnapshot {
     required bool includeAdultContentInSearch,
     required bool displayAdultActivities,
     required bool restrictMessagesToFollowing,
+    required String timezone,
+    required String activityMergeTime,
   }) : _initialTitleLanguage = titleLanguage,
        _initialStaffNameLanguage = staffNameLanguage,
        _initialDisplayAdultContent = displayAdultContent,
        _initialIncludeAdultContentInSearch = includeAdultContentInSearch,
        _initialDisplayAdultActivities = displayAdultActivities,
-       _initialRestrictMessagesToFollowing = restrictMessagesToFollowing;
+       _initialRestrictMessagesToFollowing = restrictMessagesToFollowing,
+       _initialTimezone = timezone,
+       _initialActivityMergeTime = activityMergeTime;
 
   /// Captures the current AniList-synced settings from [AppSettingsService].
   factory AnilistSettingsSyncSnapshot.capture() {
@@ -154,6 +163,8 @@ class AnilistSettingsSyncSnapshot {
       displayAdultActivities: AppSettingsService.displayAdultActivities.value,
       restrictMessagesToFollowing:
           AppSettingsService.restrictMessagesToFollowing.value,
+      timezone: AppSettingsService.timezone.value,
+      activityMergeTime: AppSettingsService.activityMergeTime.value,
     );
   }
 
@@ -168,6 +179,8 @@ class AnilistSettingsSyncSnapshot {
         AppSettingsService.displayAdultActivities.value;
     final currentRestrictMessages =
         AppSettingsService.restrictMessagesToFollowing.value;
+    final currentTimezone = AppSettingsService.timezone.value;
+    final currentActivityMergeTime = AppSettingsService.activityMergeTime.value;
 
     final changedTitle = currentTitle != _initialTitleLanguage
         ? currentTitle
@@ -190,14 +203,66 @@ class AnilistSettingsSyncSnapshot {
         currentRestrictMessages != _initialRestrictMessagesToFollowing
         ? currentRestrictMessages
         : null;
+    final timezoneChanged = currentTimezone != _initialTimezone;
+    final changedTimezone = timezoneChanged
+        ? AppSettingsService.timezoneToAnilistValue(currentTimezone)
+        : null;
+    final activityMergeTimeChanged =
+        currentActivityMergeTime != _initialActivityMergeTime;
+    final changedActivityMergeTime = activityMergeTimeChanged
+        ? AppSettingsService.activityMergeTimeToAnilistMinutes(
+            currentActivityMergeTime,
+          )
+        : null;
 
     if (changedTitle == null &&
         changedStaff == null &&
         changedAdult == null &&
         changedAdultSearch == null &&
         changedAdultActivities == null &&
-        changedRestrictMessages == null) {
+        changedRestrictMessages == null &&
+        changedTimezone == null &&
+        changedActivityMergeTime == null) {
       return;
+    }
+
+    Future<void> rollback() async {
+      if (changedTitle != null) {
+        await AppSettingsService.setTitleLanguage(_initialTitleLanguage);
+      }
+      if (changedStaff != null) {
+        await AppSettingsService.setStaffNameLanguage(
+          _initialStaffNameLanguage,
+        );
+      }
+      if (changedAdult != null) {
+        await AppSettingsService.setDisplayAdultContent(
+          _initialDisplayAdultContent,
+        );
+      }
+      if (changedAdultSearch != null) {
+        await AppSettingsService.setIncludeAdultContentInSearch(
+          _initialIncludeAdultContentInSearch,
+        );
+      }
+      if (changedAdultActivities != null) {
+        await AppSettingsService.setDisplayAdultActivities(
+          _initialDisplayAdultActivities,
+        );
+      }
+      if (changedRestrictMessages != null) {
+        await AppSettingsService.setRestrictMessagesToFollowing(
+          _initialRestrictMessagesToFollowing,
+        );
+      }
+      if (timezoneChanged) {
+        await AppSettingsService.setTimezone(_initialTimezone);
+      }
+      if (activityMergeTimeChanged) {
+        await AppSettingsService.setActivityMergeTime(
+          _initialActivityMergeTime,
+        );
+      }
     }
 
     try {
@@ -208,10 +273,15 @@ class AnilistSettingsSyncSnapshot {
         includeAdultContentInSearch: changedAdultSearch,
         displayAdultActivities: changedAdultActivities,
         restrictMessagesToFollowing: changedRestrictMessages,
+        timezone: changedTimezone,
+        activityMergeTime: changedActivityMergeTime,
       );
     } on RateLimitException {
+      await rollback();
       AppNavigation.showRateLimitToast();
-    } catch (_) {}
+    } catch (_) {
+      await rollback();
+    }
   }
 }
 
@@ -220,6 +290,7 @@ class SettingsDragHandlePill extends StatelessWidget {
   /// Creates a settings sheet drag-handle pill.
   const SettingsDragHandlePill({super.key});
 
+  /// Builds the settings drag-handle pill.
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -269,6 +340,7 @@ class SettingsSheetFrame extends StatelessWidget {
     this.maxChildSize = 0.92,
   });
 
+  /// Builds the shared settings sheet frame.
   @override
   Widget build(BuildContext context) {
     return Container(
