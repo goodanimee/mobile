@@ -99,6 +99,20 @@ const Viewer$json = {
       '5': 8,
       '10': 'restrictMessagesToFollowing'
     },
+    {'1': 'privacy', '3': 14, '4': 1, '5': 9, '10': 'privacy'},
+    {'1': 'timezone', '3': 15, '4': 1, '5': 9, '10': 'timezone'},
+    {
+      '1': 'activity_merge_time',
+      '3': 16,
+      '4': 1,
+      '5': 5,
+      '9': 0,
+      '10': 'activityMergeTime',
+      '17': true
+    },
+  ],
+  '8': [
+    {'1': '_activity_merge_time'},
   ],
 };
 
@@ -115,4 +129,6 @@ final $typed_data.Uint8List viewerDescriptor = $convert.base64Decode(
     'c2VhcmNoGAsgASgIUhtpbmNsdWRlQWR1bHRDb250ZW50SW5TZWFyY2gSOAoYZGlzcGxheV9hZH'
     'VsdF9hY3Rpdml0aWVzGAwgASgIUhZkaXNwbGF5QWR1bHRBY3Rpdml0aWVzEkMKHnJlc3RyaWN0'
     'X21lc3NhZ2VzX3RvX2ZvbGxvd2luZxgNIAEoCFIbcmVzdHJpY3RNZXNzYWdlc1RvRm9sbG93aW'
-    '5n');
+    '5nEhgKB3ByaXZhY3kYDiABKAlSB3ByaXZhY3kSGgoIdGltZXpvbmUYDyABKAlSCHRpbWV6b25l'
+    'EjMKE2FjdGl2aXR5X21lcmdlX3RpbWUYECABKAVIAFIRYWN0aXZpdHlNZXJnZVRpbWWIAQFCFg'
+    'oUX2FjdGl2aXR5X21lcmdlX3RpbWU=');

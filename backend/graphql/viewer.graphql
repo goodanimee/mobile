@@ -3,6 +3,7 @@ query Viewer {
     id
     name
     createdAt
+    privacy
     unreadNotificationCount
     avatar {
       medium
@@ -14,6 +15,8 @@ query Viewer {
       includeAdultContentInSearch
       displayAdultActivities
       restrictMessagesToFollowing
+      timezone
+      activityMergeTime
     }
     mediaListOptions {
       animeList {

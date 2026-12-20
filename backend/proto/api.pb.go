@@ -6077,6 +6077,8 @@ type UpdateUserOptionsRequest struct {
 	IncludeAdultContentInSearch *bool                  `protobuf:"varint,4,opt,name=include_adult_content_in_search,json=includeAdultContentInSearch,proto3,oneof" json:"include_adult_content_in_search,omitempty"`
 	DisplayAdultActivities      *bool                  `protobuf:"varint,5,opt,name=display_adult_activities,json=displayAdultActivities,proto3,oneof" json:"display_adult_activities,omitempty"`
 	RestrictMessagesToFollowing *bool                  `protobuf:"varint,6,opt,name=restrict_messages_to_following,json=restrictMessagesToFollowing,proto3,oneof" json:"restrict_messages_to_following,omitempty"`
+	Timezone                    *string                `protobuf:"bytes,7,opt,name=timezone,proto3,oneof" json:"timezone,omitempty"`
+	ActivityMergeTime           *int32                 `protobuf:"varint,8,opt,name=activity_merge_time,json=activityMergeTime,proto3,oneof" json:"activity_merge_time,omitempty"`
 	unknownFields               protoimpl.UnknownFields
 	sizeCache                   protoimpl.SizeCache
 }
@@ -6153,6 +6155,20 @@ func (x *UpdateUserOptionsRequest) GetRestrictMessagesToFollowing() bool {
 	return false
 }
 
+func (x *UpdateUserOptionsRequest) GetTimezone() string {
+	if x != nil && x.Timezone != nil {
+		return *x.Timezone
+	}
+	return ""
+}
+
+func (x *UpdateUserOptionsRequest) GetActivityMergeTime() int32 {
+	if x != nil && x.ActivityMergeTime != nil {
+		return *x.ActivityMergeTime
+	}
+	return 0
+}
+
 type UpdateUserOptionsResponse struct {
 	state                       protoimpl.MessageState `protogen:"open.v1"`
 	TitleLanguage               string                 `protobuf:"bytes,1,opt,name=title_language,json=titleLanguage,proto3" json:"title_language,omitempty"`
@@ -6162,6 +6178,8 @@ type UpdateUserOptionsResponse struct {
 	IncludeAdultContentInSearch *bool                  `protobuf:"varint,5,opt,name=include_adult_content_in_search,json=includeAdultContentInSearch,proto3,oneof" json:"include_adult_content_in_search,omitempty"`
 	DisplayAdultActivities      *bool                  `protobuf:"varint,6,opt,name=display_adult_activities,json=displayAdultActivities,proto3,oneof" json:"display_adult_activities,omitempty"`
 	RestrictMessagesToFollowing *bool                  `protobuf:"varint,7,opt,name=restrict_messages_to_following,json=restrictMessagesToFollowing,proto3,oneof" json:"restrict_messages_to_following,omitempty"`
+	Timezone                    *string                `protobuf:"bytes,8,opt,name=timezone,proto3,oneof" json:"timezone,omitempty"`
+	ActivityMergeTime           *int32                 `protobuf:"varint,9,opt,name=activity_merge_time,json=activityMergeTime,proto3,oneof" json:"activity_merge_time,omitempty"`
 	unknownFields               protoimpl.UnknownFields
 	sizeCache                   protoimpl.SizeCache
 }
@@ -6243,6 +6261,20 @@ func (x *UpdateUserOptionsResponse) GetRestrictMessagesToFollowing() bool {
 		return *x.RestrictMessagesToFollowing
 	}
 	return false
+}
+
+func (x *UpdateUserOptionsResponse) GetTimezone() string {
+	if x != nil && x.Timezone != nil {
+		return *x.Timezone
+	}
+	return ""
+}
+
+func (x *UpdateUserOptionsResponse) GetActivityMergeTime() int32 {
+	if x != nil && x.ActivityMergeTime != nil {
+		return *x.ActivityMergeTime
+	}
+	return 0
 }
 
 var File_api_proto protoreflect.FileDescriptor
@@ -6768,20 +6800,24 @@ const file_api_proto_rawDesc = "" +
 	"\auser_id\x18\x01 \x01(\x05R\x06userId\x12\x1f\n" +
 	"\vis_follower\x18\x02 \x01(\bR\n" +
 	"isFollower\x12\x14\n" +
-	"\x05error\x18\x03 \x01(\tR\x05error\"\xb1\x04\n" +
+	"\x05error\x18\x03 \x01(\tR\x05error\"\xac\x05\n" +
 	"\x18UpdateUserOptionsRequest\x12*\n" +
 	"\x0etitle_language\x18\x01 \x01(\tH\x00R\rtitleLanguage\x88\x01\x01\x123\n" +
 	"\x13staff_name_language\x18\x02 \x01(\tH\x01R\x11staffNameLanguage\x88\x01\x01\x127\n" +
 	"\x15display_adult_content\x18\x03 \x01(\bH\x02R\x13displayAdultContent\x88\x01\x01\x12I\n" +
 	"\x1finclude_adult_content_in_search\x18\x04 \x01(\bH\x03R\x1bincludeAdultContentInSearch\x88\x01\x01\x12=\n" +
 	"\x18display_adult_activities\x18\x05 \x01(\bH\x04R\x16displayAdultActivities\x88\x01\x01\x12H\n" +
-	"\x1erestrict_messages_to_following\x18\x06 \x01(\bH\x05R\x1brestrictMessagesToFollowing\x88\x01\x01B\x11\n" +
+	"\x1erestrict_messages_to_following\x18\x06 \x01(\bH\x05R\x1brestrictMessagesToFollowing\x88\x01\x01\x12\x1f\n" +
+	"\btimezone\x18\a \x01(\tH\x06R\btimezone\x88\x01\x01\x123\n" +
+	"\x13activity_merge_time\x18\b \x01(\x05H\aR\x11activityMergeTime\x88\x01\x01B\x11\n" +
 	"\x0f_title_languageB\x16\n" +
 	"\x14_staff_name_languageB\x18\n" +
 	"\x16_display_adult_contentB\"\n" +
 	" _include_adult_content_in_searchB\x1b\n" +
 	"\x19_display_adult_activitiesB!\n" +
-	"\x1f_restrict_messages_to_following\"\x93\x04\n" +
+	"\x1f_restrict_messages_to_followingB\v\n" +
+	"\t_timezoneB\x16\n" +
+	"\x14_activity_merge_time\"\x8e\x05\n" +
 	"\x19UpdateUserOptionsResponse\x12%\n" +
 	"\x0etitle_language\x18\x01 \x01(\tR\rtitleLanguage\x12\x14\n" +
 	"\x05error\x18\x02 \x01(\tR\x05error\x12.\n" +
@@ -6789,11 +6825,15 @@ const file_api_proto_rawDesc = "" +
 	"\x15display_adult_content\x18\x04 \x01(\bH\x00R\x13displayAdultContent\x88\x01\x01\x12I\n" +
 	"\x1finclude_adult_content_in_search\x18\x05 \x01(\bH\x01R\x1bincludeAdultContentInSearch\x88\x01\x01\x12=\n" +
 	"\x18display_adult_activities\x18\x06 \x01(\bH\x02R\x16displayAdultActivities\x88\x01\x01\x12H\n" +
-	"\x1erestrict_messages_to_following\x18\a \x01(\bH\x03R\x1brestrictMessagesToFollowing\x88\x01\x01B\x18\n" +
+	"\x1erestrict_messages_to_following\x18\a \x01(\bH\x03R\x1brestrictMessagesToFollowing\x88\x01\x01\x12\x1f\n" +
+	"\btimezone\x18\b \x01(\tH\x04R\btimezone\x88\x01\x01\x123\n" +
+	"\x13activity_merge_time\x18\t \x01(\x05H\x05R\x11activityMergeTime\x88\x01\x01B\x18\n" +
 	"\x16_display_adult_contentB\"\n" +
 	" _include_adult_content_in_searchB\x1b\n" +
 	"\x19_display_adult_activitiesB!\n" +
-	"\x1f_restrict_messages_to_followingB\x19Z\x17goodanime/backend/protob\x06proto3"
+	"\x1f_restrict_messages_to_followingB\v\n" +
+	"\t_timezoneB\x16\n" +
+	"\x14_activity_merge_timeB\x19Z\x17goodanime/backend/protob\x06proto3"
 
 var (
 	file_api_proto_rawDescOnce sync.Once

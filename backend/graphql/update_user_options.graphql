@@ -1,5 +1,5 @@
-mutation UpdateUserOptions($titleLanguage: UserTitleLanguage, $staffNameLanguage: UserStaffNameLanguage, $displayAdultContent: Boolean, $includeAdultContentInSearch: Boolean, $displayAdultActivities: Boolean, $restrictMessagesToFollowing: Boolean) {
-  UpdateUser(titleLanguage: $titleLanguage, staffNameLanguage: $staffNameLanguage, displayAdultContent: $displayAdultContent, includeAdultContentInSearch: $includeAdultContentInSearch, displayAdultActivities: $displayAdultActivities, restrictMessagesToFollowing: $restrictMessagesToFollowing) {
+mutation UpdateUserOptions($titleLanguage: UserTitleLanguage, $staffNameLanguage: UserStaffNameLanguage, $displayAdultContent: Boolean, $includeAdultContentInSearch: Boolean, $displayAdultActivities: Boolean, $restrictMessagesToFollowing: Boolean, $timezone: String, $activityMergeTime: Int) {
+  UpdateUser(titleLanguage: $titleLanguage, staffNameLanguage: $staffNameLanguage, displayAdultContent: $displayAdultContent, includeAdultContentInSearch: $includeAdultContentInSearch, displayAdultActivities: $displayAdultActivities, restrictMessagesToFollowing: $restrictMessagesToFollowing, timezone: $timezone, activityMergeTime: $activityMergeTime) {
     options {
       titleLanguage
       staffNameLanguage
@@ -7,6 +7,8 @@ mutation UpdateUserOptions($titleLanguage: UserTitleLanguage, $staffNameLanguage
       includeAdultContentInSearch
       displayAdultActivities
       restrictMessagesToFollowing
+      timezone
+      activityMergeTime
     }
   }
 }

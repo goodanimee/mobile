@@ -2613,6 +2613,24 @@ const UpdateUserOptionsRequest$json = {
       '10': 'restrictMessagesToFollowing',
       '17': true
     },
+    {
+      '1': 'timezone',
+      '3': 7,
+      '4': 1,
+      '5': 9,
+      '9': 6,
+      '10': 'timezone',
+      '17': true
+    },
+    {
+      '1': 'activity_merge_time',
+      '3': 8,
+      '4': 1,
+      '5': 5,
+      '9': 7,
+      '10': 'activityMergeTime',
+      '17': true
+    },
   ],
   '8': [
     {'1': '_title_language'},
@@ -2621,6 +2639,8 @@ const UpdateUserOptionsRequest$json = {
     {'1': '_include_adult_content_in_search'},
     {'1': '_display_adult_activities'},
     {'1': '_restrict_messages_to_following'},
+    {'1': '_timezone'},
+    {'1': '_activity_merge_time'},
   ],
 };
 
@@ -2633,10 +2653,12 @@ final $typed_data.Uint8List updateUserOptionsRequestDescriptor = $convert.base64
     'A1IbaW5jbHVkZUFkdWx0Q29udGVudEluU2VhcmNoiAEBEj0KGGRpc3BsYXlfYWR1bHRfYWN0aX'
     'ZpdGllcxgFIAEoCEgEUhZkaXNwbGF5QWR1bHRBY3Rpdml0aWVziAEBEkgKHnJlc3RyaWN0X21l'
     'c3NhZ2VzX3RvX2ZvbGxvd2luZxgGIAEoCEgFUhtyZXN0cmljdE1lc3NhZ2VzVG9Gb2xsb3dpbm'
-    'eIAQFCEQoPX3RpdGxlX2xhbmd1YWdlQhYKFF9zdGFmZl9uYW1lX2xhbmd1YWdlQhgKFl9kaXNw'
-    'bGF5X2FkdWx0X2NvbnRlbnRCIgogX2luY2x1ZGVfYWR1bHRfY29udGVudF9pbl9zZWFyY2hCGw'
-    'oZX2Rpc3BsYXlfYWR1bHRfYWN0aXZpdGllc0IhCh9fcmVzdHJpY3RfbWVzc2FnZXNfdG9fZm9s'
-    'bG93aW5n');
+    'eIAQESHwoIdGltZXpvbmUYByABKAlIBlIIdGltZXpvbmWIAQESMwoTYWN0aXZpdHlfbWVyZ2Vf'
+    'dGltZRgIIAEoBUgHUhFhY3Rpdml0eU1lcmdlVGltZYgBAUIRCg9fdGl0bGVfbGFuZ3VhZ2VCFg'
+    'oUX3N0YWZmX25hbWVfbGFuZ3VhZ2VCGAoWX2Rpc3BsYXlfYWR1bHRfY29udGVudEIiCiBfaW5j'
+    'bHVkZV9hZHVsdF9jb250ZW50X2luX3NlYXJjaEIbChlfZGlzcGxheV9hZHVsdF9hY3Rpdml0aW'
+    'VzQiEKH19yZXN0cmljdF9tZXNzYWdlc190b19mb2xsb3dpbmdCCwoJX3RpbWV6b25lQhYKFF9h'
+    'Y3Rpdml0eV9tZXJnZV90aW1l');
 
 @$core.Deprecated('Use updateUserOptionsResponseDescriptor instead')
 const UpdateUserOptionsResponse$json = {
@@ -2687,12 +2709,32 @@ const UpdateUserOptionsResponse$json = {
       '10': 'restrictMessagesToFollowing',
       '17': true
     },
+    {
+      '1': 'timezone',
+      '3': 8,
+      '4': 1,
+      '5': 9,
+      '9': 4,
+      '10': 'timezone',
+      '17': true
+    },
+    {
+      '1': 'activity_merge_time',
+      '3': 9,
+      '4': 1,
+      '5': 5,
+      '9': 5,
+      '10': 'activityMergeTime',
+      '17': true
+    },
   ],
   '8': [
     {'1': '_display_adult_content'},
     {'1': '_include_adult_content_in_search'},
     {'1': '_display_adult_activities'},
     {'1': '_restrict_messages_to_following'},
+    {'1': '_timezone'},
+    {'1': '_activity_merge_time'},
   ],
 };
 
@@ -2705,6 +2747,8 @@ final $typed_data.Uint8List updateUserOptionsResponseDescriptor = $convert.base6
     'c2VhcmNoGAUgASgISAFSG2luY2x1ZGVBZHVsdENvbnRlbnRJblNlYXJjaIgBARI9ChhkaXNwbG'
     'F5X2FkdWx0X2FjdGl2aXRpZXMYBiABKAhIAlIWZGlzcGxheUFkdWx0QWN0aXZpdGllc4gBARJI'
     'Ch5yZXN0cmljdF9tZXNzYWdlc190b19mb2xsb3dpbmcYByABKAhIA1IbcmVzdHJpY3RNZXNzYW'
-    'dlc1RvRm9sbG93aW5niAEBQhgKFl9kaXNwbGF5X2FkdWx0X2NvbnRlbnRCIgogX2luY2x1ZGVf'
-    'YWR1bHRfY29udGVudF9pbl9zZWFyY2hCGwoZX2Rpc3BsYXlfYWR1bHRfYWN0aXZpdGllc0IhCh'
-    '9fcmVzdHJpY3RfbWVzc2FnZXNfdG9fZm9sbG93aW5n');
+    'dlc1RvRm9sbG93aW5niAEBEh8KCHRpbWV6b25lGAggASgJSARSCHRpbWV6b25liAEBEjMKE2Fj'
+    'dGl2aXR5X21lcmdlX3RpbWUYCSABKAVIBVIRYWN0aXZpdHlNZXJnZVRpbWWIAQFCGAoWX2Rpc3'
+    'BsYXlfYWR1bHRfY29udGVudEIiCiBfaW5jbHVkZV9hZHVsdF9jb250ZW50X2luX3NlYXJjaEIb'
+    'ChlfZGlzcGxheV9hZHVsdF9hY3Rpdml0aWVzQiEKH19yZXN0cmljdF9tZXNzYWdlc190b19mb2'
+    'xsb3dpbmdCCwoJX3RpbWV6b25lQhYKFF9hY3Rpdml0eV9tZXJnZV90aW1l');

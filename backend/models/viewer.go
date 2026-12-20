@@ -21,6 +21,7 @@ func (v *Viewer) ToProto() *pb.Viewer {
 		Id:                      v.ID,
 		Name:                    v.Name,
 		CreatedAt:               v.CreatedAt,
+		Privacy:                 v.Privacy,
 		Avatar:                  v.Avatar.ToProto(),
 		UnreadNotificationCount: v.UnreadNotificationCount,
 	}
@@ -39,18 +40,27 @@ func (v *Viewer) ToProto() *pb.Viewer {
 		res.IncludeAdultContentInSearch = v.Options.IncludeAdultContentInSearch
 		res.DisplayAdultActivities = v.Options.DisplayAdultActivities
 		res.RestrictMessagesToFollowing = v.Options.RestrictMessagesToFollowing
+		if v.Options.Timezone != nil {
+			res.Timezone = *v.Options.Timezone
+		}
+		if v.Options.ActivityMergeTime != nil {
+			mergeTime := *v.Options.ActivityMergeTime
+			res.ActivityMergeTime = &mergeTime
+		}
 	}
 	return res
 }
 
 // ViewerOptions represents general user options on AniList.
 type ViewerOptions struct {
-	TitleLanguage               string `json:"titleLanguage"`
-	StaffNameLanguage           string `json:"staffNameLanguage"`
-	DisplayAdultContent         bool   `json:"displayAdultContent"`
-	IncludeAdultContentInSearch bool   `json:"includeAdultContentInSearch"`
-	DisplayAdultActivities      bool   `json:"displayAdultActivities"`
-	RestrictMessagesToFollowing bool   `json:"restrictMessagesToFollowing"`
+	TitleLanguage               string  `json:"titleLanguage"`
+	StaffNameLanguage           string  `json:"staffNameLanguage"`
+	DisplayAdultContent         bool    `json:"displayAdultContent"`
+	IncludeAdultContentInSearch bool    `json:"includeAdultContentInSearch"`
+	DisplayAdultActivities      bool    `json:"displayAdultActivities"`
+	RestrictMessagesToFollowing bool    `json:"restrictMessagesToFollowing"`
+	Timezone                    *string `json:"timezone"`
+	ActivityMergeTime           *int32  `json:"activityMergeTime"`
 }
 
 // MediaListTypeOptions represents custom lists and settings for anime or manga
@@ -75,6 +85,7 @@ type Viewer struct {
 	ID                      int32             `json:"id"`
 	Name                    string            `json:"name"`
 	CreatedAt               int32             `json:"createdAt"`
+	Privacy                 string            `json:"privacy"`
 	UnreadNotificationCount int32             `json:"unreadNotificationCount"`
 	Avatar                  ViewerAvatar      `json:"avatar"`
 	Options                 *ViewerOptions    `json:"options"`

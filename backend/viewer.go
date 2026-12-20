@@ -45,6 +45,8 @@ func UpdateUserOptions(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C
 		setPtr(variables, "includeAdultContentInSearch", req.IncludeAdultContentInSearch)
 		setPtr(variables, "displayAdultActivities", req.DisplayAdultActivities)
 		setPtr(variables, "restrictMessagesToFollowing", req.RestrictMessagesToFollowing)
+		setPtr(variables, "timezone", req.Timezone)
+		setPtr(variables, "activityMergeTime", req.ActivityMergeTime)
 		if len(variables) == 0 {
 			return nil
 		}
@@ -63,6 +65,14 @@ func UpdateUserOptions(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C
 			resp.DisplayAdultActivities = &displayAdultActivities
 			restrictMessages := data.UpdateUser.Options.RestrictMessagesToFollowing
 			resp.RestrictMessagesToFollowing = &restrictMessages
+			if data.UpdateUser.Options.Timezone != nil {
+				tz := *data.UpdateUser.Options.Timezone
+				resp.Timezone = &tz
+			}
+			if data.UpdateUser.Options.ActivityMergeTime != nil {
+				amt := *data.UpdateUser.Options.ActivityMergeTime
+				resp.ActivityMergeTime = &amt
+			}
 		}
 		return nil
 	})

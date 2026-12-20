@@ -22,4 +22,7 @@ message Viewer {
   bool include_adult_content_in_search = 11;
   bool display_adult_activities = 12;
   bool restrict_messages_to_following = 13;
+  string privacy = 14;
+  string timezone = 15;
+  optional int32 activity_merge_time = 16;
 }

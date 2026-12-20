@@ -8426,6 +8426,8 @@ class UpdateUserOptionsRequest extends $pb.GeneratedMessage {
     $core.bool? includeAdultContentInSearch,
     $core.bool? displayAdultActivities,
     $core.bool? restrictMessagesToFollowing,
+    $core.String? timezone,
+    $core.int? activityMergeTime,
   }) {
     final result = UpdateUserOptionsRequest._();
     if (titleLanguage != null) result.titleLanguage = titleLanguage;
@@ -8438,6 +8440,8 @@ class UpdateUserOptionsRequest extends $pb.GeneratedMessage {
       result.displayAdultActivities = displayAdultActivities;
     if (restrictMessagesToFollowing != null)
       result.restrictMessagesToFollowing = restrictMessagesToFollowing;
+    if (timezone != null) result.timezone = timezone;
+    if (activityMergeTime != null) result.activityMergeTime = activityMergeTime;
     return result;
   }
 
@@ -8460,6 +8464,8 @@ class UpdateUserOptionsRequest extends $pb.GeneratedMessage {
     ..aOB(4, _omitFieldNames ? '' : 'includeAdultContentInSearch')
     ..aOB(5, _omitFieldNames ? '' : 'displayAdultActivities')
     ..aOB(6, _omitFieldNames ? '' : 'restrictMessagesToFollowing')
+    ..aOS(7, _omitFieldNames ? '' : 'timezone')
+    ..aI(8, _omitFieldNames ? '' : 'activityMergeTime')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -8540,6 +8546,24 @@ class UpdateUserOptionsRequest extends $pb.GeneratedMessage {
   $core.bool hasRestrictMessagesToFollowing() => $_has(5);
   @$pb.TagNumber(6)
   void clearRestrictMessagesToFollowing() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $core.String get timezone => $_getSZ(6);
+  @$pb.TagNumber(7)
+  set timezone($core.String value) => $_setString(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasTimezone() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearTimezone() => $_clearField(7);
+
+  @$pb.TagNumber(8)
+  $core.int get activityMergeTime => $_getIZ(7);
+  @$pb.TagNumber(8)
+  set activityMergeTime($core.int value) => $_setSignedInt32(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasActivityMergeTime() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearActivityMergeTime() => $_clearField(8);
 }
 
 class UpdateUserOptionsResponse extends $pb.GeneratedMessage {
@@ -8551,6 +8575,8 @@ class UpdateUserOptionsResponse extends $pb.GeneratedMessage {
     $core.bool? includeAdultContentInSearch,
     $core.bool? displayAdultActivities,
     $core.bool? restrictMessagesToFollowing,
+    $core.String? timezone,
+    $core.int? activityMergeTime,
   }) {
     final result = UpdateUserOptionsResponse._();
     if (titleLanguage != null) result.titleLanguage = titleLanguage;
@@ -8564,6 +8590,8 @@ class UpdateUserOptionsResponse extends $pb.GeneratedMessage {
       result.displayAdultActivities = displayAdultActivities;
     if (restrictMessagesToFollowing != null)
       result.restrictMessagesToFollowing = restrictMessagesToFollowing;
+    if (timezone != null) result.timezone = timezone;
+    if (activityMergeTime != null) result.activityMergeTime = activityMergeTime;
     return result;
   }
 
@@ -8587,6 +8615,8 @@ class UpdateUserOptionsResponse extends $pb.GeneratedMessage {
     ..aOB(5, _omitFieldNames ? '' : 'includeAdultContentInSearch')
     ..aOB(6, _omitFieldNames ? '' : 'displayAdultActivities')
     ..aOB(7, _omitFieldNames ? '' : 'restrictMessagesToFollowing')
+    ..aOS(8, _omitFieldNames ? '' : 'timezone')
+    ..aI(9, _omitFieldNames ? '' : 'activityMergeTime')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -8677,6 +8707,24 @@ class UpdateUserOptionsResponse extends $pb.GeneratedMessage {
   $core.bool hasRestrictMessagesToFollowing() => $_has(6);
   @$pb.TagNumber(7)
   void clearRestrictMessagesToFollowing() => $_clearField(7);
+
+  @$pb.TagNumber(8)
+  $core.String get timezone => $_getSZ(7);
+  @$pb.TagNumber(8)
+  set timezone($core.String value) => $_setString(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasTimezone() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearTimezone() => $_clearField(8);
+
+  @$pb.TagNumber(9)
+  $core.int get activityMergeTime => $_getIZ(8);
+  @$pb.TagNumber(9)
+  set activityMergeTime($core.int value) => $_setSignedInt32(8, value);
+  @$pb.TagNumber(9)
+  $core.bool hasActivityMergeTime() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearActivityMergeTime() => $_clearField(9);
 }
 
 const $core.bool _omitFieldNames =
