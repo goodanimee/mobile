@@ -41,6 +41,15 @@ class Viewer {
   /// Whether profile messages are restricted to users the viewer follows
   final bool restrictMessagesToFollowing;
 
+  /// The user's account privacy level
+  final String privacy;
+
+  /// The user's timezone offset string
+  final String timezone;
+
+  /// Minutes within which consecutive activities are merged
+  final int? activityMergeTime;
+
   /// Creates a viewer
   const Viewer({
     required this.id,
@@ -56,6 +65,9 @@ class Viewer {
     this.includeAdultContentInSearch = false,
     this.displayAdultActivities = false,
     this.restrictMessagesToFollowing = false,
+    this.privacy = '',
+    this.timezone = '',
+    this.activityMergeTime,
   });
 
   /// Creates a viewer from a protobuf object
@@ -74,6 +86,11 @@ class Viewer {
       includeAdultContentInSearch: pbObj.includeAdultContentInSearch,
       displayAdultActivities: pbObj.displayAdultActivities,
       restrictMessagesToFollowing: pbObj.restrictMessagesToFollowing,
+      privacy: pbObj.privacy,
+      timezone: pbObj.timezone,
+      activityMergeTime: pbObj.hasActivityMergeTime()
+          ? pbObj.activityMergeTime
+          : null,
     );
   }
 
@@ -92,7 +109,12 @@ class Viewer {
       includeAdultContentInSearch: includeAdultContentInSearch,
       displayAdultActivities: displayAdultActivities,
       restrictMessagesToFollowing: restrictMessagesToFollowing,
+      privacy: privacy,
+      timezone: timezone,
     );
+    if (activityMergeTime != null) {
+      pbObj.activityMergeTime = activityMergeTime!;
+    }
     if (avatarMedium.isNotEmpty) {
       final avatarPb = pb.ViewerAvatar(medium: avatarMedium);
       pbObj.avatar = avatarPb;

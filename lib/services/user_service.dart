@@ -13,7 +13,7 @@ import '../proto/viewer.pb.dart' as pb_viewer;
 import 'app_settings_service.dart';
 import 'auth_service.dart';
 import 'cache/cache.dart';
-import 'notification_service.dart';
+import 'viewer_options_sync.dart';
 
 typedef _UserActivityMeta = ({int userId, int page, List<String> typeIn});
 
@@ -99,6 +99,8 @@ class UserService {
     bool? includeAdultContentInSearch,
     bool? displayAdultActivities,
     bool? restrictMessagesToFollowing,
+    String? timezone,
+    int? activityMergeTime,
     required String token,
   })?
   updateUserOptionsOverride;
@@ -141,52 +143,6 @@ class UserService {
     return viewer?.id;
   }
 
-  static void _seedViewerSettings(
-    Viewer viewer, {
-    bool fromFreshNetwork = false,
-  }) {
-    NotificationService.seedUnreadCount(
-      viewer.unreadNotificationCount,
-      fromFreshNetwork: fromFreshNetwork,
-    );
-    unawaited(
-      AppSettingsService.seedTitleLanguageFromViewer(
-        viewer.titleLanguage,
-        fromFreshNetwork: fromFreshNetwork,
-      ),
-    );
-    unawaited(
-      AppSettingsService.seedStaffNameLanguageFromViewer(
-        viewer.staffNameLanguage,
-        fromFreshNetwork: fromFreshNetwork,
-      ),
-    );
-    unawaited(
-      AppSettingsService.seedDisplayAdultContentFromViewer(
-        viewer.displayAdultContent,
-        fromFreshNetwork: fromFreshNetwork,
-      ),
-    );
-    unawaited(
-      AppSettingsService.seedIncludeAdultContentInSearchFromViewer(
-        viewer.includeAdultContentInSearch,
-        fromFreshNetwork: fromFreshNetwork,
-      ),
-    );
-    unawaited(
-      AppSettingsService.seedDisplayAdultActivitiesFromViewer(
-        viewer.displayAdultActivities,
-        fromFreshNetwork: fromFreshNetwork,
-      ),
-    );
-    unawaited(
-      AppSettingsService.seedRestrictMessagesToFollowingFromViewer(
-        viewer.restrictMessagesToFollowing,
-        fromFreshNetwork: fromFreshNetwork,
-      ),
-    );
-  }
-
   /// Retrieves the viewer profile from [CacheStore] or network with SWR.
   static Future<Viewer?> getViewer({bool forceRefresh = false}) async {
     if (!forceRefresh) {
@@ -197,7 +153,7 @@ class UserService {
       );
       if (cached != null) {
         final viewer = Viewer.fromProto(cached.value);
-        _seedViewerSettings(viewer);
+        seedViewerSettings(viewer);
         if (!cached.isFresh && RateLimitGuard.canRunBackgroundRefresh()) {
           unawaited(_fetchAndCacheViewer().then((_) {}, onError: (_) {}));
         }
@@ -215,7 +171,7 @@ class UserService {
       );
       if (stale != null) {
         final viewer = Viewer.fromProto(stale.value);
-        _seedViewerSettings(viewer);
+        seedViewerSettings(viewer);
         return viewer;
       }
       rethrow;
@@ -227,7 +183,7 @@ class UserService {
       );
       if (stale != null) {
         final viewer = Viewer.fromProto(stale.value);
-        _seedViewerSettings(viewer);
+        seedViewerSettings(viewer);
         return viewer;
       }
       return null;
@@ -252,7 +208,7 @@ class UserService {
         viewer.toProto(),
         expectedEpoch: epoch,
       );
-      _seedViewerSettings(viewer, fromFreshNetwork: true);
+      seedViewerSettings(viewer, fromFreshNetwork: true);
       return viewer;
     });
   }
@@ -265,13 +221,18 @@ class UserService {
     bool? includeAdultContentInSearch,
     bool? displayAdultActivities,
     bool? restrictMessagesToFollowing,
+    String? timezone,
+    int? activityMergeTime,
   }) async {
+    final hasTimezone = timezone != null && timezone.isNotEmpty;
     if (titleLanguage == null &&
         staffNameLanguage == null &&
         displayAdultContent == null &&
         includeAdultContentInSearch == null &&
         displayAdultActivities == null &&
-        restrictMessagesToFollowing == null) {
+        restrictMessagesToFollowing == null &&
+        !hasTimezone &&
+        activityMergeTime == null) {
       return;
     }
     final token = updateUserOptionsOverride != null
@@ -285,6 +246,8 @@ class UserService {
             includeAdultContentInSearch: includeAdultContentInSearch,
             displayAdultActivities: displayAdultActivities,
             restrictMessagesToFollowing: restrictMessagesToFollowing,
+            timezone: hasTimezone ? timezone : null,
+            activityMergeTime: activityMergeTime,
             token: token,
           )
         : await UserApi.updateUserOptions(
@@ -294,74 +257,26 @@ class UserService {
             includeAdultContentInSearch: includeAdultContentInSearch,
             displayAdultActivities: displayAdultActivities,
             restrictMessagesToFollowing: restrictMessagesToFollowing,
+            timezone: hasTimezone ? timezone : null,
+            activityMergeTime: activityMergeTime,
             token: token,
           );
     await CacheStore.instance.patchProto<pb_viewer.Viewer>(
       CacheNamespace.viewer,
       _viewerCacheKey,
       pb_viewer.Viewer.fromBuffer,
-      (current) {
-        final updated = current.deepCopy();
-        var changed = false;
-        if (titleLanguage != null || resp.titleLanguage.isNotEmpty) {
-          final nextTitle = resp.titleLanguage.isNotEmpty
-              ? resp.titleLanguage
-              : titleLanguage!.anilistValue;
-          if (updated.titleLanguage != nextTitle) {
-            updated.titleLanguage = nextTitle;
-            changed = true;
-          }
-        }
-        if (staffNameLanguage != null || resp.staffNameLanguage.isNotEmpty) {
-          final nextStaff = resp.staffNameLanguage.isNotEmpty
-              ? resp.staffNameLanguage
-              : staffNameLanguage!.anilistValue;
-          if (updated.staffNameLanguage != nextStaff) {
-            updated.staffNameLanguage = nextStaff;
-            changed = true;
-          }
-        }
-        if (displayAdultContent != null || resp.hasDisplayAdultContent()) {
-          final nextAdult = resp.hasDisplayAdultContent()
-              ? resp.displayAdultContent
-              : displayAdultContent!;
-          if (updated.displayAdultContent != nextAdult) {
-            updated.displayAdultContent = nextAdult;
-            changed = true;
-          }
-        }
-        if (includeAdultContentInSearch != null ||
-            resp.hasIncludeAdultContentInSearch()) {
-          final nextSearch = resp.hasIncludeAdultContentInSearch()
-              ? resp.includeAdultContentInSearch
-              : includeAdultContentInSearch!;
-          if (updated.includeAdultContentInSearch != nextSearch) {
-            updated.includeAdultContentInSearch = nextSearch;
-            changed = true;
-          }
-        }
-        if (displayAdultActivities != null ||
-            resp.hasDisplayAdultActivities()) {
-          final nextActivities = resp.hasDisplayAdultActivities()
-              ? resp.displayAdultActivities
-              : displayAdultActivities!;
-          if (updated.displayAdultActivities != nextActivities) {
-            updated.displayAdultActivities = nextActivities;
-            changed = true;
-          }
-        }
-        if (restrictMessagesToFollowing != null ||
-            resp.hasRestrictMessagesToFollowing()) {
-          final nextRestrict = resp.hasRestrictMessagesToFollowing()
-              ? resp.restrictMessagesToFollowing
-              : restrictMessagesToFollowing!;
-          if (updated.restrictMessagesToFollowing != nextRestrict) {
-            updated.restrictMessagesToFollowing = nextRestrict;
-            changed = true;
-          }
-        }
-        return changed ? updated : null;
-      },
+      (current) => patchViewerOptionsProto(
+        current,
+        resp,
+        titleLanguage: titleLanguage,
+        staffNameLanguage: staffNameLanguage,
+        displayAdultContent: displayAdultContent,
+        includeAdultContentInSearch: includeAdultContentInSearch,
+        displayAdultActivities: displayAdultActivities,
+        restrictMessagesToFollowing: restrictMessagesToFollowing,
+        timezone: hasTimezone ? timezone : null,
+        activityMergeTime: activityMergeTime,
+      ),
     );
   }
 

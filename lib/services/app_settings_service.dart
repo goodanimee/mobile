@@ -4,6 +4,7 @@ import 'package:flutter/painting.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../utils/markdown/markdown.dart';
+import 'app_settings_enums.dart';
 import 'auth_service.dart';
 import 'cache/cache.dart';
 import 'custom_list_service.dart';
@@ -11,109 +12,15 @@ import 'deep_link_service.dart';
 import 'media_list_controller.dart';
 import 'notification_service.dart';
 
-/// Application-wide text and UI display scale preference.
-enum DisplaySize {
-  /// Compact 80% scale.
-  small(0.80),
-
-  /// Default 100% scale.
-  normal(1.00),
-
-  /// Large 120% scale.
-  large(1.20),
-
-  /// Huge 150% scale.
-  huge(1.50);
-
-  /// Multiplier applied to the ambient text scale factor.
-  final double scaleFactor;
-
-  const DisplaySize(this.scaleFactor);
-
-  /// Parses a stored string into a [DisplaySize], defaulting to [DisplaySize.normal].
-  static DisplaySize fromStorageValue(String? value) {
-    if (value == null) return DisplaySize.normal;
-    return switch (value.trim().toLowerCase()) {
-      'small' => DisplaySize.small,
-      'large' => DisplaySize.large,
-      'huge' => DisplaySize.huge,
-      _ => DisplaySize.normal,
-    };
-  }
-}
-
-/// Handedness layout preference for floating navigation and action buttons.
-enum HandednessMode {
-  /// Anchors floating controls to the bottom-right corner.
-  right,
-
-  /// Anchors floating controls to the bottom-left corner.
-  left,
-}
-
-/// Preferred display language for media titles.
-enum TitleLanguage {
-  /// Displays the original native script title.
-  native,
-
-  /// Displays the romanized Japanese title.
-  romaji,
-
-  /// Displays the localized English title.
-  english;
-
-  /// Returns the corresponding AniList UserTitleLanguage enum value.
-  String get anilistValue => switch (this) {
-    TitleLanguage.native => 'NATIVE',
-    TitleLanguage.romaji => 'ROMAJI',
-    TitleLanguage.english => 'ENGLISH',
-  };
-
-  /// Parses a raw AniList title language string into a [TitleLanguage], or `null`.
-  static TitleLanguage? fromAnilistValue(String? raw) {
-    if (raw == null) return null;
-    return switch (raw.trim().toUpperCase()) {
-      'NATIVE' || 'NATIVE_STYLISED' => TitleLanguage.native,
-      'ROMAJI' || 'ROMAJI_STYLISED' => TitleLanguage.romaji,
-      'ENGLISH' || 'ENGLISH_STYLISED' => TitleLanguage.english,
-      _ => null,
-    };
-  }
-}
-
-/// Preferred display language for staff and character names.
-enum StaffNameLanguage {
-  /// Displays the native script name.
-  native,
-
-  /// Displays the romanized name in family-first order.
-  romaji,
-
-  /// Displays the romanized name in given-first Western order.
-  romajiWestern;
-
-  /// Returns the corresponding AniList UserStaffNameLanguage enum value.
-  String get anilistValue => switch (this) {
-    StaffNameLanguage.native => 'NATIVE',
-    StaffNameLanguage.romaji => 'ROMAJI',
-    StaffNameLanguage.romajiWestern => 'ROMAJI_WESTERN',
-  };
-
-  /// Parses a raw AniList staff name language string into a [StaffNameLanguage], or `null`.
-  static StaffNameLanguage? fromAnilistValue(String? raw) {
-    if (raw == null) return null;
-    return switch (raw.trim().toUpperCase()) {
-      'NATIVE' => StaffNameLanguage.native,
-      'ROMAJI' => StaffNameLanguage.romaji,
-      'ROMAJI_WESTERN' => StaffNameLanguage.romajiWestern,
-      _ => null,
-    };
-  }
-}
+export 'app_settings_enums.dart';
 
 /// Persistent application-wide UI settings service.
 class AppSettingsService {
   AppSettingsService._();
+
+  static final RegExp _timezoneOffsetPattern = RegExp(
+    r'^([+-]?)(\d{1,2}):(\d{2})$',
+  );
 
   /// SharedPreferences key storing the active display size preference.
   static const String displaySizePrefKey = 'app_display_size';
@@ -145,6 +52,27 @@ class AppSettingsService {
   /// SharedPreferences key storing whether profile messages are restricted to followed users.
   static const String restrictMessagesToFollowingPrefKey =
       'app_restrict_messages_to_following';
+
+  /// SharedPreferences key storing the user's AniList account privacy level.
+  static const String accountPrivacyPrefKey = 'app_account_privacy';
+
+  /// SharedPreferences key storing the active timezone preference.
+  static const String timezonePrefKey = 'app_timezone';
+
+  /// Sentinel value indicating the device's current UTC offset should be used.
+  static const String deviceTimezoneValue = 'device';
+
+  /// SharedPreferences key storing the active activity merge time preference.
+  static const String activityMergeTimePrefKey = 'app_activity_merge_time';
+
+  /// Minutes in two weeks (maximum fixed merge interval before "always").
+  static const int activityMergeTimeTwoWeeksMinutes = 20160;
+
+  /// Minutes value sent to AniList representing "always" merge activities.
+  static const int activityMergeTimeAlwaysMinutes = 29160;
+
+  /// Sentinel string value representing "always" merge activities.
+  static const String activityMergeTimeAlwaysValue = 'always';
 
   /// Reactive display size listened to by the root application wrapper.
   static final ValueNotifier<DisplaySize> displaySize =
@@ -183,6 +111,24 @@ class AppSettingsService {
   /// Reactive flag indicating whether profile messages are restricted to followed users.
   static final ValueNotifier<bool> restrictMessagesToFollowing =
       ValueNotifier<bool>(false);
+
+  /// Reactive AniList account privacy level.
+  static final ValueNotifier<AccountPrivacy> accountPrivacy =
+      ValueNotifier<AccountPrivacy>(AccountPrivacy.public);
+
+  /// Reactive timezone preference (`'device'` or normalized `'+/-HH:MM'`).
+  static final ValueNotifier<String> timezone = ValueNotifier<String>(
+    deviceTimezoneValue,
+  );
+
+  /// Reactive activity merge time preference (`'0'`, minutes string, or `'always'`).
+  static final ValueNotifier<String> activityMergeTime = ValueNotifier<String>(
+    '0',
+  );
+
+  /// Optional test override for resolving the device's current UTC offset.
+  @visibleForTesting
+  static Duration Function()? deviceTimezoneOffsetOverride;
 
   /// Combined listenable notifying when either media title or person name language changes.
   static final Listenable displayLanguageListenable = Listenable.merge([
@@ -223,6 +169,78 @@ class AppSettingsService {
   /// Whether left-handed layout mode is currently active.
   static bool get isLeftHanded => handedness.value == HandednessMode.left;
 
+  /// Formats [offset] (or the device UTC offset) as `'+HH:MM'` or `'-HH:MM'`.
+  static String formatDeviceTimezoneOptionValue([Duration? offset]) {
+    final resolved =
+        offset ??
+        deviceTimezoneOffsetOverride?.call() ??
+        DateTime.now().timeZoneOffset;
+    final totalMinutes = resolved.inMinutes;
+    final sign = totalMinutes < 0 ? '-' : '+';
+    final absMinutes = totalMinutes.abs();
+    final hours = (absMinutes ~/ 60).toString().padLeft(2, '0');
+    final minutes = (absMinutes % 60).toString().padLeft(2, '0');
+    return '$sign$hours:$minutes';
+  }
+
+  /// Normalizes a raw AniList timezone string to `'+/-HH:MM'`, or `null` if invalid.
+  static String? normalizeTimezoneFromAnilist(String? raw) {
+    if (raw == null) return null;
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return null;
+    final match = _timezoneOffsetPattern.firstMatch(trimmed);
+    if (match == null) return null;
+    final rawSign = match.group(1)!;
+    final hours = int.parse(match.group(2)!);
+    final minutes = int.parse(match.group(3)!);
+    if (hours > 14 || minutes >= 60 || (hours == 14 && minutes > 0)) {
+      return null;
+    }
+    final paddedHours = hours.toString().padLeft(2, '0');
+    final paddedMinutes = minutes.toString().padLeft(2, '0');
+    if (hours == 0 && minutes == 0) {
+      return '+00:00';
+    }
+    final sign = rawSign == '-' ? '-' : '+';
+    return '$sign$paddedHours:$paddedMinutes';
+  }
+
+  /// Converts a local timezone setting value to AniList `-?HH:MM` format.
+  static String? timezoneToAnilistValue(
+    String value, {
+    Duration? deviceOffset,
+  }) {
+    final candidate = value == deviceTimezoneValue
+        ? formatDeviceTimezoneOptionValue(deviceOffset)
+        : value;
+    final normalized = normalizeTimezoneFromAnilist(candidate);
+    if (normalized == null) return null;
+    if (normalized.startsWith('+')) {
+      return normalized.substring(1);
+    }
+    return normalized;
+  }
+
+  /// Normalizes AniList activity merge time in [minutes] to a local option value.
+  static String normalizeActivityMergeTimeFromMinutes(int minutes) {
+    if (minutes <= 0) return '0';
+    if (minutes > activityMergeTimeTwoWeeksMinutes) {
+      return activityMergeTimeAlwaysValue;
+    }
+    return minutes.toString();
+  }
+
+  /// Converts a local activity merge time option value to AniList minutes.
+  static int? activityMergeTimeToAnilistMinutes(String value) {
+    final trimmed = value.trim();
+    if (trimmed == activityMergeTimeAlwaysValue) {
+      return activityMergeTimeAlwaysMinutes;
+    }
+    final parsed = int.tryParse(trimmed);
+    if (parsed == null || parsed < 0) return null;
+    return parsed;
+  }
+
   /// Loads persisted settings from [SharedPreferences].
   static Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
@@ -250,6 +268,31 @@ class AppSettingsService {
         prefs.getBool(includeAdultContentInDiscoverPrefKey) ?? false;
     restrictMessagesToFollowing.value =
         prefs.getBool(restrictMessagesToFollowingPrefKey) ?? false;
+    accountPrivacy.value =
+        AccountPrivacy.fromAnilistValue(
+          prefs.getString(accountPrivacyPrefKey),
+        ) ??
+        AccountPrivacy.public;
+    final storedTimezone = prefs.getString(timezonePrefKey);
+    if (storedTimezone == null ||
+        storedTimezone.trim().isEmpty ||
+        storedTimezone == deviceTimezoneValue) {
+      timezone.value = deviceTimezoneValue;
+    } else {
+      timezone.value =
+          normalizeTimezoneFromAnilist(storedTimezone) ?? deviceTimezoneValue;
+    }
+    final storedMergeTime = prefs.getString(activityMergeTimePrefKey);
+    if (storedMergeTime == null || storedMergeTime.trim().isEmpty) {
+      activityMergeTime.value = '0';
+    } else if (storedMergeTime == activityMergeTimeAlwaysValue) {
+      activityMergeTime.value = activityMergeTimeAlwaysValue;
+    } else {
+      final parsed = int.tryParse(storedMergeTime);
+      activityMergeTime.value = parsed == null
+          ? '0'
+          : normalizeActivityMergeTimeFromMinutes(parsed);
+    }
   }
 
   /// Updates the active display size and persists it to [SharedPreferences].
@@ -415,6 +458,78 @@ class AppSettingsService {
     fromFreshNetwork: fromFreshNetwork,
   );
 
+  /// Seeds [accountPrivacy] from viewer data without overwriting local prefs on cache reads.
+  static Future<void> seedAccountPrivacyFromViewer(
+    String? raw, {
+    bool fromFreshNetwork = false,
+  }) async {
+    final parsed = AccountPrivacy.fromAnilistValue(raw);
+    if (parsed == null) return;
+    final prefs = await SharedPreferences.getInstance();
+    if (!fromFreshNetwork && prefs.containsKey(accountPrivacyPrefKey)) {
+      return;
+    }
+    accountPrivacy.value = parsed;
+    await prefs.setString(accountPrivacyPrefKey, parsed.anilistValue);
+  }
+
+  /// Updates the active timezone preference and persists it to [SharedPreferences].
+  static Future<void> setTimezone(String value) async {
+    final normalized = value == deviceTimezoneValue
+        ? deviceTimezoneValue
+        : (normalizeTimezoneFromAnilist(value) ?? deviceTimezoneValue);
+    timezone.value = normalized;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(timezonePrefKey, normalized);
+  }
+
+  /// Seeds [timezone] from viewer options while preserving `'device'` when matching the device offset.
+  static Future<void> seedTimezoneFromViewer(
+    String? raw, {
+    bool fromFreshNetwork = false,
+  }) async {
+    final normalized = normalizeTimezoneFromAnilist(raw);
+    if (normalized == null) return;
+    final prefs = await SharedPreferences.getInstance();
+    final stored = prefs.getString(timezonePrefKey);
+    if (!fromFreshNetwork && stored != null) {
+      return;
+    }
+    final isDeviceStored = stored == deviceTimezoneValue;
+    if (isDeviceStored && normalized == formatDeviceTimezoneOptionValue()) {
+      timezone.value = deviceTimezoneValue;
+      return;
+    }
+    timezone.value = normalized;
+    await prefs.setString(timezonePrefKey, normalized);
+  }
+
+  /// Updates the active activity merge time preference and persists it to [SharedPreferences].
+  static Future<void> setActivityMergeTime(String value) async {
+    final trimmed = value.trim();
+    final normalized = trimmed == activityMergeTimeAlwaysValue
+        ? activityMergeTimeAlwaysValue
+        : normalizeActivityMergeTimeFromMinutes(int.tryParse(trimmed) ?? 0);
+    activityMergeTime.value = normalized;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(activityMergeTimePrefKey, normalized);
+  }
+
+  /// Seeds [activityMergeTime] from viewer options without overwriting local prefs on cache reads.
+  static Future<void> seedActivityMergeTimeFromViewer(
+    int? minutes, {
+    bool fromFreshNetwork = false,
+  }) async {
+    if (minutes == null) return;
+    final prefs = await SharedPreferences.getInstance();
+    if (!fromFreshNetwork && prefs.containsKey(activityMergeTimePrefKey)) {
+      return;
+    }
+    final normalized = normalizeActivityMergeTimeFromMinutes(minutes);
+    activityMergeTime.value = normalized;
+    await prefs.setString(activityMergeTimePrefKey, normalized);
+  }
+
   /// Optional test override for clearing the disk image cache.
   @visibleForTesting
   static Future<void> Function()? clearDiskImageCacheOverride;
@@ -453,6 +568,7 @@ class AppSettingsService {
   @visibleForTesting
   static void resetForTesting() {
     clearDiskImageCacheOverride = null;
+    deviceTimezoneOffsetOverride = null;
     displaySize.value = DisplaySize.normal;
     handedness.value = HandednessMode.right;
     titleLanguage.value = TitleLanguage.romaji;
@@ -462,5 +578,8 @@ class AppSettingsService {
     displayAdultActivities.value = false;
     includeAdultContentInDiscover.value = false;
     restrictMessagesToFollowing.value = false;
+    accountPrivacy.value = AccountPrivacy.public;
+    timezone.value = deviceTimezoneValue;
+    activityMergeTime.value = '0';
   }
 }

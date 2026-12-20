@@ -168,6 +168,8 @@ class UserApi {
     bool? includeAdultContentInSearch,
     bool? displayAdultActivities,
     bool? restrictMessagesToFollowing,
+    String? timezone,
+    int? activityMergeTime,
     required String token,
   }) {
     final request = UpdateUserOptionsRequest();
@@ -188,6 +190,12 @@ class UserApi {
     }
     if (restrictMessagesToFollowing != null) {
       request.restrictMessagesToFollowing = restrictMessagesToFollowing;
+    }
+    if (timezone != null && timezone.isNotEmpty) {
+      request.timezone = timezone;
+    }
+    if (activityMergeTime != null) {
+      request.activityMergeTime = activityMergeTime;
     }
     return FfiCore.callProto(
       'UpdateUserOptions',
