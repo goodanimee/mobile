@@ -47,6 +47,7 @@ class ActivityPage extends StatefulWidget {
          'Must provide either activityId or initialActivity',
        );
 
+  /// Creates the mutable state for [ActivityPage].
   @override
   State<ActivityPage> createState() => _ActivityPageState();
 }
@@ -188,6 +189,7 @@ class _ActivityPageState extends State<ActivityPage> {
     }
   }
 
+  /// Builds the activity details page.
   @override
   Widget build(BuildContext context) {
     return PopScope<UserActivity>(
@@ -222,24 +224,28 @@ class _ActivityPageState extends State<ActivityPage> {
 
   Widget _buildAppBar(BuildContext context) {
     return Container(
-      height: 56,
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      decoration: BoxDecoration(
+      constraints: const BoxConstraints(minHeight: 56),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+      decoration: const BoxDecoration(
         color: bgColor,
         border: Border(bottom: BorderSide(color: cardBorderColor)),
       ),
       child: Row(
         children: [
           IconButton(
-            icon: const Icon(LucideIcons.arrowLeft, color: textPrimary),
+            icon: Icon(
+              LucideIcons.arrowLeft,
+              color: textPrimary,
+              size: 24.0 * controlScale(context),
+            ),
             onPressed: () => Navigator.of(context).pop(_activity),
           ),
           const SizedBox(width: 8),
-          const Text(
+          Text(
             'Activity',
             style: TextStyle(
               color: textPrimary,
-              fontSize: 18,
+              fontSize: fontTitle(context),
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -318,7 +324,8 @@ class _ActivityPageState extends State<ActivityPage> {
     final isLiked = act?.isLiked ?? false;
     final likeCount = act?.likeCount ?? 0;
     final replyCount = act?.replyCount ?? 0;
-    final double iconSize = getResponsiveSize(context, 18.0);
+    final double iconSize = scaledIconSize(context, 18.0);
+    final double navGap = scaledNavGap(context);
 
     return [
       AppFab.stat(
@@ -332,7 +339,7 @@ class _ActivityPageState extends State<ActivityPage> {
         count: likeCount,
         countColor: isLiked ? paletteRed : null,
       ),
-      const SizedBox(height: 8),
+      SizedBox(height: navGap),
       AppFab.stat(
         onTap: act != null
             ? () => ActivityCommentsSheet.show(
@@ -354,7 +361,7 @@ class _ActivityPageState extends State<ActivityPage> {
         ),
         count: replyCount,
       ),
-      const SizedBox(height: 8),
+      SizedBox(height: navGap),
       FloatingNav(
         selectedIndex: -1,
         onTap: (index) => AppNavigation.handleNavTap(context, index),

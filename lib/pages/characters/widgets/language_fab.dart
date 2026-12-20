@@ -19,9 +19,10 @@ class CharacterLanguageFab extends StatelessWidget {
     required this.onTap,
   });
 
+  /// Builds the character language floating action button.
   @override
   Widget build(BuildContext context) {
-    final double iconSize = getResponsiveSize(context, 22.0);
+    final double iconSize = scaledIconSize(context, 22.0);
 
     return AnimatedSize(
       duration: kAnimStandard,
@@ -36,7 +37,7 @@ class CharacterLanguageFab extends StatelessWidget {
           curve: kCurveSymmetric,
           child: isVisible
               ? Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
+                  padding: EdgeInsets.only(bottom: scaledNavGap(context)),
                   child: AppFab(
                     onTap: onTap,
                     tooltip: 'Change language',

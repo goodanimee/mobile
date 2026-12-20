@@ -202,7 +202,11 @@ class _SettingsPageState extends State<SettingsPage> {
       child: Row(
         children: [
           IconButton(
-            icon: const Icon(LucideIcons.arrowLeft, color: textPrimary),
+            icon: Icon(
+              LucideIcons.arrowLeft,
+              color: textPrimary,
+              size: 24.0 * controlScale(context),
+            ),
             onPressed: () => Navigator.of(context).pop(),
           ),
           const SizedBox(width: 8),

@@ -70,6 +70,7 @@ class ProfilePage extends StatefulWidget {
     this.fetchProfileOverride,
   });
 
+  /// Creates the mutable state for [ProfilePage].
   @override
   State<ProfilePage> createState() => _ProfilePageState();
 }
@@ -405,10 +406,12 @@ class _ProfilePageState extends State<ProfilePage> {
     return AppFab(
       onTap: () => unawaited(_activityTabKey.currentState?.openComposer()),
       tooltip: _isSelf ? 'Create Status Post' : 'Send Message',
-      child: Icon(
-        _isSelf ? LucideIcons.squarePen : LucideIcons.messageSquarePlus,
-        color: textPrimary,
-        size: getResponsiveSize(context, 20.0),
+      child: Builder(
+        builder: (context) => Icon(
+          _isSelf ? LucideIcons.squarePen : LucideIcons.messageSquarePlus,
+          color: textPrimary,
+          size: scaledIconSize(context, 20.0),
+        ),
       ),
     );
   }
@@ -556,6 +559,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
+  /// Builds the user profile page.
   @override
   Widget build(BuildContext context) {
     final canPop =
@@ -591,6 +595,7 @@ class _ProfilePageState extends State<ProfilePage> {
     final profile = _profile!;
     final showFab = (!_isSelf) || (_isSelf && widget.onSignOut != null);
     final composeFab = canPop ? _buildComposeFab(context) : null;
+    final double navGap = scaledNavGap(context);
 
     return Scaffold(
       backgroundColor: bgColor,
@@ -640,7 +645,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 children: [
                   if (composeFab != null) ...[
                     composeFab,
-                    const SizedBox(height: 8),
+                    SizedBox(height: navGap),
                   ],
                   if (showFab) ...[
                     ProfileFab(
@@ -652,7 +657,7 @@ class _ProfilePageState extends State<ProfilePage> {
                           ? _handleSignOut
                           : null,
                     ),
-                    const SizedBox(height: 8),
+                    SizedBox(height: navGap),
                   ],
                   FloatingNav(
                     selectedIndex: -1,

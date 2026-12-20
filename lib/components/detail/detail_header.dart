@@ -40,74 +40,63 @@ class DetailHeader extends StatelessWidget {
     this.showFavourite = true,
   });
 
+  /// Builds the detail page sticky header.
   @override
   Widget build(BuildContext context) {
     final topPadding = MediaQuery.of(context).padding.top;
+    final headerIconSize = 24.0 * controlScale(context);
 
     return Container(
-      height: topPadding + 56,
-      padding: EdgeInsets.only(top: topPadding),
+      constraints: BoxConstraints(minHeight: topPadding + 56),
+      padding: EdgeInsets.only(
+        top: topPadding,
+        left: 8,
+        right: showFavourite ? 20 : 16,
+      ),
       decoration: const BoxDecoration(
         color: bgColor,
         border: Border(bottom: BorderSide(color: cardBorderColor)),
       ),
-      child: Stack(
+      child: Row(
         children: [
-          Positioned(
-            left: 8,
-            top: 0,
-            bottom: 0,
-            child: Center(
-              child: IconButton(
-                icon: const Icon(LucideIcons.arrowLeft, color: textPrimary),
-                onPressed: onBack,
+          IconButton(
+            icon: Icon(
+              LucideIcons.arrowLeft,
+              color: textPrimary,
+              size: headerIconSize,
+            ),
+            onPressed: onBack,
+          ),
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: fontTitle(context),
+                fontWeight: FontWeight.bold,
+                color: textPrimary,
               ),
             ),
           ),
-          Positioned.fill(
-            left: 56,
-            right: 120,
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: fontTitle(context),
-                  fontWeight: FontWeight.bold,
-                  color: textPrimary,
-                ),
+          if (showFavourite) ...[
+            const SizedBox(width: 8),
+            Text(
+              '(${StringUtils.formatCompactNumber(favouritesCount)})',
+              style: TextStyle(
+                color: textSecondary,
+                fontSize: fontBody(context),
+                fontWeight: FontWeight.w500,
               ),
             ),
-          ),
-          if (showFavourite)
-            Positioned(
-              right: 20,
-              top: 0,
-              bottom: 0,
-              child: Center(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      '(${StringUtils.formatCompactNumber(favouritesCount)})',
-                      style: TextStyle(
-                        color: textSecondary,
-                        fontSize: fontBody(context),
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    FavouriteIconButton(
-                      isFavourite: isFavourite,
-                      isLoading: isFavouriteLoading,
-                      onTap: onToggleFavourite,
-                    ),
-                  ],
-                ),
-              ),
+            const SizedBox(width: 8),
+            FavouriteIconButton(
+              isFavourite: isFavourite,
+              isLoading: isFavouriteLoading,
+              size: headerIconSize,
+              onTap: onToggleFavourite,
             ),
+          ],
         ],
       ),
     );

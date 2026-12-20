@@ -46,6 +46,7 @@ class FavouriteIconButton extends StatelessWidget {
     this.wrapper,
   });
 
+  /// Builds the favourite icon or loading indicator.
   @override
   Widget build(BuildContext context) {
     final content = isLoading
@@ -64,7 +65,7 @@ class FavouriteIconButton extends StatelessWidget {
             isFilled: isFavourite,
             size: size,
             color: isFavourite
-                ? (activeColor ?? Colors.redAccent.shade400)
+                ? (activeColor ?? favouriteActiveColor)
                 : (inactiveColor ?? textPrimary),
           );
 

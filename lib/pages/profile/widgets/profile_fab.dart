@@ -35,6 +35,7 @@ class ProfileFab extends StatelessWidget {
     this.onSignOut,
   });
 
+  /// Builds the profile action floating button.
   @override
   Widget build(BuildContext context) {
     if (isSelf && onSignOut == null) {
@@ -44,7 +45,7 @@ class ProfileFab extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
-    final double iconSize = getResponsiveSize(context, 22.0);
+    final double iconSize = scaledIconSize(context, 22.0);
 
     if (isSelf) {
       return AppFab(

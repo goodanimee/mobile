@@ -16,10 +16,11 @@ class FeedScopeFab extends StatelessWidget {
   /// Creates a [FeedScopeFab].
   const FeedScopeFab({super.key, required this.scope, required this.onToggle});
 
+  /// Builds the feed scope toggle floating action button.
   @override
   Widget build(BuildContext context) {
     final isFollowing = scope == ActivityFeedScope.following;
-    final iconSize = getResponsiveSize(context, 22.0);
+    final iconSize = scaledIconSize(context, 22.0);
     return AppFab(
       onTap: onToggle,
       tooltip: isFollowing

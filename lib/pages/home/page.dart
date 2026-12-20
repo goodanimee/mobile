@@ -37,6 +37,7 @@ class HomePage extends StatefulWidget {
   @visibleForTesting
   final Widget Function(int index)? tabBuilderOverride;
 
+  /// Creates the mutable state for [HomePage].
   @override
   State<HomePage> createState() => _HomePageState();
 }
@@ -316,6 +317,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     );
   }
 
+  /// Builds the root home page shell.
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
@@ -327,6 +329,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
 
     final canHandleFeedBack = _navIndex == 0 && _isFeedSubTabActive;
+    final double navGap = scaledNavGap(context);
 
     return PopScope(
       canPop: _navIndex == _lastPrimaryTab && !canHandleFeedBack,
@@ -356,25 +359,25 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                         child: Icon(
                           LucideIcons.squarePen,
                           color: textPrimary,
-                          size: getResponsiveSize(context, 20.0),
+                          size: scaledIconSize(context, 20.0),
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      SizedBox(height: navGap),
                       if (_onToggleFeedScope != null) ...[
                         FeedScopeFab(
                           scope: _feedScope,
                           onToggle: _onToggleFeedScope!,
                         ),
-                        const SizedBox(height: 8),
+                        SizedBox(height: navGap),
                       ],
                     ],
                     if (_navIndex == 4) ...[
                       if (_profileComposeFab != null) ...[
                         _profileComposeFab!,
-                        const SizedBox(height: 8),
+                        SizedBox(height: navGap),
                       ],
                       ProfileFab(isSelf: true, onSignOut: _handleSignOut),
-                      const SizedBox(height: 8),
+                      SizedBox(height: navGap),
                     ],
                     FloatingNav(
                       selectedIndex: _navIndex,
