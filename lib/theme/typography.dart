@@ -91,6 +91,25 @@ double displayScale(
   ).scale(1.0).clamp(minScale, maxScale).toDouble();
 }
 
+/// Returns the gentle scale multiplier applied to FABs and key navigation icons.
+double controlScale(BuildContext context) =>
+    displayScale(context, minScale: 0.90, maxScale: 1.25);
+
+/// Returns a scaled floating action button dimension for [baseSize].
+double scaledFabSize(BuildContext context, [double baseSize = 52.0]) =>
+    getResponsiveSize(context, baseSize) * controlScale(context);
+
+/// Returns a scaled icon dimension for [baseSize] on FABs and key navigation actions.
+double scaledIconSize(BuildContext context, double baseSize) =>
+    getResponsiveSize(context, baseSize) * controlScale(context);
+
+/// Returns a scaled gap between floating navigation controls that tightens at larger sizes.
+double scaledNavGap(BuildContext context, [double baseGap = 8.0]) {
+  final scale = controlScale(context);
+  final compression = 1.0 - (scale - 1.0).clamp(0.0, 0.25) * 1.2;
+  return math.max(4.0, getResponsiveSize(context, baseGap) * compression);
+}
+
 /// Returns a scaled carousel card width constrained by [availableWidth].
 double scaledCarouselCardWidth(
   BuildContext context, {
