@@ -35,6 +35,12 @@ class ProfilePage extends StatefulWidget {
   /// Callback for signing out (optional when viewed as a subroute).
   final VoidCallback? onSignOut;
 
+  /// Initial profile sub-tab index (`0..4`).
+  final int initialTabIndex;
+
+  /// Callback invoked when the active profile sub-tab changes.
+  final ValueChanged<int>? onSubTabChanged;
+
   /// Explicit flag to control floating nav bar visibility.
   final bool? showFloatingNav;
 
@@ -63,6 +69,8 @@ class ProfilePage extends StatefulWidget {
     this.userId,
     this.username,
     this.onSignOut,
+    this.initialTabIndex = 0,
+    this.onSubTabChanged,
     this.showFloatingNav,
     this.onQuickNavChanged,
     this.onComposeFabChanged,
@@ -113,6 +121,8 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   void initState() {
     super.initState();
+    _selectedTabIndex = widget.initialTabIndex.clamp(0, 4);
+    _previousTabIndex = _selectedTabIndex == 3 ? 0 : _selectedTabIndex;
     AppSettingsService.displayLanguageListenable.addListener(
       _onDisplayLanguageChanged,
     );
@@ -154,10 +164,14 @@ class _ProfilePageState extends State<ProfilePage> {
       _profile = null;
       _tabCache.clear();
       _socialSegment = SocialSegment.following;
-      _selectedTabIndex = 0;
-      _previousTabIndex = 0;
+      _selectedTabIndex = widget.initialTabIndex.clamp(0, 4);
+      _previousTabIndex = _selectedTabIndex == 3 ? 0 : _selectedTabIndex;
       _notifyComposeFab();
       _loadProfile();
+    } else if (oldWidget.initialTabIndex != widget.initialTabIndex) {
+      _selectedTabIndex = widget.initialTabIndex.clamp(0, 4);
+      _previousTabIndex = _selectedTabIndex == 3 ? 0 : _selectedTabIndex;
+      _notifyQuickNav();
     }
   }
 
@@ -380,6 +394,7 @@ class _ProfilePageState extends State<ProfilePage> {
             _previousTabIndex = _selectedTabIndex;
           }
           setState(() => _selectedTabIndex = index);
+          widget.onSubTabChanged?.call(_selectedTabIndex);
           _notifyQuickNav();
         }
       },
@@ -438,6 +453,7 @@ class _ProfilePageState extends State<ProfilePage> {
         _selectedTabIndex = 3;
       });
     }
+    widget.onSubTabChanged?.call(_selectedTabIndex);
     _notifyQuickNav();
   }
 

@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../services/app_settings_service.dart';
+import '../../services/launch_tab_resolver.dart';
 import '../../services/media_list_controller.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_options.dart';
@@ -24,6 +25,12 @@ class MediaListTab extends StatefulWidget {
   /// Whether to display items in a grid.
   final bool isGridMode;
 
+  /// Encoded initial sub-tab to restore on first load.
+  final String? initialSubTab;
+
+  /// Callback invoked when the active status or custom list sub-tab changes.
+  final ValueChanged<String>? onSubTabChanged;
+
   /// Callback when the list of categories changes.
   final void Function(
     List<MediaListStatus> statuses,
@@ -37,9 +44,12 @@ class MediaListTab extends StatefulWidget {
     super.key,
     required this.mediaType,
     this.isGridMode = false,
+    this.initialSubTab,
+    this.onSubTabChanged,
     this.onSectionsChanged,
   });
 
+  /// Creates the mutable state for [MediaListTab].
   @override
   State<MediaListTab> createState() => _MediaListTabState();
 }
@@ -63,6 +73,7 @@ class _MediaListTabState extends State<MediaListTab> {
   String? _lastSortType;
   bool? _lastSortAscending;
   TitleLanguage? _lastTitleLanguage;
+  String? _lastReportedSubTab;
   List<MediaListEntryWithMedia> _cachedSortedEntries = const [];
 
   String get _sortTypePrefKey => '${widget.mediaType.toLowerCase()}_sort_type';
@@ -73,6 +84,9 @@ class _MediaListTabState extends State<MediaListTab> {
   void initState() {
     super.initState();
     _controller = MediaListController.forType(widget.mediaType);
+    if (widget.initialSubTab != null) {
+      _controller.setPendingInitialSubTab(widget.initialSubTab);
+    }
     _controller.addListener(_onControllerUpdated);
     AppSettingsService.titleLanguage.addListener(_onTitleLanguageChanged);
 
@@ -85,6 +99,7 @@ class _MediaListTabState extends State<MediaListTab> {
                 .catchError((_) {}),
           );
         } else {
+          _reportActiveSubTab();
           _notifySections();
         }
       }
@@ -95,8 +110,12 @@ class _MediaListTabState extends State<MediaListTab> {
   void didUpdateWidget(covariant MediaListTab oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.mediaType != widget.mediaType) {
+      _lastReportedSubTab = null;
       _controller.removeListener(_onControllerUpdated);
       _controller = MediaListController.forType(widget.mediaType);
+      if (widget.initialSubTab != null) {
+        _controller.setPendingInitialSubTab(widget.initialSubTab);
+      }
       _controller.addListener(_onControllerUpdated);
       _loadSortSettings();
       if (_controller.lists.isEmpty || _controller.needsRefresh) {
@@ -106,6 +125,7 @@ class _MediaListTabState extends State<MediaListTab> {
               .catchError((_) {}),
         );
       } else {
+        _reportActiveSubTab();
         _notifySections();
       }
     }
@@ -126,8 +146,20 @@ class _MediaListTabState extends State<MediaListTab> {
     });
   }
 
+  void _reportActiveSubTab() {
+    final encoded = encodeMediaListSubTab(
+      status: _controller.activeStatus,
+      customList: _controller.activeCustomList,
+    );
+    if (encoded != null && encoded != _lastReportedSubTab) {
+      _lastReportedSubTab = encoded;
+      widget.onSubTabChanged?.call(encoded);
+    }
+  }
+
   void _onControllerUpdated() {
     if (!mounted) return;
+    _reportActiveSubTab();
     _notifySections();
     setState(() {});
     if (_controller.needsRefresh) {
@@ -155,6 +187,7 @@ class _MediaListTabState extends State<MediaListTab> {
       return;
     }
     _controller.setActiveStatus(status);
+    _reportActiveSubTab();
     _notifySections();
     if (_scrollController.hasClients) {
       _scrollController.jumpTo(0);
@@ -238,6 +271,7 @@ class _MediaListTabState extends State<MediaListTab> {
     return sorted;
   }
 
+  /// Builds the media list tab view.
   @override
   Widget build(BuildContext context) {
     if (_controller.isLoading) {
@@ -276,33 +310,40 @@ class _MediaListTabState extends State<MediaListTab> {
         Column(
           children: [
             Container(
-              height: 56,
+              constraints: const BoxConstraints(minHeight: 56),
+              padding: const EdgeInsets.only(
+                left: 16,
+                right: 4,
+                top: 6,
+                bottom: 6,
+              ),
               decoration: const BoxDecoration(
                 color: bgColor,
                 border: Border(bottom: BorderSide(color: cardBorderColor)),
               ),
-              child: Padding(
-                padding: const EdgeInsets.only(left: 16, right: 4),
-                child: Row(
-                  children: [
-                    Text(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
                       activeName,
-                      style: const TextStyle(
-                        fontSize: 20,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: fontTitle(context),
                         fontWeight: FontWeight.bold,
                         color: textPrimary,
                       ),
                     ),
-                    const Spacer(),
-                    IconButton(
-                      icon: const Icon(
-                        LucideIcons.sortDesc,
-                        color: textPrimary,
-                      ),
-                      onPressed: _toggleSortMenu,
+                  ),
+                  IconButton(
+                    icon: Icon(
+                      LucideIcons.sortDesc,
+                      color: textPrimary,
+                      size: scaledIconSize(context, 22.0),
                     ),
-                  ],
-                ),
+                    onPressed: _toggleSortMenu,
+                  ),
+                ],
               ),
             ),
             Expanded(

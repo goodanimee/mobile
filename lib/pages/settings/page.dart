@@ -43,7 +43,6 @@ class _SettingsPageState extends State<SettingsPage> {
     UpdateService.latestCheckedVersion,
   ]);
 
-  String _defaultLaunchTab = 'resume';
   DiscoverLayoutState _discoverLayout = DiscoverLayoutState.mostlyAnime();
   NotificationPreferencesState _notificationPreferences =
       NotificationPreferencesState.defaults();
@@ -67,13 +66,6 @@ class _SettingsPageState extends State<SettingsPage> {
     final version = await UpdateService.getCurrentVersion();
     if (!mounted || version.isEmpty) return;
     setState(() => _currentVersion = version);
-  }
-
-  String _labelForOption(List<SettingsPickerOption> options, String value) {
-    for (final option in options) {
-      if (option.value == value) return option.label;
-    }
-    return value;
   }
 
   Future<void> _pickTimezone() async {
@@ -105,10 +97,12 @@ class _SettingsPageState extends State<SettingsPage> {
       context,
       title: 'Default Launch Tab',
       options: defaultLaunchTabOptions,
-      selectedValue: _defaultLaunchTab,
+      selectedValue: AppSettingsService.defaultLaunchTab.value.storageValue,
     );
     if (!mounted || selected == null) return;
-    setState(() => _defaultLaunchTab = selected);
+    await AppSettingsService.setDefaultLaunchTab(
+      DefaultLaunchTab.fromStorageValue(selected),
+    );
   }
 
   Future<void> _openDiscoverLayout() async {
@@ -330,13 +324,15 @@ class _SettingsPageState extends State<SettingsPage> {
                         },
                       ),
                       const SizedBox(height: 12),
-                      SettingsActionCard(
-                        title: 'Default Launch Tab',
-                        valueText: _labelForOption(
-                          defaultLaunchTabOptions,
-                          _defaultLaunchTab,
-                        ),
-                        onTap: () => unawaited(_pickDefaultLaunchTab()),
+                      ValueListenableBuilder<DefaultLaunchTab>(
+                        valueListenable: AppSettingsService.defaultLaunchTab,
+                        builder: (context, launchTab, _) {
+                          return SettingsActionCard(
+                            title: 'Default Launch Tab',
+                            valueText: launchTab.label,
+                            onTap: () => unawaited(_pickDefaultLaunchTab()),
+                          );
+                        },
                       ),
                       const SizedBox(height: 12),
                       SettingsActionCard(
