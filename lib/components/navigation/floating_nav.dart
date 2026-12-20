@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:goodanime/components/common/common.dart';
@@ -13,107 +14,47 @@ import '../../services/notification_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_navigation.dart';
 import 'fab_drag_overlay.dart';
+import 'floating_controls_dock.dart';
+import 'floating_nav_bars.dart';
 
-/// Represents a section in the quick navigation menu
-class QuickNavSection {
-  /// Icon for the section
-  final IconData icon;
+export 'floating_nav_bars.dart' show QuickNavSection;
 
-  /// Label for the section
-  final String label;
-
-  /// Callback when the section is tapped
-  final VoidCallback onTap;
-
-  /// Whether the section is currently active
-  final bool isSelected;
-
-  /// Creates a quick nav section
-  const QuickNavSection({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.isSelected = false,
-  });
-
-  /// Builds quick navigation sections from tab definitions
-  static List<QuickNavSection> fromTabs({
-    required List<({IconData icon, String label})> tabs,
-    required int selectedIndex,
-    required void Function(int index) onSelect,
-    ScrollController? scrollController,
-  }) {
-    return List.generate(tabs.length, (index) {
-      final tab = tabs[index];
-      return QuickNavSection(
-        icon: tab.icon,
-        label: tab.label,
-        isSelected: selectedIndex == index,
-        onTap: () {
-          onSelect(index);
-          scrollController?.animateTo(
-            0,
-            duration: kAnimStandard,
-            curve: kCurveEnter,
-          );
-        },
-      );
-    });
-  }
-}
-
-const _navItems = [
-  (icon: LucideIcons.house, label: 'Home'),
-  (icon: LucideIcons.tv, label: 'Anime'),
-  (icon: LucideIcons.library, label: 'Manga'),
-  (icon: LucideIcons.search, label: 'Search'),
-  (icon: LucideIcons.circleUser, label: 'Profile'),
-];
-
-const _fabSize = 52.0;
 const _navBarWidth = 360.0;
-const _gap = 8.0;
 const _duration = kAnimStandard;
 
-final _boxDecoration = BoxDecoration(
-  color: bgColor,
-  borderRadius: BorderRadius.circular(16),
-  border: Border.all(color: cardBorderColor),
-);
-
-/// A floating navigation bar with menu and view toggles
+/// A floating navigation bar with menu and view toggles.
 class FloatingNav extends StatefulWidget {
-  /// Index of the currently selected navigation item
+  /// Index of the currently selected navigation item.
   final int selectedIndex;
 
-  /// Callback when a navigation item is tapped
+  /// Callback when a navigation item is tapped.
   final void Function(int index) onTap;
 
-  /// Optional quick navigation sections
+  /// Optional quick navigation sections.
   final List<QuickNavSection>? quickNavSections;
 
-  /// Current grid mode state
+  /// Current grid mode state.
   final bool? isGridMode;
 
-  /// Callback to toggle grid mode
+  /// Callback to toggle grid mode.
   final VoidCallback? onToggleGridMode;
 
-  /// Callback when expansion state changes
+  /// Callback when expansion state changes.
   final void Function(bool expanded)? onExpandChanged;
 
-  /// Media type ('ANIME' or 'MANGA') if custom list management is enabled on this tab
+  /// Media type ('ANIME' or 'MANGA') if custom list management is enabled on this tab.
   final String? mediaType;
 
-  /// Custom lists to display in the custom lists panel (for other users)
+  /// Custom lists to display in the custom lists panel (for other users).
   final List<String>? customLists;
 
-  /// Currently selected custom list name (for other users)
+  /// Currently selected custom list name (for other users).
   final String? activeCustomList;
 
-  /// Callback when a custom list is selected
+  /// Callback when a custom list is selected.
   final void Function(String name)? onSelectCustomList;
 
-  /// Whether custom list create and delete management controls are enabled
+  /// Whether custom list create and delete management controls are enabled.
   final bool showCustomListManagement;
 
   /// Whether the notifications button appears when the menu is expanded.
@@ -122,7 +63,7 @@ class FloatingNav extends StatefulWidget {
   /// Optional callback invoked instead of default notifications route navigation.
   final VoidCallback? onOpenNotifications;
 
-  /// Creates a floating navigation bar
+  /// Creates a floating navigation bar.
   const FloatingNav({
     super.key,
     required this.selectedIndex,
@@ -140,11 +81,11 @@ class FloatingNav extends StatefulWidget {
     this.onOpenNotifications,
   });
 
+  /// Creates the mutable state for [FloatingNav].
   @override
   State<FloatingNav> createState() => _FloatingNavState();
 }
 
-/// State for FloatingNav
 class _FloatingNavState extends State<FloatingNav>
     with SingleTickerProviderStateMixin {
   final GlobalKey _fabKey = GlobalKey();
@@ -219,7 +160,7 @@ class _FloatingNavState extends State<FloatingNav>
       _toggle();
     }
     final screenSize = MediaQuery.of(context).size;
-    final fabSize = getResponsiveSize(context, _fabSize);
+    final fabSize = scaledFabSize(context);
     final renderObject = _fabKey.currentContext?.findRenderObject();
     final Offset initialCenter;
     if (renderObject is RenderBox && renderObject.hasSize) {
@@ -249,7 +190,7 @@ class _FloatingNavState extends State<FloatingNav>
       builder: (_) => FabDragOverlay(
         center: _dragCenter,
         fabSize: fabSize,
-        iconSize: getResponsiveSize(context, 22.0),
+        iconSize: scaledIconSize(context, 22.0),
         bottomInset: _dragBottomInset,
         targetMode: _dragTargetMode,
       ),
@@ -260,7 +201,7 @@ class _FloatingNavState extends State<FloatingNav>
   void _onFabLongPressMoveUpdate(LongPressMoveUpdateDetails details) {
     if (!_isDraggingFab) return;
     final screenSize = MediaQuery.of(context).size;
-    final halfFab = getResponsiveSize(context, _fabSize) / 2;
+    final halfFab = scaledFabSize(context) / 2;
     final rawCenter = details.globalPosition - _dragGrabOffset;
     _dragCenter = Offset(
       rawCenter.dx.clamp(
@@ -297,7 +238,6 @@ class _FloatingNavState extends State<FloatingNav>
     }
   }
 
-  /// Toggles the expansion state
   void _toggle() {
     setState(() => _expanded = !_expanded);
     if (_expanded) {
@@ -319,14 +259,20 @@ class _FloatingNavState extends State<FloatingNav>
 
   double _getNavBarTargetWidth() {
     final screenWidth = MediaQuery.of(context).size.width;
-    return (screenWidth < 486.0)
+    final fabSize = scaledFabSize(context);
+    final gap = scaledNavGap(context);
+    final maxRowWidth =
+        screenWidth - FloatingControlsDock.defaultHorizontalInset * 2;
+    final maxAvailableNavWidth = math.max(180.0, maxRowWidth - fabSize - gap);
+    final preferredWidth = (screenWidth < 486.0)
         ? (_navBarWidth * (screenWidth / 486.0)).clamp(200.0, _navBarWidth)
         : _navBarWidth;
+    return math.min(preferredWidth, maxAvailableNavWidth);
   }
 
   double _getQuickNavTotalHeight() {
     final sections = widget.quickNavSections ?? [];
-    final double fabSize = getResponsiveSize(context, _fabSize);
+    final double fabSize = scaledFabSize(context);
     final bool showCustomListButton = widget.mediaType != null;
     final double dividerHeight = showCustomListButton ? 9.0 : 0.0;
     final double extraButtonHeight = showCustomListButton ? fabSize : 0.0;
@@ -335,9 +281,10 @@ class _FloatingNavState extends State<FloatingNav>
         extraButtonHeight;
   }
 
+  /// Builds the floating navigation control and animated menus.
   @override
   Widget build(BuildContext context) {
-    final double gap = getResponsiveSize(context, _gap);
+    final double gap = scaledNavGap(context);
     final navBarWidth = _getNavBarTargetWidth();
     final quickNavHeight = _getQuickNavTotalHeight();
 
@@ -371,7 +318,18 @@ class _FloatingNavState extends State<FloatingNav>
                         ? TextDirection.ltr
                         : TextDirection.rtl,
                     children: [
-                      _buildQuickNavBar(),
+                      FloatingQuickNavBar(
+                        sections: widget.quickNavSections!,
+                        totalHeight: quickNavHeight,
+                        widthFactor: _widthFactor.value,
+                        iconsFade: _iconsFade.value,
+                        mediaType: widget.mediaType,
+                        customLists: widget.customLists,
+                        activeCustomList: widget.activeCustomList,
+                        isPanelOpen: _isPanelOpen,
+                        onTogglePanel: _togglePanel,
+                        onCloseMenu: _toggle,
+                      ),
                       AnimatedSwitcher(
                         duration: kAnimStandard,
                         switchInCurve: kCurveEnter,
@@ -451,6 +409,7 @@ class _FloatingNavState extends State<FloatingNav>
                     alignment: isLeft
                         ? Alignment.bottomLeft
                         : Alignment.bottomRight,
+                    widthFactor: 1.0,
                     heightFactor: _widthFactor.value,
                     child: Transform.scale(
                       scale: _widthFactor.value,
@@ -472,7 +431,17 @@ class _FloatingNavState extends State<FloatingNav>
                     _buildFab(),
                     if (_widthFactor.value > 0.0) ...[
                       SizedBox(width: gap),
-                      _buildNavBar(isLeft: isLeft),
+                      FloatingNavBar(
+                        selectedIndex: widget.selectedIndex,
+                        targetWidth: navBarWidth,
+                        widthFactor: _widthFactor.value,
+                        iconsFade: _iconsFade.value,
+                        isLeft: isLeft,
+                        onSelectItem: (index) {
+                          widget.onTap(index);
+                          _toggle();
+                        },
+                      ),
                     ],
                   ],
                 ),
@@ -484,9 +453,8 @@ class _FloatingNavState extends State<FloatingNav>
     );
   }
 
-  /// Builds the main floating action button
   Widget _buildFab() {
-    final double iconSize = getResponsiveSize(context, 22.0);
+    final double iconSize = scaledIconSize(context, 22.0);
     return GestureDetector(
       key: _fabKey,
       onLongPressStart: _onFabLongPressStart,
@@ -504,7 +472,7 @@ class _FloatingNavState extends State<FloatingNav>
             child: Icon(
               _expanded ? LucideIcons.x : LucideIcons.menu,
               key: ValueKey(_expanded),
-              color: Colors.white,
+              color: textPrimary,
               size: iconSize,
             ),
           ),
@@ -513,9 +481,16 @@ class _FloatingNavState extends State<FloatingNav>
     );
   }
 
-  /// Builds the notifications floating action button with unread badge.
   Widget _buildNotificationsFab() {
-    final double iconSize = getResponsiveSize(context, 22.0);
+    final double fabSize = scaledFabSize(context);
+    final double iconSize = scaledIconSize(context, 22.0);
+    final double scale = controlScale(context);
+    final double badgeInset = 4.0 * scale;
+    final double minBadgeSize = 16.0 * scale;
+    final double maxBadgeWidth = math.max(
+      minBadgeSize,
+      fabSize - 2.0 - badgeInset * 2,
+    );
     return ValueListenableBuilder<int>(
       valueListenable: NotificationService.unreadCount,
       builder: (context, count, _) {
@@ -535,35 +510,42 @@ class _FloatingNavState extends State<FloatingNav>
                 Center(
                   child: Icon(
                     LucideIcons.bell,
-                    color: Colors.white,
+                    color: textPrimary,
                     size: iconSize,
                   ),
                 ),
                 if (count > 0)
                   Positioned(
-                    top: 6,
-                    right: 6,
+                    top: badgeInset,
+                    right: badgeInset,
                     child: IgnorePointer(
                       child: Container(
-                        constraints: const BoxConstraints(
-                          minWidth: 18,
-                          minHeight: 18,
+                        constraints: BoxConstraints(
+                          minWidth: minBadgeSize,
+                          maxWidth: maxBadgeWidth,
+                          minHeight: minBadgeSize,
                         ),
                         alignment: Alignment.center,
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        padding: EdgeInsets.symmetric(horizontal: 3.5 * scale),
                         decoration: BoxDecoration(
                           color: paletteRed,
                           borderRadius: BorderRadius.circular(999),
                           border: Border.all(color: bgColor, width: 1.5),
                         ),
-                        child: Text(
-                          count > 99 ? '99+' : '$count',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: textPrimary,
-                            fontSize: fontMini(context),
-                            fontWeight: FontWeight.bold,
-                            height: 1.0,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            count > 99 ? '99+' : '$count',
+                            maxLines: 1,
+                            softWrap: false,
+                            textScaler: TextScaler.linear(scale),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: textPrimary,
+                              fontSize: fontMini(context),
+                              fontWeight: FontWeight.bold,
+                              height: 1.0,
+                            ),
                           ),
                         ),
                       ),
@@ -577,10 +559,9 @@ class _FloatingNavState extends State<FloatingNav>
     );
   }
 
-  /// Builds the view toggle floating action button
   Widget _buildViewToggleFab() {
     final isGrid = widget.isGridMode ?? false;
-    final double iconSize = getResponsiveSize(context, 22.0);
+    final double iconSize = scaledIconSize(context, 22.0);
     return AppFab(
       onTap: widget.onToggleGridMode,
       child: AnimatedSwitcher(
@@ -590,170 +571,8 @@ class _FloatingNavState extends State<FloatingNav>
         child: Icon(
           isGrid ? LucideIcons.list : LucideIcons.grid2X2,
           key: ValueKey(isGrid),
-          color: Colors.white,
+          color: textPrimary,
           size: iconSize,
-        ),
-      ),
-    );
-  }
-
-  /// Builds the expanded horizontal navigation bar
-  Widget _buildNavBar({required bool isLeft}) {
-    final targetWidth = _getNavBarTargetWidth();
-    final double fabSize = getResponsiveSize(context, _fabSize);
-    final double iconSize = getResponsiveSize(context, 22.0);
-
-    return Container(
-      width: targetWidth * _widthFactor.value,
-      height: fabSize,
-      decoration: _boxDecoration,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: Opacity(
-          opacity: _iconsFade.value,
-          child: Directionality(
-            textDirection: TextDirection.ltr,
-            child: OverflowBox(
-              minWidth: targetWidth,
-              maxWidth: targetWidth,
-              alignment: isLeft ? Alignment.centerRight : Alignment.centerLeft,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: List.generate(_navItems.length, (i) {
-                  final item = _navItems[i];
-                  final selected = widget.selectedIndex == i;
-                  return Tooltip(
-                    message: item.label,
-                    child: GestureDetector(
-                      onTap: () {
-                        widget.onTap(i);
-                        _toggle();
-                      },
-                      behavior: HitTestBehavior.opaque,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 8,
-                        ),
-                        child: Icon(
-                          item.icon,
-                          size: iconSize,
-                          color: selected
-                              ? borderColor
-                              : Colors.white.withValues(alpha: 0.55),
-                        ),
-                      ),
-                    ),
-                  );
-                }),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// Builds the vertical quick navigation bar
-  Widget _buildQuickNavBar() {
-    final sections = widget.quickNavSections!;
-    final double fabSize = getResponsiveSize(context, _fabSize);
-    final bool showCustomListButton = widget.mediaType != null;
-    final double totalHeight = _getQuickNavTotalHeight();
-    final double iconSize = getResponsiveSize(context, 20.0);
-
-    return Container(
-      width: fabSize,
-      height: totalHeight * _widthFactor.value,
-      decoration: _boxDecoration,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: Opacity(
-          opacity: _iconsFade.value,
-          child: OverflowBox(
-            minHeight: totalHeight,
-            maxHeight: totalHeight,
-            alignment: Alignment.topCenter,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                ...sections.map((section) {
-                  return Tooltip(
-                    message: section.label,
-                    child: GestureDetector(
-                      onTap: () {
-                        section.onTap();
-                        _toggle();
-                      },
-                      behavior: HitTestBehavior.opaque,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 8,
-                        ),
-                        child: Icon(
-                          section.icon,
-                          size: iconSize,
-                          color: section.isSelected
-                              ? borderColor
-                              : Colors.white.withValues(alpha: 0.8),
-                        ),
-                      ),
-                    ),
-                  );
-                }),
-                if (showCustomListButton) ...[
-                  Container(
-                    height: 1,
-                    margin: const EdgeInsets.symmetric(horizontal: 10),
-                    color: cardBorderColor,
-                  ),
-                  Tooltip(
-                    message: 'Custom Lists',
-                    child: GestureDetector(
-                      onTap: _togglePanel,
-                      behavior: HitTestBehavior.opaque,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 8,
-                        ),
-                        child: widget.customLists != null
-                            ? Icon(
-                                LucideIcons.folderCog,
-                                size: iconSize,
-                                color:
-                                    (_isPanelOpen ||
-                                        widget.activeCustomList != null)
-                                    ? borderColor
-                                    : Colors.white.withValues(alpha: 0.8),
-                              )
-                            : ListenableBuilder(
-                                listenable: MediaListController.forType(
-                                  widget.mediaType!,
-                                ),
-                                builder: (context, _) {
-                                  final isCustomListActive =
-                                      MediaListController.forType(
-                                        widget.mediaType!,
-                                      ).activeCustomList !=
-                                      null;
-                                  return Icon(
-                                    LucideIcons.folderCog,
-                                    size: iconSize,
-                                    color: (_isPanelOpen || isCustomListActive)
-                                        ? borderColor
-                                        : Colors.white.withValues(alpha: 0.8),
-                                  );
-                                },
-                              ),
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
         ),
       ),
     );

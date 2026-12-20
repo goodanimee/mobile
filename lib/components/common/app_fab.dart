@@ -47,29 +47,36 @@ class AppFab extends StatelessWidget {
     this.size = 52.0,
   }) : child = Builder(
          builder: (context) {
-           return Column(
-             mainAxisSize: MainAxisSize.min,
-             mainAxisAlignment: MainAxisAlignment.center,
-             children: [
-               icon,
-               const SizedBox(height: 4),
-               Text(
-                 StringUtils.formatCompactNumber(count),
-                 style: TextStyle(
-                   color: countColor ?? textSecondary,
-                   fontSize: 10.5,
-                   fontWeight: FontWeight.w600,
-                   height: 1.1,
-                 ),
+           return Padding(
+             padding: const EdgeInsets.all(2),
+             child: FittedBox(
+               fit: BoxFit.scaleDown,
+               child: Column(
+                 mainAxisSize: MainAxisSize.min,
+                 mainAxisAlignment: MainAxisAlignment.center,
+                 children: [
+                   icon,
+                   const SizedBox(height: 4),
+                   Text(
+                     StringUtils.formatCompactNumber(count),
+                     style: TextStyle(
+                       color: countColor ?? textSecondary,
+                       fontSize: fontSizeMini,
+                       fontWeight: FontWeight.w600,
+                       height: 1.1,
+                     ),
+                   ),
+                 ],
                ),
-             ],
+             ),
            );
          },
        );
 
+  /// Builds the floating action button.
   @override
   Widget build(BuildContext context) {
-    final double fabSize = getResponsiveSize(context, size);
+    final double fabSize = scaledFabSize(context, size);
 
     final button = Container(
       width: fabSize,

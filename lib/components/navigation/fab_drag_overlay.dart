@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../services/app_settings_service.dart';
 import '../../theme/theme.dart';
+import 'floating_controls_dock.dart';
 
 /// Full-screen overlay rendered while dragging the menu FAB to switch handedness.
 class FabDragOverlay extends StatelessWidget {
@@ -33,10 +34,11 @@ class FabDragOverlay extends StatelessWidget {
     required this.fabSize,
     required this.iconSize,
     required this.bottomInset,
-    this.horizontalInset = 20.0,
+    this.horizontalInset = FloatingControlsDock.defaultHorizontalInset,
     required this.targetMode,
   });
 
+  /// Builds the floating drag preview overlay.
   @override
   Widget build(BuildContext context) {
     return IgnorePointer(
@@ -51,7 +53,7 @@ class FabDragOverlay extends StatelessWidget {
                 child: BackdropFilter(
                   filter: ImageFilter.blur(sigmaX: 5.0 * t, sigmaY: 5.0 * t),
                   child: Container(
-                    color: Colors.black.withValues(alpha: 0.35 * t),
+                    color: shadowColor.withValues(alpha: 0.35 * t),
                   ),
                 ),
               ),
@@ -90,7 +92,7 @@ class FabDragOverlay extends StatelessWidget {
                       border: Border.all(color: borderColor, width: 1.5),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.55 * t),
+                          color: shadowColor.withValues(alpha: 0.55 * t),
                           blurRadius: 20,
                           offset: const Offset(0, 10),
                         ),
@@ -99,7 +101,7 @@ class FabDragOverlay extends StatelessWidget {
                     child: Center(
                       child: Icon(
                         LucideIcons.menu,
-                        color: Colors.white,
+                        color: textPrimary,
                         size: iconSize,
                       ),
                     ),
