@@ -11,9 +11,45 @@ import '../services/user_service.dart';
 import '../utils/app_navigation.dart';
 import '../utils/app_options.dart';
 import 'cache/cache.dart';
+import 'launch_tab_resolver.dart';
 
 /// Controller managing state, caching, and invalidation for media lists.
 class MediaListController extends ChangeNotifier {
+  /// Priority order used when selecting a default status list.
+  static const List<MediaListStatus> defaultStatusPriority = [
+    MediaListStatus.current,
+    MediaListStatus.planning,
+    MediaListStatus.completed,
+    MediaListStatus.paused,
+    MediaListStatus.dropped,
+    MediaListStatus.repeating,
+  ];
+
+  /// Selects the default status from [lists] using [defaultStatusPriority].
+  static MediaListStatus? resolveDefaultStatus(List<MediaList> lists) {
+    if (lists.isEmpty) return null;
+    for (final status in defaultStatusPriority) {
+      for (final list in lists) {
+        if (!list.isCustomList &&
+            list.status == status &&
+            list.entries.isNotEmpty) {
+          return status;
+        }
+      }
+    }
+    for (final list in lists) {
+      if (!list.isCustomList && list.entries.isNotEmpty) {
+        return list.status;
+      }
+    }
+    for (final list in lists) {
+      if (!list.isCustomList) {
+        return list.status;
+      }
+    }
+    return lists.first.status;
+  }
+
   /// The media type handled by this controller (e.g., 'ANIME' or 'MANGA').
   final String mediaType;
 
@@ -45,6 +81,7 @@ class MediaListController extends ChangeNotifier {
   String? _error;
   MediaListStatus? _activeStatus;
   String? _activeCustomList;
+  String? _pendingSubTab;
   bool _needsRefresh = false;
   Timer? _retryTimer;
 
@@ -105,8 +142,54 @@ class MediaListController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Sets a pending encoded sub-tab to restore when lists are available.
+  void setPendingInitialSubTab(String? encoded) {
+    if (encoded == null || encoded.isEmpty) {
+      _pendingSubTab = null;
+      return;
+    }
+    _pendingSubTab = encoded;
+    if (_lists.isNotEmpty &&
+        _activeStatus == null &&
+        _activeCustomList == null) {
+      if (!_applyPendingSubTab(_lists)) {
+        _activeStatus = resolveDefaultStatus(_lists);
+      }
+      notifyListeners();
+    }
+  }
+
+  bool _applyPendingSubTab(List<MediaList> lists) {
+    final pending = _pendingSubTab;
+    _pendingSubTab = null;
+    if (pending == null) return false;
+    final decoded = decodeMediaListSubTab(pending);
+    if (decoded.customList != null) {
+      final exists = lists.any(
+        (l) => l.isCustomList && l.name == decoded.customList,
+      );
+      if (exists) {
+        _activeCustomList = decoded.customList;
+        _activeStatus = null;
+        return true;
+      }
+    }
+    if (decoded.status != null) {
+      final exists = lists.any(
+        (l) => !l.isCustomList && l.status == decoded.status,
+      );
+      if (exists) {
+        _activeStatus = decoded.status;
+        _activeCustomList = null;
+        return true;
+      }
+    }
+    return false;
+  }
+
   /// Sets the active section status category.
   void setActiveStatus(MediaListStatus status) {
+    _pendingSubTab = null;
     if (_activeStatus == status && _activeCustomList == null) return;
     _activeStatus = status;
     _activeCustomList = null;
@@ -115,6 +198,7 @@ class MediaListController extends ChangeNotifier {
 
   /// Sets the active custom list filter.
   void setActiveCustomList(String listName) {
+    _pendingSubTab = null;
     if (_activeCustomList == listName) return;
     _activeCustomList = listName;
     _activeStatus = null;
@@ -126,11 +210,7 @@ class MediaListController extends ChangeNotifier {
     _lists.removeWhere((l) => l.isCustomList && l.name == listName);
     if (_activeCustomList == listName) {
       _activeCustomList = null;
-      final defaultList = _lists.firstWhere(
-        (l) => !l.isCustomList,
-        orElse: () => _lists.first,
-      );
-      _activeStatus = defaultList.status;
+      _activeStatus = resolveDefaultStatus(_lists);
     }
     unawaited(MediaListService.saveListsToCache(_lists, mediaType));
     notifyListeners();
@@ -225,17 +305,19 @@ class MediaListController extends ChangeNotifier {
     if (_activeCustomList == null &&
         _activeStatus == null &&
         newLists.isNotEmpty) {
-      final firstNonEmpty = newLists.firstWhere(
-        (l) => !l.isCustomList && l.entries.isNotEmpty,
-        orElse: () => newLists.firstWhere(
-          (l) => !l.isCustomList,
-          orElse: () => newLists.first,
-        ),
-      );
-      _activeStatus = firstNonEmpty.status;
+      if (_pendingSubTab != null) {
+        _applyPendingSubTab(newLists);
+      }
+      if (_activeCustomList == null && _activeStatus == null) {
+        _activeStatus = resolveDefaultStatus(newLists);
+      }
     }
     notifyListeners();
   }
+
+  /// Populates lists directly for unit tests.
+  @visibleForTesting
+  void setListsForTesting(List<MediaList> lists) => _updateLists(lists);
 
   /// Patches the favourite flag for [mediaId] across cached lists in-place.
   void patchMediaFavourite(int mediaId, bool isFavourite) {
@@ -283,6 +365,7 @@ class MediaListController extends ChangeNotifier {
     _error = null;
     _activeStatus = null;
     _activeCustomList = null;
+    _pendingSubTab = null;
     _needsRefresh = false;
     notifyListeners();
   }

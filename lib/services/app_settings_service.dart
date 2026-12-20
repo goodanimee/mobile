@@ -9,6 +9,7 @@ import 'auth_service.dart';
 import 'cache/cache.dart';
 import 'custom_list_service.dart';
 import 'deep_link_service.dart';
+import 'launch_tab_resolver.dart';
 import 'media_list_controller.dart';
 import 'notification_service.dart';
 
@@ -64,6 +65,9 @@ class AppSettingsService {
 
   /// SharedPreferences key storing the active activity merge time preference.
   static const String activityMergeTimePrefKey = 'app_activity_merge_time';
+
+  /// SharedPreferences key storing the default launch tab preference.
+  static const String defaultLaunchTabPrefKey = 'app_default_launch_tab';
 
   /// Minutes in two weeks (maximum fixed merge interval before "always").
   static const int activityMergeTimeTwoWeeksMinutes = 20160;
@@ -125,6 +129,10 @@ class AppSettingsService {
   static final ValueNotifier<String> activityMergeTime = ValueNotifier<String>(
     '0',
   );
+
+  /// Reactive default launch tab preference.
+  static final ValueNotifier<DefaultLaunchTab> defaultLaunchTab =
+      ValueNotifier<DefaultLaunchTab>(DefaultLaunchTab.resume);
 
   /// Optional test override for resolving the device's current UTC offset.
   @visibleForTesting
@@ -293,6 +301,9 @@ class AppSettingsService {
           ? '0'
           : normalizeActivityMergeTimeFromMinutes(parsed);
     }
+    defaultLaunchTab.value = DefaultLaunchTab.fromStorageValue(
+      prefs.getString(defaultLaunchTabPrefKey),
+    );
   }
 
   /// Updates the active display size and persists it to [SharedPreferences].
@@ -530,6 +541,13 @@ class AppSettingsService {
     await prefs.setString(activityMergeTimePrefKey, normalized);
   }
 
+  /// Updates the default launch tab preference and persists it to [SharedPreferences].
+  static Future<void> setDefaultLaunchTab(DefaultLaunchTab value) async {
+    defaultLaunchTab.value = value;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(defaultLaunchTabPrefKey, value.storageValue);
+  }
+
   /// Optional test override for clearing the disk image cache.
   @visibleForTesting
   static Future<void> Function()? clearDiskImageCacheOverride;
@@ -557,6 +575,12 @@ class AppSettingsService {
   static Future<void> clearSessionForSignOut() async {
     await AuthService.clearToken();
     await CacheStore.instance.clearAll();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(keyLastHomeTab);
+    await prefs.remove(keyLastHomeSubTab);
+    await prefs.remove(keyLastAnimeSubTab);
+    await prefs.remove(keyLastMangaSubTab);
+    await prefs.remove(keyLastProfileSubTab);
     AnilistMarkdown.clearCache();
     DeepLinkService.instance.markUnauthenticated();
     MediaListController.resetAll();
@@ -581,5 +605,6 @@ class AppSettingsService {
     accountPrivacy.value = AccountPrivacy.public;
     timezone.value = deviceTimezoneValue;
     activityMergeTime.value = '0';
+    defaultLaunchTab.value = DefaultLaunchTab.resume;
   }
 }

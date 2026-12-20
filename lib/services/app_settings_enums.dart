@@ -132,3 +132,45 @@ enum AccountPrivacy {
     };
   }
 }
+
+/// Default top-level tab opened when launching the app.
+enum DefaultLaunchTab {
+  /// Reopens the last visited tab and sub-tab.
+  resume('resume', 'Resume Last', null),
+
+  /// Always opens the Home tab.
+  home('home', 'Home', 0),
+
+  /// Always opens the Anime List tab.
+  anime('anime', 'Anime List', 1),
+
+  /// Always opens the Manga List tab.
+  manga('manga', 'Manga List', 2),
+
+  /// Always opens the Search tab.
+  search('search', 'Search', 3),
+
+  /// Always opens the Profile tab.
+  profile('profile', 'Profile', 4);
+
+  /// Value persisted in [SharedPreferences].
+  final String storageValue;
+
+  /// Display label shown in Settings.
+  final String label;
+
+  /// Fixed top-level tab index, or `null` when resuming the last visited tab.
+  final int? fixedTabIndex;
+
+  const DefaultLaunchTab(this.storageValue, this.label, this.fixedTabIndex);
+
+  /// Parses a stored string into a [DefaultLaunchTab], defaulting to [DefaultLaunchTab.resume].
+  static DefaultLaunchTab fromStorageValue(String? raw) {
+    if (raw == null) return DefaultLaunchTab.resume;
+    final normalized = raw.trim().toLowerCase();
+    for (final value in DefaultLaunchTab.values) {
+      if (value.storageValue == normalized) return value;
+    }
+    return DefaultLaunchTab.resume;
+  }
+}
