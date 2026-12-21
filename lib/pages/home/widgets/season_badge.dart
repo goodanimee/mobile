@@ -12,44 +12,45 @@ class SeasonBadge extends StatelessWidget {
   /// Creates a [SeasonBadge] for [seasonYear].
   const SeasonBadge({super.key, required this.seasonYear});
 
+  /// Builds the seasonal gradient badge.
   @override
   Widget build(BuildContext context) {
     final style = switch (seasonYear.season) {
       AnimeSeason.winter => (
         icon: LucideIcons.snowflake,
         gradientColors: <Color>[
-          const Color(0xFFE0F2FE).withValues(alpha: 0.24),
-          const Color(0xFF2563EB).withValues(alpha: 0.34),
+          seasonWinterStart.withValues(alpha: 0.24),
+          seasonWinterEnd.withValues(alpha: 0.34),
         ],
-        borderColor: const Color(0xFF93C5FD).withValues(alpha: 0.45),
-        iconColor: const Color(0xFFBAE6FD),
+        borderColor: seasonWinterBorder.withValues(alpha: 0.45),
+        iconColor: seasonWinterIcon,
       ),
       AnimeSeason.spring => (
         icon: LucideIcons.flower2,
         gradientColors: <Color>[
-          const Color(0xFF2D6A4F).withValues(alpha: 0.36),
-          const Color(0xFFEC4899).withValues(alpha: 0.30),
+          seasonSpringStart.withValues(alpha: 0.36),
+          chartFormatMovie.withValues(alpha: 0.30),
         ],
-        borderColor: const Color(0xFFF9A8D4).withValues(alpha: 0.45),
-        iconColor: const Color(0xFFFBCFE8),
+        borderColor: seasonSpringBorder.withValues(alpha: 0.45),
+        iconColor: seasonSpringIcon,
       ),
       AnimeSeason.summer => (
         icon: LucideIcons.sun,
         gradientColors: <Color>[
-          const Color(0xFF22C55E).withValues(alpha: 0.34),
-          const Color(0xFFFACC15).withValues(alpha: 0.28),
+          chartStatusCompleted.withValues(alpha: 0.34),
+          rankGold.withValues(alpha: 0.28),
         ],
-        borderColor: const Color(0xFF4ADE80).withValues(alpha: 0.48),
-        iconColor: const Color(0xFFFDE047),
+        borderColor: seasonSummerBorder.withValues(alpha: 0.48),
+        iconColor: seasonSummerIcon,
       ),
       AnimeSeason.fall => (
         icon: LucideIcons.leaf,
         gradientColors: <Color>[
-          const Color(0xFFEA580C).withValues(alpha: 0.34),
-          const Color(0xFFD97706).withValues(alpha: 0.28),
+          seasonFallStart.withValues(alpha: 0.34),
+          seasonFallEnd.withValues(alpha: 0.28),
         ],
-        borderColor: const Color(0xFFFB923C).withValues(alpha: 0.48),
-        iconColor: const Color(0xFFFDBA74),
+        borderColor: rankBronze.withValues(alpha: 0.48),
+        iconColor: seasonFallIcon,
       ),
     };
 
@@ -95,6 +96,7 @@ class YearBadge extends StatelessWidget {
   /// Creates a [YearBadge] for [year].
   const YearBadge({super.key, required this.year});
 
+  /// Builds the year gradient badge.
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -109,9 +111,7 @@ class YearBadge extends StatelessWidget {
           ],
         ),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: const Color(0xFF93C5FD).withValues(alpha: 0.42),
-        ),
+        border: Border.all(color: seasonWinterBorder.withValues(alpha: 0.42)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -119,7 +119,7 @@ class YearBadge extends StatelessWidget {
           Icon(
             LucideIcons.calendar,
             size: getResponsiveSize(context, 13.5),
-            color: const Color(0xFFBAE6FD),
+            color: seasonWinterIcon,
           ),
           const SizedBox(width: 5),
           Text(

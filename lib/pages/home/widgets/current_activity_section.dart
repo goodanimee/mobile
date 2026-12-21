@@ -42,6 +42,7 @@ class CurrentActivitySection extends StatefulWidget {
 class _CurrentActivitySectionState extends State<CurrentActivitySection> {
   final Set<int> _updatingMediaIds = <int>{};
 
+  /// Subscribes to media list controllers and triggers initial list loading.
   @override
   void initState() {
     super.initState();
@@ -52,6 +53,7 @@ class _CurrentActivitySectionState extends State<CurrentActivitySection> {
     }
   }
 
+  /// Updates media list listeners when [entriesOverride] changes.
   @override
   void didUpdateWidget(CurrentActivitySection oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -66,6 +68,7 @@ class _CurrentActivitySectionState extends State<CurrentActivitySection> {
     }
   }
 
+  /// Removes media list controller listeners.
   @override
   void dispose() {
     if (widget.entriesOverride == null) {

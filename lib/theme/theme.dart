@@ -266,3 +266,39 @@ const chartFormatOneShot = Color(0xFF6366F1);
 
 /// Chart color for unspecified media format
 const chartFormatOther = Color(0xFF64748B);
+
+/// Start gradient color for winter season badge
+const seasonWinterStart = Color(0xFFE0F2FE);
+
+/// End gradient color for winter season badge
+const seasonWinterEnd = Color(0xFF2563EB);
+
+/// Border color for winter season and year badges
+const seasonWinterBorder = Color(0xFF93C5FD);
+
+/// Icon color for winter season and year badges
+const seasonWinterIcon = Color(0xFFBAE6FD);
+
+/// Start gradient color for spring season badge
+const seasonSpringStart = Color(0xFF2D6A4F);
+
+/// Border color for spring season badge
+const seasonSpringBorder = Color(0xFFF9A8D4);
+
+/// Icon color for spring season badge
+const seasonSpringIcon = Color(0xFFFBCFE8);
+
+/// Border color for summer season badge
+const seasonSummerBorder = Color(0xFF4ADE80);
+
+/// Icon color for summer season badge
+const seasonSummerIcon = Color(0xFFFDE047);
+
+/// Start gradient color for fall season badge
+const seasonFallStart = Color(0xFFEA580C);
+
+/// End gradient color for fall season badge
+const seasonFallEnd = Color(0xFFD97706);
+
+/// Icon color for fall season badge
+const seasonFallIcon = Color(0xFFFDBA74);
