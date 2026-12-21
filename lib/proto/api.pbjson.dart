@@ -2631,6 +2631,7 @@ const UpdateUserOptionsRequest$json = {
       '10': 'activityMergeTime',
       '17': true
     },
+    {'1': 'about', '3': 9, '4': 1, '5': 9, '9': 8, '10': 'about', '17': true},
   ],
   '8': [
     {'1': '_title_language'},
@@ -2641,6 +2642,7 @@ const UpdateUserOptionsRequest$json = {
     {'1': '_restrict_messages_to_following'},
     {'1': '_timezone'},
     {'1': '_activity_merge_time'},
+    {'1': '_about'},
   ],
 };
 
@@ -2654,11 +2656,12 @@ final $typed_data.Uint8List updateUserOptionsRequestDescriptor = $convert.base64
     'ZpdGllcxgFIAEoCEgEUhZkaXNwbGF5QWR1bHRBY3Rpdml0aWVziAEBEkgKHnJlc3RyaWN0X21l'
     'c3NhZ2VzX3RvX2ZvbGxvd2luZxgGIAEoCEgFUhtyZXN0cmljdE1lc3NhZ2VzVG9Gb2xsb3dpbm'
     'eIAQESHwoIdGltZXpvbmUYByABKAlIBlIIdGltZXpvbmWIAQESMwoTYWN0aXZpdHlfbWVyZ2Vf'
-    'dGltZRgIIAEoBUgHUhFhY3Rpdml0eU1lcmdlVGltZYgBAUIRCg9fdGl0bGVfbGFuZ3VhZ2VCFg'
-    'oUX3N0YWZmX25hbWVfbGFuZ3VhZ2VCGAoWX2Rpc3BsYXlfYWR1bHRfY29udGVudEIiCiBfaW5j'
-    'bHVkZV9hZHVsdF9jb250ZW50X2luX3NlYXJjaEIbChlfZGlzcGxheV9hZHVsdF9hY3Rpdml0aW'
-    'VzQiEKH19yZXN0cmljdF9tZXNzYWdlc190b19mb2xsb3dpbmdCCwoJX3RpbWV6b25lQhYKFF9h'
-    'Y3Rpdml0eV9tZXJnZV90aW1l');
+    'dGltZRgIIAEoBUgHUhFhY3Rpdml0eU1lcmdlVGltZYgBARIZCgVhYm91dBgJIAEoCUgIUgVhYm'
+    '91dIgBAUIRCg9fdGl0bGVfbGFuZ3VhZ2VCFgoUX3N0YWZmX25hbWVfbGFuZ3VhZ2VCGAoWX2Rp'
+    'c3BsYXlfYWR1bHRfY29udGVudEIiCiBfaW5jbHVkZV9hZHVsdF9jb250ZW50X2luX3NlYXJjaE'
+    'IbChlfZGlzcGxheV9hZHVsdF9hY3Rpdml0aWVzQiEKH19yZXN0cmljdF9tZXNzYWdlc190b19m'
+    'b2xsb3dpbmdCCwoJX3RpbWV6b25lQhYKFF9hY3Rpdml0eV9tZXJnZV90aW1lQggKBl9hYm91dA'
+    '==');
 
 @$core.Deprecated('Use updateUserOptionsResponseDescriptor instead')
 const UpdateUserOptionsResponse$json = {
@@ -2727,6 +2730,7 @@ const UpdateUserOptionsResponse$json = {
       '10': 'activityMergeTime',
       '17': true
     },
+    {'1': 'about', '3': 10, '4': 1, '5': 9, '9': 6, '10': 'about', '17': true},
   ],
   '8': [
     {'1': '_display_adult_content'},
@@ -2735,6 +2739,7 @@ const UpdateUserOptionsResponse$json = {
     {'1': '_restrict_messages_to_following'},
     {'1': '_timezone'},
     {'1': '_activity_merge_time'},
+    {'1': '_about'},
   ],
 };
 
@@ -2748,7 +2753,8 @@ final $typed_data.Uint8List updateUserOptionsResponseDescriptor = $convert.base6
     'F5X2FkdWx0X2FjdGl2aXRpZXMYBiABKAhIAlIWZGlzcGxheUFkdWx0QWN0aXZpdGllc4gBARJI'
     'Ch5yZXN0cmljdF9tZXNzYWdlc190b19mb2xsb3dpbmcYByABKAhIA1IbcmVzdHJpY3RNZXNzYW'
     'dlc1RvRm9sbG93aW5niAEBEh8KCHRpbWV6b25lGAggASgJSARSCHRpbWV6b25liAEBEjMKE2Fj'
-    'dGl2aXR5X21lcmdlX3RpbWUYCSABKAVIBVIRYWN0aXZpdHlNZXJnZVRpbWWIAQFCGAoWX2Rpc3'
-    'BsYXlfYWR1bHRfY29udGVudEIiCiBfaW5jbHVkZV9hZHVsdF9jb250ZW50X2luX3NlYXJjaEIb'
-    'ChlfZGlzcGxheV9hZHVsdF9hY3Rpdml0aWVzQiEKH19yZXN0cmljdF9tZXNzYWdlc190b19mb2'
-    'xsb3dpbmdCCwoJX3RpbWV6b25lQhYKFF9hY3Rpdml0eV9tZXJnZV90aW1l');
+    'dGl2aXR5X21lcmdlX3RpbWUYCSABKAVIBVIRYWN0aXZpdHlNZXJnZVRpbWWIAQESGQoFYWJvdX'
+    'QYCiABKAlIBlIFYWJvdXSIAQFCGAoWX2Rpc3BsYXlfYWR1bHRfY29udGVudEIiCiBfaW5jbHVk'
+    'ZV9hZHVsdF9jb250ZW50X2luX3NlYXJjaEIbChlfZGlzcGxheV9hZHVsdF9hY3Rpdml0aWVzQi'
+    'EKH19yZXN0cmljdF9tZXNzYWdlc190b19mb2xsb3dpbmdCCwoJX3RpbWV6b25lQhYKFF9hY3Rp'
+    'dml0eV9tZXJnZV90aW1lQggKBl9hYm91dA==');

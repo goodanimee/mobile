@@ -1,5 +1,6 @@
-mutation UpdateUserOptions($titleLanguage: UserTitleLanguage, $staffNameLanguage: UserStaffNameLanguage, $displayAdultContent: Boolean, $includeAdultContentInSearch: Boolean, $displayAdultActivities: Boolean, $restrictMessagesToFollowing: Boolean, $timezone: String, $activityMergeTime: Int) {
-  UpdateUser(titleLanguage: $titleLanguage, staffNameLanguage: $staffNameLanguage, displayAdultContent: $displayAdultContent, includeAdultContentInSearch: $includeAdultContentInSearch, displayAdultActivities: $displayAdultActivities, restrictMessagesToFollowing: $restrictMessagesToFollowing, timezone: $timezone, activityMergeTime: $activityMergeTime) {
+mutation UpdateUserOptions($about: String, $includeAbout: Boolean = false, $titleLanguage: UserTitleLanguage, $staffNameLanguage: UserStaffNameLanguage, $displayAdultContent: Boolean, $includeAdultContentInSearch: Boolean, $displayAdultActivities: Boolean, $restrictMessagesToFollowing: Boolean, $timezone: String, $activityMergeTime: Int) {
+  UpdateUser(about: $about, titleLanguage: $titleLanguage, staffNameLanguage: $staffNameLanguage, displayAdultContent: $displayAdultContent, includeAdultContentInSearch: $includeAdultContentInSearch, displayAdultActivities: $displayAdultActivities, restrictMessagesToFollowing: $restrictMessagesToFollowing, timezone: $timezone, activityMergeTime: $activityMergeTime) {
+    about(asHtml: false) @include(if: $includeAbout)
     options {
       titleLanguage
       staffNameLanguage

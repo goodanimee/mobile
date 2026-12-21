@@ -643,6 +643,7 @@ message UpdateUserOptionsRequest {
   optional bool restrict_messages_to_following = 6;
   optional string timezone = 7;
   optional int32 activity_merge_time = 8;
+  optional string about = 9;
 }
 
 message UpdateUserOptionsResponse {
@@ -655,6 +656,7 @@ message UpdateUserOptionsResponse {
   optional bool restrict_messages_to_following = 7;
   optional string timezone = 8;
   optional int32 activity_merge_time = 9;
+  optional string about = 10;
 }
 
 

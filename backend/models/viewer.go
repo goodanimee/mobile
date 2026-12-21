@@ -100,6 +100,7 @@ type ViewerDTO struct {
 // UpdateUserDTO represents the DTO for the UpdateUser mutation response
 type UpdateUserDTO struct {
 	UpdateUser struct {
+		About            *string           `json:"about"`
 		Options          *ViewerOptions    `json:"options"`
 		MediaListOptions *MediaListOptions `json:"mediaListOptions"`
 	} `json:"UpdateUser"`

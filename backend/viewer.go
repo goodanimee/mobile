@@ -47,12 +47,23 @@ func UpdateUserOptions(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C
 		setPtr(variables, "restrictMessagesToFollowing", req.RestrictMessagesToFollowing)
 		setPtr(variables, "timezone", req.Timezone)
 		setPtr(variables, "activityMergeTime", req.ActivityMergeTime)
+		setPtr(variables, "about", req.About)
 		if len(variables) == 0 {
 			return nil
+		}
+		if req.About != nil {
+			variables["includeAbout"] = true
 		}
 		data, err := executeGraphQL[models.UpdateUserDTO](tk, updateUserOptionsMutation, variables)
 		if err != nil {
 			return err
+		}
+		if data.UpdateUser.About != nil {
+			about := *data.UpdateUser.About
+			resp.About = &about
+		} else if req.About != nil {
+			empty := ""
+			resp.About = &empty
 		}
 		if data.UpdateUser.Options != nil {
 			resp.TitleLanguage = data.UpdateUser.Options.TitleLanguage

@@ -8428,6 +8428,7 @@ class UpdateUserOptionsRequest extends $pb.GeneratedMessage {
     $core.bool? restrictMessagesToFollowing,
     $core.String? timezone,
     $core.int? activityMergeTime,
+    $core.String? about,
   }) {
     final result = UpdateUserOptionsRequest._();
     if (titleLanguage != null) result.titleLanguage = titleLanguage;
@@ -8442,6 +8443,7 @@ class UpdateUserOptionsRequest extends $pb.GeneratedMessage {
       result.restrictMessagesToFollowing = restrictMessagesToFollowing;
     if (timezone != null) result.timezone = timezone;
     if (activityMergeTime != null) result.activityMergeTime = activityMergeTime;
+    if (about != null) result.about = about;
     return result;
   }
 
@@ -8466,6 +8468,7 @@ class UpdateUserOptionsRequest extends $pb.GeneratedMessage {
     ..aOB(6, _omitFieldNames ? '' : 'restrictMessagesToFollowing')
     ..aOS(7, _omitFieldNames ? '' : 'timezone')
     ..aI(8, _omitFieldNames ? '' : 'activityMergeTime')
+    ..aOS(9, _omitFieldNames ? '' : 'about')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -8564,6 +8567,15 @@ class UpdateUserOptionsRequest extends $pb.GeneratedMessage {
   $core.bool hasActivityMergeTime() => $_has(7);
   @$pb.TagNumber(8)
   void clearActivityMergeTime() => $_clearField(8);
+
+  @$pb.TagNumber(9)
+  $core.String get about => $_getSZ(8);
+  @$pb.TagNumber(9)
+  set about($core.String value) => $_setString(8, value);
+  @$pb.TagNumber(9)
+  $core.bool hasAbout() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearAbout() => $_clearField(9);
 }
 
 class UpdateUserOptionsResponse extends $pb.GeneratedMessage {
@@ -8577,6 +8589,7 @@ class UpdateUserOptionsResponse extends $pb.GeneratedMessage {
     $core.bool? restrictMessagesToFollowing,
     $core.String? timezone,
     $core.int? activityMergeTime,
+    $core.String? about,
   }) {
     final result = UpdateUserOptionsResponse._();
     if (titleLanguage != null) result.titleLanguage = titleLanguage;
@@ -8592,6 +8605,7 @@ class UpdateUserOptionsResponse extends $pb.GeneratedMessage {
       result.restrictMessagesToFollowing = restrictMessagesToFollowing;
     if (timezone != null) result.timezone = timezone;
     if (activityMergeTime != null) result.activityMergeTime = activityMergeTime;
+    if (about != null) result.about = about;
     return result;
   }
 
@@ -8617,6 +8631,7 @@ class UpdateUserOptionsResponse extends $pb.GeneratedMessage {
     ..aOB(7, _omitFieldNames ? '' : 'restrictMessagesToFollowing')
     ..aOS(8, _omitFieldNames ? '' : 'timezone')
     ..aI(9, _omitFieldNames ? '' : 'activityMergeTime')
+    ..aOS(10, _omitFieldNames ? '' : 'about')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -8725,6 +8740,15 @@ class UpdateUserOptionsResponse extends $pb.GeneratedMessage {
   $core.bool hasActivityMergeTime() => $_has(8);
   @$pb.TagNumber(9)
   void clearActivityMergeTime() => $_clearField(9);
+
+  @$pb.TagNumber(10)
+  $core.String get about => $_getSZ(9);
+  @$pb.TagNumber(10)
+  set about($core.String value) => $_setString(9, value);
+  @$pb.TagNumber(10)
+  $core.bool hasAbout() => $_has(9);
+  @$pb.TagNumber(10)
+  void clearAbout() => $_clearField(10);
 }
 
 const $core.bool _omitFieldNames =
