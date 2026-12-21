@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/models/user/user.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/ffi_core.dart';
@@ -133,6 +134,7 @@ class AnilistSettingsSyncSnapshot {
   final bool _initialRestrictMessagesToFollowing;
   final String _initialTimezone;
   final String _initialActivityMergeTime;
+  final NotificationPreferencesState _initialNotificationPreferences;
 
   const AnilistSettingsSyncSnapshot._({
     required TitleLanguage titleLanguage,
@@ -143,6 +145,7 @@ class AnilistSettingsSyncSnapshot {
     required bool restrictMessagesToFollowing,
     required String timezone,
     required String activityMergeTime,
+    required NotificationPreferencesState notificationPreferences,
   }) : _initialTitleLanguage = titleLanguage,
        _initialStaffNameLanguage = staffNameLanguage,
        _initialDisplayAdultContent = displayAdultContent,
@@ -150,7 +153,8 @@ class AnilistSettingsSyncSnapshot {
        _initialDisplayAdultActivities = displayAdultActivities,
        _initialRestrictMessagesToFollowing = restrictMessagesToFollowing,
        _initialTimezone = timezone,
-       _initialActivityMergeTime = activityMergeTime;
+       _initialActivityMergeTime = activityMergeTime,
+       _initialNotificationPreferences = notificationPreferences;
 
   /// Captures the current AniList-synced settings from [AppSettingsService].
   factory AnilistSettingsSyncSnapshot.capture() {
@@ -165,6 +169,7 @@ class AnilistSettingsSyncSnapshot {
           AppSettingsService.restrictMessagesToFollowing.value,
       timezone: AppSettingsService.timezone.value,
       activityMergeTime: AppSettingsService.activityMergeTime.value,
+      notificationPreferences: AppSettingsService.notificationPreferences.value,
     );
   }
 
@@ -181,6 +186,7 @@ class AnilistSettingsSyncSnapshot {
         AppSettingsService.restrictMessagesToFollowing.value;
     final currentTimezone = AppSettingsService.timezone.value;
     final currentActivityMergeTime = AppSettingsService.activityMergeTime.value;
+    final currentNotif = AppSettingsService.notificationPreferences.value;
 
     final changedTitle = currentTitle != _initialTitleLanguage
         ? currentTitle
@@ -214,6 +220,18 @@ class AnilistSettingsSyncSnapshot {
             currentActivityMergeTime,
           )
         : null;
+    final changedAiring =
+        currentNotif.airingNotifications !=
+            _initialNotificationPreferences.airingNotifications
+        ? currentNotif.airingNotifications
+        : null;
+    final changedNotifOptions =
+        !NotificationPreferencesState.optionsEqual(
+          currentNotif.options,
+          _initialNotificationPreferences.options,
+        )
+        ? currentNotif.options
+        : null;
 
     if (changedTitle == null &&
         changedStaff == null &&
@@ -222,7 +240,9 @@ class AnilistSettingsSyncSnapshot {
         changedAdultActivities == null &&
         changedRestrictMessages == null &&
         changedTimezone == null &&
-        changedActivityMergeTime == null) {
+        changedActivityMergeTime == null &&
+        changedAiring == null &&
+        changedNotifOptions == null) {
       return;
     }
 
@@ -263,6 +283,18 @@ class AnilistSettingsSyncSnapshot {
           _initialActivityMergeTime,
         );
       }
+      if (changedAiring != null || changedNotifOptions != null) {
+        await AppSettingsService.setNotificationPreferences(
+          NotificationPreferencesState(
+            airingNotifications: changedAiring != null
+                ? _initialNotificationPreferences.airingNotifications
+                : currentNotif.airingNotifications,
+            options: changedNotifOptions != null
+                ? _initialNotificationPreferences.options
+                : currentNotif.options,
+          ),
+        );
+      }
     }
 
     try {
@@ -275,6 +307,8 @@ class AnilistSettingsSyncSnapshot {
         restrictMessagesToFollowing: changedRestrictMessages,
         timezone: changedTimezone,
         activityMergeTime: changedActivityMergeTime,
+        airingNotifications: changedAiring,
+        notificationOptions: changedNotifOptions,
       );
     } on RateLimitException {
       await rollback();

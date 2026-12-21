@@ -1,127 +1,9 @@
 import 'package:goodanime/components/settings/settings.dart';
+import 'package:goodanime/models/user/user.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../theme/theme.dart';
 import 'settings_ui_widgets.dart';
-
-/// Descriptor for a single AniList notification preference toggle.
-typedef NotificationOptionDescriptor = ({String type, String label});
-
-/// Grouped AniList notification preference category.
-typedef NotificationPreferenceGroup = ({
-  String title,
-  String subtitle,
-  List<NotificationOptionDescriptor> items,
-});
-
-/// Ordered notification preference groups covering all 21 non-Airing AniList types.
-const List<NotificationPreferenceGroup> anilistNotificationPreferenceGroups = [
-  (
-    title: 'Activity',
-    subtitle: 'Messages, replies, mentions, and likes',
-    items: [
-      (type: 'ACTIVITY_MESSAGE', label: 'Activity Messages'),
-      (type: 'ACTIVITY_REPLY', label: 'Activity Replies'),
-      (type: 'ACTIVITY_REPLY_SUBSCRIBED', label: 'Subscribed Activity Replies'),
-      (type: 'ACTIVITY_MENTION', label: 'Activity Mentions'),
-      (type: 'ACTIVITY_LIKE', label: 'Activity Likes'),
-      (type: 'ACTIVITY_REPLY_LIKE', label: 'Activity Reply Likes'),
-    ],
-  ),
-  (
-    title: 'Social',
-    subtitle: 'Followers and follow requests',
-    items: [
-      (type: 'FOLLOWING', label: 'New Followers'),
-      (type: 'FOLLOW_REQUEST', label: 'Follow Requests'),
-      (type: 'FOLLOW_REQUEST_ACCEPTED', label: 'Follow Request Accepted'),
-    ],
-  ),
-  (
-    title: 'Media',
-    subtitle: 'Related additions, edits, merges, and deletions',
-    items: [
-      (type: 'RELATED_MEDIA_ADDITION', label: 'Related Media Additions'),
-      (type: 'MEDIA_DATA_CHANGE', label: 'Media Data Changes'),
-      (type: 'MEDIA_MERGE', label: 'Media Merges'),
-      (type: 'MEDIA_DELETION', label: 'Media Deletions'),
-    ],
-  ),
-  (
-    title: 'Forum',
-    subtitle: 'Thread mentions, replies, and likes',
-    items: [
-      (type: 'THREAD_COMMENT_MENTION', label: 'Thread Comment Mentions'),
-      (type: 'THREAD_SUBSCRIBED', label: 'Subscribed Threads'),
-      (type: 'THREAD_COMMENT_REPLY', label: 'Thread Comment Replies'),
-      (type: 'THREAD_LIKE', label: 'Thread Likes'),
-      (type: 'THREAD_COMMENT_LIKE', label: 'Thread Comment Likes'),
-    ],
-  ),
-  (
-    title: 'Submissions',
-    subtitle: 'Status updates for your submissions',
-    items: [
-      (type: 'MEDIA_SUBMISSION_UPDATE', label: 'Media Submission Updates'),
-      (type: 'STAFF_SUBMISSION_UPDATE', label: 'Staff Submission Updates'),
-      (
-        type: 'CHARACTER_SUBMISSION_UPDATE',
-        label: 'Character Submission Updates',
-      ),
-    ],
-  ),
-];
-
-/// Creates a default notification preference map with all 21 types enabled.
-Map<String, bool> defaultNotificationPreferences() {
-  return <String, bool>{
-    for (final group in anilistNotificationPreferenceGroups)
-      for (final item in group.items) item.type: true,
-  };
-}
-
-/// Immutable state for airing episodes and all 21 AniList notification types.
-class NotificationPreferencesState {
-  /// Whether airing episode notifications are enabled.
-  final bool airingNotifications;
-
-  /// Map of non-Airing AniList notification type keys to enabled states.
-  final Map<String, bool> options;
-
-  /// Creates a notification preferences state.
-  const NotificationPreferencesState({
-    required this.airingNotifications,
-    required this.options,
-  });
-
-  /// Creates the default state with airing and all 21 notification types enabled.
-  factory NotificationPreferencesState.defaults() =>
-      NotificationPreferencesState(
-        airingNotifications: true,
-        options: defaultNotificationPreferences(),
-      );
-
-  /// Number of currently enabled notification toggles including airing episodes.
-  int get enabledCount =>
-      (airingNotifications ? 1 : 0) + options.values.where((v) => v).length;
-
-  /// Total number of notification toggles including airing episodes.
-  int get totalCount => 1 + options.length;
-
-  /// Whether at least one sub-option in [group] is enabled.
-  bool isGroupEnabled(NotificationPreferenceGroup group) =>
-      group.items.any((item) => options[item.type] ?? true);
-
-  /// Returns a copy of this state with the provided fields replaced.
-  NotificationPreferencesState copyWith({
-    bool? airingNotifications,
-    Map<String, bool>? options,
-  }) {
-    return NotificationPreferencesState(
-      airingNotifications: airingNotifications ?? this.airingNotifications,
-      options: options ?? this.options,
-    );
-  }
-}
 
 /// Draggable bottom sheet displaying grouped AniList notification toggles.
 class NotificationPreferencesSheet extends StatefulWidget {
@@ -147,7 +29,7 @@ class NotificationPreferencesSheet extends StatefulWidget {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      backgroundColor: transparentColor,
       builder: (_) => NotificationPreferencesSheet(
         initialState: initialState,
         onChanged: onChanged,
@@ -155,6 +37,7 @@ class NotificationPreferencesSheet extends StatefulWidget {
     );
   }
 
+  /// Creates the mutable state for [NotificationPreferencesSheet].
   @override
   State<NotificationPreferencesSheet> createState() =>
       _NotificationPreferencesSheetState();
@@ -164,12 +47,13 @@ class _NotificationPreferencesSheetState
     extends State<NotificationPreferencesSheet> {
   late NotificationPreferencesState _state;
 
+  /// Initializes the local editable notification preferences state.
   @override
   void initState() {
     super.initState();
-    _state = NotificationPreferencesState(
+    _state = NotificationPreferencesState.fromAnilistOptions(
       airingNotifications: widget.initialState.airingNotifications,
-      options: Map<String, bool>.unmodifiable(widget.initialState.options),
+      options: widget.initialState.options,
     );
   }
 
@@ -187,18 +71,15 @@ class _NotificationPreferencesSheetState
     for (final item in group.items) {
       nextOptions[item.type] = value;
     }
-    _updateState(
-      _state.copyWith(options: Map<String, bool>.unmodifiable(nextOptions)),
-    );
+    _updateState(_state.copyWith(options: nextOptions));
   }
 
   void _toggleType(String type, bool value) {
     final nextOptions = Map<String, bool>.from(_state.options)..[type] = value;
-    _updateState(
-      _state.copyWith(options: Map<String, bool>.unmodifiable(nextOptions)),
-    );
+    _updateState(_state.copyWith(options: nextOptions));
   }
 
+  /// Builds the notification preferences bottom sheet.
   @override
   Widget build(BuildContext context) {
     final bottomPadding = MediaQuery.of(context).padding.bottom + 20;
@@ -210,7 +91,12 @@ class _NotificationPreferencesSheetState
       bodyBuilder: (context, scrollController) {
         return ListView(
           controller: scrollController,
-          padding: EdgeInsets.fromLTRB(20, 16, 20, bottomPadding),
+          padding: EdgeInsets.fromLTRB(
+            kPageHorizontalPadding,
+            16,
+            kPageHorizontalPadding,
+            bottomPadding,
+          ),
           children: [
             SettingsCard(
               child: SettingsSwitchRow(

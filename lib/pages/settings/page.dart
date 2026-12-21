@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:goodanime/components/feedback/feedback.dart';
 import 'package:goodanime/components/navigation/navigation.dart';
 import 'package:goodanime/components/settings/settings.dart';
+import 'package:goodanime/models/user/user.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -44,9 +45,8 @@ class _SettingsPageState extends State<SettingsPage> {
   ]);
 
   DiscoverLayoutState _discoverLayout = DiscoverLayoutState.mostlyAnime();
-  NotificationPreferencesState _notificationPreferences =
-      NotificationPreferencesState.defaults();
 
+  /// Captures the initial AniList settings snapshot and loads the app version.
   @override
   void initState() {
     super.initState();
@@ -54,6 +54,7 @@ class _SettingsPageState extends State<SettingsPage> {
     unawaited(_loadCurrentVersion());
   }
 
+  /// Syncs any changed AniList settings when leaving the page.
   @override
   void dispose() {
     if (!_didSignOut) {
@@ -119,11 +120,9 @@ class _SettingsPageState extends State<SettingsPage> {
   Future<void> _openNotificationPreferences() async {
     await NotificationPreferencesSheet.show(
       context,
-      initialState: _notificationPreferences,
-      onChanged: (next) {
-        if (!mounted) return;
-        setState(() => _notificationPreferences = next);
-      },
+      initialState: AppSettingsService.notificationPreferences.value,
+      onChanged: (next) =>
+          unawaited(AppSettingsService.setNotificationPreferences(next)),
     );
   }
 
@@ -185,7 +184,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Widget _buildHeader(BuildContext context) {
     return Container(
-      constraints: const BoxConstraints(minHeight: 56),
+      constraints: const BoxConstraints(minHeight: kTopBarMinHeight),
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
       decoration: const BoxDecoration(
         color: bgColor,
@@ -194,10 +193,11 @@ class _SettingsPageState extends State<SettingsPage> {
       child: Row(
         children: [
           IconButton(
+            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
             icon: Icon(
               LucideIcons.arrowLeft,
               color: textPrimary,
-              size: 24.0 * controlScale(context),
+              size: scaledIconSize(context, 24),
             ),
             onPressed: () => Navigator.of(context).pop(),
           ),
@@ -341,12 +341,19 @@ class _SettingsPageState extends State<SettingsPage> {
                         onTap: () => unawaited(_openDiscoverLayout()),
                       ),
                       const SizedBox(height: 12),
-                      SettingsActionCard(
-                        title: 'Notification Preferences',
-                        syncsWithAnilist: true,
-                        valueText:
-                            '${_notificationPreferences.enabledCount} / ${_notificationPreferences.totalCount} enabled',
-                        onTap: () => unawaited(_openNotificationPreferences()),
+                      ValueListenableBuilder<NotificationPreferencesState>(
+                        valueListenable:
+                            AppSettingsService.notificationPreferences,
+                        builder: (context, notificationPreferences, _) {
+                          return SettingsActionCard(
+                            title: 'Notification Preferences',
+                            syncsWithAnilist: true,
+                            valueText:
+                                '${notificationPreferences.enabledCount} / ${notificationPreferences.totalCount} enabled',
+                            onTap: () =>
+                                unawaited(_openNotificationPreferences()),
+                          );
+                        },
                       ),
                       const SizedBox(height: 24),
                       const SettingsSectionHeader(title: 'Privacy'),
