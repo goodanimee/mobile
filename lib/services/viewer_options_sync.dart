@@ -67,6 +67,13 @@ void seedViewerSettings(Viewer viewer, {bool fromFreshNetwork = false}) {
       fromFreshNetwork: fromFreshNetwork,
     ),
   );
+  unawaited(
+    AppSettingsService.seedNotificationPreferencesFromViewer(
+      airingNotifications: viewer.airingNotifications,
+      options: viewer.notificationOptions,
+      fromFreshNetwork: fromFreshNetwork,
+    ),
+  );
 }
 
 /// Applies updated user options from [resp] and request parameters to [current].
@@ -81,6 +88,8 @@ pb_viewer.Viewer? patchViewerOptionsProto(
   bool? restrictMessagesToFollowing,
   String? timezone,
   int? activityMergeTime,
+  bool? airingNotifications,
+  Map<String, bool>? notificationOptions,
 }) {
   final updated = current.deepCopy();
   var changed = false;
@@ -155,6 +164,55 @@ pb_viewer.Viewer? patchViewerOptionsProto(
     if (!updated.hasActivityMergeTime() ||
         updated.activityMergeTime != nextMerge) {
       updated.activityMergeTime = nextMerge;
+      changed = true;
+    }
+  }
+  if (airingNotifications != null || resp.hasAiringNotifications()) {
+    final nextAiring = resp.hasAiringNotifications()
+        ? resp.airingNotifications
+        : airingNotifications!;
+    if (!updated.hasAiringNotifications() ||
+        updated.airingNotifications != nextAiring) {
+      updated.airingNotifications = nextAiring;
+      changed = true;
+    }
+  }
+  final respKnown = <String, bool>{
+    for (final opt in resp.notificationOptions)
+      if (NotificationPreferencesState.knownTypes.contains(opt.type))
+        opt.type: opt.enabled,
+  };
+  final reqKnown = notificationOptions == null
+      ? const <String, bool>{}
+      : <String, bool>{
+          for (final entry in notificationOptions.entries)
+            if (NotificationPreferencesState.knownTypes.contains(entry.key))
+              entry.key: entry.value,
+        };
+  if (respKnown.isNotEmpty || reqKnown.isNotEmpty) {
+    final currentMap = <String, bool>{
+      for (final opt in updated.notificationOptions)
+        if (NotificationPreferencesState.knownTypes.contains(opt.type))
+          opt.type: opt.enabled,
+    };
+    final sourceMap = respKnown.isNotEmpty
+        ? <String, bool>{...reqKnown, ...respKnown}
+        : reqKnown;
+    final nextNormalized = NotificationPreferencesState.normalizeOptions({
+      ...currentMap,
+      ...sourceMap,
+    });
+    if (!NotificationPreferencesState.optionsEqual(
+      currentMap,
+      nextNormalized,
+    )) {
+      updated.notificationOptions
+        ..clear()
+        ..addAll(
+          nextNormalized.entries.map(
+            (e) => pb_viewer.NotificationOption(type: e.key, enabled: e.value),
+          ),
+        );
       changed = true;
     }
   }

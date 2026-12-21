@@ -50,6 +50,12 @@ class Viewer {
   /// Minutes within which consecutive activities are merged
   final int? activityMergeTime;
 
+  /// Whether airing episode notifications are enabled
+  final bool? airingNotifications;
+
+  /// Non-Airing AniList notification type toggle states
+  final Map<String, bool> notificationOptions;
+
   /// Creates a viewer
   const Viewer({
     required this.id,
@@ -68,6 +74,8 @@ class Viewer {
     this.privacy = '',
     this.timezone = '',
     this.activityMergeTime,
+    this.airingNotifications,
+    this.notificationOptions = const <String, bool>{},
   });
 
   /// Creates a viewer from a protobuf object
@@ -91,6 +99,13 @@ class Viewer {
       activityMergeTime: pbObj.hasActivityMergeTime()
           ? pbObj.activityMergeTime
           : null,
+      airingNotifications: pbObj.hasAiringNotifications()
+          ? pbObj.airingNotifications
+          : null,
+      notificationOptions: Map<String, bool>.unmodifiable(<String, bool>{
+        for (final opt in pbObj.notificationOptions)
+          if (opt.type.isNotEmpty) opt.type: opt.enabled,
+      }),
     );
   }
 
@@ -114,6 +129,14 @@ class Viewer {
     );
     if (activityMergeTime != null) {
       pbObj.activityMergeTime = activityMergeTime!;
+    }
+    if (airingNotifications != null) {
+      pbObj.airingNotifications = airingNotifications!;
+    }
+    for (final entry in notificationOptions.entries) {
+      pbObj.notificationOptions.add(
+        pb.NotificationOption(type: entry.key, enabled: entry.value),
+      );
     }
     if (avatarMedium.isNotEmpty) {
       final avatarPb = pb.ViewerAvatar(medium: avatarMedium);

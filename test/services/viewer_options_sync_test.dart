@@ -264,6 +264,8 @@ void main() {
               bool? restrictMessagesToFollowing,
               String? timezone,
               int? activityMergeTime,
+              bool? airingNotifications,
+              Map<String, bool>? notificationOptions,
               String? about,
               required String token,
             }) async {
@@ -288,6 +290,8 @@ void main() {
               bool? restrictMessagesToFollowing,
               String? timezone,
               int? activityMergeTime,
+              bool? airingNotifications,
+              Map<String, bool>? notificationOptions,
               String? about,
               required String token,
             }) async {
@@ -350,6 +354,8 @@ void main() {
               bool? restrictMessagesToFollowing,
               String? timezone,
               int? activityMergeTime,
+              bool? airingNotifications,
+              Map<String, bool>? notificationOptions,
               String? about,
               required String token,
             }) async {
@@ -376,6 +382,8 @@ void main() {
               bool? restrictMessagesToFollowing,
               String? timezone,
               int? activityMergeTime,
+              bool? airingNotifications,
+              Map<String, bool>? notificationOptions,
               String? about,
               required String token,
             }) async {
@@ -416,6 +424,8 @@ void main() {
             bool? restrictMessagesToFollowing,
             String? timezone,
             int? activityMergeTime,
+            bool? airingNotifications,
+            Map<String, bool>? notificationOptions,
             String? about,
             required String token,
           }) async {
@@ -458,6 +468,8 @@ void main() {
             bool? restrictMessagesToFollowing,
             String? timezone,
             int? activityMergeTime,
+            bool? airingNotifications,
+            Map<String, bool>? notificationOptions,
             String? about,
             required String token,
           }) async {

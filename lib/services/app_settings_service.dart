@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/user/notification_preferences.dart';
 import '../utils/markdown/markdown.dart';
 import 'app_settings_enums.dart';
 import 'auth_service.dart';
@@ -69,6 +70,12 @@ class AppSettingsService {
   /// SharedPreferences key storing the default launch tab preference.
   static const String defaultLaunchTabPrefKey = 'app_default_launch_tab';
 
+  /// SharedPreferences key storing whether airing episode notifications are enabled.
+  static const String airingNotificationsPrefKey = 'app_airing_notifications';
+
+  /// SharedPreferences key storing serialized non-Airing notification preferences.
+  static const String notificationOptionsPrefKey = 'app_notification_options';
+
   /// Minutes in two weeks (maximum fixed merge interval before "always").
   static const int activityMergeTimeTwoWeeksMinutes = 20160;
 
@@ -133,6 +140,12 @@ class AppSettingsService {
   /// Reactive default launch tab preference.
   static final ValueNotifier<DefaultLaunchTab> defaultLaunchTab =
       ValueNotifier<DefaultLaunchTab>(DefaultLaunchTab.resume);
+
+  /// Reactive AniList notification preferences for airing and 21 category types.
+  static final ValueNotifier<NotificationPreferencesState>
+  notificationPreferences = ValueNotifier<NotificationPreferencesState>(
+    NotificationPreferencesState.defaults(),
+  );
 
   /// Optional test override for resolving the device's current UTC offset.
   @visibleForTesting
@@ -303,6 +316,13 @@ class AppSettingsService {
     }
     defaultLaunchTab.value = DefaultLaunchTab.fromStorageValue(
       prefs.getString(defaultLaunchTabPrefKey),
+    );
+    notificationPreferences
+        .value = NotificationPreferencesState.fromAnilistOptions(
+      airingNotifications: prefs.getBool(airingNotificationsPrefKey) ?? true,
+      options: NotificationPreferencesState.decodeOptionsJson(
+        prefs.getString(notificationOptionsPrefKey),
+      ),
     );
   }
 
@@ -548,6 +568,64 @@ class AppSettingsService {
     await prefs.setString(defaultLaunchTabPrefKey, value.storageValue);
   }
 
+  /// Updates AniList notification preferences and persists both keys to [SharedPreferences].
+  static Future<void> setNotificationPreferences(
+    NotificationPreferencesState value,
+  ) async {
+    final normalized = NotificationPreferencesState(
+      airingNotifications: value.airingNotifications,
+      options: NotificationPreferencesState.normalizeOptions(value.options),
+    );
+    notificationPreferences.value = normalized;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(
+      airingNotificationsPrefKey,
+      normalized.airingNotifications,
+    );
+    await prefs.setString(
+      notificationOptionsPrefKey,
+      NotificationPreferencesState.encodeOptionsJson(normalized.options),
+    );
+  }
+
+  /// Seeds [notificationPreferences] from viewer options without overwriting local prefs on cache reads.
+  static Future<void> seedNotificationPreferencesFromViewer({
+    bool? airingNotifications,
+    Map<String, bool>? options,
+    bool fromFreshNetwork = false,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    final current = notificationPreferences.value;
+    var nextAiring = current.airingNotifications;
+    var nextOptions = current.options;
+    var updated = false;
+
+    if (airingNotifications != null &&
+        (fromFreshNetwork || !prefs.containsKey(airingNotificationsPrefKey))) {
+      nextAiring = airingNotifications;
+      await prefs.setBool(airingNotificationsPrefKey, nextAiring);
+      updated = true;
+    }
+    final hasKnownOptions =
+        options != null &&
+        options.keys.any(NotificationPreferencesState.knownTypes.contains);
+    if (hasKnownOptions &&
+        (fromFreshNetwork || !prefs.containsKey(notificationOptionsPrefKey))) {
+      nextOptions = NotificationPreferencesState.normalizeOptions(options);
+      await prefs.setString(
+        notificationOptionsPrefKey,
+        NotificationPreferencesState.encodeOptionsJson(nextOptions),
+      );
+      updated = true;
+    }
+    if (updated) {
+      notificationPreferences.value = NotificationPreferencesState(
+        airingNotifications: nextAiring,
+        options: nextOptions,
+      );
+    }
+  }
+
   /// Optional test override for clearing the disk image cache.
   @visibleForTesting
   static Future<void> Function()? clearDiskImageCacheOverride;
@@ -606,5 +684,6 @@ class AppSettingsService {
     timezone.value = deviceTimezoneValue;
     activityMergeTime.value = '0';
     defaultLaunchTab.value = DefaultLaunchTab.resume;
+    notificationPreferences.value = NotificationPreferencesState.defaults();
   }
 }

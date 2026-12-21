@@ -2,6 +2,7 @@ import 'package:goodanime/models/activity/activity.dart';
 import 'package:goodanime/models/user/user.dart';
 
 import '../proto/api.pb.dart';
+import '../proto/viewer.pb.dart' as pb_viewer;
 import 'ffi_core.dart';
 
 /// API class for user profile and social operations.
@@ -170,6 +171,8 @@ class UserApi {
     bool? restrictMessagesToFollowing,
     String? timezone,
     int? activityMergeTime,
+    bool? airingNotifications,
+    Map<String, bool>? notificationOptions,
     String? about,
     required String token,
   }) {
@@ -197,6 +200,21 @@ class UserApi {
     }
     if (activityMergeTime != null) {
       request.activityMergeTime = activityMergeTime;
+    }
+    if (airingNotifications != null) {
+      request.airingNotifications = airingNotifications;
+    }
+    if (notificationOptions != null && notificationOptions.isNotEmpty) {
+      for (final group in anilistNotificationPreferenceGroups) {
+        for (final item in group.items) {
+          final enabled = notificationOptions[item.type];
+          if (enabled != null) {
+            request.notificationOptions.add(
+              pb_viewer.NotificationOption(type: item.type, enabled: enabled),
+            );
+          }
+        }
+      }
     }
     if (about != null) {
       request.about = about;
