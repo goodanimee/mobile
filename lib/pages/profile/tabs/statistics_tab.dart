@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/components/feedback/feedback.dart';
 import 'package:goodanime/models/user/user.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -41,6 +42,7 @@ class ProfileStatisticsTab extends StatefulWidget {
     this.fetcher,
   });
 
+  /// Creates the state for [ProfileStatisticsTab].
   @override
   State<ProfileStatisticsTab> createState() => _ProfileStatisticsTabState();
 }
@@ -83,6 +85,7 @@ class _ProfileStatisticsTabState extends State<ProfileStatisticsTab> {
     );
   }
 
+  /// Initializes cached statistics or triggers the initial fetch.
   @override
   void initState() {
     super.initState();
@@ -95,6 +98,7 @@ class _ProfileStatisticsTabState extends State<ProfileStatisticsTab> {
     }
   }
 
+  /// Reloads statistics when the target user or refresh trigger changes.
   @override
   void didUpdateWidget(ProfileStatisticsTab oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -108,6 +112,7 @@ class _ProfileStatisticsTabState extends State<ProfileStatisticsTab> {
     }
   }
 
+  /// Disposes any pending retry timer.
   @override
   void dispose() {
     _retryRunner.dispose();
@@ -166,10 +171,11 @@ class _ProfileStatisticsTabState extends State<ProfileStatisticsTab> {
     }
   }
 
+  /// Builds the profile statistics tab.
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.symmetric(horizontal: kPageHorizontalPadding),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -190,54 +196,32 @@ class _ProfileStatisticsTabState extends State<ProfileStatisticsTab> {
   Widget _buildMediaTypeSelector() {
     return Row(
       children: [
-        _buildMediaOption(
+        AppFilterChip(
           label: 'Anime',
           icon: LucideIcons.tv,
+          iconSize: 16,
+          iconColor: _isAnime ? borderColor : textSecondary,
           selected: _isAnime,
+          selectedBackgroundColor: paletteBlue.withValues(alpha: 0.15),
+          borderRadius: 10,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          fontSize: fontCaption(context),
           onTap: () => setState(() => _isAnime = true),
         ),
         const SizedBox(width: 8),
-        _buildMediaOption(
+        AppFilterChip(
           label: 'Manga',
           icon: LucideIcons.bookOpen,
+          iconSize: 16,
+          iconColor: !_isAnime ? borderColor : textSecondary,
           selected: !_isAnime,
+          selectedBackgroundColor: paletteBlue.withValues(alpha: 0.15),
+          borderRadius: 10,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          fontSize: fontCaption(context),
           onTap: () => setState(() => _isAnime = false),
         ),
       ],
-    );
-  }
-
-  Widget _buildMediaOption({
-    required String label,
-    required IconData icon,
-    required bool selected,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: selected ? paletteBlue.withValues(alpha: 0.15) : hoverBgColor,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: selected ? borderColor : cardBorderColor),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 16, color: selected ? borderColor : textSecondary),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                color: selected ? textPrimary : textSecondary,
-                fontSize: 13,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -303,16 +287,16 @@ class _ProfileStatisticsTabState extends State<ProfileStatisticsTab> {
             const SizedBox(height: 12),
             Text(
               'No ${_isAnime ? 'Anime' : 'Manga'} statistics found',
-              style: const TextStyle(
+              style: TextStyle(
                 color: textPrimary,
-                fontSize: 14,
+                fontSize: fontParagraph(context),
                 fontWeight: FontWeight.w600,
               ),
             ),
             const SizedBox(height: 4),
             Text(
               'Add ${_isAnime ? 'anime' : 'manga'} to your list to see analytics.',
-              style: const TextStyle(color: textMuted, fontSize: 12),
+              style: TextStyle(color: textMuted, fontSize: fontSmall(context)),
             ),
           ],
         ),

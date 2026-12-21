@@ -36,25 +36,24 @@ class ProfileStickyHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final topPadding = MediaQuery.of(context).padding.top;
-    final scale = controlScale(context);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         AnimatedContainer(
           duration: kAnimFast,
-          constraints: BoxConstraints(minHeight: topPadding + 56),
+          constraints: BoxConstraints(minHeight: topPadding + kTopBarMinHeight),
           padding: EdgeInsets.fromLTRB(
-            onBack != null ? 16 : 20,
+            onBack != null ? 16 : kPageHorizontalPadding,
             topPadding + 4,
             16,
             4,
           ),
           decoration: BoxDecoration(
-            color: showStickyBar ? bgColor : Colors.transparent,
+            color: showStickyBar ? bgColor : transparentColor,
             border: Border(
               bottom: BorderSide(
-                color: showStickyBar ? cardBorderColor : Colors.transparent,
+                color: showStickyBar ? cardBorderColor : transparentColor,
               ),
             ),
           ),
@@ -67,7 +66,7 @@ class ProfileStickyHeader extends StatelessWidget {
                     child: Icon(
                       LucideIcons.arrowLeft,
                       color: textPrimary,
-                      size: 24.0 * scale,
+                      size: scaledIconSize(context, 24.0),
                     ),
                   ),
                 ),
@@ -96,7 +95,7 @@ class ProfileStickyHeader extends StatelessWidget {
                   child: Icon(
                     LucideIcons.share2,
                     color: textPrimary,
-                    size: 22.0 * scale,
+                    size: scaledIconSize(context, 22.0),
                   ),
                 ),
               ),
@@ -118,7 +117,7 @@ class ProfileStickyHeader extends StatelessWidget {
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
             color: showStickyBar
-                ? Colors.transparent
+                ? transparentColor
                 : shadowColor.withValues(alpha: 0.4),
             shape: BoxShape.circle,
           ),

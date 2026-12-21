@@ -23,6 +23,7 @@ class StatusFormatBreakdown extends StatelessWidget {
     required this.isAnime,
   });
 
+  /// Builds the status and format breakdown sections.
   @override
   Widget build(BuildContext context) {
     final statusSegments = [
@@ -71,32 +72,35 @@ class StatusFormatBreakdown extends StatelessWidget {
     return Section(
       title: title,
       children: [
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: hoverBgColor,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: cardBorderColor),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildSegmentedBar(segments: segments, total: total),
-              const SizedBox(height: 14),
-              Wrap(
-                spacing: 12,
-                runSpacing: 8,
-                children: [
-                  for (final seg in segments)
-                    _buildLegendItem(
-                      color: seg.color,
-                      label: seg.label,
-                      value:
-                          '${seg.count} (${StatisticsMathUtils.calculatePercentage(seg.count, total).toStringAsFixed(0)}%)',
-                    ),
-                ],
-              ),
-            ],
+        Builder(
+          builder: (context) => Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: hoverBgColor,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: cardBorderColor),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildSegmentedBar(segments: segments, total: total),
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  children: [
+                    for (final seg in segments)
+                      _buildLegendItem(
+                        context: context,
+                        color: seg.color,
+                        label: seg.label,
+                        value:
+                            '${seg.count} (${StatisticsMathUtils.calculatePercentage(seg.count, total).toStringAsFixed(0)}%)',
+                      ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ],
@@ -124,6 +128,7 @@ class StatusFormatBreakdown extends StatelessWidget {
   }
 
   Widget _buildLegendItem({
+    required BuildContext context,
     required Color color,
     required String label,
     required String value,
@@ -139,27 +144,30 @@ class StatusFormatBreakdown extends StatelessWidget {
         const SizedBox(width: 6),
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             color: textPrimary,
-            fontSize: 12,
+            fontSize: fontSmall(context),
             fontWeight: FontWeight.w500,
           ),
         ),
         const SizedBox(width: 4),
-        Text(value, style: const TextStyle(color: textSecondary, fontSize: 11)),
+        Text(
+          value,
+          style: TextStyle(color: textSecondary, fontSize: fontMini(context)),
+        ),
       ],
     );
   }
 
   static Color _statusColor(String status) {
     return switch (status.toUpperCase()) {
-      'COMPLETED' => const Color(0xFF22C55E),
+      'COMPLETED' => chartStatusCompleted,
       'CURRENT' => borderColor,
-      'PLANNING' => const Color(0xFFEAB308),
-      'PAUSED' => const Color(0xFFF97316),
-      'DROPPED' => const Color(0xFFEF4444),
-      'REPEATING' => const Color(0xFFA855F7),
-      _ => const Color(0xFF94A3B8),
+      'PLANNING' => chartStatusPlanning,
+      'PAUSED' => chartStatusPaused,
+      'DROPPED' => chartStatusDropped,
+      'REPEATING' => chartStatusRepeating,
+      _ => chartStatusOther,
     };
   }
 
@@ -177,17 +185,17 @@ class StatusFormatBreakdown extends StatelessWidget {
 
   static Color _formatColor(String format) {
     return switch (format.toUpperCase()) {
-      'TV' => const Color(0xFF3B82F6),
-      'TV_SHORT' => const Color(0xFF60A5FA),
-      'MOVIE' => const Color(0xFFEC4899),
-      'SPECIAL' => const Color(0xFF8B5CF6),
-      'OVA' => const Color(0xFF06B6D4),
-      'ONA' => const Color(0xFF14B8A6),
-      'MUSIC' => const Color(0xFFF43F5E),
-      'MANGA' => const Color(0xFF10B981),
-      'NOVEL' => const Color(0xFFF59E0B),
-      'ONE_SHOT' => const Color(0xFF6366F1),
-      _ => const Color(0xFF64748B),
+      'TV' => chartFormatTv,
+      'TV_SHORT' => chartFormatTvShort,
+      'MOVIE' => chartFormatMovie,
+      'SPECIAL' => chartFormatSpecial,
+      'OVA' => chartFormatOva,
+      'ONA' => chartFormatOna,
+      'MUSIC' => chartFormatMusic,
+      'MANGA' => chartFormatManga,
+      'NOVEL' => chartFormatNovel,
+      'ONE_SHOT' => chartFormatOneShot,
+      _ => chartFormatOther,
     };
   }
 

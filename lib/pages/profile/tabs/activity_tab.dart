@@ -11,6 +11,7 @@ import '../../../services/activity_service.dart';
 import '../../../services/app_settings_service.dart';
 import '../../../services/media_service.dart';
 import '../../../services/user_service.dart';
+import '../../../theme/theme.dart';
 import '../../../utils/activity_feed_controller.dart';
 import '../../../utils/adult_content_filter.dart';
 import '../../../utils/app_navigation.dart';
@@ -97,6 +98,7 @@ class ProfileActivityTab extends StatefulWidget {
     this.onActivityDeleted,
   });
 
+  /// Creates the state for this tab.
   @override
   State<ProfileActivityTab> createState() => ProfileActivityTabState();
 }
@@ -106,6 +108,7 @@ class ProfileActivityTabState extends State<ProfileActivityTab> {
   late final ActivityFeedController _controller;
   UserActivityTypeFilter _selectedFilter = UserActivityTypeFilter.all;
 
+  /// Initializes the activity feed controller and listeners.
   @override
   void initState() {
     super.initState();
@@ -146,6 +149,7 @@ class ProfileActivityTabState extends State<ProfileActivityTab> {
         : activity.user?.id == widget.userId;
   }
 
+  /// Updates listeners and refreshes when widget inputs change.
   @override
   void didUpdateWidget(ProfileActivityTab oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -156,11 +160,15 @@ class ProfileActivityTabState extends State<ProfileActivityTab> {
       oldWidget.scrollController?.removeListener(_onScroll);
       widget.scrollController?.addListener(_onScroll);
     }
-    if (oldWidget.refreshTrigger != widget.refreshTrigger) {
+    if (oldWidget.userId != widget.userId) {
+      _selectedFilter = UserActivityTypeFilter.all;
+      _loadFirstPage(clearBeforeLoad: true);
+    } else if (oldWidget.refreshTrigger != widget.refreshTrigger) {
       _loadFirstPage(forceRefresh: true);
     }
   }
 
+  /// Disposes listeners and the activity feed controller.
   @override
   void dispose() {
     AppSettingsService.adultActivitiesListenable.removeListener(
@@ -340,12 +348,13 @@ class ProfileActivityTabState extends State<ProfileActivityTab> {
     );
   }
 
+  /// Builds the profile activity tab sliver.
   @override
   Widget build(BuildContext context) {
     final showPrompt = widget.canCompose && _controller.viewerId != null;
 
     return SliverPadding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.symmetric(horizontal: kPageHorizontalPadding),
       sliver: SliverMainAxisGroup(
         slivers: [
           SliverToBoxAdapter(
