@@ -35,6 +35,7 @@ class ActivityReplyTile extends StatelessWidget {
     this.onLongPress,
   });
 
+  /// Builds the activity reply tile.
   @override
   Widget build(BuildContext context) {
     final author = reply.user;
@@ -88,10 +89,10 @@ class ActivityReplyTile extends StatelessWidget {
                             username,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: textPrimary,
                               fontWeight: FontWeight.bold,
-                              fontSize: 13.5,
+                              fontSize: fontBody(context),
                             ),
                           ),
                         ),
@@ -101,19 +102,20 @@ class ActivityReplyTile extends StatelessWidget {
                       const SizedBox(width: 6),
                       Text(
                         timeStr,
-                        style: const TextStyle(color: textHint, fontSize: 11.5),
+                        style: TextStyle(
+                          color: textHint,
+                          fontSize: fontCompact(context),
+                        ),
                       ),
                     ],
                   ],
                 ),
                 const SizedBox(height: 4),
                 HtmlDescription(
-                  markdown: reply.textMarkdown.trim().isNotEmpty
-                      ? reply.textMarkdown
-                      : reply.text,
-                  style: const TextStyle(
+                  markdown: reply.displayMarkdown,
+                  style: TextStyle(
                     color: textSecondary,
-                    fontSize: 13.5,
+                    fontSize: fontBody(context),
                     height: 1.35,
                   ),
                 ),
@@ -121,13 +123,13 @@ class ActivityReplyTile extends StatelessWidget {
                 GestureDetector(
                   onTap: onReply,
                   behavior: HitTestBehavior.opaque,
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 2),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
                     child: Text(
                       'Reply',
                       style: TextStyle(
                         color: textMuted,
-                        fontSize: 12,
+                        fontSize: fontSmall(context),
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -156,7 +158,7 @@ class ActivityReplyTile extends StatelessWidget {
                       StringUtils.formatCompactNumber(reply.likeCount),
                       style: TextStyle(
                         color: reply.isLiked ? paletteRed : textMuted,
-                        fontSize: 11,
+                        fontSize: fontMini(context),
                         fontWeight: FontWeight.w600,
                       ),
                     ),

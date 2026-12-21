@@ -1,10 +1,7 @@
 import 'dart:async';
 import 'dart:ui';
 
-import 'package:goodanime/components/common/common.dart';
-import 'package:goodanime/components/feedback/feedback.dart';
 import 'package:goodanime/models/activity/activity.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../api/ffi_core.dart';
@@ -14,8 +11,8 @@ import '../../../services/auth_service.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
 import 'activity_action_dialogs.dart';
+import 'activity_comments_sheet_content.dart';
 import 'activity_reply_composer_bar.dart';
-import 'activity_reply_tile.dart';
 
 /// Modal bottom sheet displaying paginated comments and reply composer for an activity.
 class ActivityCommentsSheet extends StatefulWidget {
@@ -64,7 +61,7 @@ class ActivityCommentsSheet extends StatefulWidget {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      backgroundColor: transparentColor,
       builder: (context) => ActivityCommentsSheet(
         activityId: activityId,
         initialReplyCount: initialReplyCount,
@@ -73,6 +70,7 @@ class ActivityCommentsSheet extends StatefulWidget {
     );
   }
 
+  /// Creates the state for [ActivityCommentsSheet].
   @override
   State<ActivityCommentsSheet> createState() => _ActivityCommentsSheetState();
 }
@@ -96,6 +94,7 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
   String? _replyingToAuthor;
   ActivityReply? _editingReply;
 
+  /// Initializes sheet controllers, listeners, and loads the first reply page.
   @override
   void initState() {
     super.initState();
@@ -120,13 +119,14 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
       if (_sheetController.size < 0.85) {
         _sheetController.animateTo(
           0.95,
-          duration: const Duration(milliseconds: 250),
+          duration: kAnimStandard,
           curve: Curves.easeOut,
         );
       }
     }
   }
 
+  /// Disposes text, focus, and owned sheet controllers.
   @override
   void dispose() {
     _textController.removeListener(_onTextChanged);
@@ -466,7 +466,7 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
         if (_sheetScrollController?.hasClients ?? false) {
           _sheetScrollController!.animateTo(
             _sheetScrollController!.position.maxScrollExtent,
-            duration: const Duration(milliseconds: 300),
+            duration: kAnimStandard,
             curve: Curves.easeOut,
           );
         }
@@ -520,6 +520,7 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
     );
   }
 
+  /// Builds the modal bottom sheet for viewing and posting activity comments.
   @override
   Widget build(BuildContext context) {
     final keyboardBottom = MediaQuery.of(context).viewInsets.bottom;
@@ -540,204 +541,41 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
               filter: ImageFilter.blur(sigmaX: 18.0, sigmaY: 18.0),
               child: Container(
                 decoration: BoxDecoration(
-                  color: const Color(0xEB16181E),
+                  color: sheetOverlayBg,
                   borderRadius: const BorderRadius.vertical(
                     top: Radius.circular(20),
                   ),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.1),
-                  ),
+                  border: Border.all(color: textPrimary.withValues(alpha: 0.1)),
                 ),
                 child: Column(
                   children: [
-                    BottomSheetDragHeader(
+                    ActivityCommentsSheetHeader(
                       controller: _sheetController,
-                      minChildSize: 0.35,
-                      maxChildSize: 0.95,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Center(
-                            child: Container(
-                              width: 38,
-                              height: 4,
-                              margin: const EdgeInsets.symmetric(vertical: 10),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.28),
-                                borderRadius: BorderRadius.circular(2),
-                              ),
-                            ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 2, 8, 10),
-                            child: Row(
-                              children: [
-                                Text(
-                                  _totalCount != null
-                                      ? 'Comments ($_totalCount)'
-                                      : 'Comments',
-                                  style: const TextStyle(
-                                    color: textPrimary,
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                const Spacer(),
-                                IconButton(
-                                  icon: const Icon(
-                                    LucideIcons.x,
-                                    size: 20,
-                                    color: textMuted,
-                                  ),
-                                  onPressed: () => Navigator.pop(context),
-                                  padding: EdgeInsets.zero,
-                                  constraints: const BoxConstraints(
-                                    minWidth: 32,
-                                    minHeight: 32,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Divider(
-                            color: cardBorderColor.withValues(alpha: 0.8),
-                            height: 1,
-                            thickness: 1,
-                          ),
-                        ],
+                      totalCount: _totalCount,
+                    ),
+                    Expanded(
+                      child: ActivityCommentsSheetBody(
+                        scrollController: sheetScrollController,
+                        isLoading: _isLoading,
+                        isFetchingMore: _isFetchingMore,
+                        hasNextPage: _hasNextPage,
+                        error: _error,
+                        replies: _replies,
+                        viewerId: _viewerId,
+                        onRetry: _loadReplies,
+                        onLoadMore: _loadMoreReplies,
+                        onTapAuthor: _openAuthor,
+                        onReply: _startReplying,
+                        onToggleLike: _toggleReplyLike,
+                        onLongPress: (reply) =>
+                            unawaited(_handleReplyLongPress(reply)),
                       ),
                     ),
-                    Expanded(child: _buildContent(sheetScrollController)),
                     _buildComposerBar(),
                   ],
                 ),
               ),
             ),
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildScrollablePlaceholder(
-    ScrollController sheetScrollController,
-    Widget child,
-  ) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return SingleChildScrollView(
-          controller: sheetScrollController,
-          physics: const AlwaysScrollableScrollPhysics(),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: constraints.maxHeight),
-            child: Center(child: child),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildContent(ScrollController sheetScrollController) {
-    if (_isLoading) {
-      return _buildScrollablePlaceholder(
-        sheetScrollController,
-        const AppLoadingIndicator(topPadding: 0),
-      );
-    }
-
-    if (_error != null) {
-      return _buildScrollablePlaceholder(
-        sheetScrollController,
-        Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text(
-                'Failed to load comments',
-                style: TextStyle(
-                  color: textPrimary,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                _error!,
-                style: const TextStyle(color: textMuted, fontSize: 12),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 16),
-              ElevatedButton(
-                onPressed: _loadReplies,
-                child: const Text('Retry'),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    if (_replies.isEmpty) {
-      return _buildScrollablePlaceholder(
-        sheetScrollController,
-        Padding(
-          padding: const EdgeInsets.all(32.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                LucideIcons.messageSquareDashed,
-                size: 40,
-                color: textMuted.withValues(alpha: 0.5),
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'No comments yet',
-                style: TextStyle(
-                  color: textPrimary,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 4),
-              const Text(
-                'Be the first to share your thoughts!',
-                style: TextStyle(color: textMuted, fontSize: 13),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return PagedScrollListener(
-      threshold: 200,
-      hasMore: _hasNextPage && !_isLoading,
-      isLoading: _isFetchingMore,
-      onLoadMore: _loadMoreReplies,
-      child: ListView.separated(
-        controller: sheetScrollController,
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-        itemCount: _replies.length + (_isFetchingMore ? 1 : 0),
-        separatorBuilder: (context, index) => const SizedBox(height: 16),
-        itemBuilder: (context, index) {
-          if (index >= _replies.length) {
-            return const Padding(
-              padding: EdgeInsets.symmetric(vertical: 12),
-              child: Center(child: AppLoadingIndicator(topPadding: 0)),
-            );
-          }
-          final reply = _replies[index];
-          final canManage =
-              reply.canEdit(_viewerId) || reply.canDelete(_viewerId);
-          return ActivityReplyTile(
-            reply: reply,
-            onTapAuthor: () => _openAuthor(reply.user),
-            onReply: () => _startReplying(reply),
-            onToggleLike: () => _toggleReplyLike(reply),
-            onLongPress: canManage
-                ? () => unawaited(_handleReplyLongPress(reply))
-                : null,
           );
         },
       ),

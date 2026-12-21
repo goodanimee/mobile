@@ -269,6 +269,10 @@ class UserActivity {
     };
   }
 
+  /// Preferred Markdown content falling back to plain/HTML text.
+  String get displayMarkdown =>
+      textMarkdown.trim().isNotEmpty ? textMarkdown : textHtml;
+
   /// Best available editable source text, preferring [textMarkdown] over stripped [textHtml].
   String get editableText {
     if (textMarkdown.trim().isNotEmpty) {

@@ -9,7 +9,7 @@ Future<String?> showAttachMediaSheet(BuildContext context) {
   return showModalBottomSheet<String>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: Colors.transparent,
+    backgroundColor: transparentColor,
     builder: (sheetContext) => const _AttachMediaSheet(),
   );
 }
@@ -69,7 +69,7 @@ class _AttachMediaSheetState extends State<_AttachMediaSheet> {
                       height: 4,
                       margin: const EdgeInsets.symmetric(vertical: 10),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.28),
+                        color: textPrimary.withValues(alpha: 0.28),
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),

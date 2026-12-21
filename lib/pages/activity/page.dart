@@ -224,7 +224,7 @@ class _ActivityPageState extends State<ActivityPage> {
 
   Widget _buildAppBar(BuildContext context) {
     return Container(
-      constraints: const BoxConstraints(minHeight: 56),
+      constraints: const BoxConstraints(minHeight: kTopBarMinHeight),
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
       decoration: const BoxDecoration(
         color: bgColor,
@@ -233,10 +233,11 @@ class _ActivityPageState extends State<ActivityPage> {
       child: Row(
         children: [
           IconButton(
+            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
             icon: Icon(
               LucideIcons.arrowLeft,
               color: textPrimary,
-              size: 24.0 * controlScale(context),
+              size: scaledIconSize(context, 24),
             ),
             onPressed: () => Navigator.of(context).pop(_activity),
           ),
