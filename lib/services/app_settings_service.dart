@@ -3,9 +3,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/discovery/discover_layout.dart';
 import '../models/user/notification_preferences.dart';
 import '../utils/markdown/markdown.dart';
 import 'app_settings_enums.dart';
+import 'app_settings_parsers.dart' as parsers;
 import 'auth_service.dart';
 import 'cache/cache.dart';
 import 'custom_list_service.dart';
@@ -19,10 +21,6 @@ export 'app_settings_enums.dart';
 /// Persistent application-wide UI settings service.
 class AppSettingsService {
   AppSettingsService._();
-
-  static final RegExp _timezoneOffsetPattern = RegExp(
-    r'^([+-]?)(\d{1,2}):(\d{2})$',
-  );
 
   /// SharedPreferences key storing the active display size preference.
   static const String displaySizePrefKey = 'app_display_size';
@@ -62,13 +60,16 @@ class AppSettingsService {
   static const String timezonePrefKey = 'app_timezone';
 
   /// Sentinel value indicating the device's current UTC offset should be used.
-  static const String deviceTimezoneValue = 'device';
+  static const String deviceTimezoneValue = parsers.deviceTimezoneValue;
 
   /// SharedPreferences key storing the active activity merge time preference.
   static const String activityMergeTimePrefKey = 'app_activity_merge_time';
 
   /// SharedPreferences key storing the default launch tab preference.
   static const String defaultLaunchTabPrefKey = 'app_default_launch_tab';
+
+  /// SharedPreferences key storing the customized Discover layout state.
+  static const String discoverLayoutPrefKey = 'app_discover_layout';
 
   /// SharedPreferences key storing whether airing episode notifications are enabled.
   static const String airingNotificationsPrefKey = 'app_airing_notifications';
@@ -77,13 +78,16 @@ class AppSettingsService {
   static const String notificationOptionsPrefKey = 'app_notification_options';
 
   /// Minutes in two weeks (maximum fixed merge interval before "always").
-  static const int activityMergeTimeTwoWeeksMinutes = 20160;
+  static const int activityMergeTimeTwoWeeksMinutes =
+      parsers.activityMergeTimeTwoWeeksMinutes;
 
   /// Minutes value sent to AniList representing "always" merge activities.
-  static const int activityMergeTimeAlwaysMinutes = 29160;
+  static const int activityMergeTimeAlwaysMinutes =
+      parsers.activityMergeTimeAlwaysMinutes;
 
   /// Sentinel string value representing "always" merge activities.
-  static const String activityMergeTimeAlwaysValue = 'always';
+  static const String activityMergeTimeAlwaysValue =
+      parsers.activityMergeTimeAlwaysValue;
 
   /// Reactive display size listened to by the root application wrapper.
   static final ValueNotifier<DisplaySize> displaySize =
@@ -141,6 +145,10 @@ class AppSettingsService {
   static final ValueNotifier<DefaultLaunchTab> defaultLaunchTab =
       ValueNotifier<DefaultLaunchTab>(DefaultLaunchTab.resume);
 
+  /// Reactive Home Discover section layout configuration.
+  static final ValueNotifier<DiscoverLayoutState> discoverLayout =
+      ValueNotifier<DiscoverLayoutState>(DiscoverLayoutState.mostlyAnime());
+
   /// Reactive AniList notification preferences for airing and 21 category types.
   static final ValueNotifier<NotificationPreferencesState>
   notificationPreferences = ValueNotifier<NotificationPreferencesState>(
@@ -196,71 +204,32 @@ class AppSettingsService {
         offset ??
         deviceTimezoneOffsetOverride?.call() ??
         DateTime.now().timeZoneOffset;
-    final totalMinutes = resolved.inMinutes;
-    final sign = totalMinutes < 0 ? '-' : '+';
-    final absMinutes = totalMinutes.abs();
-    final hours = (absMinutes ~/ 60).toString().padLeft(2, '0');
-    final minutes = (absMinutes % 60).toString().padLeft(2, '0');
-    return '$sign$hours:$minutes';
+    return parsers.formatTimezoneOffsetValue(resolved);
   }
 
   /// Normalizes a raw AniList timezone string to `'+/-HH:MM'`, or `null` if invalid.
-  static String? normalizeTimezoneFromAnilist(String? raw) {
-    if (raw == null) return null;
-    final trimmed = raw.trim();
-    if (trimmed.isEmpty) return null;
-    final match = _timezoneOffsetPattern.firstMatch(trimmed);
-    if (match == null) return null;
-    final rawSign = match.group(1)!;
-    final hours = int.parse(match.group(2)!);
-    final minutes = int.parse(match.group(3)!);
-    if (hours > 14 || minutes >= 60 || (hours == 14 && minutes > 0)) {
-      return null;
-    }
-    final paddedHours = hours.toString().padLeft(2, '0');
-    final paddedMinutes = minutes.toString().padLeft(2, '0');
-    if (hours == 0 && minutes == 0) {
-      return '+00:00';
-    }
-    final sign = rawSign == '-' ? '-' : '+';
-    return '$sign$paddedHours:$paddedMinutes';
-  }
+  static String? normalizeTimezoneFromAnilist(String? raw) =>
+      parsers.normalizeTimezoneFromAnilist(raw);
 
   /// Converts a local timezone setting value to AniList `-?HH:MM` format.
   static String? timezoneToAnilistValue(
     String value, {
     Duration? deviceOffset,
-  }) {
-    final candidate = value == deviceTimezoneValue
-        ? formatDeviceTimezoneOptionValue(deviceOffset)
-        : value;
-    final normalized = normalizeTimezoneFromAnilist(candidate);
-    if (normalized == null) return null;
-    if (normalized.startsWith('+')) {
-      return normalized.substring(1);
-    }
-    return normalized;
-  }
+  }) => parsers.timezoneToAnilistValue(
+    value,
+    resolvedDeviceOffset:
+        deviceOffset ??
+        deviceTimezoneOffsetOverride?.call() ??
+        DateTime.now().timeZoneOffset,
+  );
 
   /// Normalizes AniList activity merge time in [minutes] to a local option value.
-  static String normalizeActivityMergeTimeFromMinutes(int minutes) {
-    if (minutes <= 0) return '0';
-    if (minutes > activityMergeTimeTwoWeeksMinutes) {
-      return activityMergeTimeAlwaysValue;
-    }
-    return minutes.toString();
-  }
+  static String normalizeActivityMergeTimeFromMinutes(int minutes) =>
+      parsers.normalizeActivityMergeTimeFromMinutes(minutes);
 
   /// Converts a local activity merge time option value to AniList minutes.
-  static int? activityMergeTimeToAnilistMinutes(String value) {
-    final trimmed = value.trim();
-    if (trimmed == activityMergeTimeAlwaysValue) {
-      return activityMergeTimeAlwaysMinutes;
-    }
-    final parsed = int.tryParse(trimmed);
-    if (parsed == null || parsed < 0) return null;
-    return parsed;
-  }
+  static int? activityMergeTimeToAnilistMinutes(String value) =>
+      parsers.activityMergeTimeToAnilistMinutes(value);
 
   /// Loads persisted settings from [SharedPreferences].
   static Future<void> load() async {
@@ -316,6 +285,9 @@ class AppSettingsService {
     }
     defaultLaunchTab.value = DefaultLaunchTab.fromStorageValue(
       prefs.getString(defaultLaunchTabPrefKey),
+    );
+    discoverLayout.value = DiscoverLayoutState.fromJsonString(
+      prefs.getString(discoverLayoutPrefKey),
     );
     notificationPreferences
         .value = NotificationPreferencesState.fromAnilistOptions(
@@ -568,6 +540,17 @@ class AppSettingsService {
     await prefs.setString(defaultLaunchTabPrefKey, value.storageValue);
   }
 
+  /// Updates the Home Discover layout configuration and persists it to [SharedPreferences].
+  static Future<void> setDiscoverLayout(DiscoverLayoutState value) async {
+    final normalized = DiscoverLayoutState.normalize(
+      enabled: value.enabled,
+      disabled: value.disabled,
+    );
+    discoverLayout.value = normalized;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(discoverLayoutPrefKey, normalized.toJsonString());
+  }
+
   /// Updates AniList notification preferences and persists both keys to [SharedPreferences].
   static Future<void> setNotificationPreferences(
     NotificationPreferencesState value,
@@ -684,6 +667,7 @@ class AppSettingsService {
     timezone.value = deviceTimezoneValue;
     activityMergeTime.value = '0';
     defaultLaunchTab.value = DefaultLaunchTab.resume;
+    discoverLayout.value = DiscoverLayoutState.mostlyAnime();
     notificationPreferences.value = NotificationPreferencesState.defaults();
   }
 }
