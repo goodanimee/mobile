@@ -10,6 +10,7 @@ class SettingsCard extends StatelessWidget {
   /// Creates a settings card.
   const SettingsCard({super.key, required this.child});
 
+  /// Builds the settings card container.
   @override
   Widget build(BuildContext context) {
     return Container(

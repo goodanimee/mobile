@@ -23,6 +23,7 @@ class AdultContentSettingsCard extends StatelessWidget {
     AppSettingsService.includeAdultContentInDiscover,
   ]);
 
+  /// Builds the adult content settings card.
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(

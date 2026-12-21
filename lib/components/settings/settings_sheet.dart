@@ -58,7 +58,7 @@ class SettingsBottomSheet extends StatefulWidget {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: Colors.transparent,
+      backgroundColor: transparentColor,
       builder: (context) => _SettingsSheetModal(
         onSignOut: () {
           didSignOut = true;
@@ -71,6 +71,7 @@ class SettingsBottomSheet extends StatefulWidget {
     unawaited(syncSnapshot.syncIfChanged());
   }
 
+  /// Creates state for the quick settings bottom sheet.
   @override
   State<SettingsBottomSheet> createState() => _SettingsBottomSheetState();
 }
@@ -83,6 +84,7 @@ class _SettingsBottomSheetState extends State<SettingsBottomSheet> {
   double? _lastReportedHeight;
   bool _measurementScheduled = false;
 
+  /// Subscribes to update notifications and loads the app version.
   @override
   void initState() {
     super.initState();
@@ -90,6 +92,7 @@ class _SettingsBottomSheetState extends State<SettingsBottomSheet> {
     unawaited(_loadCurrentVersion());
   }
 
+  /// Resets cached height measurement when the callback changes.
   @override
   void didUpdateWidget(covariant SettingsBottomSheet oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -98,6 +101,7 @@ class _SettingsBottomSheetState extends State<SettingsBottomSheet> {
     }
   }
 
+  /// Removes the update notification listener.
   @override
   void dispose() {
     UpdateService.availableUpdate.removeListener(_handleHeaderChanged);
@@ -168,6 +172,7 @@ class _SettingsBottomSheetState extends State<SettingsBottomSheet> {
     widget.onOpenAllSettings?.call();
   }
 
+  /// Builds the quick settings bottom sheet.
   @override
   Widget build(BuildContext context) {
     if (widget.onMeasuredHeight != null) {
@@ -263,7 +268,7 @@ class _SettingsBottomSheetState extends State<SettingsBottomSheet> {
                 ),
                 const SizedBox(width: 8),
                 Material(
-                  color: Colors.transparent,
+                  color: transparentColor,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
                     side: const BorderSide(color: cardBorderColor),
@@ -354,6 +359,7 @@ class _SettingsSheetModal extends StatefulWidget {
 
   const _SettingsSheetModal({required this.onSignOut, this.onOpenAllSettings});
 
+  /// Creates state for the settings modal sheet wrapper.
   @override
   State<_SettingsSheetModal> createState() => _SettingsSheetModalState();
 }
@@ -371,6 +377,7 @@ class _SettingsSheetModalState extends State<_SettingsSheetModal> {
   bool _userDragged = false;
   bool _applyScheduled = false;
 
+  /// Initializes the draggable sheet controller and listener.
   @override
   void initState() {
     super.initState();
@@ -378,6 +385,7 @@ class _SettingsSheetModalState extends State<_SettingsSheetModal> {
       ..addListener(_handleSheetSizeChanged);
   }
 
+  /// Removes the sheet size listener and disposes the controller.
   @override
   void dispose() {
     _sheetController.removeListener(_handleSheetSizeChanged);
@@ -414,6 +422,7 @@ class _SettingsSheetModalState extends State<_SettingsSheetModal> {
     }
   }
 
+  /// Builds the draggable quick settings modal wrapper.
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(

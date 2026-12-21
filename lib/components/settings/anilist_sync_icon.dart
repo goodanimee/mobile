@@ -11,6 +11,7 @@ class AnilistSyncIcon extends StatefulWidget {
   /// Creates an AniList sync icon.
   const AnilistSyncIcon({super.key});
 
+  /// Creates state for the AniList sync icon.
   @override
   State<AnilistSyncIcon> createState() => _AnilistSyncIconState();
 }
@@ -22,6 +23,7 @@ class _AnilistSyncIconState extends State<AnilistSyncIcon> {
   Rect _anchorRect = Rect.zero;
   Size _screenSize = Size.zero;
 
+  /// Cancels the tooltip auto-dismiss timer.
   @override
   void dispose() {
     _dismissTimer?.cancel();
@@ -50,7 +52,7 @@ class _AnilistSyncIconState extends State<AnilistSyncIcon> {
     _screenSize = MediaQuery.sizeOf(context);
     _overlayController.show();
     _dismissTimer?.cancel();
-    _dismissTimer = Timer(const Duration(seconds: 3), _hideTooltip);
+    _dismissTimer = Timer(kAnimTooltipHold, _hideTooltip);
   }
 
   Widget _buildTooltipOverlay(BuildContext context) {
@@ -93,6 +95,7 @@ class _AnilistSyncIconState extends State<AnilistSyncIcon> {
     );
   }
 
+  /// Builds the AniList sync icon and tooltip portal.
   @override
   Widget build(BuildContext context) {
     return OverlayPortal(
@@ -131,6 +134,7 @@ class _TooltipPositionDelegate extends SingleChildLayoutDelegate {
   static const double _verticalMargin = 16.0;
   static const double _anchorGap = 8.0;
 
+  /// Constrains tooltip width to fit within screen margins.
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
     final availableWidth =
@@ -141,6 +145,7 @@ class _TooltipPositionDelegate extends SingleChildLayoutDelegate {
     );
   }
 
+  /// Computes the tooltip offset relative to the anchor icon.
   @override
   Offset getPositionForChild(Size size, Size childSize) {
     final effectiveWidth = screenSize.width > 0 ? screenSize.width : size.width;
@@ -172,6 +177,7 @@ class _TooltipPositionDelegate extends SingleChildLayoutDelegate {
     return Offset(dx, dy);
   }
 
+  /// Returns true when the anchor rect or screen size changes.
   @override
   bool shouldRelayout(_TooltipPositionDelegate oldDelegate) =>
       oldDelegate.anchorRect != anchorRect ||

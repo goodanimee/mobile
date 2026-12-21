@@ -14,6 +14,7 @@ class SettingsTreeGap extends StatelessWidget {
   /// Creates a tree stem gap.
   const SettingsTreeGap({super.key, required this.height, this.topInset = 0.0});
 
+  /// Builds the vertical tree stem spacer.
   @override
   Widget build(BuildContext context) {
     return SizedBox(
@@ -63,6 +64,7 @@ class SettingsTreeSubSwitchRow extends StatelessWidget {
     required this.isLast,
   });
 
+  /// Builds the indented tree-connected sub-switch row.
   @override
   Widget build(BuildContext context) {
     final firstLineCenterY =
@@ -154,6 +156,7 @@ class _TreeStemPainter extends CustomPainter {
 
   const _TreeStemPainter({this.topInset = 0.0});
 
+  /// Paints the vertical tree stem line.
   @override
   void paint(Canvas canvas, Size size) {
     if (size.height <= 0) return;
@@ -166,6 +169,7 @@ class _TreeStemPainter extends CustomPainter {
     );
   }
 
+  /// Returns true when [topInset] changes.
   @override
   bool shouldRepaint(_TreeStemPainter oldDelegate) =>
       oldDelegate.topInset != topInset;
@@ -177,6 +181,7 @@ class _TreeBranchPainter extends CustomPainter {
 
   const _TreeBranchPainter({required this.isLast, required this.branchY});
 
+  /// Paints the rounded tree branch connector.
   @override
   void paint(Canvas canvas, Size size) {
     if (size.height <= 0) return;
@@ -216,6 +221,7 @@ class _TreeBranchPainter extends CustomPainter {
     canvas.drawPath(branchPath, paint);
   }
 
+  /// Returns true when [isLast] or [branchY] changes.
   @override
   bool shouldRepaint(_TreeBranchPainter oldDelegate) =>
       oldDelegate.isLast != isLast || oldDelegate.branchY != branchY;

@@ -15,6 +15,7 @@ class SettingsSectionHeader extends StatelessWidget {
   /// Creates a settings section header.
   const SettingsSectionHeader({super.key, required this.title});
 
+  /// Builds the settings section header.
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -63,6 +64,7 @@ class SettingsActionCard extends StatelessWidget {
     this.trailing,
   });
 
+  /// Builds the settings action card.
   @override
   Widget build(BuildContext context) {
     final secondaryText = (subtitle != null && subtitle!.isNotEmpty)
@@ -137,6 +139,7 @@ class SettingsSwitchCard extends StatelessWidget {
     required this.onChanged,
   });
 
+  /// Builds the settings switch card.
   @override
   Widget build(BuildContext context) {
     return SettingsCard(
@@ -174,6 +177,7 @@ class SettingsOutlineButton extends StatelessWidget {
     required this.onTap,
   });
 
+  /// Builds the bordered settings action button.
   @override
   Widget build(BuildContext context) {
     final isDisabled = onTap == null;
@@ -183,7 +187,7 @@ class SettingsOutlineButton extends StatelessWidget {
         : (accent ? textPrimary : textSecondary);
 
     return Material(
-      color: accent ? borderColor.withValues(alpha: 0.18) : Colors.transparent,
+      color: accent ? borderColor.withValues(alpha: 0.18) : transparentColor,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(10),
         side: BorderSide(color: accent ? borderColor : cardBorderColor),
@@ -252,6 +256,7 @@ class SettingsModalSheetShell extends StatefulWidget {
     required this.bodyBuilder,
   });
 
+  /// Creates state for the settings modal sheet shell.
   @override
   State<SettingsModalSheetShell> createState() =>
       _SettingsModalSheetShellState();
@@ -260,18 +265,21 @@ class SettingsModalSheetShell extends StatefulWidget {
 class _SettingsModalSheetShellState extends State<SettingsModalSheetShell> {
   late final DraggableScrollableController _sheetController;
 
+  /// Initializes the draggable sheet controller.
   @override
   void initState() {
     super.initState();
     _sheetController = DraggableScrollableController();
   }
 
+  /// Disposes the draggable sheet controller.
   @override
   void dispose() {
     _sheetController.dispose();
     super.dispose();
   }
 
+  /// Builds the draggable modal sheet shell.
   @override
   Widget build(BuildContext context) {
     final header = Column(
@@ -374,7 +382,7 @@ class SettingsOptionPickerSheet extends StatelessWidget {
     return showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      backgroundColor: transparentColor,
       builder: (_) => SettingsOptionPickerSheet(
         title: title,
         subtitle: subtitle,
@@ -385,6 +393,7 @@ class SettingsOptionPickerSheet extends StatelessWidget {
     );
   }
 
+  /// Builds the option picker bottom sheet.
   @override
   Widget build(BuildContext context) {
     final bottomPadding = MediaQuery.of(context).padding.bottom + 20;

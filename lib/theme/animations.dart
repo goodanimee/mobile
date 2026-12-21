@@ -9,6 +9,9 @@ const kAnimStandard = Duration(milliseconds: 300);
 /// Animation duration for skeleton shimmer cycles
 const kAnimShimmer = Duration(milliseconds: 1500);
 
+/// Duration before informational tooltips auto-dismiss
+const kAnimTooltipHold = Duration(seconds: 3);
+
 /// Easing curve for entering transitions
 const kCurveEnter = Curves.easeOutCubic;
 

@@ -252,12 +252,13 @@ class DiscoverLayoutSheet extends StatefulWidget {
     return showModalBottomSheet<DiscoverLayoutState>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      backgroundColor: transparentColor,
       builder: (_) =>
           DiscoverLayoutSheet(initialState: initialState, onChanged: onChanged),
     );
   }
 
+  /// Creates state for the Discover layout sheet.
   @override
   State<DiscoverLayoutSheet> createState() => _DiscoverLayoutSheetState();
 }
@@ -265,6 +266,7 @@ class DiscoverLayoutSheet extends StatefulWidget {
 class _DiscoverLayoutSheetState extends State<DiscoverLayoutSheet> {
   late DiscoverLayoutState _state;
 
+  /// Initializes the local Discover layout state.
   @override
   void initState() {
     super.initState();
@@ -348,6 +350,7 @@ class _DiscoverLayoutSheetState extends State<DiscoverLayoutSheet> {
     );
   }
 
+  /// Builds the Discover layout customization sheet.
   @override
   Widget build(BuildContext context) {
     final bottomPadding = MediaQuery.of(context).padding.bottom + 20;
@@ -401,7 +404,7 @@ class _DiscoverLayoutSheetState extends State<DiscoverLayoutSheet> {
                 buildDefaultDragHandles: false,
                 proxyDecorator: (child, index, animation) {
                   return Material(
-                    color: Colors.transparent,
+                    color: transparentColor,
                     elevation: 4,
                     child: child,
                   );

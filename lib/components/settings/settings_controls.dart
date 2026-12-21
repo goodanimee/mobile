@@ -23,6 +23,7 @@ class SettingsTitleHeader extends StatelessWidget {
     this.lineHeight,
   });
 
+  /// Builds the settings title header.
   @override
   Widget build(BuildContext context) {
     final titleWidget = Text(
@@ -61,6 +62,7 @@ class SettingsSwitch extends StatelessWidget {
     required this.onChanged,
   });
 
+  /// Builds the themed settings switch.
   @override
   Widget build(BuildContext context) {
     return Switch(
@@ -99,6 +101,7 @@ class SettingsSwitchTextColumn extends StatelessWidget {
     this.syncsWithAnilist = false,
   });
 
+  /// Builds the switch text column.
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -148,6 +151,7 @@ class SettingsSwitchRow extends StatelessWidget {
     required this.onChanged,
   });
 
+  /// Builds the settings switch row.
   @override
   Widget build(BuildContext context) {
     return Row(
@@ -174,6 +178,7 @@ class SettingsSignOutButton extends StatelessWidget {
   /// Creates a sign out button.
   const SettingsSignOutButton({super.key, required this.onTap});
 
+  /// Builds the sign out button.
   @override
   Widget build(BuildContext context) {
     return Material(
