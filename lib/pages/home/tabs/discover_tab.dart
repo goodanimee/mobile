@@ -19,11 +19,10 @@ import '../../../services/user_service.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
 import '../../../utils/paged_list_controller.dart';
-import '../../../utils/season_utils.dart';
 import '../story_viewer_page.dart';
 import '../widgets/current_activity_section.dart';
+import '../widgets/discover_sections_builder.dart';
 import '../widgets/discovery_carousel_section.dart';
-import '../widgets/season_badge.dart';
 import '../widgets/stories_bar.dart';
 
 /// Main FYP Discovery & Stories tab.
@@ -74,6 +73,7 @@ class DiscoverTab extends StatefulWidget {
     this.nowEpochOverride,
   });
 
+  /// Creates the mutable state for [DiscoverTab].
   @override
   State<DiscoverTab> createState() => _DiscoverTabState();
 }
@@ -96,17 +96,32 @@ class _DiscoverTabState extends State<DiscoverTab> {
   final Set<DiscoveryCarouselSectionType> _loadingSections =
       <DiscoveryCarouselSectionType>{};
 
+  int _loadGeneration = 0;
+  int _mediaListRevision = 0;
   HomeDiscoveryData? _data;
   Map<int, int> _seenStories = <int, int>{};
   bool _isLoading = true;
   String? _error;
+  HomeDiscoveryData? _cData;
+  Map<int, int>? _cSeen;
+  bool? _cDiscoverAdult;
+  bool? _cActivityAdult;
+  int? _cNow;
+  int? _cListRev;
+  List<MediaListEntryWithMedia>? _cEntriesOverride;
+  List<UserStoryGroup> _cStoryGroups = const [];
+  List<AiringScheduleItem> _cUserAiring = const [];
+  List<MediaMin> _cRecAnime = const [];
+  List<MediaMin> _cRecManga = const [];
   final RateLimitRetryRunner _retryRunner = RateLimitRetryRunner();
   StreamSubscription<int>? _deletedSub;
   StreamSubscription<ActivityUpdateEvent>? _updatedSub;
 
+  /// Subscribes to settings and activity streams and loads discovery data.
   @override
   void initState() {
     super.initState();
+    AppSettingsService.discoverLayout.addListener(_onDiscoverLayoutChanged);
     AppSettingsService.adultDiscoverListenable.addListener(
       _onAdultDiscoverChanged,
     );
@@ -145,8 +160,10 @@ class _DiscoverTabState extends State<DiscoverTab> {
     unawaited(_loadData());
   }
 
+  /// Removes listeners and cancels active subscriptions.
   @override
   void dispose() {
+    AppSettingsService.discoverLayout.removeListener(_onDiscoverLayoutChanged);
     AppSettingsService.adultDiscoverListenable.removeListener(
       _onAdultDiscoverChanged,
     );
@@ -163,6 +180,12 @@ class _DiscoverTabState extends State<DiscoverTab> {
     super.dispose();
   }
 
+  void _onDiscoverLayoutChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
   void _onAdultDiscoverChanged() {
     if (!mounted) return;
     unawaited(_loadData());
@@ -175,6 +198,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
   }
 
   void _onMediaListChanged() {
+    _mediaListRevision++;
     if (mounted) {
       setState(() {});
     }
@@ -222,6 +246,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
     if (!_data!.sectionHasNextPage(section)) return;
     if (_loadingSections.contains(section)) return;
 
+    final generation = _loadGeneration;
     setState(() {
       _loadingSections.add(section);
     });
@@ -235,13 +260,15 @@ class _DiscoverTabState extends State<DiscoverTab> {
               page: nextPage,
               now: _nowDateTime,
               onBackgroundError: (error) {
-                if (mounted && error is RateLimitException) {
+                if (mounted &&
+                    generation == _loadGeneration &&
+                    error is RateLimitException) {
                   AppNavigation.showRateLimitToast();
                 }
               },
             );
 
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       final currentData = _data;
       if (currentData == null || !currentData.sectionHasNextPage(section)) {
         return;
@@ -258,12 +285,12 @@ class _DiscoverTabState extends State<DiscoverTab> {
             : nextPage;
       });
     } on RateLimitException {
-      if (mounted) {
+      if (mounted && generation == _loadGeneration) {
         AppNavigation.showRateLimitToast();
       }
     } catch (_) {
     } finally {
-      if (mounted) {
+      if (mounted && generation == _loadGeneration) {
         setState(() {
           _loadingSections.remove(section);
         });
@@ -278,12 +305,16 @@ class _DiscoverTabState extends State<DiscoverTab> {
   }
 
   Future<void> _loadData({bool forceRefresh = false}) async {
+    final generation = ++_loadGeneration;
     _retryRunner.cancel();
 
-    if (_data == null) {
+    if (_data == null || _loadingSections.isNotEmpty) {
       setState(() {
-        _isLoading = true;
-        _error = null;
+        _loadingSections.clear();
+        if (_data == null) {
+          _isLoading = true;
+          _error = null;
+        }
       });
     }
 
@@ -292,7 +323,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
         DiscoveryService.getCachedHomeDiscovery(now: _nowDateTime),
         _loadSeenStories(),
       ]);
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       final cached = cacheResults[0] as CachedRead<HomeDiscoveryData>?;
       final seen = Map<int, int>.from(cacheResults[1]! as Map<int, int>);
       if (cached != null) {
@@ -315,6 +346,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
         discoveryFuture = widget.fetchDiscovery!();
       } else {
         final eligibleIds = await _resolveEligibleUserAnimeIdsForFetch();
+        if (!mounted || generation != _loadGeneration) return;
         discoveryFuture = DiscoveryService.getHomeDiscovery(
           now: _nowDateTime,
           airingMediaIds: eligibleIds.toList(),
@@ -327,7 +359,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
         _loadSeenStories(),
       ]);
 
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       final loadedData = results[0] as HomeDiscoveryData;
       setState(() {
         _data = loadedData;
@@ -337,7 +369,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
         _error = null;
       });
     } on RateLimitException catch (e) {
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       if (_data != null) {
         setState(() {
           _isLoading = false;
@@ -353,7 +385,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
       AppNavigation.showDelayedLoadToast();
       _retryRunner.schedule(e.retryAfterSeconds, () => unawaited(_loadData()));
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       if (_data != null) {
         setState(() => _isLoading = false);
         return;
@@ -521,6 +553,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
     }
   }
 
+  /// Builds the scrollable Discover tab content.
   @override
   Widget build(BuildContext context) {
     if (_isLoading && _data == null) {
@@ -540,110 +573,56 @@ class _DiscoverTabState extends State<DiscoverTab> {
     final allowActivityAdult =
         AppSettingsService.effectiveDisplayAdultActivities;
     final now = _nowEpoch;
-    final currentSeason = SeasonUtils.currentSeason(_nowDateTime);
-    final nextSeason = SeasonUtils.nextSeason(_nowDateTime);
-    final eligibleAnimeIds = _collectEligibleUserAnimeIds();
-    final excludedAnimeIds = _collectExcludedUserAnimeIds();
+    if (!identical(_cData, data) ||
+        !identical(_cSeen, _seenStories) ||
+        _cDiscoverAdult != allowDiscoverAdult ||
+        _cActivityAdult != allowActivityAdult ||
+        _cNow != now ||
+        _cListRev != _mediaListRevision ||
+        !identical(_cEntriesOverride, widget.currentEntriesOverride)) {
+      _cData = data;
+      _cSeen = _seenStories;
+      _cDiscoverAdult = allowDiscoverAdult;
+      _cActivityAdult = allowActivityAdult;
+      _cNow = now;
+      _cListRev = _mediaListRevision;
+      _cEntriesOverride = widget.currentEntriesOverride;
+      _cStoryGroups = UserStoryGroup.groupActivities(
+        data.stories,
+        seenMaxActivityIdByUser: _seenStories,
+        allowAdult: allowActivityAdult,
+      );
+      _cUserAiring = data.filterUserListAiringSoon(
+        nowEpochSeconds: now,
+        localUserAnimeIds: _collectEligibleUserAnimeIds(),
+        excludedAnimeIds: _collectExcludedUserAnimeIds(),
+        allowAdult: allowDiscoverAdult,
+      );
+      _cRecAnime = data.filterRecommendedAnime(
+        excludedMediaIds: _collectAllUserMediaIds(
+          MediaListController.anime.lists,
+          overrideMediaType: 'ANIME',
+        ),
+        allowAdult: allowDiscoverAdult,
+      );
+      _cRecManga = data.filterRecommendedManga(
+        excludedMediaIds: _collectAllUserMediaIds(
+          MediaListController.manga.lists,
+          overrideMediaType: 'MANGA',
+        ),
+        allowAdult: allowDiscoverAdult,
+      );
+    }
 
-    final storyGroups = UserStoryGroup.groupActivities(
-      data.stories,
-      seenMaxActivityIdByUser: _seenStories,
-      allowAdult: allowActivityAdult,
-    );
-    final userAiring = data.filterUserListAiringSoon(
-      nowEpochSeconds: now,
-      localUserAnimeIds: eligibleAnimeIds,
-      excludedAnimeIds: excludedAnimeIds,
+    final sections = buildDiscoverCarouselSections(
+      layout: AppSettingsService.discoverLayout.value,
+      data: data,
+      userAiring: _cUserAiring,
+      recommendedAnime: _cRecAnime,
+      recommendedManga: _cRecManga,
+      nowDateTime: _nowDateTime,
       allowAdult: allowDiscoverAdult,
     );
-    final excludedAllAnimeIds = _collectAllUserMediaIds(
-      MediaListController.anime.lists,
-      overrideMediaType: 'ANIME',
-    );
-    final excludedAllMangaIds = _collectAllUserMediaIds(
-      MediaListController.manga.lists,
-      overrideMediaType: 'MANGA',
-    );
-    final recommendedAnime = data.filterRecommendedAnime(
-      excludedMediaIds: excludedAllAnimeIds,
-      allowAdult: allowDiscoverAdult,
-    );
-    final recommendedManga = data.filterRecommendedManga(
-      excludedMediaIds: excludedAllMangaIds,
-      allowAdult: allowDiscoverAdult,
-    );
-
-    final sections = <_CarouselSectionSpec>[
-      _CarouselSectionSpec(
-        title: 'This Season',
-        items: data.itemsForSection(
-          DiscoveryCarouselSectionType.currentSeasonAnime,
-          allowAdult: allowDiscoverAdult,
-        ),
-        section: DiscoveryCarouselSectionType.currentSeasonAnime,
-        titleTrailing: SeasonBadge(seasonYear: currentSeason),
-      ),
-      _CarouselSectionSpec(
-        title: 'Coming Soon',
-        items: data.itemsForSection(
-          DiscoveryCarouselSectionType.nextSeasonAnime,
-          allowAdult: allowDiscoverAdult,
-        ),
-        section: DiscoveryCarouselSectionType.nextSeasonAnime,
-        titleTrailing: SeasonBadge(seasonYear: nextSeason),
-      ),
-      _CarouselSectionSpec(
-        title: 'Hot Manga',
-        items: data.itemsForSection(
-          DiscoveryCarouselSectionType.newThisYearManga,
-          allowAdult: allowDiscoverAdult,
-        ),
-        section: DiscoveryCarouselSectionType.newThisYearManga,
-        titleTrailing: YearBadge(year: _nowDateTime.year),
-      ),
-      _CarouselSectionSpec(
-        title: 'Recently Finished Manga',
-        items: data.itemsForSection(
-          DiscoveryCarouselSectionType.recentlyFinishedManga,
-          allowAdult: allowDiscoverAdult,
-        ),
-        section: DiscoveryCarouselSectionType.recentlyFinishedManga,
-      ),
-      _CarouselSectionSpec(
-        title: 'Trending Anime',
-        items: data.itemsForSection(
-          DiscoveryCarouselSectionType.trendingAnime,
-          allowAdult: allowDiscoverAdult,
-        ),
-        section: DiscoveryCarouselSectionType.trendingAnime,
-      ),
-      _CarouselSectionSpec(
-        title: 'Trending Manga',
-        items: data.itemsForSection(
-          DiscoveryCarouselSectionType.trendingManga,
-          allowAdult: allowDiscoverAdult,
-        ),
-        section: DiscoveryCarouselSectionType.trendingManga,
-      ),
-      _CarouselSectionSpec(title: 'Recommended Anime', items: recommendedAnime),
-      _CarouselSectionSpec(title: 'Recommended Manga', items: recommendedManga),
-      _CarouselSectionSpec(
-        title: 'Fresh Anime',
-        items: data.itemsForSection(
-          DiscoveryCarouselSectionType.newlyAddedAnime,
-          allowAdult: allowDiscoverAdult,
-        ),
-        section: DiscoveryCarouselSectionType.newlyAddedAnime,
-      ),
-      _CarouselSectionSpec(
-        title: 'Fresh Manga',
-        items: data.itemsForSection(
-          DiscoveryCarouselSectionType.newlyAddedManga,
-          allowAdult: allowDiscoverAdult,
-        ),
-        section: DiscoveryCarouselSectionType.newlyAddedManga,
-      ),
-    ];
 
     return RefreshIndicator(
       onRefresh: () => _loadData(forceRefresh: true),
@@ -656,9 +635,9 @@ class _DiscoverTabState extends State<DiscoverTab> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             StoriesBar(
-              groups: storyGroups,
+              groups: _cStoryGroups,
               seenMaxActivityIdByUser: _seenStories,
-              onTapGroup: (index) => _openStoryViewer(storyGroups, index),
+              onTapGroup: (index) => _openStoryViewer(_cStoryGroups, index),
               onOpenFollowingFeed: widget.onOpenFollowingFeed,
             ),
             const SizedBox(height: 20),
@@ -666,49 +645,34 @@ class _DiscoverTabState extends State<DiscoverTab> {
               entriesOverride: widget.currentEntriesOverride,
               onIncrementOverride: widget.onIncrementCurrentOverride,
             ),
-            if (userAiring.isNotEmpty) ...[
-              const SizedBox(height: 24),
-              DiscoveryCarouselSection.airing(
-                title: 'Up Next',
-                items: userAiring,
-                nowEpochSeconds: now,
-              ),
-            ],
             for (final spec in sections)
-              if (spec.items.isNotEmpty) ...[
-                const SizedBox(height: 24),
-                DiscoveryCarouselSection(
-                  title: spec.title,
-                  items: spec.items,
-                  titleTrailing: spec.titleTrailing,
-                  hasMore:
-                      spec.section != null &&
-                      data.sectionHasNextPage(spec.section!),
-                  isLoadingMore:
-                      spec.section != null &&
-                      _loadingSections.contains(spec.section!),
-                  onLoadMore: spec.section != null
-                      ? () => _loadMoreSection(spec.section!)
-                      : null,
-                ),
-              ],
+              Padding(
+                key: ValueKey<DiscoverSectionKey>(spec.key),
+                padding: const EdgeInsets.only(top: 24),
+                child: spec.isAiring
+                    ? DiscoveryCarouselSection.airing(
+                        title: spec.title,
+                        items: spec.airingItems,
+                        nowEpochSeconds: now,
+                      )
+                    : DiscoveryCarouselSection(
+                        title: spec.title,
+                        items: spec.items,
+                        titleTrailing: spec.titleTrailing,
+                        hasMore:
+                            spec.section != null &&
+                            data.sectionHasNextPage(spec.section!),
+                        isLoadingMore:
+                            spec.section != null &&
+                            _loadingSections.contains(spec.section!),
+                        onLoadMore: spec.section != null
+                            ? () => _loadMoreSection(spec.section!)
+                            : null,
+                      ),
+              ),
           ],
         ),
       ),
     );
   }
-}
-
-class _CarouselSectionSpec {
-  final String title;
-  final List<MediaMin> items;
-  final DiscoveryCarouselSectionType? section;
-  final Widget? titleTrailing;
-
-  const _CarouselSectionSpec({
-    required this.title,
-    required this.items,
-    this.section,
-    this.titleTrailing,
-  });
 }
