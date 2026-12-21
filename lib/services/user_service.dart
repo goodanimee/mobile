@@ -13,6 +13,7 @@ import '../proto/viewer.pb.dart' as pb_viewer;
 import 'app_settings_service.dart';
 import 'auth_service.dart';
 import 'cache/cache.dart';
+import 'profile_cache_helpers.dart';
 import 'viewer_options_sync.dart';
 
 typedef _UserActivityMeta = ({int userId, int page, List<String> typeIn});
@@ -101,6 +102,7 @@ class UserService {
     bool? restrictMessagesToFollowing,
     String? timezone,
     int? activityMergeTime,
+    String? about,
     required String token,
   })?
   updateUserOptionsOverride;
@@ -117,13 +119,6 @@ class UserService {
     fetchUserSocialOverride = null;
     fetchUserStatisticsOverride = null;
     updateUserOptionsOverride = null;
-  }
-
-  static String _profileKey({int? userId, String? username}) {
-    if (userId != null && userId > 0) {
-      return 'v1:id:$userId';
-    }
-    return 'v1:name:${username!.trim().toLowerCase()}';
   }
 
   /// Returns the cached viewer ID from local storage without network calls.
@@ -213,6 +208,48 @@ class UserService {
     });
   }
 
+  static Future<UpdateUserOptionsResponse> _callUpdateUserOptions({
+    String? titleLanguage,
+    String? staffNameLanguage,
+    bool? displayAdultContent,
+    bool? includeAdultContentInSearch,
+    bool? displayAdultActivities,
+    bool? restrictMessagesToFollowing,
+    String? timezone,
+    int? activityMergeTime,
+    String? about,
+  }) async {
+    final token = updateUserOptionsOverride != null
+        ? (await AuthService.getRawToken() ?? '')
+        : await AuthService.getValidToken();
+    if (updateUserOptionsOverride != null) {
+      return updateUserOptionsOverride!(
+        titleLanguage: titleLanguage,
+        staffNameLanguage: staffNameLanguage,
+        displayAdultContent: displayAdultContent,
+        includeAdultContentInSearch: includeAdultContentInSearch,
+        displayAdultActivities: displayAdultActivities,
+        restrictMessagesToFollowing: restrictMessagesToFollowing,
+        timezone: timezone,
+        activityMergeTime: activityMergeTime,
+        about: about,
+        token: token,
+      );
+    }
+    return UserApi.updateUserOptions(
+      titleLanguage: titleLanguage,
+      staffNameLanguage: staffNameLanguage,
+      displayAdultContent: displayAdultContent,
+      includeAdultContentInSearch: includeAdultContentInSearch,
+      displayAdultActivities: displayAdultActivities,
+      restrictMessagesToFollowing: restrictMessagesToFollowing,
+      timezone: timezone,
+      activityMergeTime: activityMergeTime,
+      about: about,
+      token: token,
+    );
+  }
+
   /// Updates user options on AniList and patches the cached viewer profile.
   static Future<void> updateUserOptions({
     TitleLanguage? titleLanguage,
@@ -235,32 +272,16 @@ class UserService {
         activityMergeTime == null) {
       return;
     }
-    final token = updateUserOptionsOverride != null
-        ? (await AuthService.getRawToken() ?? '')
-        : await AuthService.getValidToken();
-    final resp = updateUserOptionsOverride != null
-        ? await updateUserOptionsOverride!(
-            titleLanguage: titleLanguage?.anilistValue,
-            staffNameLanguage: staffNameLanguage?.anilistValue,
-            displayAdultContent: displayAdultContent,
-            includeAdultContentInSearch: includeAdultContentInSearch,
-            displayAdultActivities: displayAdultActivities,
-            restrictMessagesToFollowing: restrictMessagesToFollowing,
-            timezone: hasTimezone ? timezone : null,
-            activityMergeTime: activityMergeTime,
-            token: token,
-          )
-        : await UserApi.updateUserOptions(
-            titleLanguage: titleLanguage?.anilistValue,
-            staffNameLanguage: staffNameLanguage?.anilistValue,
-            displayAdultContent: displayAdultContent,
-            includeAdultContentInSearch: includeAdultContentInSearch,
-            displayAdultActivities: displayAdultActivities,
-            restrictMessagesToFollowing: restrictMessagesToFollowing,
-            timezone: hasTimezone ? timezone : null,
-            activityMergeTime: activityMergeTime,
-            token: token,
-          );
+    final resp = await _callUpdateUserOptions(
+      titleLanguage: titleLanguage?.anilistValue,
+      staffNameLanguage: staffNameLanguage?.anilistValue,
+      displayAdultContent: displayAdultContent,
+      includeAdultContentInSearch: includeAdultContentInSearch,
+      displayAdultActivities: displayAdultActivities,
+      restrictMessagesToFollowing: restrictMessagesToFollowing,
+      timezone: hasTimezone ? timezone : null,
+      activityMergeTime: activityMergeTime,
+    );
     await CacheStore.instance.patchProto<pb_viewer.Viewer>(
       CacheNamespace.viewer,
       _viewerCacheKey,
@@ -280,6 +301,25 @@ class UserService {
     );
   }
 
+  /// Updates the authenticated user's profile bio and patches cached profiles.
+  static Future<String> updateUserBio(
+    String about, {
+    int? userId,
+    String? username,
+  }) async {
+    final resp = await _callUpdateUserOptions(about: about);
+    final savedBio = resp.hasAbout() ? resp.about : about;
+    final resolvedUserId = (userId != null && userId > 0)
+        ? userId
+        : await getCachedUserId();
+    await patchCachedProfileBio(
+      about: savedBio,
+      userId: resolvedUserId,
+      username: username,
+    );
+    return savedBio;
+  }
+
   /// Fetches a user profile by [userId] or [username] with 30m caching and SWR.
   static Future<UserProfile?> getUserProfile({
     int? userId,
@@ -294,7 +334,7 @@ class UserService {
       return null;
     }
 
-    final key = _profileKey(userId: userId, username: trimmedName);
+    final key = profileCacheKey(userId: userId, username: trimmedName);
     try {
       return await SwrCache.getOrFetchModel<pb_user.UserProfile, UserProfile>(
         namespace: CacheNamespace.userProfile,
@@ -339,22 +379,13 @@ class UserService {
       res = await UserApi.toggleFollow(userId, token);
     }
 
-    final patched = await CacheStore.instance.patchProto(
-      CacheNamespace.userProfile,
-      _profileKey(userId: userId),
-      pb_user.UserProfile.fromBuffer,
-      (pbCurrent) => UserProfile.fromProto(
-        pbCurrent,
-      ).copyWith(isFollowing: res.isFollowing).toProto(),
+    await patchCachedProfile(
+      userId: userId,
+      patcher: (current) {
+        if (current.isFollowing == res.isFollowing) return null;
+        return current.deepCopy()..isFollowing = res.isFollowing;
+      },
     );
-    if (patched != null && patched.name.trim().isNotEmpty) {
-      await CacheStore.instance.patchProto(
-        CacheNamespace.userProfile,
-        _profileKey(username: patched.name),
-        pb_user.UserProfile.fromBuffer,
-        (_) => patched,
-      );
-    }
 
     return res.isFollowing;
   }

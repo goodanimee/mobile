@@ -37,6 +37,7 @@ void main() {
           bool? restrictMessagesToFollowing,
           String? timezone,
           int? activityMergeTime,
+          String? about,
           required String token,
         }) async {
           calls.add((

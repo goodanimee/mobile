@@ -170,6 +170,7 @@ class UserApi {
     bool? restrictMessagesToFollowing,
     String? timezone,
     int? activityMergeTime,
+    String? about,
     required String token,
   }) {
     final request = UpdateUserOptionsRequest();
@@ -196,6 +197,9 @@ class UserApi {
     }
     if (activityMergeTime != null) {
       request.activityMergeTime = activityMergeTime;
+    }
+    if (about != null) {
+      request.about = about;
     }
     return FfiCore.callProto(
       'UpdateUserOptions',

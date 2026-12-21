@@ -52,12 +52,17 @@ class CacheStore {
   CacheStore._();
 
   final Map<CacheNamespace, LinkedHashMap<String, _L1Entry>> _l1 = {};
+  final Map<String, int> _entryVersions = <String, int>{};
   final Map<String, ({Future<dynamic> future})> _inFlight = {};
   final Set<Future<void>> _pendingDiskWrites = <Future<void>>{};
   final Set<VoidCallback> _clearHooks = <VoidCallback>{};
   Directory? _overrideDir;
   Directory? _resolvedDir;
   int _clearEpoch = 0;
+
+  /// Disables L2 disk I/O so widget tests run deterministically in L1 memory.
+  @visibleForTesting
+  bool disableDiskForTesting = false;
 
   /// Clock source used for freshness checks and timestamps.
   @visibleForTesting
@@ -68,6 +73,12 @@ class CacheStore {
 
   /// Monotonic counter incremented on every [clearAll] call.
   int get clearEpoch => _clearEpoch;
+
+  String _versionKey(CacheNamespace ns, String key) => '${ns.name}:$key';
+
+  /// Returns the monotonic mutation version for [key] in [ns].
+  int entryVersion(CacheNamespace ns, String key) =>
+      _entryVersions[_versionKey(ns, key)] ?? 0;
 
   /// Overrides the root cache directory for unit tests.
   @visibleForTesting
@@ -90,10 +101,12 @@ class CacheStore {
   @visibleForTesting
   void resetForTesting() {
     _l1.clear();
+    _entryVersions.clear();
     _inFlight.clear();
     _clearHooks.clear();
     _resolvedDir = null;
     _clearEpoch = 0;
+    disableDiskForTesting = false;
     clock = DateTime.now;
   }
 
@@ -156,6 +169,7 @@ class CacheStore {
     final epoch = expectedEpoch ?? _clearEpoch;
     if (epoch != _clearEpoch) return Future<void>.value();
 
+    _entryVersions[_versionKey(ns, key)] = entryVersion(ns, key) + 1;
     final updatedAt = now ?? clock();
     _putL1(ns, key, _L1Entry(bytes, updatedAt));
 
@@ -268,6 +282,7 @@ class CacheStore {
 
   /// Deletes the cached entry for [key] in [ns] from L1 and L2.
   Future<void> delete(CacheNamespace ns, String key) async {
+    _entryVersions[_versionKey(ns, key)] = entryVersion(ns, key) + 1;
     _l1[ns]?.remove(key);
     final file = await _fileForKey(ns, key);
     if (file != null) {
@@ -304,8 +319,15 @@ class CacheStore {
     _clearEpoch++;
     if (preserveNamespaces.isEmpty) {
       _l1.clear();
+      _entryVersions.clear();
     } else {
       _l1.removeWhere((ns, _) => !preserveNamespaces.contains(ns));
+      final preservedPrefixes = preserveNamespaces
+          .map((ns) => '${ns.name}:')
+          .toList();
+      _entryVersions.removeWhere(
+        (key, _) => !preservedPrefixes.any(key.startsWith),
+      );
     }
     _inFlight.clear();
     for (final hook in _clearHooks.toList()) {
@@ -354,6 +376,7 @@ class CacheStore {
   }
 
   Future<Directory?> _resolveRootDir() async {
+    if (disableDiskForTesting) return null;
     if (_overrideDir != null) {
       return Directory('${_overrideDir!.path}/$_rootDirName');
     }

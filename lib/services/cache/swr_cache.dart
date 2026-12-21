@@ -92,18 +92,24 @@ class SwrCache {
       CacheStore.instance.registerClearHook(clearHook);
     }
 
-    Future<TResult> fetchAndCache() {
+    Future<({TResult result, bool isStale})> fetchAndCache() {
       return CacheStore.instance.singleflight(singleflightKey, () async {
         final epoch = CacheStore.instance.clearEpoch;
+        final entryVersion = CacheStore.instance.entryVersion(namespace, key);
         final token = await AuthService.getRawToken() ?? '';
         final pair = await fetchPair(token);
-        await CacheStore.instance.writeProto(
-          namespace,
-          key,
-          pair.proto,
-          expectedEpoch: epoch,
-        );
-        return pair.result;
+        final isStale =
+            epoch != CacheStore.instance.clearEpoch ||
+            CacheStore.instance.entryVersion(namespace, key) != entryVersion;
+        if (!isStale) {
+          await CacheStore.instance.writeProto(
+            namespace,
+            key,
+            pair.proto,
+            expectedEpoch: epoch,
+          );
+        }
+        return (result: pair.result, isStale: isStale);
       });
     }
 
@@ -117,16 +123,29 @@ class SwrCache {
         final value = fromProto(cached.value);
         if (!cached.isFresh && RateLimitGuard.canRunBackgroundRefresh()) {
           unawaited(
-            fetchAndCache().then(
-              (fresh) => onBackgroundUpdated?.call(fresh),
-              onError: (Object error) => onBackgroundError?.call(error),
-            ),
+            fetchAndCache().then((outcome) {
+              if (!outcome.isStale) {
+                onBackgroundUpdated?.call(outcome.result);
+              }
+            }, onError: (Object error) => onBackgroundError?.call(error)),
           );
         }
         return value;
       }
     }
 
-    return fetchAndCache();
+    final outcome = await fetchAndCache();
+    if (outcome.isStale) {
+      final fresher = await CacheStore.instance.readProto(
+        namespace,
+        key,
+        decoder,
+      );
+      if (fresher != null) {
+        return fromProto(fresher.value);
+      }
+      return (await fetchAndCache()).result;
+    }
+    return outcome.result;
   }
 }

@@ -264,6 +264,7 @@ void main() {
               bool? restrictMessagesToFollowing,
               String? timezone,
               int? activityMergeTime,
+              String? about,
               required String token,
             }) async {
               sentTimezone = timezone;
@@ -287,6 +288,7 @@ void main() {
               bool? restrictMessagesToFollowing,
               String? timezone,
               int? activityMergeTime,
+              String? about,
               required String token,
             }) async {
               throw Exception('network failure');
@@ -348,6 +350,7 @@ void main() {
               bool? restrictMessagesToFollowing,
               String? timezone,
               int? activityMergeTime,
+              String? about,
               required String token,
             }) async {
               sentMerge = activityMergeTime;
@@ -373,6 +376,7 @@ void main() {
               bool? restrictMessagesToFollowing,
               String? timezone,
               int? activityMergeTime,
+              String? about,
               required String token,
             }) async {
               throw Exception('network failure');
@@ -412,6 +416,7 @@ void main() {
             bool? restrictMessagesToFollowing,
             String? timezone,
             int? activityMergeTime,
+            String? about,
             required String token,
           }) async {
             return UpdateUserOptionsResponse(
@@ -453,6 +458,7 @@ void main() {
             bool? restrictMessagesToFollowing,
             String? timezone,
             int? activityMergeTime,
+            String? about,
             required String token,
           }) async {
             syncedTimezone = timezone;

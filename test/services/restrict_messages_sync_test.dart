@@ -170,6 +170,7 @@ void main() {
               bool? restrictMessagesToFollowing,
               String? timezone,
               int? activityMergeTime,
+              String? about,
               required String token,
             }) async => UpdateUserOptionsResponse(
               restrictMessagesToFollowing: restrictMessagesToFollowing ?? false,
@@ -241,6 +242,7 @@ void main() {
               bool? restrictMessagesToFollowing,
               String? timezone,
               int? activityMergeTime,
+              String? about,
               required String token,
             }) async {
               syncedValues.add(restrictMessagesToFollowing);

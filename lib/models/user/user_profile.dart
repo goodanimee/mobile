@@ -8,7 +8,7 @@ class UserProfile {
   /// User display name.
   final String name;
 
-  /// User bio in HTML format.
+  /// User bio in Markdown format.
   final String about;
 
   /// Large avatar image URL.
