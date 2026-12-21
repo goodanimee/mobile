@@ -65,6 +65,58 @@ func (x *ViewerAvatar) GetMedium() string {
 	return ""
 }
 
+type NotificationOption struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Type          string                 `protobuf:"bytes,1,opt,name=type,proto3" json:"type,omitempty"`
+	Enabled       bool                   `protobuf:"varint,2,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NotificationOption) Reset() {
+	*x = NotificationOption{}
+	mi := &file_viewer_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NotificationOption) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NotificationOption) ProtoMessage() {}
+
+func (x *NotificationOption) ProtoReflect() protoreflect.Message {
+	mi := &file_viewer_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NotificationOption.ProtoReflect.Descriptor instead.
+func (*NotificationOption) Descriptor() ([]byte, []int) {
+	return file_viewer_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *NotificationOption) GetType() string {
+	if x != nil {
+		return x.Type
+	}
+	return ""
+}
+
+func (x *NotificationOption) GetEnabled() bool {
+	if x != nil {
+		return x.Enabled
+	}
+	return false
+}
+
 type Viewer struct {
 	state                       protoimpl.MessageState `protogen:"open.v1"`
 	Id                          int32                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -83,13 +135,15 @@ type Viewer struct {
 	Privacy                     string                 `protobuf:"bytes,14,opt,name=privacy,proto3" json:"privacy,omitempty"`
 	Timezone                    string                 `protobuf:"bytes,15,opt,name=timezone,proto3" json:"timezone,omitempty"`
 	ActivityMergeTime           *int32                 `protobuf:"varint,16,opt,name=activity_merge_time,json=activityMergeTime,proto3,oneof" json:"activity_merge_time,omitempty"`
+	AiringNotifications         *bool                  `protobuf:"varint,17,opt,name=airing_notifications,json=airingNotifications,proto3,oneof" json:"airing_notifications,omitempty"`
+	NotificationOptions         []*NotificationOption  `protobuf:"bytes,18,rep,name=notification_options,json=notificationOptions,proto3" json:"notification_options,omitempty"`
 	unknownFields               protoimpl.UnknownFields
 	sizeCache                   protoimpl.SizeCache
 }
 
 func (x *Viewer) Reset() {
 	*x = Viewer{}
-	mi := &file_viewer_proto_msgTypes[1]
+	mi := &file_viewer_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -101,7 +155,7 @@ func (x *Viewer) String() string {
 func (*Viewer) ProtoMessage() {}
 
 func (x *Viewer) ProtoReflect() protoreflect.Message {
-	mi := &file_viewer_proto_msgTypes[1]
+	mi := &file_viewer_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -114,7 +168,7 @@ func (x *Viewer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Viewer.ProtoReflect.Descriptor instead.
 func (*Viewer) Descriptor() ([]byte, []int) {
-	return file_viewer_proto_rawDescGZIP(), []int{1}
+	return file_viewer_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *Viewer) GetId() int32 {
@@ -229,13 +283,30 @@ func (x *Viewer) GetActivityMergeTime() int32 {
 	return 0
 }
 
+func (x *Viewer) GetAiringNotifications() bool {
+	if x != nil && x.AiringNotifications != nil {
+		return *x.AiringNotifications
+	}
+	return false
+}
+
+func (x *Viewer) GetNotificationOptions() []*NotificationOption {
+	if x != nil {
+		return x.NotificationOptions
+	}
+	return nil
+}
+
 var File_viewer_proto protoreflect.FileDescriptor
 
 const file_viewer_proto_rawDesc = "" +
 	"\n" +
 	"\fviewer.proto\x12\tgoodanime\"&\n" +
 	"\fViewerAvatar\x12\x16\n" +
-	"\x06medium\x18\x01 \x01(\tR\x06medium\"\xe7\x05\n" +
+	"\x06medium\x18\x01 \x01(\tR\x06medium\"B\n" +
+	"\x12NotificationOption\x12\x12\n" +
+	"\x04type\x18\x01 \x01(\tR\x04type\x12\x18\n" +
+	"\aenabled\x18\x02 \x01(\bR\aenabled\"\x8a\a\n" +
 	"\x06Viewer\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x05R\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1d\n" +
@@ -254,8 +325,11 @@ const file_viewer_proto_rawDesc = "" +
 	"\x1erestrict_messages_to_following\x18\r \x01(\bR\x1brestrictMessagesToFollowing\x12\x18\n" +
 	"\aprivacy\x18\x0e \x01(\tR\aprivacy\x12\x1a\n" +
 	"\btimezone\x18\x0f \x01(\tR\btimezone\x123\n" +
-	"\x13activity_merge_time\x18\x10 \x01(\x05H\x00R\x11activityMergeTime\x88\x01\x01B\x16\n" +
-	"\x14_activity_merge_timeB\x19Z\x17goodanime/backend/protob\x06proto3"
+	"\x13activity_merge_time\x18\x10 \x01(\x05H\x00R\x11activityMergeTime\x88\x01\x01\x126\n" +
+	"\x14airing_notifications\x18\x11 \x01(\bH\x01R\x13airingNotifications\x88\x01\x01\x12P\n" +
+	"\x14notification_options\x18\x12 \x03(\v2\x1d.goodanime.NotificationOptionR\x13notificationOptionsB\x16\n" +
+	"\x14_activity_merge_timeB\x17\n" +
+	"\x15_airing_notificationsB\x19Z\x17goodanime/backend/protob\x06proto3"
 
 var (
 	file_viewer_proto_rawDescOnce sync.Once
@@ -269,18 +343,20 @@ func file_viewer_proto_rawDescGZIP() []byte {
 	return file_viewer_proto_rawDescData
 }
 
-var file_viewer_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_viewer_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_viewer_proto_goTypes = []any{
-	(*ViewerAvatar)(nil), // 0: goodanime.ViewerAvatar
-	(*Viewer)(nil),       // 1: goodanime.Viewer
+	(*ViewerAvatar)(nil),       // 0: goodanime.ViewerAvatar
+	(*NotificationOption)(nil), // 1: goodanime.NotificationOption
+	(*Viewer)(nil),             // 2: goodanime.Viewer
 }
 var file_viewer_proto_depIdxs = []int32{
 	0, // 0: goodanime.Viewer.avatar:type_name -> goodanime.ViewerAvatar
-	1, // [1:1] is the sub-list for method output_type
-	1, // [1:1] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	1, // 1: goodanime.Viewer.notification_options:type_name -> goodanime.NotificationOption
+	2, // [2:2] is the sub-list for method output_type
+	2, // [2:2] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_viewer_proto_init() }
@@ -288,14 +364,14 @@ func file_viewer_proto_init() {
 	if File_viewer_proto != nil {
 		return
 	}
-	file_viewer_proto_msgTypes[1].OneofWrappers = []any{}
+	file_viewer_proto_msgTypes[2].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_viewer_proto_rawDesc), len(file_viewer_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

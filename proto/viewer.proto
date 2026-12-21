@@ -8,6 +8,11 @@ message ViewerAvatar {
   string medium = 1;
 }
 
+message NotificationOption {
+  string type = 1;
+  bool enabled = 2;
+}
+
 message Viewer {
   int32 id = 1;
   string name = 2;
@@ -25,4 +30,6 @@ message Viewer {
   string privacy = 14;
   string timezone = 15;
   optional int32 activity_merge_time = 16;
+  optional bool airing_notifications = 17;
+  repeated NotificationOption notification_options = 18;
 }

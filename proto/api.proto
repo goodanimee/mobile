@@ -644,6 +644,8 @@ message UpdateUserOptionsRequest {
   optional string timezone = 7;
   optional int32 activity_merge_time = 8;
   optional string about = 9;
+  optional bool airing_notifications = 10;
+  repeated NotificationOption notification_options = 11;
 }
 
 message UpdateUserOptionsResponse {
@@ -657,6 +659,8 @@ message UpdateUserOptionsResponse {
   optional string timezone = 8;
   optional int32 activity_merge_time = 9;
   optional string about = 10;
+  optional bool airing_notifications = 11;
+  repeated NotificationOption notification_options = 12;
 }
 
 

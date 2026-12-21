@@ -73,6 +73,75 @@ class ViewerAvatar extends $pb.GeneratedMessage {
   void clearMedium() => $_clearField(1);
 }
 
+class NotificationOption extends $pb.GeneratedMessage {
+  factory NotificationOption({
+    $core.String? type,
+    $core.bool? enabled,
+  }) {
+    final result = NotificationOption._();
+    if (type != null) result.type = type;
+    if (enabled != null) result.enabled = enabled;
+    return result;
+  }
+
+  NotificationOption._();
+
+  factory NotificationOption.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      NotificationOption()..mergeFromBuffer(data, registry);
+  factory NotificationOption.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      NotificationOption()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'NotificationOption',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'goodanime'),
+      createEmptyInstance: NotificationOption.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'type')
+    ..aOB(2, _omitFieldNames ? '' : 'enabled')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  NotificationOption clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  NotificationOption copyWith(void Function(NotificationOption) updates) =>
+      super.copyWith((message) => updates(message as NotificationOption))
+          as NotificationOption;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use NotificationOption() / NotificationOption.new instead')
+  static NotificationOption create() => NotificationOption._();
+  static $pb.GeneratedMessage $_createMessage() => NotificationOption._();
+  @$core.override
+  NotificationOption createEmptyInstance() => NotificationOption._();
+  @$core.pragma('dart2js:noInline')
+  static NotificationOption getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<NotificationOption>(
+          NotificationOption.$_createMessage);
+  static NotificationOption? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get type => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set type($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasType() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearType() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.bool get enabled => $_getBF(1);
+  @$pb.TagNumber(2)
+  set enabled($core.bool value) => $_setBool(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasEnabled() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearEnabled() => $_clearField(2);
+}
+
 class Viewer extends $pb.GeneratedMessage {
   factory Viewer({
     $core.int? id,
@@ -91,6 +160,8 @@ class Viewer extends $pb.GeneratedMessage {
     $core.String? privacy,
     $core.String? timezone,
     $core.int? activityMergeTime,
+    $core.bool? airingNotifications,
+    $core.Iterable<NotificationOption>? notificationOptions,
   }) {
     final result = Viewer._();
     if (id != null) result.id = id;
@@ -116,6 +187,10 @@ class Viewer extends $pb.GeneratedMessage {
     if (privacy != null) result.privacy = privacy;
     if (timezone != null) result.timezone = timezone;
     if (activityMergeTime != null) result.activityMergeTime = activityMergeTime;
+    if (airingNotifications != null)
+      result.airingNotifications = airingNotifications;
+    if (notificationOptions != null)
+      result.notificationOptions.addAll(notificationOptions);
     return result;
   }
 
@@ -149,6 +224,9 @@ class Viewer extends $pb.GeneratedMessage {
     ..aOS(14, _omitFieldNames ? '' : 'privacy')
     ..aOS(15, _omitFieldNames ? '' : 'timezone')
     ..aI(16, _omitFieldNames ? '' : 'activityMergeTime')
+    ..aOB(17, _omitFieldNames ? '' : 'airingNotifications')
+    ..pPM<NotificationOption>(18, _omitFieldNames ? '' : 'notificationOptions',
+        subBuilder: NotificationOption.$_createMessage)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -304,6 +382,18 @@ class Viewer extends $pb.GeneratedMessage {
   $core.bool hasActivityMergeTime() => $_has(15);
   @$pb.TagNumber(16)
   void clearActivityMergeTime() => $_clearField(16);
+
+  @$pb.TagNumber(17)
+  $core.bool get airingNotifications => $_getBF(16);
+  @$pb.TagNumber(17)
+  set airingNotifications($core.bool value) => $_setBool(16, value);
+  @$pb.TagNumber(17)
+  $core.bool hasAiringNotifications() => $_has(16);
+  @$pb.TagNumber(17)
+  void clearAiringNotifications() => $_clearField(17);
+
+  @$pb.TagNumber(18)
+  $pb.PbList<NotificationOption> get notificationOptions => $_getList(17);
 }
 
 const $core.bool _omitFieldNames =

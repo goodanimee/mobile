@@ -8429,6 +8429,8 @@ class UpdateUserOptionsRequest extends $pb.GeneratedMessage {
     $core.String? timezone,
     $core.int? activityMergeTime,
     $core.String? about,
+    $core.bool? airingNotifications,
+    $core.Iterable<$1.NotificationOption>? notificationOptions,
   }) {
     final result = UpdateUserOptionsRequest._();
     if (titleLanguage != null) result.titleLanguage = titleLanguage;
@@ -8444,6 +8446,10 @@ class UpdateUserOptionsRequest extends $pb.GeneratedMessage {
     if (timezone != null) result.timezone = timezone;
     if (activityMergeTime != null) result.activityMergeTime = activityMergeTime;
     if (about != null) result.about = about;
+    if (airingNotifications != null)
+      result.airingNotifications = airingNotifications;
+    if (notificationOptions != null)
+      result.notificationOptions.addAll(notificationOptions);
     return result;
   }
 
@@ -8469,6 +8475,10 @@ class UpdateUserOptionsRequest extends $pb.GeneratedMessage {
     ..aOS(7, _omitFieldNames ? '' : 'timezone')
     ..aI(8, _omitFieldNames ? '' : 'activityMergeTime')
     ..aOS(9, _omitFieldNames ? '' : 'about')
+    ..aOB(10, _omitFieldNames ? '' : 'airingNotifications')
+    ..pPM<$1.NotificationOption>(
+        11, _omitFieldNames ? '' : 'notificationOptions',
+        subBuilder: $1.NotificationOption.$_createMessage)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -8576,6 +8586,18 @@ class UpdateUserOptionsRequest extends $pb.GeneratedMessage {
   $core.bool hasAbout() => $_has(8);
   @$pb.TagNumber(9)
   void clearAbout() => $_clearField(9);
+
+  @$pb.TagNumber(10)
+  $core.bool get airingNotifications => $_getBF(9);
+  @$pb.TagNumber(10)
+  set airingNotifications($core.bool value) => $_setBool(9, value);
+  @$pb.TagNumber(10)
+  $core.bool hasAiringNotifications() => $_has(9);
+  @$pb.TagNumber(10)
+  void clearAiringNotifications() => $_clearField(10);
+
+  @$pb.TagNumber(11)
+  $pb.PbList<$1.NotificationOption> get notificationOptions => $_getList(10);
 }
 
 class UpdateUserOptionsResponse extends $pb.GeneratedMessage {
@@ -8590,6 +8612,8 @@ class UpdateUserOptionsResponse extends $pb.GeneratedMessage {
     $core.String? timezone,
     $core.int? activityMergeTime,
     $core.String? about,
+    $core.bool? airingNotifications,
+    $core.Iterable<$1.NotificationOption>? notificationOptions,
   }) {
     final result = UpdateUserOptionsResponse._();
     if (titleLanguage != null) result.titleLanguage = titleLanguage;
@@ -8606,6 +8630,10 @@ class UpdateUserOptionsResponse extends $pb.GeneratedMessage {
     if (timezone != null) result.timezone = timezone;
     if (activityMergeTime != null) result.activityMergeTime = activityMergeTime;
     if (about != null) result.about = about;
+    if (airingNotifications != null)
+      result.airingNotifications = airingNotifications;
+    if (notificationOptions != null)
+      result.notificationOptions.addAll(notificationOptions);
     return result;
   }
 
@@ -8632,6 +8660,10 @@ class UpdateUserOptionsResponse extends $pb.GeneratedMessage {
     ..aOS(8, _omitFieldNames ? '' : 'timezone')
     ..aI(9, _omitFieldNames ? '' : 'activityMergeTime')
     ..aOS(10, _omitFieldNames ? '' : 'about')
+    ..aOB(11, _omitFieldNames ? '' : 'airingNotifications')
+    ..pPM<$1.NotificationOption>(
+        12, _omitFieldNames ? '' : 'notificationOptions',
+        subBuilder: $1.NotificationOption.$_createMessage)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -8749,6 +8781,18 @@ class UpdateUserOptionsResponse extends $pb.GeneratedMessage {
   $core.bool hasAbout() => $_has(9);
   @$pb.TagNumber(10)
   void clearAbout() => $_clearField(10);
+
+  @$pb.TagNumber(11)
+  $core.bool get airingNotifications => $_getBF(10);
+  @$pb.TagNumber(11)
+  set airingNotifications($core.bool value) => $_setBool(10, value);
+  @$pb.TagNumber(11)
+  $core.bool hasAiringNotifications() => $_has(10);
+  @$pb.TagNumber(11)
+  void clearAiringNotifications() => $_clearField(11);
+
+  @$pb.TagNumber(12)
+  $pb.PbList<$1.NotificationOption> get notificationOptions => $_getList(11);
 }
 
 const $core.bool _omitFieldNames =

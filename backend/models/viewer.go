@@ -47,20 +47,51 @@ func (v *Viewer) ToProto() *pb.Viewer {
 			mergeTime := *v.Options.ActivityMergeTime
 			res.ActivityMergeTime = &mergeTime
 		}
+		if v.Options.AiringNotifications != nil {
+			airing := *v.Options.AiringNotifications
+			res.AiringNotifications = &airing
+		}
+		res.NotificationOptions = NotificationOptionsToProto(v.Options.NotificationOptions)
+	}
+	return res
+}
+
+// NotificationOption represents a notification preference entry on AniList.
+type NotificationOption struct {
+	Type    string `json:"type"`
+	Enabled bool   `json:"enabled"`
+}
+
+// NotificationOptionsToProto converts notification options to protobuf messages, skipping empty types.
+func NotificationOptionsToProto(opts []NotificationOption) []*pb.NotificationOption {
+	if len(opts) == 0 {
+		return nil
+	}
+	res := make([]*pb.NotificationOption, 0, len(opts))
+	for _, opt := range opts {
+		if opt.Type == "" {
+			continue
+		}
+		res = append(res, &pb.NotificationOption{
+			Type:    opt.Type,
+			Enabled: opt.Enabled,
+		})
 	}
 	return res
 }
 
 // ViewerOptions represents general user options on AniList.
 type ViewerOptions struct {
-	TitleLanguage               string  `json:"titleLanguage"`
-	StaffNameLanguage           string  `json:"staffNameLanguage"`
-	DisplayAdultContent         bool    `json:"displayAdultContent"`
-	IncludeAdultContentInSearch bool    `json:"includeAdultContentInSearch"`
-	DisplayAdultActivities      bool    `json:"displayAdultActivities"`
-	RestrictMessagesToFollowing bool    `json:"restrictMessagesToFollowing"`
-	Timezone                    *string `json:"timezone"`
-	ActivityMergeTime           *int32  `json:"activityMergeTime"`
+	TitleLanguage               string               `json:"titleLanguage"`
+	StaffNameLanguage           string               `json:"staffNameLanguage"`
+	DisplayAdultContent         bool                 `json:"displayAdultContent"`
+	IncludeAdultContentInSearch bool                 `json:"includeAdultContentInSearch"`
+	DisplayAdultActivities      bool                 `json:"displayAdultActivities"`
+	RestrictMessagesToFollowing bool                 `json:"restrictMessagesToFollowing"`
+	AiringNotifications         *bool                `json:"airingNotifications"`
+	NotificationOptions         []NotificationOption `json:"notificationOptions"`
+	Timezone                    *string              `json:"timezone"`
+	ActivityMergeTime           *int32               `json:"activityMergeTime"`
 }
 
 // MediaListTypeOptions represents custom lists and settings for anime or manga

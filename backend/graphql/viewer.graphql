@@ -15,6 +15,11 @@ query Viewer {
       includeAdultContentInSearch
       displayAdultActivities
       restrictMessagesToFollowing
+      airingNotifications
+      notificationOptions {
+        type
+        enabled
+      }
       timezone
       activityMergeTime
     }
