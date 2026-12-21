@@ -314,4 +314,24 @@ class AppNavigation {
       ),
     );
   }
+
+  /// Navigates to the full-screen editor for the authenticated user's profile bio.
+  static Future<String?> toBioEditor(
+    BuildContext context, {
+    required String initialBio,
+    int? userId,
+    String? username,
+  }) async {
+    return Navigator.push<String>(
+      context,
+      _buildPageRoute<String>(
+        ActivityComposerPage(
+          mode: ActivityComposerMode.bio,
+          initialBio: initialBio,
+          userId: userId,
+          username: username,
+        ),
+      ),
+    );
+  }
 }

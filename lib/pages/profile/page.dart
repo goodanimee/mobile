@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/components/feedback/feedback.dart';
 import 'package:goodanime/components/navigation/navigation.dart';
-import 'package:goodanime/models/activity/activity.dart';
 import 'package:goodanime/models/user/user.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -22,6 +21,7 @@ import 'tabs/social_tab.dart';
 import 'tabs/statistics_tab.dart';
 import 'widgets/profile_fab.dart';
 import 'widgets/profile_header.dart';
+import 'widgets/profile_page_helpers.dart';
 import 'widgets/profile_sticky_header.dart';
 
 /// A page displaying a user profile, social stats, and activity.
@@ -83,28 +83,12 @@ class ProfilePage extends StatefulWidget {
   State<ProfilePage> createState() => _ProfilePageState();
 }
 
-class _ProfileTabCache {
-  UserActivityPage? activitiesPage;
-  UserFavourites? favourites;
-  SocialUserPage? followingPage;
-  SocialUserPage? followersPage;
-  UserStatistics? statistics;
-
-  void clear() {
-    activitiesPage = null;
-    favourites = null;
-    followingPage = null;
-    followersPage = null;
-    statistics = null;
-  }
-}
-
 class _ProfilePageState extends State<ProfilePage> {
   final _scrollController = ScrollController();
   final GlobalKey<ProfileActivityTabState> _activityTabKey =
       GlobalKey<ProfileActivityTabState>();
   final RateLimitRetryRunner _retryRunner = RateLimitRetryRunner();
-  final _ProfileTabCache _tabCache = _ProfileTabCache();
+  final ProfileTabCache _tabCache = ProfileTabCache();
 
   UserProfile? _profile;
   int? _viewerId;
@@ -116,8 +100,10 @@ class _ProfilePageState extends State<ProfilePage> {
   int _selectedTabIndex = 0;
   int _previousTabIndex = 0;
   int _refreshTrigger = 0;
+  int _profileLoadGeneration = 0;
   String? _error;
 
+  /// Initializes tab state, listeners, and triggers the initial profile load.
   @override
   void initState() {
     super.initState();
@@ -136,6 +122,7 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
+  /// Releases listeners, retry timers, and the scroll controller.
   @override
   void dispose() {
     AppSettingsService.displayLanguageListenable.removeListener(
@@ -155,11 +142,13 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
+  /// Reloads the profile when the target user or initial tab changes.
   @override
   void didUpdateWidget(ProfilePage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.userId != widget.userId ||
         oldWidget.username != widget.username) {
+      _profileLoadGeneration++;
       _retryRunner.cancel();
       _profile = null;
       _tabCache.clear();
@@ -179,6 +168,7 @@ class _ProfilePageState extends State<ProfilePage> {
     int? userId,
     String? username,
     bool forceRefresh = false,
+    required int loadGeneration,
   }) {
     if (widget.fetchProfileOverride != null) {
       return widget.fetchProfileOverride!(
@@ -192,7 +182,7 @@ class _ProfilePageState extends State<ProfilePage> {
       username: username,
       forceRefresh: forceRefresh,
       onBackgroundUpdated: (fresh) {
-        if (!mounted) return;
+        if (!mounted || loadGeneration != _profileLoadGeneration) return;
         setState(() {
           _profile = fresh;
           _isLoading = false;
@@ -201,7 +191,7 @@ class _ProfilePageState extends State<ProfilePage> {
         _notifyQuickNav();
       },
       onBackgroundError: (error) {
-        if (!mounted) return;
+        if (!mounted || loadGeneration != _profileLoadGeneration) return;
         if (error is RateLimitException) {
           AppNavigation.showRateLimitToast();
         }
@@ -210,6 +200,7 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _loadProfile({bool forceRefresh = false}) async {
+    final loadGeneration = ++_profileLoadGeneration;
     _retryRunner.cancel();
 
     if (_profile == null) {
@@ -231,13 +222,16 @@ class _ProfilePageState extends State<ProfilePage> {
         viewerId = await (widget.fetchViewerIdOverride != null
             ? widget.fetchViewerIdOverride!()
             : UserService.getUserId());
+        if (loadGeneration != _profileLoadGeneration) return;
         if (viewerId == null) {
           throw AuthExpiredException();
         }
         profile = await _fetchProfile(
           userId: viewerId,
           forceRefresh: forceRefresh,
+          loadGeneration: loadGeneration,
         );
+        if (loadGeneration != _profileLoadGeneration) return;
         _isSelf = true;
       } else {
         try {
@@ -247,11 +241,14 @@ class _ProfilePageState extends State<ProfilePage> {
         } catch (_) {
           viewerId = await UserService.getCachedUserId();
         }
+        if (loadGeneration != _profileLoadGeneration) return;
         profile = await _fetchProfile(
           userId: widget.userId,
           username: widget.username,
           forceRefresh: forceRefresh,
+          loadGeneration: loadGeneration,
         );
+        if (loadGeneration != _profileLoadGeneration) return;
         _isSelf = viewerId != null && profile != null && profile.id == viewerId;
       }
 
@@ -259,30 +256,26 @@ class _ProfilePageState extends State<ProfilePage> {
         throw Exception('Failed to load profile');
       }
 
-      if (mounted) {
-        setState(() {
-          _profile = profile;
-          _viewerId = viewerId;
-          _isLoading = false;
-          _error = null;
-          if (forceRefresh) {
-            _tabCache.clear();
-            _refreshTrigger++;
-          }
-        });
-        _notifyQuickNav();
-      }
+      if (!mounted || loadGeneration != _profileLoadGeneration) return;
+      setState(() {
+        _profile = profile;
+        _viewerId = viewerId;
+        _isLoading = false;
+        _error = null;
+        if (forceRefresh) {
+          _tabCache.clear();
+          _refreshTrigger++;
+        }
+      });
+      _notifyQuickNav();
     } on AuthExpiredException {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Session expired. Please sign in again.'),
-          ),
-        );
-        await _handleSignOut();
-      }
+      if (!mounted || loadGeneration != _profileLoadGeneration) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Session expired. Please sign in again.')),
+      );
+      await _handleSignOut();
     } on RateLimitException catch (e) {
-      if (!mounted) return;
+      if (!mounted || loadGeneration != _profileLoadGeneration) return;
       if (_profile != null) {
         setState(() {
           _isLoading = false;
@@ -305,7 +298,7 @@ class _ProfilePageState extends State<ProfilePage> {
         );
       }
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || loadGeneration != _profileLoadGeneration) return;
       if (_profile != null) {
         setState(() => _isLoading = false);
         return;
@@ -320,6 +313,7 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<void> _handleToggleFollow() async {
     if (_profile == null || _isFollowLoading) return;
 
+    final loadGeneration = _profileLoadGeneration;
     final previousProfile = _profile!;
     final targetFollowing = !previousProfile.isFollowing;
     final targetFollowersCount = targetFollowing
@@ -340,30 +334,27 @@ class _ProfilePageState extends State<ProfilePage> {
       final serverFollowing = await UserService.toggleFollow(
         previousProfile.id,
       );
-      if (mounted) {
-        setState(() {
-          _profile = _profile?.copyWith(isFollowing: serverFollowing);
-          _isFollowLoading = false;
-        });
-      }
+      if (!mounted || loadGeneration != _profileLoadGeneration) return;
+      setState(() {
+        _profile = _profile?.copyWith(isFollowing: serverFollowing);
+        _isFollowLoading = false;
+      });
     } on RateLimitException {
-      if (mounted) {
-        setState(() {
-          _profile = previousProfile;
-          _isFollowLoading = false;
-        });
-        AppNavigation.showRateLimitToast();
-      }
+      if (!mounted || loadGeneration != _profileLoadGeneration) return;
+      setState(() {
+        _profile = previousProfile;
+        _isFollowLoading = false;
+      });
+      AppNavigation.showRateLimitToast();
     } catch (e) {
-      if (mounted) {
-        setState(() {
-          _profile = previousProfile;
-          _isFollowLoading = false;
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to update follow status: $e')),
-        );
-      }
+      if (!mounted || loadGeneration != _profileLoadGeneration) return;
+      setState(() {
+        _profile = previousProfile;
+        _isFollowLoading = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to update follow status: $e')),
+      );
     }
   }
 
@@ -457,10 +448,6 @@ class _ProfilePageState extends State<ProfilePage> {
     _notifyQuickNav();
   }
 
-  void _openAnimeList() => _openMediaList('ANIME');
-
-  void _openMangaList() => _openMediaList('MANGA');
-
   void _openMediaList(String mediaType) {
     final profile = _profile;
     if (profile == null) return;
@@ -504,34 +491,32 @@ class _ProfilePageState extends State<ProfilePage> {
           onFavouritesChanged: (favs) => _tabCache.favourites = favs,
         ),
       ),
-      3 => SliverToBoxAdapter(
-        child: ProfileSocialTab(
-          userId: profile.id,
-          viewerId: _viewerId,
-          scrollController: _scrollController,
-          refreshTrigger: _refreshTrigger,
-          initialSegment: _socialSegment,
-          initialFollowingPage: _tabCache.followingPage,
-          initialFollowersPage: _tabCache.followersPage,
-          onSegmentChanged: (segment) => _socialSegment = segment,
-          onFollowingPageChanged: (page) => _tabCache.followingPage = page,
-          onFollowersPageChanged: (page) => _tabCache.followersPage = page,
-          onFollowToggle: (userId, isFollowing) {
-            if (_isSelf && _profile != null) {
-              final counts = SocialMathUtils.computeUpdatedFollowCounts(
-                currentFollowers: _profile!.followersCount,
-                currentFollowing: _profile!.followingCount,
-                nowFollowing: isFollowing,
-                isViewingOwnProfile: true,
+      3 => ProfileSocialTab(
+        userId: profile.id,
+        viewerId: _viewerId,
+        scrollController: _scrollController,
+        refreshTrigger: _refreshTrigger,
+        initialSegment: _socialSegment,
+        initialFollowingPage: _tabCache.followingPage,
+        initialFollowersPage: _tabCache.followersPage,
+        onSegmentChanged: (segment) => _socialSegment = segment,
+        onFollowingPageChanged: (page) => _tabCache.followingPage = page,
+        onFollowersPageChanged: (page) => _tabCache.followersPage = page,
+        onFollowToggle: (userId, isFollowing) {
+          if (_isSelf && _profile != null) {
+            final counts = SocialMathUtils.computeUpdatedFollowCounts(
+              currentFollowers: _profile!.followersCount,
+              currentFollowing: _profile!.followingCount,
+              nowFollowing: isFollowing,
+              isViewingOwnProfile: true,
+            );
+            setState(() {
+              _profile = _profile!.copyWith(
+                followingCount: counts.followingCount,
               );
-              setState(() {
-                _profile = _profile!.copyWith(
-                  followingCount: counts.followingCount,
-                );
-              });
-            }
-          },
-        ),
+            });
+          }
+        },
       ),
       4 => SliverToBoxAdapter(
         child: ProfileStatisticsTab(
@@ -544,35 +529,18 @@ class _ProfilePageState extends State<ProfilePage> {
       _ => SliverToBoxAdapter(
         child: ProfileInfoTab(
           profile: profile,
-          onOpenAnimeList: _openAnimeList,
-          onOpenMangaList: _openMangaList,
+          onOpenAnimeList: () => _openMediaList('ANIME'),
+          onOpenMangaList: () => _openMediaList('MANGA'),
+          onBioUpdated: _isSelf
+              ? (bio) {
+                  if (!mounted || _profile == null) return;
+                  _profileLoadGeneration++;
+                  setState(() => _profile = _profile!.copyWith(about: bio));
+                }
+              : null,
         ),
       ),
     };
-  }
-
-  Widget _wrapFallbackWithFloatingNav(
-    BuildContext context,
-    Widget child, {
-    required bool canPop,
-  }) {
-    if (!canPop) return child;
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        child,
-        Positioned.fill(
-          child: FloatingControlsDock(
-            children: [
-              FloatingNav(
-                selectedIndex: -1,
-                onTap: (index) => AppNavigation.handleNavTap(context, index),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
   }
 
   /// Builds the user profile page.
@@ -584,7 +552,7 @@ class _ProfilePageState extends State<ProfilePage> {
     if (_isLoading) {
       return Scaffold(
         backgroundColor: bgColor,
-        body: _wrapFallbackWithFloatingNav(
+        body: wrapProfileFallbackWithFloatingNav(
           context,
           Skeleton.profile(),
           canPop: canPop,
@@ -595,7 +563,7 @@ class _ProfilePageState extends State<ProfilePage> {
     if (_error != null || _profile == null) {
       return Scaffold(
         backgroundColor: bgColor,
-        body: _wrapFallbackWithFloatingNav(
+        body: wrapProfileFallbackWithFloatingNav(
           context,
           Center(
             child: AppErrorView(

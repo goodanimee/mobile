@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../api/ffi_core.dart';
 import '../../services/activity_service.dart';
+import '../../services/auth_service.dart';
+import '../../services/user_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_navigation.dart';
 import '../../utils/markdown/markdown_editor_helper.dart';
@@ -20,11 +22,14 @@ enum ActivityComposerMode {
 
   /// Profile wall message to a recipient user.
   message,
+
+  /// Authenticated user's profile bio.
+  bio,
 }
 
-/// Full-screen page for creating or editing a status post or profile message.
+/// Full-screen page for creating or editing a status post, profile message, or bio.
 class ActivityComposerPage extends StatefulWidget {
-  /// Whether composing a status post or a profile wall message.
+  /// Whether composing a status post, profile wall message, or bio.
   final ActivityComposerMode mode;
 
   /// Target recipient ID when composing a profile wall message.
@@ -36,6 +41,15 @@ class ActivityComposerPage extends StatefulWidget {
   /// Existing activity being edited, or `null` when creating.
   final UserActivity? initialActivity;
 
+  /// Initial bio text when editing the authenticated user's profile bio.
+  final String? initialBio;
+
+  /// User ID whose profile cache should be patched after saving a bio.
+  final int? userId;
+
+  /// Username whose profile cache should be patched after saving a bio.
+  final String? username;
+
   /// Creates an activity composer page.
   const ActivityComposerPage({
     super.key,
@@ -43,8 +57,12 @@ class ActivityComposerPage extends StatefulWidget {
     this.recipientId,
     this.recipientName,
     this.initialActivity,
+    this.initialBio,
+    this.userId,
+    this.username,
   });
 
+  /// Creates the mutable state for [ActivityComposerPage].
   @override
   State<ActivityComposerPage> createState() => _ActivityComposerPageState();
 }
@@ -61,6 +79,8 @@ class _ActivityComposerPageState extends State<ActivityComposerPage> {
 
   bool get _isEditing => widget.initialActivity != null;
 
+  bool get _isBio => widget.mode == ActivityComposerMode.bio;
+
   int? get _resolvedRecipientId =>
       widget.recipientId ?? widget.initialActivity?.recipient?.id;
 
@@ -71,16 +91,20 @@ class _ActivityComposerPageState extends State<ActivityComposerPage> {
     return name.trim();
   }
 
+  /// Initializes the editor controller and private flag.
   @override
   void initState() {
     super.initState();
     _controller = TextEditingController(
-      text: widget.initialActivity?.editableText ?? '',
+      text: _isBio
+          ? (widget.initialBio ?? '')
+          : (widget.initialActivity?.editableText ?? ''),
     );
     _isPrivate = widget.initialActivity?.isPrivate ?? false;
     _controller.addListener(_onTextChanged);
   }
 
+  /// Releases the editor controller and focus node.
   @override
   void dispose() {
     _controller.removeListener(_onTextChanged);
@@ -90,7 +114,9 @@ class _ActivityComposerPageState extends State<ActivityComposerPage> {
   }
 
   void _onTextChanged() {
-    setState(() {});
+    if (!_isBio) {
+      setState(() {});
+    }
   }
 
   void _showMessage(String message) {
@@ -123,37 +149,53 @@ class _ActivityComposerPageState extends State<ActivityComposerPage> {
     if (_isSubmitting) return;
 
     final rawText = _controller.text;
-    final validationError = widget.mode == ActivityComposerMode.status
-        ? UserActivity.validateStatusText(rawText)
-        : UserActivity.validateMessageText(rawText);
-    if (validationError != null) {
-      _showMessage(validationError);
-      return;
-    }
-
     final trimmedText = rawText.trim();
-    if (widget.mode == ActivityComposerMode.message &&
-        (_resolvedRecipientId == null || _resolvedRecipientId! <= 0)) {
-      _showMessage('Missing message recipient.');
-      return;
+
+    if (!_isBio) {
+      final validationError = widget.mode == ActivityComposerMode.status
+          ? UserActivity.validateStatusText(rawText)
+          : UserActivity.validateMessageText(rawText);
+      if (validationError != null) {
+        _showMessage(validationError);
+        return;
+      }
+
+      if (widget.mode == ActivityComposerMode.message &&
+          (_resolvedRecipientId == null || _resolvedRecipientId! <= 0)) {
+        _showMessage('Missing message recipient.');
+        return;
+      }
     }
 
     setState(() => _isSubmitting = true);
 
     try {
-      final saved = widget.mode == ActivityComposerMode.status
-          ? await ActivityService.saveTextActivity(
-              id: widget.initialActivity?.id,
-              text: trimmedText,
-            )
-          : await ActivityService.saveMessageActivity(
-              id: widget.initialActivity?.id,
-              recipientId: _resolvedRecipientId!,
-              message: trimmedText,
-              isPrivate: _isPrivate,
-            );
+      final Object result;
+      if (_isBio) {
+        result = await UserService.updateUserBio(
+          trimmedText,
+          userId: widget.userId,
+          username: widget.username,
+        );
+      } else {
+        result = widget.mode == ActivityComposerMode.status
+            ? await ActivityService.saveTextActivity(
+                id: widget.initialActivity?.id,
+                text: trimmedText,
+              )
+            : await ActivityService.saveMessageActivity(
+                id: widget.initialActivity?.id,
+                recipientId: _resolvedRecipientId!,
+                message: trimmedText,
+                isPrivate: _isPrivate,
+              );
+      }
       if (!mounted) return;
-      Navigator.of(context).pop(saved);
+      Navigator.of(context).pop(result);
+    } on AuthExpiredException {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      _showMessage('Session expired. Please sign in again.');
     } on RateLimitException {
       if (!mounted) return;
       setState(() => _isSubmitting = false);
@@ -161,20 +203,24 @@ class _ActivityComposerPageState extends State<ActivityComposerPage> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _isSubmitting = false);
-      _showMessage('Failed to publish: $e');
+      final failureLabel = _isBio ? 'save bio' : 'publish';
+      _showMessage('Failed to $failureLabel: $e');
     }
   }
 
+  /// Builds the composer page layout.
   @override
   Widget build(BuildContext context) {
     final trimmedLength = _controller.text.trim().runes.length;
-    final isOverLimit = trimmedLength > UserActivity.activityMaxLength;
+    final isOverLimit =
+        !_isBio && trimmedLength > UserActivity.activityMaxLength;
     final minLength = widget.mode == ActivityComposerMode.status
         ? UserActivity.textActivityMinLength
         : UserActivity.messageActivityMinLength;
     final isValidLength =
-        trimmedLength >= minLength &&
-        trimmedLength <= UserActivity.activityMaxLength;
+        _isBio ||
+        (trimmedLength >= minLength &&
+            trimmedLength <= UserActivity.activityMaxLength);
 
     return Scaffold(
       backgroundColor: bgColor,
@@ -198,13 +244,14 @@ class _ActivityComposerPageState extends State<ActivityComposerPage> {
         _isEditing ? 'Edit Status Post' : 'Create Status Post',
       ActivityComposerMode.message =>
         _isEditing ? 'Edit Message' : 'Create Message',
+      ActivityComposerMode.bio => 'Edit Bio',
     };
     final recipientName = widget.mode == ActivityComposerMode.message
         ? _resolvedRecipientName
         : null;
 
     return Container(
-      height: 56,
+      constraints: const BoxConstraints(minHeight: kTopBarMinHeight),
       padding: const EdgeInsets.symmetric(horizontal: 4),
       decoration: const BoxDecoration(
         color: bgColor,
@@ -213,7 +260,12 @@ class _ActivityComposerPageState extends State<ActivityComposerPage> {
       child: Row(
         children: [
           IconButton(
-            icon: const Icon(LucideIcons.arrowLeft, color: textPrimary),
+            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+            icon: Icon(
+              LucideIcons.arrowLeft,
+              color: textPrimary,
+              size: scaledIconSize(context, 24),
+            ),
             onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
           ),
           const SizedBox(width: 4),
@@ -226,9 +278,9 @@ class _ActivityComposerPageState extends State<ActivityComposerPage> {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: textPrimary,
-                    fontSize: 17,
+                    fontSize: fontTitle(context),
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -237,35 +289,38 @@ class _ActivityComposerPageState extends State<ActivityComposerPage> {
                     '@$recipientName',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: textMuted,
-                      fontSize: 12,
+                      fontSize: fontSmall(context),
                       fontWeight: FontWeight.w500,
                     ),
                   ),
               ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.only(right: 14),
-            child: Text(
-              '${_countFormat.format(trimmedLength)} / ${_countFormat.format(UserActivity.activityMaxLength)}',
-              style: TextStyle(
-                color: isOverLimit ? paletteRed : textMuted,
-                fontSize: 12,
-                fontWeight: isOverLimit ? FontWeight.w600 : FontWeight.w500,
+          if (!_isBio)
+            Padding(
+              padding: const EdgeInsets.only(right: 14),
+              child: Text(
+                '${_countFormat.format(trimmedLength)} / ${_countFormat.format(UserActivity.activityMaxLength)}',
+                style: TextStyle(
+                  color: isOverLimit ? paletteRed : textMuted,
+                  fontSize: fontSmall(context),
+                  fontWeight: isOverLimit ? FontWeight.w600 : FontWeight.w500,
+                ),
               ),
             ),
-          ),
         ],
       ),
     );
   }
 
   Widget _buildEditorBody() {
-    final hint = widget.mode == ActivityComposerMode.status
-        ? "Write what's on your mind..."
-        : 'Write a message...';
+    final hint = switch (widget.mode) {
+      ActivityComposerMode.status => "Write what's on your mind...",
+      ActivityComposerMode.message => 'Write a message...',
+      ActivityComposerMode.bio => 'Write something about yourself...',
+    };
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
@@ -283,9 +338,9 @@ class _ActivityComposerPageState extends State<ActivityComposerPage> {
           maxLines: null,
           keyboardType: TextInputType.multiline,
           textAlignVertical: TextAlignVertical.top,
-          style: const TextStyle(
+          style: TextStyle(
             color: textPrimary,
-            fontSize: 15,
+            fontSize: fontMedium(context),
             height: 1.45,
           ),
           contextMenuBuilder: (context, editableTextState) {
@@ -297,7 +352,10 @@ class _ActivityComposerPageState extends State<ActivityComposerPage> {
           },
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: const TextStyle(color: textMuted, fontSize: 15),
+            hintStyle: TextStyle(
+              color: textMuted,
+              fontSize: fontMedium(context),
+            ),
             border: InputBorder.none,
             isCollapsed: true,
           ),
@@ -319,19 +377,22 @@ class _ActivityComposerPageState extends State<ActivityComposerPage> {
           border: Border.all(color: cardBorderColor),
         ),
         child: raw.trim().isEmpty
-            ? const Center(
+            ? Center(
                 child: Text(
                   'Nothing to preview yet.',
-                  style: TextStyle(color: textMuted, fontSize: 14),
+                  style: TextStyle(
+                    color: textMuted,
+                    fontSize: fontParagraph(context),
+                  ),
                 ),
               )
             : SingleChildScrollView(
                 padding: const EdgeInsets.all(14),
                 child: HtmlDescription(
                   markdown: raw,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: textSecondary,
-                    fontSize: 14.5,
+                    fontSize: fontParagraph(context),
                     height: 1.5,
                   ),
                 ),
@@ -341,10 +402,13 @@ class _ActivityComposerPageState extends State<ActivityComposerPage> {
   }
 
   Widget _buildBottomBar(bool isValidLength) {
-    final submitIcon = _isEditing ? LucideIcons.check : LucideIcons.send;
+    final submitIcon = (_isEditing || _isBio)
+        ? LucideIcons.check
+        : LucideIcons.send;
     final submitLabel = switch (widget.mode) {
       ActivityComposerMode.status => _isEditing ? 'Save' : 'Post',
       ActivityComposerMode.message => _isEditing ? 'Save' : 'Send',
+      ActivityComposerMode.bio => 'Save',
     };
 
     return Container(
@@ -402,7 +466,7 @@ class _ActivityComposerPageState extends State<ActivityComposerPage> {
       iconSize: 16,
       borderRadius: 10,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      fontSize: 13,
+      fontSize: fontCaption(context),
       fontWeight: FontWeight.w600,
     );
   }
@@ -441,7 +505,7 @@ class _ActivityComposerPageState extends State<ActivityComposerPage> {
                 _isPrivate ? 'Private' : 'Public',
                 style: TextStyle(
                   color: _isPrivate ? textPrimary : textSecondary,
-                  fontSize: 13,
+                  fontSize: fontCaption(context),
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -496,7 +560,7 @@ class _ActivityComposerPageState extends State<ActivityComposerPage> {
                 label,
                 style: TextStyle(
                   color: isHighlighted ? textPrimary : textMuted,
-                  fontSize: 13,
+                  fontSize: fontCaption(context),
                   fontWeight: FontWeight.w600,
                 ),
               ),
