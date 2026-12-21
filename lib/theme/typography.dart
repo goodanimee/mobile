@@ -5,6 +5,9 @@ import 'package:flutter/widgets.dart';
 /// Standard horizontal outer padding for page content and carousels.
 const double kPageHorizontalPadding = 16.0;
 
+/// Minimum height for compact page top bars.
+const double kTopBarMinHeight = 56.0;
+
 /// Standard spacing between vertical poster grid tiles.
 const double kPosterGridSpacing = 8.0;
 
@@ -41,6 +44,9 @@ const double fontSizeLarge = 16.0;
 /// Base font size for title text.
 const double fontSizeTitle = 18.0;
 
+/// Base font size for heading text.
+const double fontSizeHeading = 20.0;
+
 /// Returns a responsive size based on screen width.
 double getResponsiveSize(BuildContext context, double baseSize) {
   final width = MediaQuery.of(context).size.width;
@@ -59,6 +65,10 @@ double fontCompact(BuildContext context) =>
 /// Scaled size for small text.
 double fontSmall(BuildContext context) =>
     getResponsiveSize(context, fontSizeSmall);
+
+/// Scaled size for caption and badge text.
+double fontCaption(BuildContext context) =>
+    getResponsiveSize(context, fontSizeCaption);
 
 /// Scaled size for body text.
 double fontBody(BuildContext context) =>
@@ -79,6 +89,10 @@ double fontLarge(BuildContext context) =>
 /// Scaled size for title text.
 double fontTitle(BuildContext context) =>
     getResponsiveSize(context, fontSizeTitle);
+
+/// Scaled size for heading text.
+double fontHeading(BuildContext context) =>
+    getResponsiveSize(context, fontSizeHeading);
 
 /// Returns the active display scale multiplier clamped to [minScale]..[maxScale].
 double displayScale(
