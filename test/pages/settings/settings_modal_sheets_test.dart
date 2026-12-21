@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goodanime/components/settings/settings.dart';
+import 'package:goodanime/models/discovery/discovery.dart';
 import 'package:goodanime/pages/settings/page.dart';
 import 'package:goodanime/pages/settings/widgets/discover_layout_sheet.dart';
 import 'package:goodanime/pages/settings/widgets/notification_preferences_sheet.dart';

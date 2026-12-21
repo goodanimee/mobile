@@ -288,7 +288,12 @@ class _SettingsModalSheetShellState extends State<SettingsModalSheetShell> {
       children: [
         const SettingsDragHandlePill(),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
+          padding: const EdgeInsets.fromLTRB(
+            kPageHorizontalPadding,
+            8,
+            kPageHorizontalPadding,
+            14,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -405,7 +410,12 @@ class SettingsOptionPickerSheet extends StatelessWidget {
       bodyBuilder: (context, scrollController) {
         return ListView.separated(
           controller: scrollController,
-          padding: EdgeInsets.fromLTRB(20, 16, 20, bottomPadding),
+          padding: EdgeInsets.fromLTRB(
+            kPageHorizontalPadding,
+            16,
+            kPageHorizontalPadding,
+            bottomPadding,
+          ),
           itemCount: options.length,
           separatorBuilder: (_, _) => const SizedBox(height: 8),
           itemBuilder: (context, index) {

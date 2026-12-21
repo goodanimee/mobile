@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:goodanime/components/feedback/feedback.dart';
 import 'package:goodanime/components/navigation/navigation.dart';
 import 'package:goodanime/components/settings/settings.dart';
+import 'package:goodanime/models/discovery/discovery.dart';
 import 'package:goodanime/models/user/user.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -43,8 +44,6 @@ class _SettingsPageState extends State<SettingsPage> {
     UpdateService.availableUpdate,
     UpdateService.latestCheckedVersion,
   ]);
-
-  DiscoverLayoutState _discoverLayout = DiscoverLayoutState.mostlyAnime();
 
   /// Captures the initial AniList settings snapshot and loads the app version.
   @override
@@ -109,11 +108,9 @@ class _SettingsPageState extends State<SettingsPage> {
   Future<void> _openDiscoverLayout() async {
     await DiscoverLayoutSheet.show(
       context,
-      initialState: _discoverLayout,
-      onChanged: (next) {
-        if (!mounted) return;
-        setState(() => _discoverLayout = next);
-      },
+      initialState: AppSettingsService.discoverLayout.value,
+      onChanged: (next) =>
+          unawaited(AppSettingsService.setDiscoverLayout(next)),
     );
   }
 
@@ -256,7 +253,12 @@ class _SettingsPageState extends State<SettingsPage> {
                 _buildHeader(context),
                 Expanded(
                   child: ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
+                    padding: const EdgeInsets.fromLTRB(
+                      kPageHorizontalPadding,
+                      16,
+                      kPageHorizontalPadding,
+                      120,
+                    ),
                     children: [
                       const SettingsSectionHeader(title: 'Appearance'),
                       SettingsCard(
@@ -335,10 +337,15 @@ class _SettingsPageState extends State<SettingsPage> {
                         },
                       ),
                       const SizedBox(height: 12),
-                      SettingsActionCard(
-                        title: 'Customize Discover Layout',
-                        valueText: _discoverLayout.summaryLabel,
-                        onTap: () => unawaited(_openDiscoverLayout()),
+                      ValueListenableBuilder<DiscoverLayoutState>(
+                        valueListenable: AppSettingsService.discoverLayout,
+                        builder: (context, discoverLayout, _) {
+                          return SettingsActionCard(
+                            title: 'Customize Discover Layout',
+                            valueText: discoverLayout.summaryLabel,
+                            onTap: () => unawaited(_openDiscoverLayout()),
+                          );
+                        },
                       ),
                       const SizedBox(height: 12),
                       ValueListenableBuilder<NotificationPreferencesState>(
