@@ -38,18 +38,31 @@ class CacheStore {
     'cached_media_list_',
   ];
 
+  static const Set<String> _viewerStatePrefsKeys = <String>{
+    'cached_viewer',
+    'cached_viewer_at',
+    'seen_story_activity_ids_v1',
+    'cached_anime_custom_lists',
+    'cached_manga_custom_lists',
+  };
+
   /// Singleton instance of [CacheStore].
   static final CacheStore instance = CacheStore._();
 
   CacheStore._();
 
   final Map<CacheNamespace, LinkedHashMap<String, _L1Entry>> _l1 = {};
+  final Map<String, int> _entryVersions = <String, int>{};
   final Map<String, ({Future<dynamic> future})> _inFlight = {};
   final Set<Future<void>> _pendingDiskWrites = <Future<void>>{};
   final Set<VoidCallback> _clearHooks = <VoidCallback>{};
   Directory? _overrideDir;
   Directory? _resolvedDir;
   int _clearEpoch = 0;
+
+  /// Disables L2 disk I/O so widget tests run deterministically in L1 memory.
+  @visibleForTesting
+  bool disableDiskForTesting = false;
 
   /// Clock source used for freshness checks and timestamps.
   @visibleForTesting
@@ -60,6 +73,12 @@ class CacheStore {
 
   /// Monotonic counter incremented on every [clearAll] call.
   int get clearEpoch => _clearEpoch;
+
+  String _versionKey(CacheNamespace ns, String key) => '${ns.name}:$key';
+
+  /// Returns the monotonic mutation version for [key] in [ns].
+  int entryVersion(CacheNamespace ns, String key) =>
+      _entryVersions[_versionKey(ns, key)] ?? 0;
 
   /// Overrides the root cache directory for unit tests.
   @visibleForTesting
@@ -82,10 +101,12 @@ class CacheStore {
   @visibleForTesting
   void resetForTesting() {
     _l1.clear();
+    _entryVersions.clear();
     _inFlight.clear();
     _clearHooks.clear();
     _resolvedDir = null;
     _clearEpoch = 0;
+    disableDiskForTesting = false;
     clock = DateTime.now;
   }
 
@@ -148,6 +169,7 @@ class CacheStore {
     final epoch = expectedEpoch ?? _clearEpoch;
     if (epoch != _clearEpoch) return Future<void>.value();
 
+    _entryVersions[_versionKey(ns, key)] = entryVersion(ns, key) + 1;
     final updatedAt = now ?? clock();
     _putL1(ns, key, _L1Entry(bytes, updatedAt));
 
@@ -260,6 +282,7 @@ class CacheStore {
 
   /// Deletes the cached entry for [key] in [ns] from L1 and L2.
   Future<void> delete(CacheNamespace ns, String key) async {
+    _entryVersions[_versionKey(ns, key)] = entryVersion(ns, key) + 1;
     _l1[ns]?.remove(key);
     final file = await _fileForKey(ns, key);
     if (file != null) {
@@ -290,9 +313,22 @@ class CacheStore {
   }
 
   /// Clears L1 memory, L2 disk directory, hooks, and legacy preference keys.
-  Future<void> clearAll() async {
+  Future<void> clearAll({
+    Set<CacheNamespace> preserveNamespaces = const <CacheNamespace>{},
+  }) async {
     _clearEpoch++;
-    _l1.clear();
+    if (preserveNamespaces.isEmpty) {
+      _l1.clear();
+      _entryVersions.clear();
+    } else {
+      _l1.removeWhere((ns, _) => !preserveNamespaces.contains(ns));
+      final preservedPrefixes = preserveNamespaces
+          .map((ns) => '${ns.name}:')
+          .toList();
+      _entryVersions.removeWhere(
+        (key, _) => !preservedPrefixes.any(key.startsWith),
+      );
+    }
     _inFlight.clear();
     for (final hook in _clearHooks.toList()) {
       hook();
@@ -302,12 +338,29 @@ class CacheStore {
 
     final root = await _resolveRootDir();
     if (root != null && await root.exists()) {
-      try {
-        await root.delete(recursive: true);
-      } catch (_) {}
+      if (preserveNamespaces.isEmpty) {
+        try {
+          await root.delete(recursive: true);
+        } catch (_) {}
+      } else {
+        final preservedNames = preserveNamespaces.map((ns) => ns.name).toSet();
+        try {
+          for (final entity in await root.list().toList()) {
+            final name = entity.uri.pathSegments.lastWhere(
+              (s) => s.isNotEmpty,
+              orElse: () => '',
+            );
+            if (!preservedNames.contains(name)) {
+              await entity.delete(recursive: true);
+            }
+          }
+        } catch (_) {}
+      }
     }
 
-    await _clearLegacyPrefsCaches();
+    await _clearLegacyPrefsCaches(
+      preserveViewer: preserveNamespaces.contains(CacheNamespace.viewer),
+    );
   }
 
   bool _isFresh(CacheNamespace ns, DateTime updatedAt) =>
@@ -323,6 +376,7 @@ class CacheStore {
   }
 
   Future<Directory?> _resolveRootDir() async {
+    if (disableDiskForTesting) return null;
     if (_overrideDir != null) {
       return Directory('${_overrideDir!.path}/$_rootDirName');
     }
@@ -376,10 +430,13 @@ class CacheStore {
     } catch (_) {}
   }
 
-  Future<void> _clearLegacyPrefsCaches() async {
+  Future<void> _clearLegacyPrefsCaches({bool preserveViewer = false}) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       for (final key in prefs.getKeys().toList()) {
+        if (preserveViewer && _viewerStatePrefsKeys.contains(key)) {
+          continue;
+        }
         if (_legacyExactKeys.contains(key) ||
             _legacyPrefixes.any(key.startsWith)) {
           await prefs.remove(key);

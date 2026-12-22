@@ -49,8 +49,8 @@ class MediaCard extends StatelessWidget {
     this.adultBadge = const AdultBadge(),
   });
 
+  /// Builds the media card widget.
   @override
-  /// Builds the media card widget
   Widget build(BuildContext context) {
     final accentColor = ColorUtils.fromHex(colorStr);
 
@@ -78,40 +78,59 @@ class MediaCard extends StatelessWidget {
               ),
               if (isFavourite && favouriteBadge != null)
                 Positioned(top: 6, right: 6, child: favouriteBadge!),
-              if (isAdult && adultBadge != null)
-                Positioned(bottom: 47, right: 6, child: adultBadge!),
               Positioned(
                 bottom: 0,
                 left: 0,
                 right: 0,
-                child: ClipRect(
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 4.0, sigmaY: 4.0),
-                    child: Container(
-                      color: shadowColor.withValues(alpha: 0.6),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8.0,
-                        vertical: 6.0,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    if (isAdult && adultBadge != null)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6, bottom: 6),
+                        child: adultBadge!,
                       ),
-                      child: SizedBox(
-                        height: 29.0,
-                        child: Align(
-                          alignment: Alignment.topLeft,
-                          child: Text(
-                            title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: textPrimary,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              height: 1.2,
+                    SizedBox(
+                      width: double.infinity,
+                      child: ClipRect(
+                        child: BackdropFilter(
+                          filter: ImageFilter.blur(sigmaX: 4.0, sigmaY: 4.0),
+                          child: Container(
+                            color: shadowColor.withValues(alpha: 0.6),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8.0,
+                              vertical: 6.0,
+                            ),
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                minHeight:
+                                    MediaQuery.textScalerOf(
+                                      context,
+                                    ).scale(fontSmall(context)) *
+                                    1.2 *
+                                    2,
+                              ),
+                              child: Align(
+                                alignment: Alignment.topLeft,
+                                child: Text(
+                                  title,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: textPrimary,
+                                    fontSize: fontSmall(context),
+                                    fontWeight: FontWeight.w600,
+                                    height: 1.2,
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ),
+                  ],
                 ),
               ),
             ],

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:goodanime/pages/search/utils/search_request_builder.dart';
 import 'package:goodanime/proto/api.pb.dart';
+import 'package:goodanime/services/app_settings_service.dart';
 
 FetchMediaSearchRequest _buildDefaultMediaRequest({
   int page = 1,
@@ -25,6 +26,7 @@ FetchMediaSearchRequest _buildDefaultMediaRequest({
   Map<int, bool?> tags = const {},
   List<MediaTag> allTags = const [],
   int minTagPercentage = 18,
+  TitleLanguage? titleLanguage,
 }) {
   return buildSearchRequest(
     page: page,
@@ -48,6 +50,7 @@ FetchMediaSearchRequest _buildDefaultMediaRequest({
     tags: tags,
     allTags: allTags,
     minTagPercentage: minTagPercentage,
+    titleLanguage: titleLanguage,
   );
 }
 
@@ -205,6 +208,51 @@ void main() {
         expect(req.genreNotIn, ['Horror']);
       },
     );
+
+    test('maps title_romaji and title_romaji_desc across TitleLanguage', () {
+      expect(
+        _buildDefaultMediaRequest(
+          sortBy: 'title_romaji',
+          titleLanguage: TitleLanguage.native,
+        ).sort,
+        ['TITLE_NATIVE'],
+      );
+      expect(
+        _buildDefaultMediaRequest(
+          sortBy: 'title_romaji_desc',
+          titleLanguage: TitleLanguage.native,
+        ).sort,
+        ['TITLE_NATIVE_DESC'],
+      );
+      expect(
+        _buildDefaultMediaRequest(
+          sortBy: 'title_romaji',
+          titleLanguage: TitleLanguage.romaji,
+        ).sort,
+        ['TITLE_ROMAJI'],
+      );
+      expect(
+        _buildDefaultMediaRequest(
+          sortBy: 'title_romaji_desc',
+          titleLanguage: TitleLanguage.romaji,
+        ).sort,
+        ['TITLE_ROMAJI_DESC'],
+      );
+      expect(
+        _buildDefaultMediaRequest(
+          sortBy: 'title_romaji',
+          titleLanguage: TitleLanguage.english,
+        ).sort,
+        ['TITLE_ENGLISH'],
+      );
+      expect(
+        _buildDefaultMediaRequest(
+          sortBy: 'title_romaji_desc',
+          titleLanguage: TitleLanguage.english,
+        ).sort,
+        ['TITLE_ENGLISH_DESC'],
+      );
+    });
   });
 
   group('Character Search Builder', () {

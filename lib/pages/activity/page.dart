@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../api/ffi_core.dart';
 import '../../services/activity_service.dart';
+import '../../services/app_settings_service.dart';
 import '../../services/media_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_navigation.dart';
@@ -46,6 +47,7 @@ class ActivityPage extends StatefulWidget {
          'Must provide either activityId or initialActivity',
        );
 
+  /// Creates the mutable state for [ActivityPage].
   @override
   State<ActivityPage> createState() => _ActivityPageState();
 }
@@ -61,10 +63,27 @@ class _ActivityPageState extends State<ActivityPage> {
   void initState() {
     super.initState();
     _activity = widget.initialActivity;
+    AppSettingsService.displayLanguageListenable.addListener(
+      _onDisplayLanguageChanged,
+    );
     unawaited(_loadViewerId());
     if (_activity == null && widget.activityId != null) {
       _loadActivity();
     }
+  }
+
+  void _onDisplayLanguageChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  @override
+  void dispose() {
+    AppSettingsService.displayLanguageListenable.removeListener(
+      _onDisplayLanguageChanged,
+    );
+    super.dispose();
   }
 
   Future<void> _loadViewerId() async {
@@ -170,6 +189,7 @@ class _ActivityPageState extends State<ActivityPage> {
     }
   }
 
+  /// Builds the activity details page.
   @override
   Widget build(BuildContext context) {
     return PopScope<UserActivity>(
@@ -182,6 +202,7 @@ class _ActivityPageState extends State<ActivityPage> {
         backgroundColor: bgColor,
         body: SafeArea(
           child: Stack(
+            fit: StackFit.expand,
             children: [
               Column(
                 children: [
@@ -189,10 +210,10 @@ class _ActivityPageState extends State<ActivityPage> {
                   Expanded(child: _buildContent(context)),
                 ],
               ),
-              Positioned(
-                bottom: 24,
-                right: 20,
-                child: _buildFabColumn(context),
+              Positioned.fill(
+                child: FloatingControlsDock(
+                  children: _buildFabChildren(context),
+                ),
               ),
             ],
           ),
@@ -203,24 +224,29 @@ class _ActivityPageState extends State<ActivityPage> {
 
   Widget _buildAppBar(BuildContext context) {
     return Container(
-      height: 56,
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      decoration: BoxDecoration(
+      constraints: const BoxConstraints(minHeight: kTopBarMinHeight),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+      decoration: const BoxDecoration(
         color: bgColor,
         border: Border(bottom: BorderSide(color: cardBorderColor)),
       ),
       child: Row(
         children: [
           IconButton(
-            icon: const Icon(LucideIcons.arrowLeft, color: textPrimary),
+            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+            icon: Icon(
+              LucideIcons.arrowLeft,
+              color: textPrimary,
+              size: scaledIconSize(context, 24),
+            ),
             onPressed: () => Navigator.of(context).pop(_activity),
           ),
           const SizedBox(width: 8),
-          const Text(
+          Text(
             'Activity',
             style: TextStyle(
               color: textPrimary,
-              fontSize: 18,
+              fontSize: fontTitle(context),
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -294,56 +320,53 @@ class _ActivityPageState extends State<ActivityPage> {
     );
   }
 
-  Widget _buildFabColumn(BuildContext context) {
+  List<Widget> _buildFabChildren(BuildContext context) {
     final act = _activity;
     final isLiked = act?.isLiked ?? false;
     final likeCount = act?.likeCount ?? 0;
     final replyCount = act?.replyCount ?? 0;
-    final double iconSize = getResponsiveSize(context, 18.0);
+    final double iconSize = scaledIconSize(context, 18.0);
+    final double navGap = scaledNavGap(context);
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        AppFab.stat(
-          onTap: _isTogglingLike ? null : _handleToggleLike,
-          tooltip: isLiked ? 'Unlike' : 'Like',
-          icon: LucideHeartIcon(
-            isFilled: isLiked,
-            color: isLiked ? paletteRed : textPrimary,
-            size: iconSize,
-          ),
-          count: likeCount,
-          countColor: isLiked ? paletteRed : null,
+    return [
+      AppFab.stat(
+        onTap: _isTogglingLike ? null : _handleToggleLike,
+        tooltip: isLiked ? 'Unlike' : 'Like',
+        icon: LucideHeartIcon(
+          isFilled: isLiked,
+          color: isLiked ? paletteRed : textPrimary,
+          size: iconSize,
         ),
-        const SizedBox(height: 8),
-        AppFab.stat(
-          onTap: act != null
-              ? () => ActivityCommentsSheet.show(
-                  context,
-                  activityId: act.id,
-                  initialReplyCount: act.replyCount,
-                  onReplyCountChanged: (newCount) {
-                    setState(() {
-                      _activity = _activity?.copyWith(replyCount: newCount);
-                    });
-                  },
-                )
-              : null,
-          tooltip: 'Comments',
-          icon: Icon(
-            LucideIcons.messageSquare,
-            size: iconSize,
-            color: textPrimary,
-          ),
-          count: replyCount,
+        count: likeCount,
+        countColor: isLiked ? paletteRed : null,
+      ),
+      SizedBox(height: navGap),
+      AppFab.stat(
+        onTap: act != null
+            ? () => ActivityCommentsSheet.show(
+                context,
+                activityId: act.id,
+                initialReplyCount: act.replyCount,
+                onReplyCountChanged: (newCount) {
+                  setState(() {
+                    _activity = _activity?.copyWith(replyCount: newCount);
+                  });
+                },
+              )
+            : null,
+        tooltip: 'Comments',
+        icon: Icon(
+          LucideIcons.messageSquare,
+          size: iconSize,
+          color: textPrimary,
         ),
-        const SizedBox(height: 8),
-        FloatingNav(
-          selectedIndex: -1,
-          onTap: (index) => AppNavigation.handleNavTap(context, index),
-        ),
-      ],
-    );
+        count: replyCount,
+      ),
+      SizedBox(height: navGap),
+      FloatingNav(
+        selectedIndex: -1,
+        onTap: (index) => AppNavigation.handleNavTap(context, index),
+      ),
+    ];
   }
 }

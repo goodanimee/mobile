@@ -158,12 +158,19 @@ class TopChartsFilter {
       'Top ${format?.label ?? mediaType.label} of ${timePeriod.label}';
 
   /// Converts this filter into a [FetchMediaSearchRequest] for [page].
-  FetchMediaSearchRequest toSearchRequest({required int page, DateTime? now}) {
+  FetchMediaSearchRequest toSearchRequest({
+    required int page,
+    DateTime? now,
+    bool allowAdult = false,
+  }) {
     final targetNow = (now ?? DateTime.now()).toUtc();
     final req = FetchMediaSearchRequest(page: page)
       ..type = mediaType.apiValue
-      ..isAdult = false
       ..sort.addAll(const <String>['SCORE_DESC', 'POPULARITY_DESC']);
+
+    if (!allowAdult) {
+      req.isAdult = false;
+    }
 
     if (format != null) {
       req.format = format!.apiValue;

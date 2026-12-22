@@ -76,6 +76,9 @@ fragment PageInfoFields on PageInfo {
 }
 
 fragment CharNameFields on CharacterName {
+  first
+  middle
+  last
   full
   native
   userPreferred
@@ -103,8 +106,12 @@ fragment TitleFields on MediaTitle {
 }
 
 fragment VoiceActorName on StaffName {
+  first
+  middle
+  last
   full
   native
+  userPreferred
 }
 
 fragment VoiceActorImage on StaffImage {

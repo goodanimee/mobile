@@ -8,6 +8,9 @@ func (n *CharacterName) ToProto() *pb.CharacterName {
 		return nil
 	}
 	return &pb.CharacterName{
+		First:              n.First,
+		Middle:             n.Middle,
+		Last:               n.Last,
 		Full:               n.Full,
 		Native:             n.Native,
 		UserPreferred:      n.UserPreferred,
@@ -111,6 +114,9 @@ func (c *CharacterConnection) ToProto() *pb.CharacterConnection {
 
 // CharacterName represents the names of a character
 type CharacterName struct {
+	First              *string  `json:"first"`
+	Middle             *string  `json:"middle"`
+	Last               *string  `json:"last"`
 	Full               string   `json:"full"`
 	Native             *string  `json:"native"`
 	UserPreferred      *string  `json:"userPreferred"`

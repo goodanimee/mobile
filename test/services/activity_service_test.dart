@@ -7,6 +7,7 @@ import 'package:goodanime/models/media/media.dart';
 import 'package:goodanime/models/user/user.dart';
 import 'package:goodanime/proto/api.pb.dart' as pb_api;
 import 'package:goodanime/services/activity_service.dart';
+import 'package:goodanime/services/app_settings_service.dart';
 import 'package:goodanime/services/cache/cache.dart';
 import 'package:goodanime/services/discovery_service.dart';
 import 'package:goodanime/services/user_service.dart';
@@ -30,6 +31,7 @@ void main() {
     CacheStore.instance.resetForTesting();
     CacheStore.instance.setCacheDirectoryForTesting(tempDir);
     RateLimitGuard.resetForTesting();
+    AppSettingsService.resetForTesting();
     ActivityService.resetForTesting();
     UserService.resetForTesting();
     PreviewCacheService.clearMemoryCache();
@@ -49,6 +51,7 @@ void main() {
   });
 
   tearDown(() async {
+    AppSettingsService.resetForTesting();
     ActivityService.resetForTesting();
     UserService.resetForTesting();
     PreviewCacheService.clearMemoryCache();
@@ -1076,6 +1079,6 @@ String _currentHomeKey(int viewerId, DateTime targetNow) {
   );
   final mangaEndDateGreater =
       oneYearAgo.year * 10000 + oneYearAgo.month * 100 + oneYearAgo.day;
-  return 'v6:$viewerId:${current.season.apiValue}:${current.year}:'
+  return 'v7:$viewerId:sfw:${current.season.apiValue}:${current.year}:'
       '${next.season.apiValue}:${next.year}:${targetNow.year}:$mangaEndDateGreater';
 }

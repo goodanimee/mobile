@@ -7,6 +7,9 @@ query StaffSearch($page: Int, $query: String, $isBirthday: Boolean, $sort: [Staf
     staff(search: $query, isBirthday: $isBirthday, sort: $sort) {
       id
       name {
+        first
+        middle
+        last
         full
         native
         userPreferred

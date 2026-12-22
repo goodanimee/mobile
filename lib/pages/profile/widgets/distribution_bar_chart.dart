@@ -55,9 +55,6 @@ class DistributionBarChart extends StatefulWidget {
   /// Whether the `Score` metric toggle is shown.
   final bool showScoreMetric;
 
-  /// Font size of bottom axis bucket labels.
-  final double labelFontSize;
-
   /// Bucket count above which bars scroll horizontally instead of compressing.
   final int? scrollableThreshold;
 
@@ -68,7 +65,6 @@ class DistributionBarChart extends StatefulWidget {
     required this.buckets,
     required this.isAnime,
     this.showScoreMetric = true,
-    this.labelFontSize = 10.0,
     this.scrollableThreshold,
   });
 
@@ -84,7 +80,6 @@ class DistributionBarChart extends StatefulWidget {
       title: 'Score Distribution',
       isAnime: isAnime,
       showScoreMetric: false,
-      labelFontSize: 11.0,
       buckets: [
         for (final s in histogram)
           DistributionBucket(
@@ -151,6 +146,7 @@ class DistributionBarChart extends StatefulWidget {
     );
   }
 
+  /// Creates the state for [DistributionBarChart].
   @override
   State<DistributionBarChart> createState() => _DistributionBarChartState();
 }
@@ -163,6 +159,7 @@ class _DistributionBarChartState extends State<DistributionBarChart> {
       ? DistributionMetric.titles
       : _activeMetric;
 
+  /// Builds the distribution bar chart section.
   @override
   Widget build(BuildContext context) {
     final hasData =
@@ -218,14 +215,14 @@ class _DistributionBarChartState extends State<DistributionBarChart> {
         decoration: BoxDecoration(
           color: isActive
               ? paletteBlue.withValues(alpha: 0.25)
-              : Colors.transparent,
+              : transparentColor,
           borderRadius: BorderRadius.circular(16),
         ),
         child: Text(
           label,
           style: TextStyle(
             color: isActive ? borderColor : textSecondary,
-            fontSize: 11,
+            fontSize: fontMini(context),
             fontWeight: isActive ? FontWeight.w600 : FontWeight.w400,
           ),
         ),
@@ -278,9 +275,9 @@ class _DistributionBarChartState extends State<DistributionBarChart> {
                 displayVal,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   color: textMuted,
-                  fontSize: 9,
+                  fontSize: fontMini(context),
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -290,7 +287,7 @@ class _DistributionBarChartState extends State<DistributionBarChart> {
               child: Container(
                 width: double.infinity,
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.04),
+                  color: textPrimary.withValues(alpha: 0.04),
                   borderRadius: BorderRadius.circular(4),
                 ),
                 alignment: Alignment.bottomCenter,
@@ -301,7 +298,7 @@ class _DistributionBarChartState extends State<DistributionBarChart> {
                     decoration: BoxDecoration(
                       color: ratio > 0
                           ? borderColor
-                          : Colors.white.withValues(alpha: 0.08),
+                          : textPrimary.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(4),
                     ),
                   ),
@@ -315,7 +312,7 @@ class _DistributionBarChartState extends State<DistributionBarChart> {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: ratio > 0 ? textPrimary : textMuted,
-                fontSize: widget.labelFontSize,
+                fontSize: fontMini(context),
                 fontWeight: ratio > 0 ? FontWeight.w600 : FontWeight.w400,
               ),
             ),

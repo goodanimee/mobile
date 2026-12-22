@@ -15,9 +15,10 @@ class EditEntryFab extends StatelessWidget {
   /// Creates an edit entry floating action button
   const EditEntryFab({super.key, required this.onTap, this.isEdit = true});
 
+  /// Builds the edit entry floating action button.
   @override
   Widget build(BuildContext context) {
-    final double iconSize = getResponsiveSize(context, 22.0);
+    final double iconSize = scaledIconSize(context, 22.0);
     return AppFab(
       onTap: onTap,
       tooltip: isEdit ? 'Edit entry' : 'Add to list',

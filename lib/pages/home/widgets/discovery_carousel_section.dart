@@ -111,6 +111,7 @@ class DiscoveryCarouselSection extends StatelessWidget {
     return '${minutes > 0 ? minutes : 1}m';
   }
 
+  /// Builds the discovery carousel section.
   @override
   Widget build(BuildContext context) {
     final baseCount = isAiringMode ? airingItems.length : items.length;
@@ -120,15 +121,21 @@ class DiscoveryCarouselSection extends StatelessWidget {
 
     final showLoaderTile = !isAiringMode && isLoadingMore;
     final totalCount = baseCount + (showLoaderTile ? 1 : 0);
-    final cardWidth = getResponsiveSize(context, 126);
-    final cardHeight = getResponsiveSize(context, 184);
+    final cardSize = discoveryCardSize(context);
+    final cardWidth = cardSize.width;
+    final cardHeight = cardSize.height;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (titleTrailing != null)
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            padding: const EdgeInsets.fromLTRB(
+              kPageHorizontalPadding,
+              0,
+              kPageHorizontalPadding,
+              12,
+            ),
             child: Row(
               children: [
                 SectionTitle(title: title, bottomPadding: 0),
@@ -139,7 +146,9 @@ class DiscoveryCarouselSection extends StatelessWidget {
           )
         else
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(
+              horizontal: kPageHorizontalPadding,
+            ),
             child: SectionTitle(title: title, bottomPadding: 12),
           ),
         SizedBox(
@@ -152,7 +161,9 @@ class DiscoveryCarouselSection extends StatelessWidget {
             onLoadMore: onLoadMore ?? () {},
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(
+                horizontal: kPageHorizontalPadding,
+              ),
               itemCount: totalCount,
               separatorBuilder: (context, index) => const SizedBox(width: 12),
               itemBuilder: (context, index) {
@@ -170,7 +181,7 @@ class DiscoveryCarouselSection extends StatelessWidget {
                       children: [
                         MediaCard(
                           imageUrl: media.coverImage.large,
-                          title: media.title.userPreferred,
+                          title: media.title.displayTitle,
                           colorStr: media.coverImage.color,
                           isFavourite: media.isFavourite,
                           isAdult: media.isAdult,
@@ -180,23 +191,29 @@ class DiscoveryCarouselSection extends StatelessWidget {
                         Positioned(
                           top: 6,
                           left: 6,
-                          child: IgnorePointer(
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2.5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: surfaceBackgroundDeep,
-                                borderRadius: BorderRadius.circular(6),
-                                border: Border.all(color: paletteBlue),
-                              ),
-                              child: Text(
-                                'Ep ${airingItem.episode} - $countdown',
-                                style: TextStyle(
-                                  color: textPrimary,
-                                  fontSize: fontMini(context),
-                                  fontWeight: FontWeight.w700,
+                          right: media.isFavourite ? 34 : 6,
+                          child: Align(
+                            alignment: Alignment.topLeft,
+                            child: IgnorePointer(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2.5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: surfaceBackgroundDeep,
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(color: paletteBlue),
+                                ),
+                                child: Text(
+                                  'Ep ${airingItem.episode} - $countdown',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: textPrimary,
+                                    fontSize: fontMini(context),
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
                             ),
@@ -235,7 +252,7 @@ class DiscoveryCarouselSection extends StatelessWidget {
                   width: cardWidth,
                   child: MediaCard(
                     imageUrl: media.coverImage.large,
-                    title: media.title.userPreferred,
+                    title: media.title.displayTitle,
                     colorStr: media.coverImage.color,
                     isFavourite: media.isFavourite,
                     isAdult: media.isAdult,

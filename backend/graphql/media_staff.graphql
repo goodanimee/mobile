@@ -11,9 +11,12 @@ query Media($mediaId: Int, $page: Int, $perPage: Int) {
         node {
           id
           name {
-            userPreferred
+            first
+            middle
+            last
             full
             native
+            userPreferred
           }
           image {
             large

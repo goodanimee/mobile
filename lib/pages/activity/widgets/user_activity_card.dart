@@ -11,6 +11,7 @@ import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
 import '../../../utils/app_options.dart';
 import '../../../utils/utils.dart';
+import 'activity_card_footer.dart';
 import 'activity_comments_sheet.dart';
 
 /// Callback signature for navigating to a user profile from an activity card.
@@ -71,6 +72,7 @@ class UserActivityCard extends StatefulWidget {
     this.isLargeFeedCard = false,
   });
 
+  /// Creates the state for [UserActivityCard].
   @override
   State<UserActivityCard> createState() => _UserActivityCardState();
 }
@@ -249,10 +251,10 @@ class _UserActivityCardState extends State<UserActivityCard> {
                                       author.name,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         color: textPrimary,
                                         fontWeight: FontWeight.w600,
-                                        fontSize: 13.5,
+                                        fontSize: fontBody(context),
                                       ),
                                     ),
                                   ),
@@ -263,9 +265,9 @@ class _UserActivityCardState extends State<UserActivityCard> {
                                 const SizedBox(width: 8),
                                 Text(
                                   timeStr,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: textMuted,
-                                    fontSize: 11.5,
+                                    fontSize: fontCompact(context),
                                   ),
                                 ),
                               ],
@@ -274,7 +276,7 @@ class _UserActivityCardState extends State<UserActivityCard> {
                           const SizedBox(height: 8),
                           _buildListSummaryText(
                             context,
-                            titleSize: 14.5,
+                            titleSize: fontParagraph(context),
                             titleWeight: FontWeight.w700,
                           ),
                         ],
@@ -287,11 +289,18 @@ class _UserActivityCardState extends State<UserActivityCard> {
                               _buildFormatBadge(
                                 formatLabel,
                                 color: mediaColor.withValues(alpha: 0.16),
-                                fontSize: 10.5,
+                                fontSize: fontMini(context),
                               ),
                             const Spacer(),
                             if (widget.showFooterActions)
-                              _buildActionButtons(context),
+                              ActivityCardActionButtons(
+                                activity: widget.activity,
+                                isTogglingLike: widget.isTogglingLike,
+                                onOpenComments:
+                                    widget.onOpenComments ??
+                                    () => _openComments(context),
+                                onToggleLike: widget.onToggleLike,
+                              ),
                           ],
                         ),
                       ),
@@ -361,7 +370,7 @@ class _UserActivityCardState extends State<UserActivityCard> {
                             _buildFormatBadge(
                               formatLabel,
                               color: paletteBlue.withValues(alpha: 0.15),
-                              fontSize: 10,
+                              fontSize: fontMini(context),
                             ),
                             const SizedBox(width: 8),
                           ],
@@ -371,9 +380,9 @@ class _UserActivityCardState extends State<UserActivityCard> {
                                 timeStr,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: textMuted,
-                                  fontSize: 11.5,
+                                  fontSize: fontCompact(context),
                                 ),
                               ),
                             ),
@@ -382,7 +391,7 @@ class _UserActivityCardState extends State<UserActivityCard> {
                       const SizedBox(height: 6),
                       _buildListSummaryText(
                         context,
-                        titleSize: 13.5,
+                        titleSize: fontBody(context),
                         titleWeight: FontWeight.w600,
                       ),
                     ],
@@ -438,8 +447,8 @@ class _UserActivityCardState extends State<UserActivityCard> {
       behavior: HitTestBehavior.opaque,
       child: Text.rich(
         TextSpan(
-          style: const TextStyle(
-            fontSize: 13.5,
+          style: TextStyle(
+            fontSize: fontBody(context),
             height: 1.35,
             color: textSecondary,
           ),
@@ -465,9 +474,7 @@ class _UserActivityCardState extends State<UserActivityCard> {
   }
 
   Widget? _buildClampedBody(BuildContext context) {
-    final md = widget.activity.textMarkdown;
-    final html = widget.activity.textHtml;
-    final body = md.trim().isNotEmpty ? md : html;
+    final body = widget.activity.displayMarkdown;
     if (body.trim().isEmpty) return null;
 
     return GestureDetector(
@@ -528,7 +535,10 @@ class _UserActivityCardState extends State<UserActivityCard> {
                 const SizedBox(width: 8),
                 Text(
                   timeStr,
-                  style: const TextStyle(color: textMuted, fontSize: 11.5),
+                  style: TextStyle(
+                    color: textMuted,
+                    fontSize: fontCompact(context),
+                  ),
                 ),
               ],
             ],
@@ -558,10 +568,10 @@ class _UserActivityCardState extends State<UserActivityCard> {
                 author.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   color: textPrimary,
                   fontWeight: FontWeight.w600,
-                  fontSize: 14,
+                  fontSize: fontParagraph(context),
                 ),
               ),
             )
@@ -586,10 +596,10 @@ class _UserActivityCardState extends State<UserActivityCard> {
               onTap: () => _openUser(context, messenger),
               child: Text(
                 messenger.name,
-                style: const TextStyle(
+                style: TextStyle(
                   color: textPrimary,
                   fontWeight: FontWeight.w600,
-                  fontSize: 13.5,
+                  fontSize: fontBody(context),
                 ),
               ),
             ),
@@ -599,10 +609,10 @@ class _UserActivityCardState extends State<UserActivityCard> {
               onTap: () => _openUser(context, recipient),
               child: Text(
                 recipient.name,
-                style: const TextStyle(
+                style: TextStyle(
                   color: textSecondary,
                   fontWeight: FontWeight.w600,
-                  fontSize: 13.5,
+                  fontSize: fontBody(context),
                 ),
               ),
             ),
@@ -617,16 +627,16 @@ class _UserActivityCardState extends State<UserActivityCard> {
                   color: palettePurple.withValues(alpha: 0.45),
                 ),
               ),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(LucideIcons.lock, size: 10, color: textSecondary),
-                  SizedBox(width: 4),
+                  const Icon(LucideIcons.lock, size: 10, color: textSecondary),
+                  const SizedBox(width: 4),
                   Text(
                     'Private',
                     style: TextStyle(
                       color: textSecondary,
-                      fontSize: 10,
+                      fontSize: fontMini(context),
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -639,90 +649,13 @@ class _UserActivityCardState extends State<UserActivityCard> {
   }
 
   Widget _buildFooterRow(BuildContext context) {
-    return Row(
-      children: [
-        if (_isOverflowing)
-          GestureDetector(
-            onTap: () => _openPost(context),
-            behavior: HitTestBehavior.opaque,
-            child: const Padding(
-              padding: EdgeInsets.symmetric(vertical: 4),
-              child: Text(
-                'Show more',
-                style: TextStyle(
-                  color: paletteBlue,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ),
-        const Spacer(),
-        _buildActionButtons(context),
-      ],
-    );
-  }
-
-  Widget _buildActionButtons(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        GestureDetector(
-          key: ValueKey('activity-comment-${widget.activity.id}'),
-          onTap: widget.onOpenComments ?? () => _openComments(context),
-          behavior: HitTestBehavior.opaque,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  LucideIcons.messageSquare,
-                  size: 18,
-                  color: textMuted,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  StringUtils.formatCompactNumber(widget.activity.replyCount),
-                  style: const TextStyle(
-                    color: textMuted,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        GestureDetector(
-          key: ValueKey('activity-like-${widget.activity.id}'),
-          onTap: widget.isTogglingLike ? null : widget.onToggleLike,
-          behavior: HitTestBehavior.opaque,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                LucideHeartIcon(
-                  isFilled: widget.activity.isLiked,
-                  color: widget.activity.isLiked ? paletteRed : textMuted,
-                  size: 18,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  StringUtils.formatCompactNumber(widget.activity.likeCount),
-                  style: TextStyle(
-                    color: widget.activity.isLiked ? paletteRed : textMuted,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
+    return ActivityCardFooter(
+      activity: widget.activity,
+      isOverflowing: _isOverflowing,
+      isTogglingLike: widget.isTogglingLike,
+      onShowMore: () => _openPost(context),
+      onOpenComments: widget.onOpenComments ?? () => _openComments(context),
+      onToggleLike: widget.onToggleLike,
     );
   }
 }

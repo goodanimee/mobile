@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:goodanime/components/cards/cards.dart';
 import 'package:goodanime/components/common/common.dart';
@@ -31,6 +32,7 @@ class MediaPeopleTab extends StatefulWidget {
     this.initialStaff,
   });
 
+  /// Creates the mutable state for [MediaPeopleTab].
   @override
   State<MediaPeopleTab> createState() => _MediaPeopleTabState();
 }
@@ -140,6 +142,7 @@ class _MediaPeopleTabState extends State<MediaPeopleTab> {
     );
   }
 
+  /// Builds the media people tab.
   @override
   Widget build(BuildContext context) {
     final characters = _charactersController.items;
@@ -165,9 +168,12 @@ class _MediaPeopleTabState extends State<MediaPeopleTab> {
                 color: textHint.withValues(alpha: 0.33),
               ),
               const SizedBox(height: 16),
-              const Text(
+              Text(
                 'No characters or staff found',
-                style: TextStyle(color: textMuted, fontSize: 15),
+                style: TextStyle(
+                  color: textMuted,
+                  fontSize: fontMedium(context),
+                ),
               ),
             ],
           ),
@@ -175,8 +181,23 @@ class _MediaPeopleTabState extends State<MediaPeopleTab> {
       );
     }
 
-    const cardWidth = 256.0;
-    const carouselHeight = 184.0;
+    final screenWidth = MediaQuery.of(context).size.width;
+    final availableWidth = math.max(
+      0.0,
+      screenWidth - kPageHorizontalPadding * 2,
+    );
+    final charactersCardWidth = entityCarouselCardWidth(
+      context,
+      availableWidth,
+      hasMultiCols: characters.length > 2,
+    );
+    final staffCardWidth = entityCarouselCardWidth(
+      context,
+      availableWidth,
+      hasMultiCols: staff.length > 2,
+    );
+    final rowHeight = EntityCard.preferredHeight(context);
+    final carouselHeight = rowHeight * 2 + 12.0;
 
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -189,21 +210,21 @@ class _MediaPeopleTabState extends State<MediaPeopleTab> {
               TwoRowHorizontalCarousel<CharacterEdge>(
                 items: characters,
                 height: carouselHeight,
-                cardWidth: cardWidth,
+                cardWidth: charactersCardWidth,
                 hasMore: _charactersController.hasNextPage,
                 isLoadingMore: _charactersController.isLoadingMore,
                 onLoadMore: _loadMoreCharacters,
                 itemBuilder: (context, edge, index) {
                   final node = edge.node;
-                  final fullName = node?.name?.full ?? edge.name;
-                  final nativeName = node?.name?.native ?? '';
+                  final displayName = node?.name?.displayName ?? edge.name;
+                  final secondaryName = node?.name?.secondaryName;
                   final role = edge.role;
                   final charImageUrl = node?.image?.large ?? '';
 
                   return EntityCard(
                     imageUrl: charImageUrl,
-                    name: fullName,
-                    nativeName: nativeName,
+                    name: displayName,
+                    nativeName: secondaryName,
                     subtitle: role,
                     onTap: node != null
                         ? () => AppNavigation.toCharacter(
@@ -226,14 +247,14 @@ class _MediaPeopleTabState extends State<MediaPeopleTab> {
               TwoRowHorizontalCarousel<StaffEdge>(
                 items: staff,
                 height: carouselHeight,
-                cardWidth: cardWidth,
+                cardWidth: staffCardWidth,
                 hasMore: _staffController.hasNextPage,
                 isLoadingMore: _staffController.isLoadingMore,
                 onLoadMore: _loadMoreStaff,
                 itemBuilder: (context, edge, index) {
                   final node = edge.node;
-                  final fullName = node?.name?.full ?? '';
-                  final nativeName = node?.name?.native ?? '';
+                  final displayName = node?.name?.displayName ?? '';
+                  final secondaryName = node?.name?.secondaryName;
                   final role = edge.role.isNotEmpty
                       ? edge.role
                       : 'Unknown Role';
@@ -241,8 +262,8 @@ class _MediaPeopleTabState extends State<MediaPeopleTab> {
 
                   return EntityCard(
                     imageUrl: imageUrl,
-                    name: fullName,
-                    nativeName: nativeName,
+                    name: displayName,
+                    nativeName: secondaryName,
                     subtitle: role,
                     onTap: node != null
                         ? () => AppNavigation.toStaff(context, node)
@@ -257,7 +278,7 @@ class _MediaPeopleTabState extends State<MediaPeopleTab> {
     );
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.symmetric(horizontal: kPageHorizontalPadding),
       child: content,
     );
   }

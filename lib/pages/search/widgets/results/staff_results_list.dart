@@ -41,6 +41,7 @@ class StaffResultsList extends StatelessWidget {
     this.onSelectEntityUrl,
   });
 
+  /// Builds the staff search results list.
   @override
   Widget build(BuildContext context) {
     return SearchResultsShell<Staff>(
@@ -54,11 +55,11 @@ class StaffResultsList extends StatelessWidget {
             ? staff.primaryOccupations.join(', ')
             : null;
         return SizedBox(
-          height: 110,
+          height: RelationCard.preferredHeight(context),
           child: RelationCard(
             imageUrl: staff.image?.large ?? '',
             title: staff.name?.displayName ?? 'Unknown',
-            nativeTitle: staff.name?.native,
+            nativeTitle: staff.name?.secondaryName,
             format: primaryOccupations,
             subtitle: '',
             trailing: (staff.favourites != null && staff.favourites! > 0)

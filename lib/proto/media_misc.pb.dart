@@ -102,6 +102,7 @@ class MediaTag extends $pb.GeneratedMessage {
     $core.bool? isMediaSpoiler,
     $core.String? name,
     $core.int? rank,
+    $core.bool? isAdult,
   }) {
     final result = MediaTag._();
     if (id != null) result.id = id;
@@ -109,6 +110,7 @@ class MediaTag extends $pb.GeneratedMessage {
     if (isMediaSpoiler != null) result.isMediaSpoiler = isMediaSpoiler;
     if (name != null) result.name = name;
     if (rank != null) result.rank = rank;
+    if (isAdult != null) result.isAdult = isAdult;
     return result;
   }
 
@@ -130,6 +132,7 @@ class MediaTag extends $pb.GeneratedMessage {
     ..aOB(3, _omitFieldNames ? '' : 'isMediaSpoiler')
     ..aOS(4, _omitFieldNames ? '' : 'name')
     ..aI(5, _omitFieldNames ? '' : 'rank')
+    ..aOB(6, _omitFieldNames ? '' : 'isAdult')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -196,6 +199,15 @@ class MediaTag extends $pb.GeneratedMessage {
   $core.bool hasRank() => $_has(4);
   @$pb.TagNumber(5)
   void clearRank() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.bool get isAdult => $_getBF(5);
+  @$pb.TagNumber(6)
+  set isAdult($core.bool value) => $_setBool(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasIsAdult() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearIsAdult() => $_clearField(6);
 }
 
 class ExternalLink extends $pb.GeneratedMessage {

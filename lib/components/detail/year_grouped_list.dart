@@ -29,8 +29,8 @@ class YearGroupedList<T extends Object> extends StatelessWidget {
   /// Scroll physics applied to the underlying [ListView].
   final ScrollPhysics? physics;
 
-  /// Fixed height for each item card container.
-  final double cardHeight;
+  /// Optional fixed height override for each item card container.
+  final double? cardHeight;
 
   /// Optional bottom spacer height appended when not loading more.
   final double bottomSpacerWhenDone;
@@ -55,11 +55,14 @@ class YearGroupedList<T extends Object> extends StatelessWidget {
     this.isLoadingMore = false,
     this.shrinkWrap = true,
     this.physics = const NeverScrollableScrollPhysics(),
-    this.cardHeight = 110,
+    this.cardHeight,
     this.bottomSpacerWhenDone = 0,
-    this.padding = const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+    this.padding = const EdgeInsets.symmetric(
+      horizontal: kPageHorizontalPadding,
+      vertical: 16,
+    ),
     this.emptyPadding = const EdgeInsets.symmetric(
-      horizontal: 20,
+      horizontal: kPageHorizontalPadding,
       vertical: 40,
     ),
     this.emptyFontSize,
@@ -94,6 +97,7 @@ class YearGroupedList<T extends Object> extends StatelessWidget {
     return flatList;
   }
 
+  /// Builds the year-grouped list view.
   @override
   Widget build(BuildContext context) {
     final grouped = groupedItems ?? groupByYear(items ?? const [], yearOf!);
@@ -149,10 +153,14 @@ class YearGroupedList<T extends Object> extends StatelessWidget {
         }
 
         final item = element as T;
+        final resolvedCardHeight =
+            cardHeight ?? horizontalMediaCardHeight(context);
         return Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
+          padding: const EdgeInsets.symmetric(
+            vertical: kHorizontalCardVerticalGap,
+          ),
           child: SizedBox(
-            height: cardHeight,
+            height: resolvedCardHeight,
             child: itemBuilder(context, item),
           ),
         );

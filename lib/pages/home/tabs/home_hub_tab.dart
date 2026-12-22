@@ -20,8 +20,14 @@ typedef HomeHubFeedStateCallback =
       VoidCallback toggleScope,
     );
 
-/// Home tab container hosting the `Discover` and `Feed` vertical sub-tabs.
+/// Home tab container hosting the `Discover`, `Feed`, and `Top Charts` sub-tabs.
 class HomeHubTab extends StatefulWidget {
+  /// Initial sub-tab index (`0` Discover, `1` Feed, `2` Top Charts).
+  final int initialSubTab;
+
+  /// Callback invoked when the active Home sub-tab changes.
+  final ValueChanged<int>? onSubTabChanged;
+
   /// Callback invoked when the vertical quick-navigation tabs update.
   final HomeHubQuickNavCallback? onQuickNavChanged;
 
@@ -67,6 +73,8 @@ class HomeHubTab extends StatefulWidget {
   /// Creates the home hub tab.
   const HomeHubTab({
     super.key,
+    this.initialSubTab = 0,
+    this.onSubTabChanged,
     this.onQuickNavChanged,
     this.onFeedStateChanged,
     this.fetchDiscovery,
@@ -80,6 +88,7 @@ class HomeHubTab extends StatefulWidget {
     this.toggleFeedLike,
   });
 
+  /// Creates the mutable state for [HomeHubTab].
   @override
   State<HomeHubTab> createState() => HomeHubTabState();
 }
@@ -89,6 +98,7 @@ class HomeHubTabState extends State<HomeHubTab> {
   final GlobalKey<ActivityFeedTabState> _feedTabKey =
       GlobalKey<ActivityFeedTabState>();
   int _selectedSubTab = 0;
+  bool _discoverInitialized = false;
   bool _feedInitialized = false;
   bool _topChartsInitialized = false;
   ActivityFeedScope _feedScope = ActivityFeedScope.following;
@@ -96,6 +106,10 @@ class HomeHubTabState extends State<HomeHubTab> {
   @override
   void initState() {
     super.initState();
+    _selectedSubTab = widget.initialSubTab.clamp(0, 2);
+    _discoverInitialized = _selectedSubTab == 0;
+    _feedInitialized = _selectedSubTab == 1;
+    _topChartsInitialized = _selectedSubTab == 2;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _emitQuickNav();
@@ -118,19 +132,26 @@ class HomeHubTabState extends State<HomeHubTab> {
 
   void _selectSubTab(int index) {
     final clamped = index.clamp(0, 2);
+    final shouldInitDiscover = clamped == 0 && !_discoverInitialized;
     final shouldInitFeed = clamped == 1 && !_feedInitialized;
     final shouldInitTopCharts = clamped == 2 && !_topChartsInitialized;
-    if (_selectedSubTab == clamped && !shouldInitFeed && !shouldInitTopCharts) {
+    if (_selectedSubTab == clamped &&
+        !shouldInitDiscover &&
+        !shouldInitFeed &&
+        !shouldInitTopCharts) {
       return;
     }
     setState(() {
       _selectedSubTab = clamped;
-      if (clamped == 1) {
+      if (clamped == 0) {
+        _discoverInitialized = true;
+      } else if (clamped == 1) {
         _feedInitialized = true;
       } else if (clamped == 2) {
         _topChartsInitialized = true;
       }
     });
+    widget.onSubTabChanged?.call(_selectedSubTab);
     _emitQuickNav();
     _emitFeedState();
   }
@@ -141,6 +162,7 @@ class HomeHubTabState extends State<HomeHubTab> {
       _feedInitialized = true;
       _feedScope = ActivityFeedScope.following;
     });
+    widget.onSubTabChanged?.call(_selectedSubTab);
     _emitQuickNav();
     _emitFeedState();
   }
@@ -176,21 +198,25 @@ class HomeHubTabState extends State<HomeHubTab> {
     );
   }
 
+  /// Builds the home hub sub-tab stack.
   @override
   Widget build(BuildContext context) {
     return IndexedStack(
       index: _selectedSubTab,
       children: [
-        DiscoverTab(
-          onOpenFollowingFeed: _openFollowingFeed,
-          fetchDiscovery: widget.fetchDiscovery,
-          fetchSectionPage: widget.fetchSectionPage,
-          loadSeenStories: widget.loadSeenStories,
-          markStorySeen: widget.markStorySeen,
-          currentEntriesOverride: widget.currentEntriesOverride,
-          onIncrementCurrentOverride: widget.onIncrementCurrentOverride,
-          nowEpochOverride: widget.nowEpochOverride,
-        ),
+        if (_discoverInitialized)
+          DiscoverTab(
+            onOpenFollowingFeed: _openFollowingFeed,
+            fetchDiscovery: widget.fetchDiscovery,
+            fetchSectionPage: widget.fetchSectionPage,
+            loadSeenStories: widget.loadSeenStories,
+            markStorySeen: widget.markStorySeen,
+            currentEntriesOverride: widget.currentEntriesOverride,
+            onIncrementCurrentOverride: widget.onIncrementCurrentOverride,
+            nowEpochOverride: widget.nowEpochOverride,
+          )
+        else
+          const SizedBox.shrink(),
         if (_feedInitialized)
           ActivityFeedTab(
             key: _feedTabKey,

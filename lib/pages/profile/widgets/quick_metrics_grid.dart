@@ -19,6 +19,7 @@ class QuickMetricsGrid extends StatelessWidget {
     required this.isAnime,
   });
 
+  /// Builds the responsive wrap grid of quick metric cards.
   @override
   Widget build(BuildContext context) {
     final daysStr = StatisticsMathUtils.formatDays(stats.minutesWatched);
@@ -115,6 +116,7 @@ class _MetricCard extends StatelessWidget {
 
   const _MetricCard({required this.data});
 
+  /// Builds a single metric card.
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -145,9 +147,9 @@ class _MetricCard extends StatelessWidget {
                   data.label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: textSecondary,
-                    fontSize: 12,
+                    fontSize: fontSmall(context),
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -159,9 +161,9 @@ class _MetricCard extends StatelessWidget {
             data.value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               color: textPrimary,
-              fontSize: 16,
+              fontSize: fontLarge(context),
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -171,7 +173,7 @@ class _MetricCard extends StatelessWidget {
               data.subValue!,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: textMuted, fontSize: 11),
+              style: TextStyle(color: textMuted, fontSize: fontMini(context)),
             ),
           ],
         ],

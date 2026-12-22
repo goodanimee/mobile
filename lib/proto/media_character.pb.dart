@@ -27,6 +27,9 @@ class CharacterName extends $pb.GeneratedMessage {
     $core.String? userPreferred,
     $core.Iterable<$core.String>? alternative,
     $core.Iterable<$core.String>? alternativeSpoiler,
+    $core.String? first,
+    $core.String? middle,
+    $core.String? last,
   }) {
     final result = CharacterName._();
     if (full != null) result.full = full;
@@ -35,6 +38,9 @@ class CharacterName extends $pb.GeneratedMessage {
     if (alternative != null) result.alternative.addAll(alternative);
     if (alternativeSpoiler != null)
       result.alternativeSpoiler.addAll(alternativeSpoiler);
+    if (first != null) result.first = first;
+    if (middle != null) result.middle = middle;
+    if (last != null) result.last = last;
     return result;
   }
 
@@ -56,6 +62,9 @@ class CharacterName extends $pb.GeneratedMessage {
     ..aOS(3, _omitFieldNames ? '' : 'userPreferred')
     ..pPS(4, _omitFieldNames ? '' : 'alternative')
     ..pPS(5, _omitFieldNames ? '' : 'alternativeSpoiler')
+    ..aOS(6, _omitFieldNames ? '' : 'first')
+    ..aOS(7, _omitFieldNames ? '' : 'middle')
+    ..aOS(8, _omitFieldNames ? '' : 'last')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -112,6 +121,33 @@ class CharacterName extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(5)
   $pb.PbList<$core.String> get alternativeSpoiler => $_getList(4);
+
+  @$pb.TagNumber(6)
+  $core.String get first => $_getSZ(5);
+  @$pb.TagNumber(6)
+  set first($core.String value) => $_setString(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasFirst() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearFirst() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $core.String get middle => $_getSZ(6);
+  @$pb.TagNumber(7)
+  set middle($core.String value) => $_setString(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasMiddle() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearMiddle() => $_clearField(7);
+
+  @$pb.TagNumber(8)
+  $core.String get last => $_getSZ(7);
+  @$pb.TagNumber(8)
+  set last($core.String value) => $_setString(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasLast() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearLast() => $_clearField(8);
 }
 
 class CharacterImage extends $pb.GeneratedMessage {

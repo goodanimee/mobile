@@ -31,10 +31,16 @@ const StaffName$json = {
       '17': true
     },
     {'1': 'alternative', '3': 4, '4': 3, '5': 9, '10': 'alternative'},
+    {'1': 'first', '3': 5, '4': 1, '5': 9, '9': 2, '10': 'first', '17': true},
+    {'1': 'middle', '3': 6, '4': 1, '5': 9, '9': 3, '10': 'middle', '17': true},
+    {'1': 'last', '3': 7, '4': 1, '5': 9, '9': 4, '10': 'last', '17': true},
   ],
   '8': [
     {'1': '_native'},
     {'1': '_user_preferred'},
+    {'1': '_first'},
+    {'1': '_middle'},
+    {'1': '_last'},
   ],
 };
 
@@ -42,8 +48,10 @@ const StaffName$json = {
 final $typed_data.Uint8List staffNameDescriptor = $convert.base64Decode(
     'CglTdGFmZk5hbWUSEgoEZnVsbBgBIAEoCVIEZnVsbBIbCgZuYXRpdmUYAiABKAlIAFIGbmF0aX'
     'ZliAEBEioKDnVzZXJfcHJlZmVycmVkGAMgASgJSAFSDXVzZXJQcmVmZXJyZWSIAQESIAoLYWx0'
-    'ZXJuYXRpdmUYBCADKAlSC2FsdGVybmF0aXZlQgkKB19uYXRpdmVCEQoPX3VzZXJfcHJlZmVycm'
-    'Vk');
+    'ZXJuYXRpdmUYBCADKAlSC2FsdGVybmF0aXZlEhkKBWZpcnN0GAUgASgJSAJSBWZpcnN0iAEBEh'
+    'sKBm1pZGRsZRgGIAEoCUgDUgZtaWRkbGWIAQESFwoEbGFzdBgHIAEoCUgEUgRsYXN0iAEBQgkK'
+    'B19uYXRpdmVCEQoPX3VzZXJfcHJlZmVycmVkQggKBl9maXJzdEIJCgdfbWlkZGxlQgcKBV9sYX'
+    'N0');
 
 @$core.Deprecated('Use staffImageDescriptor instead')
 const StaffImage$json = {
@@ -168,16 +176,29 @@ const StaffCharacterName$json = {
       '10': 'userPreferred',
       '17': true
     },
+    {'1': 'full', '3': 2, '4': 1, '5': 9, '9': 1, '10': 'full', '17': true},
+    {'1': 'native', '3': 3, '4': 1, '5': 9, '9': 2, '10': 'native', '17': true},
+    {'1': 'first', '3': 4, '4': 1, '5': 9, '9': 3, '10': 'first', '17': true},
+    {'1': 'middle', '3': 5, '4': 1, '5': 9, '9': 4, '10': 'middle', '17': true},
+    {'1': 'last', '3': 6, '4': 1, '5': 9, '9': 5, '10': 'last', '17': true},
   ],
   '8': [
     {'1': '_user_preferred'},
+    {'1': '_full'},
+    {'1': '_native'},
+    {'1': '_first'},
+    {'1': '_middle'},
+    {'1': '_last'},
   ],
 };
 
 /// Descriptor for `StaffCharacterName`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List staffCharacterNameDescriptor = $convert.base64Decode(
     'ChJTdGFmZkNoYXJhY3Rlck5hbWUSKgoOdXNlcl9wcmVmZXJyZWQYASABKAlIAFINdXNlclByZW'
-    'ZlcnJlZIgBAUIRCg9fdXNlcl9wcmVmZXJyZWQ=');
+    'ZlcnJlZIgBARIXCgRmdWxsGAIgASgJSAFSBGZ1bGyIAQESGwoGbmF0aXZlGAMgASgJSAJSBm5h'
+    'dGl2ZYgBARIZCgVmaXJzdBgEIAEoCUgDUgVmaXJzdIgBARIbCgZtaWRkbGUYBSABKAlIBFIGbW'
+    'lkZGxliAEBEhcKBGxhc3QYBiABKAlIBVIEbGFzdIgBAUIRCg9fdXNlcl9wcmVmZXJyZWRCBwoF'
+    'X2Z1bGxCCQoHX25hdGl2ZUIICgZfZmlyc3RCCQoHX21pZGRsZUIHCgVfbGFzdA==');
 
 @$core.Deprecated('Use staffCharacterImageDescriptor instead')
 const StaffCharacterImage$json = {

@@ -12,6 +12,9 @@ message StaffName {
   optional string native = 2;
   optional string user_preferred = 3;
   repeated string alternative = 4;
+  optional string first = 5;
+  optional string middle = 6;
+  optional string last = 7;
 }
 
 message StaffImage {
@@ -38,6 +41,11 @@ message StaffConnection {
 
 message StaffCharacterName {
   optional string user_preferred = 1;
+  optional string full = 2;
+  optional string native = 3;
+  optional string first = 4;
+  optional string middle = 5;
+  optional string last = 6;
 }
 
 message StaffCharacterImage {

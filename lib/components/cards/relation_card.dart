@@ -17,10 +17,10 @@ BoxDecoration tintedCardDecoration(Color? color) {
             ],
           )
         : null,
-    color: color == null ? Colors.white.withValues(alpha: 0.03) : null,
+    color: color == null ? cardGlassFill : null,
     borderRadius: BorderRadius.circular(12),
     border: Border.all(
-      color: color != null ? color.withValues(alpha: 0.2) : Colors.white12,
+      color: color != null ? color.withValues(alpha: 0.2) : cardGlassBorder,
     ),
   );
 }
@@ -99,7 +99,7 @@ class RelationCard extends StatelessWidget {
     this.onLongPress,
   }) : imageUrl = media.coverImage.preferredUrl,
        title = media.title.displayTitle,
-       nativeTitle = media.title.native,
+       nativeTitle = media.title.secondaryTitle,
        subtitle = subtitle ?? media.formatSubtitle,
        color = ColorUtils.tryFromHex(media.coverImage.color),
        subtitleIcon = null,
@@ -108,10 +108,17 @@ class RelationCard extends StatelessWidget {
        onRightTap = null,
        onRightLongPress = null;
 
-  Widget _buildLeftImage() {
+  /// Returns the scaled card height for [RelationCard] at the active text scale.
+  static double preferredHeight(BuildContext context) =>
+      horizontalMediaCardHeight(context);
+
+  double _imageWidth(BuildContext context, {required bool hasRightImage}) =>
+      horizontalMediaCardImageWidth(context, isDual: hasRightImage);
+
+  Widget _buildLeftImage(BuildContext context, {required bool hasRightImage}) {
     return AppNetworkImage(
       imageUrl: imageUrl,
-      width: 85,
+      width: _imageWidth(context, hasRightImage: hasRightImage),
       height: double.infinity,
       fallbackIcon: LucideIcons.clapperboard,
       checkDefault: true,
@@ -122,9 +129,10 @@ class RelationCard extends StatelessWidget {
     );
   }
 
-  Widget _buildRightImage() {
+  Widget _buildRightImage(BuildContext context) {
+    final imageWidth = _imageWidth(context, hasRightImage: true);
     return SizedBox(
-      width: 85,
+      width: imageWidth,
       height: double.infinity,
       child: AnimatedSwitcher(
         duration: kAnimStandard,
@@ -133,7 +141,7 @@ class RelationCard extends StatelessWidget {
         child: AppNetworkImage(
           key: ValueKey<String?>(rightImageUrl),
           imageUrl: rightImageUrl!,
-          width: 85,
+          width: imageWidth,
           height: double.infinity,
           fallbackIcon: LucideIcons.clapperboard,
           checkDefault: true,
@@ -161,8 +169,8 @@ class RelationCard extends StatelessWidget {
                 maxLines: format != null ? 1 : 2,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 18,
+                  color: textPrimary,
+                  fontSize: fontSizeTitle,
                   fontWeight: FontWeight.bold,
                   height: 1.2,
                 ),
@@ -175,9 +183,9 @@ class RelationCard extends StatelessWidget {
                   nativeTitle!,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.5),
-                    fontSize: 15,
+                  style: const TextStyle(
+                    color: textMuted,
+                    fontSize: fontSizeMedium,
                     height: 1.2,
                   ),
                 ),
@@ -188,9 +196,9 @@ class RelationCard extends StatelessWidget {
                   format!,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.7),
-                    fontSize: 12,
+                  style: const TextStyle(
+                    color: textSecondary,
+                    fontSize: fontSizeSmall,
                     fontWeight: FontWeight.w500,
                     height: 1.2,
                   ),
@@ -212,9 +220,9 @@ class RelationCard extends StatelessWidget {
                   textAlign: rightAlignSubtitle
                       ? TextAlign.end
                       : TextAlign.start,
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.7),
-                    fontSize: 12,
+                  style: const TextStyle(
+                    color: textSecondary,
+                    fontSize: fontSizeSmall,
                     fontWeight: FontWeight.w500,
                     height: 1.2,
                   ),
@@ -231,6 +239,7 @@ class RelationCard extends StatelessWidget {
     );
   }
 
+  /// Builds the relation card.
   @override
   Widget build(BuildContext context) {
     final hasRightImage = rightImageUrl != null && rightImageUrl!.isNotEmpty;
@@ -261,7 +270,10 @@ class RelationCard extends StatelessWidget {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          _buildLeftImage(),
+                          _buildLeftImage(
+                            context,
+                            hasRightImage: hasRightImage,
+                          ),
                           const SizedBox(width: 12),
                           Expanded(child: _buildTextColumn()),
                           const SizedBox(width: 12),
@@ -279,7 +291,7 @@ class RelationCard extends StatelessWidget {
                       topRight: Radius.circular(11),
                       bottomRight: Radius.circular(11),
                     ),
-                    child: _buildRightImage(),
+                    child: _buildRightImage(context),
                   ),
                 ),
               ],
@@ -301,12 +313,12 @@ class RelationCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                _buildLeftImage(),
+                _buildLeftImage(context, hasRightImage: hasRightImage),
                 const SizedBox(width: 12),
                 Expanded(child: _buildTextColumn()),
                 if (hasRightImage) ...[
                   const SizedBox(width: 12),
-                  _buildRightImage(),
+                  _buildRightImage(context),
                 ],
               ],
             ),

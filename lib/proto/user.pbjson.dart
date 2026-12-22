@@ -52,6 +52,13 @@ const UserProfile$json = {
     {'1': 'following_count', '3': 10, '4': 1, '5': 5, '10': 'followingCount'},
     {'1': 'anime_count', '3': 11, '4': 1, '5': 5, '10': 'animeCount'},
     {'1': 'manga_count', '3': 12, '4': 1, '5': 5, '10': 'mangaCount'},
+    {
+      '1': 'restrict_messages_to_following',
+      '3': 13,
+      '4': 1,
+      '5': 8,
+      '10': 'restrictMessagesToFollowing'
+    },
   ],
 };
 
@@ -64,7 +71,8 @@ final $typed_data.Uint8List userProfileDescriptor = $convert.base64Decode(
     'HQoKY3JlYXRlZF9hdBgIIAEoBVIJY3JlYXRlZEF0EicKD2ZvbGxvd2Vyc19jb3VudBgJIAEoBV'
     'IOZm9sbG93ZXJzQ291bnQSJwoPZm9sbG93aW5nX2NvdW50GAogASgFUg5mb2xsb3dpbmdDb3Vu'
     'dBIfCgthbmltZV9jb3VudBgLIAEoBVIKYW5pbWVDb3VudBIfCgttYW5nYV9jb3VudBgMIAEoBV'
-    'IKbWFuZ2FDb3VudA==');
+    'IKbWFuZ2FDb3VudBJDCh5yZXN0cmljdF9tZXNzYWdlc190b19mb2xsb3dpbmcYDSABKAhSG3Jl'
+    'c3RyaWN0TWVzc2FnZXNUb0ZvbGxvd2luZw==');
 
 @$core.Deprecated('Use userActivityUserDescriptor instead')
 const UserActivityUser$json = {

@@ -7,7 +7,7 @@ import 'cache/cache.dart';
 
 /// Service for managing and caching AniList genres and community tags.
 class GenreService {
-  static const String _cacheKey = 'v1';
+  static const String _cacheKey = 'v2';
 
   /// Optional test override for fetching merged taxonomy data.
   @visibleForTesting

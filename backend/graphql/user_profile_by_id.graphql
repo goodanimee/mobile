@@ -11,6 +11,9 @@ query GetUserProfileById($id: Int!) {
     isFollowing
     isFollower
     createdAt
+    options {
+      restrictMessagesToFollowing
+    }
     statistics {
       anime {
         count

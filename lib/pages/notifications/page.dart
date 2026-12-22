@@ -8,6 +8,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/ffi_core.dart';
+import '../../services/app_settings_service.dart';
 import '../../services/notification_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_navigation.dart';
@@ -35,7 +36,16 @@ class _NotificationsPageState extends State<NotificationsPage> {
     _sessionUnreadCount = NotificationService.unreadCount.value;
     _controller = PagedListController<AppNotification>(itemKey: (n) => n.id)
       ..addListener(_onControllerChanged);
+    AppSettingsService.displayLanguageListenable.addListener(
+      _onDisplayLanguageChanged,
+    );
     unawaited(_loadFirstPage());
+  }
+
+  void _onDisplayLanguageChanged() {
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   void _onControllerChanged() {
@@ -46,6 +56,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
 
   @override
   void dispose() {
+    AppSettingsService.displayLanguageListenable.removeListener(
+      _onDisplayLanguageChanged,
+    );
     _controller.removeListener(_onControllerChanged);
     _controller.dispose();
     super.dispose();
@@ -198,6 +211,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
       backgroundColor: bgColor,
       body: SafeArea(
         child: Stack(
+          fit: StackFit.expand,
           children: [
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -209,13 +223,15 @@ class _NotificationsPageState extends State<NotificationsPage> {
                 Expanded(child: _buildBody()),
               ],
             ),
-            Positioned(
-              bottom: 24,
-              right: 20,
-              child: FloatingNav(
-                selectedIndex: -1,
-                onTap: (i) => AppNavigation.handleNavTap(context, i),
-                showNotificationsFab: false,
+            Positioned.fill(
+              child: FloatingControlsDock(
+                children: [
+                  FloatingNav(
+                    selectedIndex: -1,
+                    onTap: (i) => AppNavigation.handleNavTap(context, i),
+                    showNotificationsFab: false,
+                  ),
+                ],
               ),
             ),
           ],

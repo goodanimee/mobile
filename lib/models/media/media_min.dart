@@ -1,5 +1,6 @@
 import 'package:protobuf/protobuf.dart';
 import '../../proto/media_min.pb.dart' as pb;
+import '../../services/app_settings_service.dart';
 
 /// Represents a media cover image
 class CoverImage {
@@ -74,13 +75,39 @@ class Title {
     required this.userPreferred,
   });
 
-  /// Returns the preferred non-empty title (`userPreferred -> romaji -> english -> 'Unknown'`).
-  String get displayTitle {
+  /// Resolves the preferred non-empty display title for [language].
+  String resolveDisplayTitle(TitleLanguage language) {
+    final preferred = switch (language) {
+      TitleLanguage.native => native,
+      TitleLanguage.romaji => romaji,
+      TitleLanguage.english => english,
+    };
+    if (preferred.trim().isNotEmpty) return preferred.trim();
     if (userPreferred.trim().isNotEmpty) return userPreferred.trim();
     if (romaji.trim().isNotEmpty) return romaji.trim();
     if (english.trim().isNotEmpty) return english.trim();
+    if (native.trim().isNotEmpty) return native.trim();
     return 'Unknown';
   }
+
+  /// Returns the preferred non-empty title for the active [AppSettingsService.titleLanguage].
+  String get displayTitle =>
+      resolveDisplayTitle(AppSettingsService.titleLanguage.value);
+
+  /// Resolves the secondary title for [language], or `null` if unavailable or identical to primary.
+  String? resolveSecondaryTitle(TitleLanguage language) {
+    final primary = resolveDisplayTitle(language);
+    final candidate = (language == TitleLanguage.native ? romaji : native)
+        .trim();
+    if (candidate.isEmpty || candidate.toLowerCase() == primary.toLowerCase()) {
+      return null;
+    }
+    return candidate;
+  }
+
+  /// Returns the secondary title for the active [AppSettingsService.titleLanguage], or `null`.
+  String? get secondaryTitle =>
+      resolveSecondaryTitle(AppSettingsService.titleLanguage.value);
 
   /// Creates a title from a protobuf object
   factory Title.fromProto(pb.Title pbObj) {

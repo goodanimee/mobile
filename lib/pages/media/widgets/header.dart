@@ -18,6 +18,7 @@ class MediaHeader extends StatelessWidget {
   /// Builds the media page header widget
   Widget build(BuildContext context) {
     final title = media.title.displayTitle;
+    final secondaryTitle = media.title.secondaryTitle;
     final imageUrl = media.coverImage.preferredUrl;
     final bannerUrl = media.bannerImage;
 
@@ -84,6 +85,19 @@ class MediaHeader extends StatelessWidget {
                         height: 1.2,
                       ),
                     ),
+                    if (secondaryTitle != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        secondaryTitle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: textMuted,
+                          fontSize: 15,
+                          height: 1.2,
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 16),
                     _buildInfoRow(
                       _getFormatIcon(media.format),

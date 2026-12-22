@@ -35,6 +35,19 @@ class ReviewCard extends StatelessWidget {
     }
   }
 
+  /// Returns the scaled card height for [ReviewCard] at the active text scale.
+  static double preferredHeight(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final headerHeight = scaler.scale(fontSizeMedium) * 1.25;
+    final summaryHeight = scaler.scale(fontSizeParagraph) * 1.3 * 3;
+    final footerHeight = scaler.scale(fontSizeCaption) * 1.25;
+    return (headerHeight + summaryHeight + footerHeight + 39.75).clamp(
+      112.0,
+      220.0,
+    );
+  }
+
+  /// Builds the review card.
   @override
   Widget build(BuildContext context) {
     final avatarUrl = review.user?.avatarMedium ?? '';
@@ -48,7 +61,7 @@ class ReviewCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.03),
+          color: cardGlassFill,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: cardBorderColor),
         ),
@@ -85,7 +98,7 @@ class ReviewCard extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 color: textSecondary,
-                                fontSize: 15,
+                                fontSize: fontSizeMedium,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -100,7 +113,7 @@ class ReviewCard extends StatelessWidget {
                   label: scoreStr,
                   boxed: true,
                   iconSize: 15,
-                  fontSize: 13,
+                  fontSize: fontSizeCaption,
                   spacing: 2,
                   textColor: textPrimary,
                 ),
@@ -114,7 +127,7 @@ class ReviewCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: textMuted,
-                  fontSize: 14,
+                  fontSize: fontSizeParagraph,
                   height: 1.3,
                 ),
               ),
@@ -126,7 +139,10 @@ class ReviewCard extends StatelessWidget {
                 const SizedBox(width: 4),
                 Text(
                   ratingStr,
-                  style: const TextStyle(color: textHint, fontSize: 13),
+                  style: const TextStyle(
+                    color: textHint,
+                    fontSize: fontSizeCaption,
+                  ),
                 ),
               ],
             ),

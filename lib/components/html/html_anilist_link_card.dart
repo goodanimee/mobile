@@ -68,6 +68,7 @@ class HtmlAnilistLinkCard extends StatefulWidget {
     this.fallbackLabel,
   });
 
+  /// Creates the mutable state for [HtmlAnilistLinkCard].
   @override
   State<HtmlAnilistLinkCard> createState() => _HtmlAnilistLinkCardState();
 }
@@ -122,10 +123,11 @@ class _HtmlAnilistLinkCardState extends State<HtmlAnilistLinkCard> {
     });
   }
 
+  /// Builds the AniList entity preview card.
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return _buildSkeleton();
+      return _buildSkeleton(context);
     }
 
     final preview = _preview;
@@ -145,11 +147,11 @@ class _HtmlAnilistLinkCardState extends State<HtmlAnilistLinkCard> {
     };
   }
 
-  Widget _buildSkeleton() {
+  Widget _buildSkeleton(BuildContext context) {
     if (widget.target.type == AnilistEntityType.studio) {
       return SkeletonShimmer(
         child: Container(
-          height: 58,
+          height: StudioCard.preferredHeight(context),
           padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(
             color: surfaceBackground,
@@ -178,7 +180,7 @@ class _HtmlAnilistLinkCardState extends State<HtmlAnilistLinkCard> {
     }
 
     return SizedBox(
-      height: 110,
+      height: RelationCard.preferredHeight(context),
       child: SkeletonShimmer(
         child: Container(
           decoration: BoxDecoration(
@@ -186,11 +188,15 @@ class _HtmlAnilistLinkCardState extends State<HtmlAnilistLinkCard> {
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: cardBorderColor),
           ),
-          child: const Row(
+          child: Row(
             children: [
-              SkeletonBox(width: 85, height: double.infinity, borderRadius: 11),
-              SizedBox(width: 12),
-              Expanded(
+              SkeletonBox(
+                width: horizontalMediaCardImageWidth(context),
+                height: double.infinity,
+                borderRadius: 11,
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -203,7 +209,7 @@ class _HtmlAnilistLinkCardState extends State<HtmlAnilistLinkCard> {
                   ],
                 ),
               ),
-              SizedBox(width: 14),
+              const SizedBox(width: 14),
             ],
           ),
         ),
@@ -213,7 +219,7 @@ class _HtmlAnilistLinkCardState extends State<HtmlAnilistLinkCard> {
 
   Widget _buildMediaCard(BuildContext context, MediaMin media) {
     return SizedBox(
-      height: 110,
+      height: RelationCard.preferredHeight(context),
       child: RelationCard.fromMedia(
         media: media,
         trailing: media.averageScore > 0
@@ -227,11 +233,11 @@ class _HtmlAnilistLinkCardState extends State<HtmlAnilistLinkCard> {
 
   Widget _buildCharacterCard(BuildContext context, Character character) {
     return SizedBox(
-      height: 110,
+      height: RelationCard.preferredHeight(context),
       child: RelationCard(
         imageUrl: character.image?.large ?? '',
         title: character.name?.displayName ?? 'Unknown',
-        nativeTitle: character.name?.native,
+        nativeTitle: character.name?.secondaryName,
         subtitle: 'CHARACTER',
         trailing: (character.favourites != null && character.favourites! > 0)
             ? CompactIconCount(
@@ -255,11 +261,11 @@ class _HtmlAnilistLinkCardState extends State<HtmlAnilistLinkCard> {
         : null;
 
     return SizedBox(
-      height: 110,
+      height: RelationCard.preferredHeight(context),
       child: RelationCard(
         imageUrl: staff.image?.large ?? '',
         title: staff.name?.displayName ?? 'Unknown',
-        nativeTitle: staff.name?.native,
+        nativeTitle: staff.name?.secondaryName,
         format: primaryOccupations,
         subtitle: 'STAFF',
         trailing: (staff.favourites != null && staff.favourites! > 0)
@@ -288,7 +294,7 @@ class _HtmlAnilistLinkCardState extends State<HtmlAnilistLinkCard> {
         : null;
 
     return SizedBox(
-      height: 110,
+      height: RelationCard.preferredHeight(context),
       child: RelationCard(
         imageUrl: profile.avatarUrl,
         title: profile.name,
@@ -316,7 +322,7 @@ class _HtmlAnilistLinkCardState extends State<HtmlAnilistLinkCard> {
     final icon = _entityIcon(widget.target.type);
 
     return Material(
-      color: Colors.white.withValues(alpha: 0.03),
+      color: cardGlassFill,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: () =>
@@ -328,7 +334,7 @@ class _HtmlAnilistLinkCardState extends State<HtmlAnilistLinkCard> {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.white12),
+            border: Border.all(color: cardGlassBorder),
           ),
           child: Row(
             children: [
@@ -352,17 +358,17 @@ class _HtmlAnilistLinkCardState extends State<HtmlAnilistLinkCard> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 15,
+                        color: textPrimary,
+                        fontSize: fontSizeMedium,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       typeLabel,
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.7),
-                        fontSize: 12,
+                      style: const TextStyle(
+                        color: textSecondary,
+                        fontSize: fontSizeSmall,
                         fontWeight: FontWeight.w500,
                       ),
                     ),

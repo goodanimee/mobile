@@ -45,6 +45,7 @@ const MediaTag$json = {
     {'1': 'is_media_spoiler', '3': 3, '4': 1, '5': 8, '10': 'isMediaSpoiler'},
     {'1': 'name', '3': 4, '4': 1, '5': 9, '10': 'name'},
     {'1': 'rank', '3': 5, '4': 1, '5': 5, '10': 'rank'},
+    {'1': 'is_adult', '3': 6, '4': 1, '5': 8, '10': 'isAdult'},
   ],
 };
 
@@ -52,7 +53,8 @@ const MediaTag$json = {
 final $typed_data.Uint8List mediaTagDescriptor = $convert.base64Decode(
     'CghNZWRpYVRhZxIOCgJpZBgBIAEoBVICaWQSLAoSaXNfZ2VuZXJhbF9zcG9pbGVyGAIgASgIUh'
     'Bpc0dlbmVyYWxTcG9pbGVyEigKEGlzX21lZGlhX3Nwb2lsZXIYAyABKAhSDmlzTWVkaWFTcG9p'
-    'bGVyEhIKBG5hbWUYBCABKAlSBG5hbWUSEgoEcmFuaxgFIAEoBVIEcmFuaw==');
+    'bGVyEhIKBG5hbWUYBCABKAlSBG5hbWUSEgoEcmFuaxgFIAEoBVIEcmFuaxIZCghpc19hZHVsdB'
+    'gGIAEoCFIHaXNBZHVsdA==');
 
 @$core.Deprecated('Use externalLinkDescriptor instead')
 const ExternalLink$json = {

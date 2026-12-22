@@ -28,7 +28,7 @@ Widget _buildRepeatBadge(int repeat) {
           repeat.toString(),
           style: const TextStyle(
             color: textPrimary,
-            fontSize: 12,
+            fontSize: fontSizeSmall,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -45,13 +45,13 @@ Widget _buildProgressBadge(
   String type,
 ) {
   const badgeDecoration = BoxDecoration(
-    color: Colors.black38,
+    color: surfaceBackground,
     borderRadius: BorderRadius.all(Radius.circular(6)),
   );
   const badgePadding = EdgeInsets.symmetric(horizontal: 6, vertical: 2);
   const labelStyle = TextStyle(
     color: textPrimary,
-    fontSize: 12,
+    fontSize: fontSizeSmall,
     fontWeight: FontWeight.w600,
   );
 
@@ -62,7 +62,7 @@ Widget _buildProgressBadge(
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(LucideIcons.timer, size: 14, color: Colors.white70),
+          const Icon(LucideIcons.timer, size: 14, color: textSecondary),
           const SizedBox(width: 4),
           Text(
             type == 'ANIME'
@@ -155,6 +155,11 @@ class MediaListCard extends StatefulWidget {
     this.onTap,
   });
 
+  /// Returns the scaled card height for [MediaListCard] at the active text scale.
+  static double preferredHeight(BuildContext context) =>
+      horizontalMediaCardHeight(context);
+
+  /// Creates the mutable state for [MediaListCard].
   @override
   State<MediaListCard> createState() => _MediaListCardState();
 }
@@ -172,8 +177,8 @@ class _MediaListCardState extends State<MediaListCard> {
     _status = widget.entry.status;
   }
 
+  /// Updates state when widget properties change.
   @override
-  /// Updates state when widget properties change
   void didUpdateWidget(MediaListCard oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.entry != widget.entry) {
@@ -224,6 +229,7 @@ class _MediaListCardState extends State<MediaListCard> {
     }
   }
 
+  /// Builds the media list entry card.
   @override
   Widget build(BuildContext context) {
     final title = widget.entry.media.title.displayTitle;
@@ -255,15 +261,18 @@ class _MediaListCardState extends State<MediaListCard> {
       onLongPress: widget.onLongPress,
       behavior: HitTestBehavior.opaque,
       child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        height: 110,
+        margin: const EdgeInsets.symmetric(
+          horizontal: kPageHorizontalPadding,
+          vertical: kHorizontalCardVerticalGap,
+        ),
+        height: MediaListCard.preferredHeight(context),
         decoration: tintedCardDecoration(color),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(12),
           child: Row(
             children: [
               SizedBox(
-                width: 80,
+                width: horizontalMediaCardImageWidth(context),
                 height: double.infinity,
                 child: Stack(
                   fit: StackFit.expand,
@@ -292,7 +301,7 @@ class _MediaListCardState extends State<MediaListCard> {
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 color: textPrimary,
-                                fontSize: 15,
+                                fontSize: fontSizeMedium,
                                 fontWeight: FontWeight.bold,
                                 height: 1.2,
                               ),
@@ -306,7 +315,7 @@ class _MediaListCardState extends State<MediaListCard> {
                                     format,
                                     style: TextStyle(
                                       color: labelColor,
-                                      fontSize: 11,
+                                      fontSize: fontSizeMini,
                                       fontWeight: FontWeight.w700,
                                       letterSpacing: 0.5,
                                     ),
@@ -316,14 +325,14 @@ class _MediaListCardState extends State<MediaListCard> {
                                       ' \u00B7 ',
                                       style: TextStyle(
                                         color: labelColor,
-                                        fontSize: 11,
+                                        fontSize: fontSizeMini,
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
                                     ScoreBadge.fromAverageScore(
                                       averageScore,
                                       iconSize: 12,
-                                      fontSize: 11,
+                                      fontSize: fontSizeMini,
                                       spacing: 3,
                                       textColor: labelColor,
                                     ),
@@ -334,39 +343,49 @@ class _MediaListCardState extends State<MediaListCard> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    _buildProgressBadge(
-                                      _status,
-                                      _progress,
-                                      maximum,
-                                      widget.entry.media.type,
+                                Expanded(
+                                  child: Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          _buildProgressBadge(
+                                            _status,
+                                            _progress,
+                                            maximum,
+                                            widget.entry.media.type,
+                                          ),
+                                          if (repeat > 0) ...[
+                                            const SizedBox(width: 6),
+                                            _buildRepeatBadge(repeat),
+                                          ],
+                                          if (isAdult) ...[
+                                            const SizedBox(width: 6),
+                                            const AdultBadge(),
+                                          ],
+                                          if (isFavourite) ...[
+                                            const SizedBox(width: 6),
+                                            const FavouriteBadge(size: 16),
+                                          ],
+                                        ],
+                                      ),
                                     ),
-                                    if (repeat > 0) ...[
-                                      const SizedBox(width: 6),
-                                      _buildRepeatBadge(repeat),
-                                    ],
-                                    if (isAdult) ...[
-                                      const SizedBox(width: 6),
-                                      const AdultBadge(),
-                                    ],
-                                    if (isFavourite) ...[
-                                      const SizedBox(width: 6),
-                                      const FavouriteBadge(size: 16),
-                                    ],
-                                  ],
+                                  ),
                                 ),
                                 if ((_status == MediaListStatus.completed ||
                                         _status == MediaListStatus.dropped) &&
-                                    score > 0)
+                                    score > 0) ...[
+                                  const SizedBox(width: 8),
                                   ScoreBadge(
                                     label: score % 1 == 0
                                         ? score.toInt().toString()
                                         : score.toStringAsFixed(1),
-                                    fontSize: 13,
-                                    textColor: Colors.white,
+                                    fontSize: fontSizeCaption,
+                                    textColor: textPrimary,
                                   ),
+                                ],
                               ],
                             ),
                           ],

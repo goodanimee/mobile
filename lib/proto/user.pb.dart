@@ -103,6 +103,7 @@ class UserProfile extends $pb.GeneratedMessage {
     $core.int? followingCount,
     $core.int? animeCount,
     $core.int? mangaCount,
+    $core.bool? restrictMessagesToFollowing,
   }) {
     final result = UserProfile._();
     if (id != null) result.id = id;
@@ -117,6 +118,8 @@ class UserProfile extends $pb.GeneratedMessage {
     if (followingCount != null) result.followingCount = followingCount;
     if (animeCount != null) result.animeCount = animeCount;
     if (mangaCount != null) result.mangaCount = mangaCount;
+    if (restrictMessagesToFollowing != null)
+      result.restrictMessagesToFollowing = restrictMessagesToFollowing;
     return result;
   }
 
@@ -146,6 +149,7 @@ class UserProfile extends $pb.GeneratedMessage {
     ..aI(10, _omitFieldNames ? '' : 'followingCount')
     ..aI(11, _omitFieldNames ? '' : 'animeCount')
     ..aI(12, _omitFieldNames ? '' : 'mangaCount')
+    ..aOB(13, _omitFieldNames ? '' : 'restrictMessagesToFollowing')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -279,6 +283,15 @@ class UserProfile extends $pb.GeneratedMessage {
   $core.bool hasMangaCount() => $_has(11);
   @$pb.TagNumber(12)
   void clearMangaCount() => $_clearField(12);
+
+  @$pb.TagNumber(13)
+  $core.bool get restrictMessagesToFollowing => $_getBF(12);
+  @$pb.TagNumber(13)
+  set restrictMessagesToFollowing($core.bool value) => $_setBool(12, value);
+  @$pb.TagNumber(13)
+  $core.bool hasRestrictMessagesToFollowing() => $_has(12);
+  @$pb.TagNumber(13)
+  void clearRestrictMessagesToFollowing() => $_clearField(13);
 }
 
 class UserActivityUser extends $pb.GeneratedMessage {

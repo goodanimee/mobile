@@ -40,9 +40,11 @@ func buildHomeDiscoveryVariables(req *pb.GetHomeDiscoveryRequest) map[string]any
 	}
 
 	variables := map[string]any{
-		"isAdult":                req.IsAdult,
 		"includeAiring":          len(req.AiringMediaIds) > 0,
 		"includeRecommendations": req.ViewerId > 0,
+	}
+	if !req.IsAdult {
+		variables["isAdult"] = false
 	}
 	if req.ViewerId > 0 {
 		variables["viewerId"] = req.ViewerId
@@ -108,7 +110,9 @@ func buildDiscoverySectionPageVariables(req *pb.GetDiscoverySectionPageRequest) 
 	variables := map[string]any{
 		"page":    page,
 		"perPage": perPage,
-		"isAdult": req.IsAdult,
+	}
+	if !req.IsAdult {
+		variables["isAdult"] = false
 	}
 
 	switch req.Section {

@@ -8,10 +8,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../api/ffi_core.dart';
 import '../../proto/api.pb.dart';
+import '../../services/app_settings_service.dart';
 import '../../services/genre_service.dart';
 import '../../services/search_service.dart';
 import '../../services/user_service.dart';
 import '../../theme/theme.dart';
+import '../../utils/adult_content_filter.dart';
 import '../../utils/anilist_url_parser.dart';
 import '../../utils/app_navigation.dart';
 import 'utils/search_filter_state.dart';
@@ -94,6 +96,11 @@ class _SearchPageState extends State<SearchPage>
   @override
   void initState() {
     super.initState();
+    final defaultAdult = AppSettingsService.effectiveIncludeAdultInSearch
+        ? null
+        : false;
+    _filterState.defaultIsAdult = defaultAdult;
+    _filterState.isAdult = defaultAdult;
     _loadGenresAndTags();
     if (widget.onSelectEntityUrl != null) {
       UserService.getCachedUserId()
@@ -114,6 +121,13 @@ class _SearchPageState extends State<SearchPage>
     }
     _searchController.addListener(_onSearchChanged);
     AppNavigation.pendingFiltersVersion.addListener(_checkPendingFilters);
+    AppSettingsService.displayLanguageListenable.addListener(
+      _onDisplayLanguageChanged,
+    );
+    AppSettingsService.titleLanguage.addListener(_onTitleLanguageChanged);
+    AppSettingsService.adultSearchListenable.addListener(
+      _onAdultSearchSettingChanged,
+    );
     _filtersController = AnimationController(
       vsync: this,
       duration: kAnimStandard,
@@ -135,12 +149,91 @@ class _SearchPageState extends State<SearchPage>
     _retryTimer?.cancel();
     _searchController.removeListener(_onSearchChanged);
     AppNavigation.pendingFiltersVersion.removeListener(_checkPendingFilters);
+    AppSettingsService.displayLanguageListenable.removeListener(
+      _onDisplayLanguageChanged,
+    );
+    AppSettingsService.titleLanguage.removeListener(_onTitleLanguageChanged);
+    AppSettingsService.adultSearchListenable.removeListener(
+      _onAdultSearchSettingChanged,
+    );
     _searchController.dispose();
     _searchFocusNode.dispose();
     _filtersController.dispose();
     _scrollController.dispose();
     super.dispose();
   }
+
+  void _onDisplayLanguageChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  void _onTitleLanguageChanged() {
+    if (!mounted) return;
+    final isMediaType =
+        _filterState.searchType == 'ANIME' ||
+        _filterState.searchType == 'MANGA';
+    final isTitleSort =
+        _filterState.sortBy == 'title_romaji' ||
+        _filterState.sortBy == 'title_romaji_desc';
+    if (isMediaType && isTitleSort) {
+      unawaited(_performSearch());
+    }
+  }
+
+  void _onAdultSearchSettingChanged() {
+    if (!mounted) return;
+    final isMediaType =
+        _filterState.searchType == 'ANIME' ||
+        _filterState.searchType == 'MANGA';
+
+    if (!AppSettingsService.displayAdultContent.value) {
+      setState(() {
+        for (final key in _filterState.genres.keys.toList()) {
+          if (isAdultGenre(key)) {
+            _filterState.genres[key] = null;
+          }
+        }
+        for (final tag in _allTags) {
+          if (tag.isAdult && _filterState.tags.containsKey(tag.id)) {
+            _filterState.tags[tag.id] = null;
+          }
+        }
+        _filterState.defaultIsAdult = false;
+        _filterState.isAdult = false;
+      });
+      if (isMediaType) {
+        unawaited(_performSearch());
+      }
+      return;
+    }
+
+    final nextDefault = AppSettingsService.effectiveIncludeAdultInSearch
+        ? null
+        : false;
+    final prevDefault = _filterState.defaultIsAdult;
+    final shouldUpdateCurrent = _filterState.isAdult == prevDefault;
+    setState(() {
+      _filterState.defaultIsAdult = nextDefault;
+      if (shouldUpdateCurrent) {
+        _filterState.isAdult = nextDefault;
+      }
+    });
+    if (shouldUpdateCurrent && isMediaType) {
+      unawaited(_performSearch());
+    }
+  }
+
+  List<String> get _visibleGenres =>
+      AppSettingsService.displayAdultContent.value
+      ? _allGenres
+      : _allGenres.where((g) => !isAdultGenre(g)).toList();
+
+  List<MediaTag> get _visibleTags =>
+      AppSettingsService.displayAdultContent.value
+      ? _allTags
+      : _allTags.where((t) => !t.isAdult).toList();
 
   Future<void> _loadGenresAndTags() async {
     try {
@@ -325,7 +418,9 @@ class _SearchPageState extends State<SearchPage>
       countMax: _filterState.countMax,
       durationMin: _filterState.durationMin,
       durationMax: _filterState.durationMax,
-      isAdult: _filterState.isAdult,
+      isAdult: AppSettingsService.displayAdultContent.value
+          ? _filterState.isAdult
+          : false,
       isBirthday: _filterState.isBirthday,
       genres: _filterState.genres,
       tags: _filterState.tags,
@@ -462,7 +557,7 @@ class _SearchPageState extends State<SearchPage>
     final result = await TriStateFilterSheet.showGenres(
       context,
       initialGenres: _filterState.genres,
-      allGenres: _allGenres,
+      allGenres: _visibleGenres,
     );
 
     if (result != null && mounted) {
@@ -482,7 +577,7 @@ class _SearchPageState extends State<SearchPage>
       context,
       initialTags: _filterState.tags,
       initialMinPercentage: _filterState.minTagPercentage,
-      allTags: _allTags,
+      allTags: _visibleTags,
     );
 
     if (result != null && mounted) {
@@ -547,7 +642,9 @@ class _SearchPageState extends State<SearchPage>
                               },
                               filtersAnimation: _filtersAnimation,
                               activeDropdown: _activeDropdown,
-                              allTags: _allTags,
+                              allTags: _visibleTags,
+                              showAdultFilter:
+                                  AppSettingsService.displayAdultContent.value,
                               onToggleDropdown: _toggleDropdown,
                               onUpdateFilter: setState,
                               onBirthdayChanged: (val) {

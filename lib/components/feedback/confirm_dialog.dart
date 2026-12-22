@@ -9,7 +9,7 @@ Future<bool> showAppConfirmationDialog(
   required String message,
   required String confirmLabel,
   String cancelLabel = 'Cancel',
-  Color confirmColor = Colors.redAccent,
+  Color confirmColor = dangerColor,
 }) async {
   final confirmed = await showDialog<bool>(
     context: context,
@@ -43,40 +43,44 @@ Future<bool> showAppConfirmationDialog(
                 ),
               ),
               const SizedBox(height: 24),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                    onPressed: () => Navigator.of(dialogContext).pop(false),
-                    style: TextButton.styleFrom(
-                      foregroundColor: textSecondary,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 8,
-                      ),
-                    ),
-                    child: Text(cancelLabel),
-                  ),
-                  const SizedBox(width: 8),
-                  TextButton(
-                    onPressed: () => Navigator.of(dialogContext).pop(true),
-                    style: TextButton.styleFrom(
-                      foregroundColor: confirmColor,
-                      backgroundColor: confirmColor.withValues(alpha: 0.12),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 8,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(6),
-                        side: BorderSide(
-                          color: confirmColor.withValues(alpha: 0.35),
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    TextButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(false),
+                      style: TextButton.styleFrom(
+                        foregroundColor: textSecondary,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
                         ),
                       ),
+                      child: Text(cancelLabel),
                     ),
-                    child: Text(confirmLabel),
-                  ),
-                ],
+                    TextButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(true),
+                      style: TextButton.styleFrom(
+                        foregroundColor: confirmColor,
+                        backgroundColor: confirmColor.withValues(alpha: 0.12),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(6),
+                          side: BorderSide(
+                            color: confirmColor.withValues(alpha: 0.35),
+                          ),
+                        ),
+                      ),
+                      child: Text(confirmLabel),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),

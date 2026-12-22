@@ -24,7 +24,7 @@ class CharacterInfoTab extends StatelessWidget {
         fallbackMin?.name?.displayName ??
         'Character';
     final nativeName =
-        character.name?.native ?? fallbackMin?.name?.native ?? '';
+        character.name?.secondaryName ?? fallbackMin?.name?.secondaryName ?? '';
     final imageUrl =
         character.image?.large ??
         character.image?.medium ??

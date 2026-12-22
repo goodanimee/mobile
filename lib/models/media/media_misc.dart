@@ -46,6 +46,9 @@ class MediaTag {
   /// Tag relevance rank
   final int rank;
 
+  /// Whether this tag is restricted to 18+ adult media
+  final bool isAdult;
+
   /// Creates a media tag
   const MediaTag({
     required this.id,
@@ -53,6 +56,7 @@ class MediaTag {
     required this.isMediaSpoiler,
     required this.name,
     required this.rank,
+    this.isAdult = false,
   });
 
   /// Creates a media tag from a protobuf object
@@ -63,6 +67,7 @@ class MediaTag {
       isMediaSpoiler: pbObj.isMediaSpoiler,
       name: pbObj.name,
       rank: pbObj.rank,
+      isAdult: pbObj.isAdult,
     );
   }
 
@@ -74,6 +79,7 @@ class MediaTag {
       isMediaSpoiler: isMediaSpoiler,
       name: name,
       rank: rank,
+      isAdult: isAdult,
     );
   }
 }

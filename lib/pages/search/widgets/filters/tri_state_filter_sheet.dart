@@ -1,3 +1,4 @@
+import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -86,6 +87,9 @@ class TriStateFilterSheet<K, T> extends StatefulWidget {
   /// Optional scroll controller wired to the scrollable list.
   final ScrollController? scrollController;
 
+  /// Optional sheet controller enabling drag-handle resizing.
+  final DraggableScrollableController? sheetController;
+
   /// Optional builder for extra controls rendered above the list.
   final Widget Function(
     BuildContext context,
@@ -110,6 +114,7 @@ class TriStateFilterSheet<K, T> extends StatefulWidget {
     required this.keyOf,
     required this.labelOf,
     this.scrollController,
+    this.sheetController,
     this.extraHeaderBuilder,
     this.onClearExtra,
     this.resultBuilder,
@@ -222,15 +227,7 @@ class TriStateFilterSheet<K, T> extends StatefulWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) {
-        return DraggableScrollableSheet(
-          initialChildSize: 0.65,
-          minChildSize: 0.3,
-          maxChildSize: 0.85,
-          expand: false,
-          builder: (context, scrollController) => builder(scrollController),
-        );
-      },
+      builder: (context) => _TriStateFilterSheetModal(builder: builder),
     );
   }
 
@@ -275,6 +272,43 @@ class _TriStateFilterSheetState<K, T> extends State<TriStateFilterSheet<K, T>> {
         )
         .toList();
 
+    final scope = BottomSheetControllerScope.maybeOf(context);
+    final effectiveController = widget.sheetController ?? scope?.controller;
+    final minChildSize = scope?.minChildSize ?? 0.3;
+    final maxChildSize = scope?.maxChildSize ?? 0.85;
+    final header = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const SizedBox(height: 12.0),
+        Container(
+          width: 40.0,
+          height: 4.0,
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.2),
+            borderRadius: BorderRadius.circular(2.0),
+          ),
+        ),
+        const SizedBox(height: 16.0),
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: paddingVal),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                widget.title,
+                style: TextStyle(
+                  color: textPrimary,
+                  fontSize: fontMedium(context),
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16.0),
+      ],
+    );
+
     return Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
@@ -292,33 +326,15 @@ class _TriStateFilterSheetState<K, T> extends State<TriStateFilterSheet<K, T>> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const SizedBox(height: 12.0),
-            Container(
-              width: 40.0,
-              height: 4.0,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(2.0),
-              ),
-            ),
-            const SizedBox(height: 16.0),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: paddingVal),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    widget.title,
-                    style: TextStyle(
-                      color: textPrimary,
-                      fontSize: fontMedium(context),
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16.0),
+            if (effectiveController != null)
+              BottomSheetDragHeader(
+                controller: effectiveController,
+                minChildSize: minChildSize,
+                maxChildSize: maxChildSize,
+                child: header,
+              )
+            else
+              header,
             Padding(
               padding: EdgeInsets.symmetric(horizontal: paddingVal),
               child: Container(
@@ -534,6 +550,52 @@ class _TriStateFilterSheetState<K, T> extends State<TriStateFilterSheet<K, T>> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _TriStateFilterSheetModal extends StatefulWidget {
+  final Widget Function(ScrollController scrollController) builder;
+
+  const _TriStateFilterSheetModal({required this.builder});
+
+  @override
+  State<_TriStateFilterSheetModal> createState() =>
+      _TriStateFilterSheetModalState();
+}
+
+class _TriStateFilterSheetModalState extends State<_TriStateFilterSheetModal> {
+  static const double _minChildSize = 0.3;
+  static const double _maxChildSize = 0.85;
+  late final DraggableScrollableController _sheetController;
+
+  @override
+  void initState() {
+    super.initState();
+    _sheetController = DraggableScrollableController();
+  }
+
+  @override
+  void dispose() {
+    _sheetController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BottomSheetControllerScope(
+      controller: _sheetController,
+      minChildSize: _minChildSize,
+      maxChildSize: _maxChildSize,
+      child: DraggableScrollableSheet(
+        controller: _sheetController,
+        initialChildSize: 0.65,
+        minChildSize: _minChildSize,
+        maxChildSize: _maxChildSize,
+        expand: false,
+        builder: (context, scrollController) =>
+            widget.builder(scrollController),
       ),
     );
   }

@@ -2554,3 +2554,248 @@ final $typed_data.Uint8List respondFollowRequestResponseDescriptor =
     $convert.base64Decode(
         'ChxSZXNwb25kRm9sbG93UmVxdWVzdFJlc3BvbnNlEhcKB3VzZXJfaWQYASABKAVSBnVzZXJJZB'
         'IfCgtpc19mb2xsb3dlchgCIAEoCFIKaXNGb2xsb3dlchIUCgVlcnJvchgDIAEoCVIFZXJyb3I=');
+
+@$core.Deprecated('Use updateUserOptionsRequestDescriptor instead')
+const UpdateUserOptionsRequest$json = {
+  '1': 'UpdateUserOptionsRequest',
+  '2': [
+    {
+      '1': 'title_language',
+      '3': 1,
+      '4': 1,
+      '5': 9,
+      '9': 0,
+      '10': 'titleLanguage',
+      '17': true
+    },
+    {
+      '1': 'staff_name_language',
+      '3': 2,
+      '4': 1,
+      '5': 9,
+      '9': 1,
+      '10': 'staffNameLanguage',
+      '17': true
+    },
+    {
+      '1': 'display_adult_content',
+      '3': 3,
+      '4': 1,
+      '5': 8,
+      '9': 2,
+      '10': 'displayAdultContent',
+      '17': true
+    },
+    {
+      '1': 'include_adult_content_in_search',
+      '3': 4,
+      '4': 1,
+      '5': 8,
+      '9': 3,
+      '10': 'includeAdultContentInSearch',
+      '17': true
+    },
+    {
+      '1': 'display_adult_activities',
+      '3': 5,
+      '4': 1,
+      '5': 8,
+      '9': 4,
+      '10': 'displayAdultActivities',
+      '17': true
+    },
+    {
+      '1': 'restrict_messages_to_following',
+      '3': 6,
+      '4': 1,
+      '5': 8,
+      '9': 5,
+      '10': 'restrictMessagesToFollowing',
+      '17': true
+    },
+    {
+      '1': 'timezone',
+      '3': 7,
+      '4': 1,
+      '5': 9,
+      '9': 6,
+      '10': 'timezone',
+      '17': true
+    },
+    {
+      '1': 'activity_merge_time',
+      '3': 8,
+      '4': 1,
+      '5': 5,
+      '9': 7,
+      '10': 'activityMergeTime',
+      '17': true
+    },
+    {'1': 'about', '3': 9, '4': 1, '5': 9, '9': 8, '10': 'about', '17': true},
+    {
+      '1': 'airing_notifications',
+      '3': 10,
+      '4': 1,
+      '5': 8,
+      '9': 9,
+      '10': 'airingNotifications',
+      '17': true
+    },
+    {
+      '1': 'notification_options',
+      '3': 11,
+      '4': 3,
+      '5': 11,
+      '6': '.goodanime.NotificationOption',
+      '10': 'notificationOptions'
+    },
+  ],
+  '8': [
+    {'1': '_title_language'},
+    {'1': '_staff_name_language'},
+    {'1': '_display_adult_content'},
+    {'1': '_include_adult_content_in_search'},
+    {'1': '_display_adult_activities'},
+    {'1': '_restrict_messages_to_following'},
+    {'1': '_timezone'},
+    {'1': '_activity_merge_time'},
+    {'1': '_about'},
+    {'1': '_airing_notifications'},
+  ],
+};
+
+/// Descriptor for `UpdateUserOptionsRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List updateUserOptionsRequestDescriptor = $convert.base64Decode(
+    'ChhVcGRhdGVVc2VyT3B0aW9uc1JlcXVlc3QSKgoOdGl0bGVfbGFuZ3VhZ2UYASABKAlIAFINdG'
+    'l0bGVMYW5ndWFnZYgBARIzChNzdGFmZl9uYW1lX2xhbmd1YWdlGAIgASgJSAFSEXN0YWZmTmFt'
+    'ZUxhbmd1YWdliAEBEjcKFWRpc3BsYXlfYWR1bHRfY29udGVudBgDIAEoCEgCUhNkaXNwbGF5QW'
+    'R1bHRDb250ZW50iAEBEkkKH2luY2x1ZGVfYWR1bHRfY29udGVudF9pbl9zZWFyY2gYBCABKAhI'
+    'A1IbaW5jbHVkZUFkdWx0Q29udGVudEluU2VhcmNoiAEBEj0KGGRpc3BsYXlfYWR1bHRfYWN0aX'
+    'ZpdGllcxgFIAEoCEgEUhZkaXNwbGF5QWR1bHRBY3Rpdml0aWVziAEBEkgKHnJlc3RyaWN0X21l'
+    'c3NhZ2VzX3RvX2ZvbGxvd2luZxgGIAEoCEgFUhtyZXN0cmljdE1lc3NhZ2VzVG9Gb2xsb3dpbm'
+    'eIAQESHwoIdGltZXpvbmUYByABKAlIBlIIdGltZXpvbmWIAQESMwoTYWN0aXZpdHlfbWVyZ2Vf'
+    'dGltZRgIIAEoBUgHUhFhY3Rpdml0eU1lcmdlVGltZYgBARIZCgVhYm91dBgJIAEoCUgIUgVhYm'
+    '91dIgBARI2ChRhaXJpbmdfbm90aWZpY2F0aW9ucxgKIAEoCEgJUhNhaXJpbmdOb3RpZmljYXRp'
+    'b25ziAEBElAKFG5vdGlmaWNhdGlvbl9vcHRpb25zGAsgAygLMh0uZ29vZGFuaW1lLk5vdGlmaW'
+    'NhdGlvbk9wdGlvblITbm90aWZpY2F0aW9uT3B0aW9uc0IRCg9fdGl0bGVfbGFuZ3VhZ2VCFgoU'
+    'X3N0YWZmX25hbWVfbGFuZ3VhZ2VCGAoWX2Rpc3BsYXlfYWR1bHRfY29udGVudEIiCiBfaW5jbH'
+    'VkZV9hZHVsdF9jb250ZW50X2luX3NlYXJjaEIbChlfZGlzcGxheV9hZHVsdF9hY3Rpdml0aWVz'
+    'QiEKH19yZXN0cmljdF9tZXNzYWdlc190b19mb2xsb3dpbmdCCwoJX3RpbWV6b25lQhYKFF9hY3'
+    'Rpdml0eV9tZXJnZV90aW1lQggKBl9hYm91dEIXChVfYWlyaW5nX25vdGlmaWNhdGlvbnM=');
+
+@$core.Deprecated('Use updateUserOptionsResponseDescriptor instead')
+const UpdateUserOptionsResponse$json = {
+  '1': 'UpdateUserOptionsResponse',
+  '2': [
+    {'1': 'title_language', '3': 1, '4': 1, '5': 9, '10': 'titleLanguage'},
+    {'1': 'error', '3': 2, '4': 1, '5': 9, '10': 'error'},
+    {
+      '1': 'staff_name_language',
+      '3': 3,
+      '4': 1,
+      '5': 9,
+      '10': 'staffNameLanguage'
+    },
+    {
+      '1': 'display_adult_content',
+      '3': 4,
+      '4': 1,
+      '5': 8,
+      '9': 0,
+      '10': 'displayAdultContent',
+      '17': true
+    },
+    {
+      '1': 'include_adult_content_in_search',
+      '3': 5,
+      '4': 1,
+      '5': 8,
+      '9': 1,
+      '10': 'includeAdultContentInSearch',
+      '17': true
+    },
+    {
+      '1': 'display_adult_activities',
+      '3': 6,
+      '4': 1,
+      '5': 8,
+      '9': 2,
+      '10': 'displayAdultActivities',
+      '17': true
+    },
+    {
+      '1': 'restrict_messages_to_following',
+      '3': 7,
+      '4': 1,
+      '5': 8,
+      '9': 3,
+      '10': 'restrictMessagesToFollowing',
+      '17': true
+    },
+    {
+      '1': 'timezone',
+      '3': 8,
+      '4': 1,
+      '5': 9,
+      '9': 4,
+      '10': 'timezone',
+      '17': true
+    },
+    {
+      '1': 'activity_merge_time',
+      '3': 9,
+      '4': 1,
+      '5': 5,
+      '9': 5,
+      '10': 'activityMergeTime',
+      '17': true
+    },
+    {'1': 'about', '3': 10, '4': 1, '5': 9, '9': 6, '10': 'about', '17': true},
+    {
+      '1': 'airing_notifications',
+      '3': 11,
+      '4': 1,
+      '5': 8,
+      '9': 7,
+      '10': 'airingNotifications',
+      '17': true
+    },
+    {
+      '1': 'notification_options',
+      '3': 12,
+      '4': 3,
+      '5': 11,
+      '6': '.goodanime.NotificationOption',
+      '10': 'notificationOptions'
+    },
+  ],
+  '8': [
+    {'1': '_display_adult_content'},
+    {'1': '_include_adult_content_in_search'},
+    {'1': '_display_adult_activities'},
+    {'1': '_restrict_messages_to_following'},
+    {'1': '_timezone'},
+    {'1': '_activity_merge_time'},
+    {'1': '_about'},
+    {'1': '_airing_notifications'},
+  ],
+};
+
+/// Descriptor for `UpdateUserOptionsResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List updateUserOptionsResponseDescriptor = $convert.base64Decode(
+    'ChlVcGRhdGVVc2VyT3B0aW9uc1Jlc3BvbnNlEiUKDnRpdGxlX2xhbmd1YWdlGAEgASgJUg10aX'
+    'RsZUxhbmd1YWdlEhQKBWVycm9yGAIgASgJUgVlcnJvchIuChNzdGFmZl9uYW1lX2xhbmd1YWdl'
+    'GAMgASgJUhFzdGFmZk5hbWVMYW5ndWFnZRI3ChVkaXNwbGF5X2FkdWx0X2NvbnRlbnQYBCABKA'
+    'hIAFITZGlzcGxheUFkdWx0Q29udGVudIgBARJJCh9pbmNsdWRlX2FkdWx0X2NvbnRlbnRfaW5f'
+    'c2VhcmNoGAUgASgISAFSG2luY2x1ZGVBZHVsdENvbnRlbnRJblNlYXJjaIgBARI9ChhkaXNwbG'
+    'F5X2FkdWx0X2FjdGl2aXRpZXMYBiABKAhIAlIWZGlzcGxheUFkdWx0QWN0aXZpdGllc4gBARJI'
+    'Ch5yZXN0cmljdF9tZXNzYWdlc190b19mb2xsb3dpbmcYByABKAhIA1IbcmVzdHJpY3RNZXNzYW'
+    'dlc1RvRm9sbG93aW5niAEBEh8KCHRpbWV6b25lGAggASgJSARSCHRpbWV6b25liAEBEjMKE2Fj'
+    'dGl2aXR5X21lcmdlX3RpbWUYCSABKAVIBVIRYWN0aXZpdHlNZXJnZVRpbWWIAQESGQoFYWJvdX'
+    'QYCiABKAlIBlIFYWJvdXSIAQESNgoUYWlyaW5nX25vdGlmaWNhdGlvbnMYCyABKAhIB1ITYWly'
+    'aW5nTm90aWZpY2F0aW9uc4gBARJQChRub3RpZmljYXRpb25fb3B0aW9ucxgMIAMoCzIdLmdvb2'
+    'RhbmltZS5Ob3RpZmljYXRpb25PcHRpb25SE25vdGlmaWNhdGlvbk9wdGlvbnNCGAoWX2Rpc3Bs'
+    'YXlfYWR1bHRfY29udGVudEIiCiBfaW5jbHVkZV9hZHVsdF9jb250ZW50X2luX3NlYXJjaEIbCh'
+    'lfZGlzcGxheV9hZHVsdF9hY3Rpdml0aWVzQiEKH19yZXN0cmljdF9tZXNzYWdlc190b19mb2xs'
+    'b3dpbmdCCwoJX3RpbWV6b25lQhYKFF9hY3Rpdml0eV9tZXJnZV90aW1lQggKBl9hYm91dEIXCh'
+    'VfYWlyaW5nX25vdGlmaWNhdGlvbnM=');

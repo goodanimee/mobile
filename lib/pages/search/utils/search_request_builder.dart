@@ -1,5 +1,6 @@
 import 'package:goodanime/models/media/media.dart';
 import '../../../proto/api.pb.dart';
+import '../../../services/app_settings_service.dart';
 
 /// Builds a FetchMediaSearchRequest from search and filter states.
 FetchMediaSearchRequest buildSearchRequest({
@@ -24,6 +25,7 @@ FetchMediaSearchRequest buildSearchRequest({
   required Map<int, bool?> tags,
   required List<MediaTag> allTags,
   required int minTagPercentage,
+  TitleLanguage? titleLanguage,
 }) {
   final req = FetchMediaSearchRequest(page: page);
   if (query.isNotEmpty) {
@@ -31,7 +33,10 @@ FetchMediaSearchRequest buildSearchRequest({
   }
   req.type = mediaType;
 
-  final mappedSort = _mapSortOption(sortBy);
+  final mappedSort = _mapSortOption(
+    sortBy,
+    titleLanguage ?? AppSettingsService.titleLanguage.value,
+  );
   if (mappedSort != null) {
     req.sort.add(mappedSort);
   }
@@ -168,12 +173,20 @@ FetchMediaSearchRequest buildSearchRequest({
   return req;
 }
 
-String? _mapSortOption(String sortBy) {
+String? _mapSortOption(String sortBy, TitleLanguage titleLanguage) {
   switch (sortBy) {
     case 'title_romaji':
-      return 'TITLE_ROMAJI';
+      return switch (titleLanguage) {
+        TitleLanguage.native => 'TITLE_NATIVE',
+        TitleLanguage.romaji => 'TITLE_ROMAJI',
+        TitleLanguage.english => 'TITLE_ENGLISH',
+      };
     case 'title_romaji_desc':
-      return 'TITLE_ROMAJI_DESC';
+      return switch (titleLanguage) {
+        TitleLanguage.native => 'TITLE_NATIVE_DESC',
+        TitleLanguage.romaji => 'TITLE_ROMAJI_DESC',
+        TitleLanguage.english => 'TITLE_ENGLISH_DESC',
+      };
     case 'score_desc':
       return 'SCORE_DESC';
     case 'episodes_desc':

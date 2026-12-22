@@ -8,9 +8,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../api/ffi_core.dart';
 import '../../../services/activity_service.dart';
+import '../../../services/app_settings_service.dart';
 import '../../../services/media_service.dart';
 import '../../../services/user_service.dart';
+import '../../../theme/theme.dart';
 import '../../../utils/activity_feed_controller.dart';
+import '../../../utils/adult_content_filter.dart';
 import '../../../utils/app_navigation.dart';
 import '../../activity/activity_composer_page.dart';
 import '../../activity/widgets/activity_action_dialogs.dart';
@@ -60,6 +63,9 @@ class ProfileActivityTab extends StatefulWidget {
   /// Whether the displayed profile belongs to the signed-in viewer.
   final bool isSelf;
 
+  /// Whether the viewer can compose a post or message on this profile.
+  final bool canCompose;
+
   /// Authenticated viewer ID used for compose/edit/delete permissions.
   final int? viewerId;
 
@@ -85,12 +91,14 @@ class ProfileActivityTab extends StatefulWidget {
     this.onOpenMedia,
     this.onOpenUser,
     this.isSelf = false,
+    this.canCompose = true,
     this.viewerId,
     this.profileUsername,
     this.onActivityUpserted,
     this.onActivityDeleted,
   });
 
+  /// Creates the state for this tab.
   @override
   State<ProfileActivityTab> createState() => ProfileActivityTabState();
 }
@@ -100,6 +108,7 @@ class ProfileActivityTabState extends State<ProfileActivityTab> {
   late final ActivityFeedController _controller;
   UserActivityTypeFilter _selectedFilter = UserActivityTypeFilter.all;
 
+  /// Initializes the activity feed controller and listeners.
   @override
   void initState() {
     super.initState();
@@ -112,6 +121,9 @@ class ProfileActivityTabState extends State<ProfileActivityTab> {
           _selectedFilter.apiTypes.contains(activity.type.toUpperCase()),
       onItemsMutated: _syncCachedAllPage,
     )..addListener(_onControllerChanged);
+    AppSettingsService.adultActivitiesListenable.addListener(
+      _onAdultActivitiesChanged,
+    );
 
     if (widget.viewerId == null) {
       unawaited(_controller.loadViewerId());
@@ -120,6 +132,10 @@ class ProfileActivityTabState extends State<ProfileActivityTab> {
     if (widget.initialPage == null) {
       _loadFirstPage();
     }
+  }
+
+  void _onAdultActivitiesChanged() {
+    if (mounted) setState(() {});
   }
 
   void _onControllerChanged() {
@@ -133,6 +149,7 @@ class ProfileActivityTabState extends State<ProfileActivityTab> {
         : activity.user?.id == widget.userId;
   }
 
+  /// Updates listeners and refreshes when widget inputs change.
   @override
   void didUpdateWidget(ProfileActivityTab oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -143,13 +160,20 @@ class ProfileActivityTabState extends State<ProfileActivityTab> {
       oldWidget.scrollController?.removeListener(_onScroll);
       widget.scrollController?.addListener(_onScroll);
     }
-    if (oldWidget.refreshTrigger != widget.refreshTrigger) {
+    if (oldWidget.userId != widget.userId) {
+      _selectedFilter = UserActivityTypeFilter.all;
+      _loadFirstPage(clearBeforeLoad: true);
+    } else if (oldWidget.refreshTrigger != widget.refreshTrigger) {
       _loadFirstPage(forceRefresh: true);
     }
   }
 
+  /// Disposes listeners and the activity feed controller.
   @override
   void dispose() {
+    AppSettingsService.adultActivitiesListenable.removeListener(
+      _onAdultActivitiesChanged,
+    );
     _controller.removeListener(_onControllerChanged);
     _controller.dispose();
     widget.scrollController?.removeListener(_onScroll);
@@ -158,7 +182,7 @@ class ProfileActivityTabState extends State<ProfileActivityTab> {
 
   /// Opens the status or message composer for this profile and prepends on success.
   Future<void> openComposer() async {
-    if (_controller.viewerId == null) return;
+    if (!widget.canCompose || _controller.viewerId == null) return;
     final saved = await AppNavigation.toActivityComposer(
       context,
       mode: widget.isSelf
@@ -324,12 +348,13 @@ class ProfileActivityTabState extends State<ProfileActivityTab> {
     );
   }
 
+  /// Builds the profile activity tab sliver.
   @override
   Widget build(BuildContext context) {
-    final showPrompt = _controller.viewerId != null;
+    final showPrompt = widget.canCompose && _controller.viewerId != null;
 
     return SliverPadding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.symmetric(horizontal: kPageHorizontalPadding),
       sliver: SliverMainAxisGroup(
         slivers: [
           SliverToBoxAdapter(
@@ -390,8 +415,18 @@ class ProfileActivityTabState extends State<ProfileActivityTab> {
   }
 
   Widget _buildBodySliver() {
-    final activities = _controller.activities;
     final viewerId = _controller.viewerId;
+    final displayAdult = AppSettingsService.effectiveDisplayAdultActivities;
+    final activities = _controller.activities
+        .where(
+          (a) => isActivityVisibleForAdultSetting(
+            a,
+            displayAdult: displayAdult,
+            viewerId: viewerId,
+            isSelfProfile: widget.isSelf,
+          ),
+        )
+        .toList();
 
     if (_controller.isLoading) {
       return const SliverToBoxAdapter(

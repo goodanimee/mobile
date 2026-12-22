@@ -36,6 +36,7 @@ class ReviewSheet extends StatefulWidget {
 }
 
 class _ReviewSheetState extends State<ReviewSheet> {
+  late final DraggableScrollableController _sheetController;
   late ReviewUserRating _userRating;
   late int _rating;
   late int _ratingAmount;
@@ -44,9 +45,16 @@ class _ReviewSheetState extends State<ReviewSheet> {
   @override
   void initState() {
     super.initState();
+    _sheetController = DraggableScrollableController();
     _userRating = widget.review.userRating;
     _rating = widget.review.rating;
     _ratingAmount = widget.review.ratingAmount;
+  }
+
+  @override
+  void dispose() {
+    _sheetController.dispose();
+    super.dispose();
   }
 
   Future<void> _onVoteTapped(ReviewUserRating targetVote) async {
@@ -105,7 +113,9 @@ class _ReviewSheetState extends State<ReviewSheet> {
   @override
   Widget build(BuildContext context) {
     return DraggableScrollableSheet(
-      minChildSize: 0.5,
+      controller: _sheetController,
+      initialChildSize: 0.6,
+      minChildSize: 0.4,
       maxChildSize: 0.95,
       expand: false,
       builder: (context, scrollController) {
@@ -117,9 +127,10 @@ class _ReviewSheetState extends State<ReviewSheet> {
           ),
           child: Column(
             children: [
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onVerticalDragUpdate: (details) {},
+              BottomSheetDragHeader(
+                controller: _sheetController,
+                minChildSize: 0.4,
+                maxChildSize: 0.95,
                 child: Container(
                   height: 32,
                   width: double.infinity,

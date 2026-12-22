@@ -63,6 +63,16 @@ class MediaReviewsTab extends StatefulWidget {
     this.onOpenComments,
   });
 
+  /// Returns the scaled row height for recent activity cards in [MediaReviewsTab].
+  static double activityRowHeight(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    return (scaler.scale(fontParagraph(context)) * 1.25 +
+            scaler.scale(fontBody(context)) * 1.3 * 2 +
+            27.0)
+        .clamp(72.0, 140.0);
+  }
+
+  /// Creates the mutable state for [MediaReviewsTab].
   @override
   State<MediaReviewsTab> createState() => _MediaReviewsTabState();
 }
@@ -143,7 +153,7 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Failed to toggle like: $e'),
-            backgroundColor: Colors.redAccent.shade700,
+            backgroundColor: dangerBgColor,
           ),
         );
       }
@@ -212,10 +222,15 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
     );
   }
 
+  /// Builds the reviews and recent activity tab.
   @override
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
     final cardWidth = (screenWidth * 0.84).clamp(280.0, 420.0);
+    final reviewRowHeight = ReviewCard.preferredHeight(context);
+    final reviewsCarouselHeight = reviewRowHeight * 2 + 12.0;
+    final activityRowHeight = MediaReviewsTab.activityRowHeight(context);
+    final activitiesCarouselHeight = activityRowHeight * 2 + 12.0;
     final reviews = _reviewsController.items;
 
     final content = Column(
@@ -228,7 +243,7 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
             children: [
               TwoRowHorizontalCarousel<ReviewNode>(
                 items: reviews,
-                height: 270.0,
+                height: reviewsCarouselHeight,
                 cardWidth: cardWidth,
                 hasMore: _reviewsController.hasNextPage,
                 isLoadingMore: _reviewsController.isLoadingMore,
@@ -243,18 +258,20 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
         Section(
           title: 'Recent Activity',
           topSpacing: reviews.isEmpty ? 0 : 8,
-          children: [_buildActivitiesSection(cardWidth)],
+          children: [
+            _buildActivitiesSection(cardWidth, activitiesCarouselHeight),
+          ],
         ),
       ],
     );
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.symmetric(horizontal: kPageHorizontalPadding),
       child: content,
     );
   }
 
-  Widget _buildActivitiesSection(double cardWidth) {
+  Widget _buildActivitiesSection(double cardWidth, double carouselHeight) {
     if (_activitiesController.isLoading) {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 32),
@@ -268,7 +285,10 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
         child: Center(
           child: Text(
             _activitiesController.error!,
-            style: const TextStyle(color: Colors.redAccent, fontSize: 14),
+            style: TextStyle(
+              color: dangerColor,
+              fontSize: fontParagraph(context),
+            ),
           ),
         ),
       );
@@ -276,7 +296,7 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
 
     return TwoRowHorizontalCarousel<ListActivity>(
       items: _activitiesController.items,
-      height: 172.0,
+      height: carouselHeight,
       cardWidth: cardWidth,
       hasMore: _activitiesController.hasNextPage,
       isLoadingMore: _activitiesController.isLoadingMore,
@@ -379,7 +399,7 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
               StringUtils.formatCompactNumber(count),
               style: TextStyle(
                 color: countColor ?? textMuted,
-                fontSize: getResponsiveSize(context, 12.0),
+                fontSize: fontSmall(context),
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -416,7 +436,7 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
             vertical: vPadding,
           ),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.03),
+            color: cardGlassFill,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: cardBorderColor),
           ),
@@ -468,7 +488,7 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
                                 style: TextStyle(
                                   color: textSecondary,
                                   fontWeight: FontWeight.bold,
-                                  fontSize: getResponsiveSize(context, 14.0),
+                                  fontSize: fontParagraph(context),
                                 ),
                               ),
                             ),
@@ -482,7 +502,7 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: textHint,
-                              fontSize: getResponsiveSize(context, 11.5),
+                              fontSize: fontCompact(context),
                             ),
                           ),
                         ),
@@ -495,7 +515,7 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: textMuted,
-                        fontSize: getResponsiveSize(context, 13.5),
+                        fontSize: fontBody(context),
                         height: 1.3,
                       ),
                     ),

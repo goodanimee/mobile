@@ -131,6 +131,7 @@ class MarkdownSelectionToolbar extends StatelessWidget {
     });
   }
 
+  /// Builds the floating markdown selection toolbar.
   @override
   Widget build(BuildContext context) {
     final anchors = editableTextState.contextMenuAnchors;
@@ -145,7 +146,7 @@ class MarkdownSelectionToolbar extends StatelessWidget {
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: maxWidth > 0 ? maxWidth : 320),
         child: Material(
-          color: Colors.transparent,
+          color: transparentColor,
           child: Container(
             decoration: BoxDecoration(
               color: Color.alphaBlend(surfaceBackground, bgColor),
@@ -186,9 +187,9 @@ class MarkdownSelectionToolbar extends StatelessWidget {
                               ),
                               child: Text(
                                 _labelForItem(item),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: textPrimary,
-                                  fontSize: 13,
+                                  fontSize: fontCaption(context),
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),

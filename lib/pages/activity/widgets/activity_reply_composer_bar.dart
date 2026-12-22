@@ -34,6 +34,7 @@ class ActivityReplyComposerBar extends StatelessWidget {
     this.onCancelStatus,
   });
 
+  /// Builds the bottom reply composer bar and optional status banner.
   @override
   Widget build(BuildContext context) {
     final hasText = controller.text.trim().isNotEmpty;
@@ -51,9 +52,9 @@ class ActivityReplyComposerBar extends StatelessWidget {
                 Expanded(
                   child: Text(
                     statusLabel!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: paletteBlue,
-                      fontSize: 12,
+                      fontSize: fontSmall(context),
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -69,7 +70,7 @@ class ActivityReplyComposerBar extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
-            color: const Color(0xEB16181E),
+            color: sheetOverlayBg,
             border: Border(
               top: BorderSide(color: cardBorderColor.withValues(alpha: 0.8)),
             ),
@@ -86,7 +87,7 @@ class ActivityReplyComposerBar extends StatelessWidget {
                       vertical: 2,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.06),
+                      color: textPrimary.withValues(alpha: 0.06),
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
                         color: cardBorderColor.withValues(alpha: 0.8),
@@ -95,20 +96,23 @@ class ActivityReplyComposerBar extends StatelessWidget {
                     child: TextField(
                       controller: controller,
                       focusNode: focusNode,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: textPrimary,
-                        fontSize: 13.5,
+                        fontSize: fontBody(context),
                       ),
                       minLines: 1,
                       maxLines: 4,
                       textInputAction: TextInputAction.send,
                       onSubmitted: (_) => onSubmit(),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         hintText: 'Add a comment...',
-                        hintStyle: TextStyle(color: textMuted, fontSize: 13.5),
+                        hintStyle: TextStyle(
+                          color: textMuted,
+                          fontSize: fontBody(context),
+                        ),
                         border: InputBorder.none,
                         isDense: true,
-                        contentPadding: EdgeInsets.symmetric(vertical: 8),
+                        contentPadding: const EdgeInsets.symmetric(vertical: 8),
                       ),
                     ),
                   ),
@@ -121,7 +125,7 @@ class ActivityReplyComposerBar extends StatelessWidget {
                     width: 36,
                     height: 36,
                     decoration: BoxDecoration(
-                      color: canSubmit ? paletteBlue : Colors.white12,
+                      color: canSubmit ? paletteBlue : cardGlassBorder,
                       shape: BoxShape.circle,
                     ),
                     child: Center(
@@ -131,13 +135,13 @@ class ActivityReplyComposerBar extends StatelessWidget {
                               height: 16,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: Colors.white,
+                                color: textPrimary,
                               ),
                             )
                           : Icon(
                               LucideIcons.send,
                               size: 16,
-                              color: canSubmit ? Colors.white : textMuted,
+                              color: canSubmit ? textPrimary : textMuted,
                             ),
                     ),
                   ),

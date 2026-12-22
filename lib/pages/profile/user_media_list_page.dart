@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../api/ffi_core.dart';
+import '../../services/app_settings_service.dart';
 import '../../services/cache/cache.dart';
 import '../../services/media_list_service.dart';
 import '../../theme/theme.dart';
@@ -72,11 +73,19 @@ class _UserMediaListPageState extends State<UserMediaListPage> {
   @override
   void initState() {
     super.initState();
+    AppSettingsService.titleLanguage.addListener(_onTitleLanguageChanged);
     unawaited(_initPreferencesAndLists());
+  }
+
+  void _onTitleLanguageChanged() {
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   @override
   void dispose() {
+    AppSettingsService.titleLanguage.removeListener(_onTitleLanguageChanged);
     _scrollController.dispose();
     super.dispose();
   }
@@ -427,22 +436,28 @@ class _UserMediaListPageState extends State<UserMediaListPage> {
       backgroundColor: bgColor,
       body: SafeArea(
         child: Stack(
+          fit: StackFit.expand,
           children: [
             _buildContent(),
-            Positioned(
-              bottom: 24,
-              right: 20,
-              child: FloatingNav(
-                selectedIndex: -1,
-                onTap: (index) => AppNavigation.handleNavTap(context, index),
-                quickNavSections: hasLists ? _buildQuickNavSections() : null,
-                isGridMode: hasLists ? _isGridMode : null,
-                onToggleGridMode: hasLists ? _toggleGridMode : null,
-                mediaType: widget.mediaType,
-                customLists: hasLists ? _customListNames : null,
-                activeCustomList: _activeCustomList,
-                onSelectCustomList: _selectCustomSection,
-                showCustomListManagement: false,
+            Positioned.fill(
+              child: FloatingControlsDock(
+                children: [
+                  FloatingNav(
+                    selectedIndex: -1,
+                    onTap: (index) =>
+                        AppNavigation.handleNavTap(context, index),
+                    quickNavSections: hasLists
+                        ? _buildQuickNavSections()
+                        : null,
+                    isGridMode: hasLists ? _isGridMode : null,
+                    onToggleGridMode: hasLists ? _toggleGridMode : null,
+                    mediaType: widget.mediaType,
+                    customLists: hasLists ? _customListNames : null,
+                    activeCustomList: _activeCustomList,
+                    onSelectCustomList: _selectCustomSection,
+                    showCustomListManagement: false,
+                  ),
+                ],
               ),
             ),
           ],

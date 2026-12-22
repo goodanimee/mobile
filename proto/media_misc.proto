@@ -16,6 +16,7 @@ message MediaTag {
   bool is_media_spoiler = 3;
   string name = 4;
   int32 rank = 5;
+  bool is_adult = 6;
 }
 
 message ExternalLink {

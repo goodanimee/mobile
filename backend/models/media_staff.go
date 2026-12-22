@@ -8,6 +8,9 @@ func (n *StaffName) ToProto() *pb.StaffName {
 		return nil
 	}
 	return &pb.StaffName{
+		First:         n.First,
+		Middle:        n.Middle,
+		Last:          n.Last,
 		Full:          n.Full,
 		Native:        n.Native,
 		UserPreferred: n.UserPreferred,
@@ -63,6 +66,9 @@ func (c *StaffConnection) ToProto() *pb.StaffConnection {
 
 // StaffName represents the names of a staff member
 type StaffName struct {
+	First         *string  `json:"first"`
+	Middle        *string  `json:"middle"`
+	Last          *string  `json:"last"`
 	Full          string   `json:"full"`
 	Native        *string  `json:"native"`
 	UserPreferred *string  `json:"userPreferred"`
@@ -97,6 +103,11 @@ type StaffConnection struct {
 
 // StaffCharacterName represents the simplified name of a voiced character
 type StaffCharacterName struct {
+	First         *string `json:"first"`
+	Middle        *string `json:"middle"`
+	Last          *string `json:"last"`
+	Full          *string `json:"full"`
+	Native        *string `json:"native"`
 	UserPreferred *string `json:"userPreferred"`
 }
 
@@ -178,6 +189,11 @@ func (s *StaffCharacterName) ToProto() *pb.StaffCharacterName {
 		return nil
 	}
 	return &pb.StaffCharacterName{
+		First:         s.First,
+		Middle:        s.Middle,
+		Last:          s.Last,
+		Full:          s.Full,
+		Native:        s.Native,
 		UserPreferred: s.UserPreferred,
 	}
 }

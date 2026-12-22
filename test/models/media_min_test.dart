@@ -4,44 +4,56 @@ import 'package:goodanime/proto/media_min.pb.dart' as pb_min;
 
 void main() {
   group('Title.displayTitle', () {
-    test('prefers userPreferred, then romaji, then english, then Unknown', () {
-      expect(
-        const Title(
-          english: 'English Title',
-          native: 'Native',
-          romaji: 'Romaji Title',
-          userPreferred: 'Preferred Title',
-        ).displayTitle,
-        'Preferred Title',
-      );
-      expect(
-        const Title(
-          english: 'English Title',
-          native: 'Native',
-          romaji: 'Romaji Title',
-          userPreferred: '   ',
-        ).displayTitle,
-        'Romaji Title',
-      );
-      expect(
-        const Title(
-          english: 'English Title',
-          native: 'Native',
-          romaji: '',
-          userPreferred: '',
-        ).displayTitle,
-        'English Title',
-      );
-      expect(
-        const Title(
-          english: '',
-          native: 'Native',
-          romaji: '',
-          userPreferred: '',
-        ).displayTitle,
-        'Unknown',
-      );
-    });
+    test(
+      'prefers romaji by default, then userPreferred, then english, then native, then Unknown',
+      () {
+        expect(
+          const Title(
+            english: 'English Title',
+            native: 'Native',
+            romaji: 'Romaji Title',
+            userPreferred: 'Preferred Title',
+          ).displayTitle,
+          'Romaji Title',
+        );
+        expect(
+          const Title(
+            english: 'English Title',
+            native: 'Native',
+            romaji: '   ',
+            userPreferred: 'Preferred Title',
+          ).displayTitle,
+          'Preferred Title',
+        );
+        expect(
+          const Title(
+            english: 'English Title',
+            native: 'Native',
+            romaji: '',
+            userPreferred: '',
+          ).displayTitle,
+          'English Title',
+        );
+        expect(
+          const Title(
+            english: '',
+            native: 'Native',
+            romaji: '',
+            userPreferred: '',
+          ).displayTitle,
+          'Native',
+        );
+        expect(
+          const Title(
+            english: '',
+            native: '',
+            romaji: '',
+            userPreferred: '',
+          ).displayTitle,
+          'Unknown',
+        );
+      },
+    );
   });
 
   group('CoverImage.preferredUrl', () {

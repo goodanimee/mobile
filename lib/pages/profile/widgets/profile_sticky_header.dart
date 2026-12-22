@@ -32,6 +32,7 @@ class ProfileStickyHeader extends StatelessWidget {
     SharePlus.instance.share(ShareParams(text: shareUrl));
   }
 
+  /// Builds the sticky header overlay for the profile page.
   @override
   Widget build(BuildContext context) {
     final topPadding = MediaQuery.of(context).padding.top;
@@ -41,76 +42,60 @@ class ProfileStickyHeader extends StatelessWidget {
       children: [
         AnimatedContainer(
           duration: kAnimFast,
-          height: topPadding + 56,
-          padding: EdgeInsets.only(top: topPadding),
+          constraints: BoxConstraints(minHeight: topPadding + kTopBarMinHeight),
+          padding: EdgeInsets.fromLTRB(
+            onBack != null ? 16 : kPageHorizontalPadding,
+            topPadding + 4,
+            16,
+            4,
+          ),
           decoration: BoxDecoration(
-            color: showStickyBar ? bgColor : Colors.transparent,
+            color: showStickyBar ? bgColor : transparentColor,
             border: Border(
               bottom: BorderSide(
-                color: showStickyBar ? cardBorderColor : Colors.transparent,
+                color: showStickyBar ? cardBorderColor : transparentColor,
               ),
             ),
           ),
-          child: Stack(
+          child: Row(
             children: [
-              if (onBack != null)
-                Positioned(
-                  left: 16,
-                  top: 0,
-                  bottom: 0,
-                  child: Center(
-                    child: GestureDetector(
-                      onTap: onBack,
-                      child: _buildGlassCircle(
-                        child: const Icon(
-                          LucideIcons.arrowLeft,
-                          color: textPrimary,
-                          size: 24,
-                        ),
-                      ),
+              if (onBack != null) ...[
+                GestureDetector(
+                  onTap: onBack,
+                  child: _buildGlassCircle(
+                    child: Icon(
+                      LucideIcons.arrowLeft,
+                      color: textPrimary,
+                      size: scaledIconSize(context, 24.0),
                     ),
                   ),
                 ),
-              Positioned.fill(
-                left: onBack != null ? 72 : 20,
-                right: 72,
+                const SizedBox(width: 16),
+              ],
+              Expanded(
                 child: AnimatedOpacity(
                   opacity: showStickyBar ? 1.0 : 0.0,
                   duration: kAnimFast,
-                  child: Center(
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            profile.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.bold,
-                              color: textPrimary,
-                            ),
-                          ),
-                        ),
-                      ],
+                  child: Text(
+                    profile.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: fontTitle(context),
+                      fontWeight: FontWeight.bold,
+                      color: textPrimary,
                     ),
                   ),
                 ),
               ),
-              Positioned(
-                right: 16,
-                top: 0,
-                bottom: 0,
-                child: Center(
-                  child: GestureDetector(
-                    onTap: _handleShare,
-                    child: _buildGlassCircle(
-                      child: const Icon(
-                        LucideIcons.share2,
-                        color: textPrimary,
-                        size: 22,
-                      ),
-                    ),
+              const SizedBox(width: 16),
+              GestureDetector(
+                onTap: _handleShare,
+                child: _buildGlassCircle(
+                  child: Icon(
+                    LucideIcons.share2,
+                    color: textPrimary,
+                    size: scaledIconSize(context, 22.0),
                   ),
                 ),
               ),
@@ -132,7 +117,7 @@ class ProfileStickyHeader extends StatelessWidget {
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
             color: showStickyBar
-                ? Colors.transparent
+                ? transparentColor
                 : shadowColor.withValues(alpha: 0.4),
             shape: BoxShape.circle,
           ),

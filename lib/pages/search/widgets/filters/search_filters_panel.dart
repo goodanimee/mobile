@@ -30,6 +30,9 @@ class SearchFiltersPanel extends StatelessWidget {
   /// All available media tags.
   final List<MediaTag> allTags;
 
+  /// Whether the adult content filter row is shown.
+  final bool showAdultFilter;
+
   /// Callback to toggle a dropdown overlay.
   final void Function(ActiveDropdown type) onToggleDropdown;
 
@@ -66,6 +69,7 @@ class SearchFiltersPanel extends StatelessWidget {
     required this.filtersAnimation,
     required this.activeDropdown,
     required this.allTags,
+    this.showAdultFilter = true,
     required this.onToggleDropdown,
     required this.onUpdateFilter,
     this.onBirthdayChanged,
@@ -105,6 +109,7 @@ class SearchFiltersPanel extends StatelessWidget {
                 filterState: filterState,
                 activeDropdown: activeDropdown,
                 allTags: allTags,
+                showAdultFilter: showAdultFilter,
                 onToggleDropdown: onToggleDropdown,
                 onUpdateFilter: onUpdateFilter,
                 showGenreBottomSheet: showGenreBottomSheet,

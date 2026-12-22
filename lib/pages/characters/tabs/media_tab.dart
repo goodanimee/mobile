@@ -5,6 +5,8 @@ import 'package:goodanime/components/detail/detail.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../services/app_settings_service.dart';
+import '../../../utils/adult_content_filter.dart';
 import '../../../utils/app_navigation.dart';
 import '../../../utils/app_options.dart';
 import '../../../utils/utils.dart';
@@ -20,17 +22,26 @@ class CharacterMediaTab extends StatelessWidget {
   /// Selected voice actor language filter.
   final String selectedLanguage;
 
+  /// Whether the first loaded page contains at least one non-adult media entry.
+  final bool hasNonAdultOnFirstPage;
+
   /// Creates a character media tab.
   const CharacterMediaTab({
     super.key,
     required this.character,
     required this.isLoadingMore,
     this.selectedLanguage = 'Japanese',
+    this.hasNonAdultOnFirstPage = true,
   });
 
   @override
   Widget build(BuildContext context) {
-    final edges = character.media?.edges ?? [];
+    final edges = filterFilmographyByAdult<CharacterMediaEdge>(
+      character.media?.edges ?? const [],
+      displayAdult: AppSettingsService.displayAdultContent.value,
+      hasNonAdultOnFirstPage: hasNonAdultOnFirstPage,
+      isAdult: (edge) => edge.node?.isAdult ?? false,
+    );
     final grouped = groupCharacterMediaByYear(edges);
 
     return YearGroupedList<CharacterMediaEdge>(
@@ -59,7 +70,7 @@ class CharacterMediaTab extends StatelessWidget {
         return RelationCard(
           imageUrl: media.coverImage.preferredUrl,
           title: media.title.displayTitle,
-          nativeTitle: media.title.native,
+          nativeTitle: media.title.secondaryTitle,
           format: hasVa ? formatText : format,
           subtitle: subtitle,
           rightImageUrl: hasVa ? (va.image?.large ?? va.image?.medium) : null,

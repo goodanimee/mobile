@@ -89,6 +89,7 @@ class ProfileSocialTab extends StatefulWidget {
     this.onOpenProfile,
   });
 
+  /// Creates the state for [ProfileSocialTab].
   @override
   State<ProfileSocialTab> createState() => _ProfileSocialTabState();
 }
@@ -107,6 +108,7 @@ class _ProfileSocialTabState extends State<ProfileSocialTab> {
   PagedListController<SocialUser> get _activeController =>
       _controllersBySegment[_selectedSegment]!;
 
+  /// Initializes segment controllers and loads the active segment if needed.
   @override
   void initState() {
     super.initState();
@@ -140,6 +142,7 @@ class _ProfileSocialTabState extends State<ProfileSocialTab> {
     if (mounted) setState(() {});
   }
 
+  /// Updates scroll listeners and reloads data when user or refresh changes.
   @override
   void didUpdateWidget(ProfileSocialTab oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -162,6 +165,7 @@ class _ProfileSocialTabState extends State<ProfileSocialTab> {
     }
   }
 
+  /// Disposes segment controllers, scroll listeners, and the search controller.
   @override
   void dispose() {
     for (final controller in _controllersBySegment.values) {
@@ -383,17 +387,65 @@ class _ProfileSocialTabState extends State<ProfileSocialTab> {
     AppNavigation.toProfile(context, userId: user.id, username: user.name);
   }
 
+  /// Builds the profile social tab as a sliver group.
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SizedBox(height: 4),
-          _buildSearchBar(),
-          const SizedBox(height: 16),
-          _buildBody(),
+    final controller = _activeController;
+    final hasNext =
+        !controller.isLoading &&
+        controller.error == null &&
+        controller.items.isNotEmpty &&
+        controller.hasNextPage &&
+        _searchQuery.trim().isEmpty;
+
+    return SliverPadding(
+      padding: const EdgeInsets.symmetric(horizontal: kPageHorizontalPadding),
+      sliver: SliverMainAxisGroup(
+        slivers: [
+          SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 4),
+                _buildSearchBar(),
+                const SizedBox(height: 16),
+              ],
+            ),
+          ),
+          _buildBodySliver(),
+          if (controller.isLoadingMore)
+            const SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: 20),
+                child: AppLoadingIndicator(topPadding: 0),
+              ),
+            )
+          else if (hasNext)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                child: Center(
+                  child: OutlinedButton(
+                    onPressed: _loadMore,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: textSecondary,
+                      side: const BorderSide(color: cardBorderColor),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 10,
+                      ),
+                    ),
+                    child: Text(
+                      'Load more',
+                      style: TextStyle(fontSize: fontCaption(context)),
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -410,7 +462,7 @@ class _ProfileSocialTabState extends State<ProfileSocialTab> {
       child: TextField(
         controller: _searchController,
         onChanged: (val) => setState(() => _searchQuery = val),
-        style: const TextStyle(color: textPrimary, fontSize: 13.5),
+        style: TextStyle(color: textPrimary, fontSize: fontBody(context)),
         cursorColor: borderColor,
         decoration: InputDecoration(
           isDense: true,
@@ -419,7 +471,7 @@ class _ProfileSocialTabState extends State<ProfileSocialTab> {
             vertical: 10,
           ),
           hintText: 'Search ${_selectedSegment.label.toLowerCase()}...',
-          hintStyle: const TextStyle(color: textHint, fontSize: 13.5),
+          hintStyle: TextStyle(color: textHint, fontSize: fontBody(context)),
           border: InputBorder.none,
           prefixIcon: const Icon(LucideIcons.search, size: 16, color: textHint),
           prefixIconConstraints: const BoxConstraints(
@@ -445,18 +497,22 @@ class _ProfileSocialTabState extends State<ProfileSocialTab> {
     );
   }
 
-  Widget _buildBody() {
+  Widget _buildBodySliver() {
     final controller = _activeController;
     if (controller.isLoading) {
-      return const AppLoadingIndicator(topPadding: 48);
+      return const SliverToBoxAdapter(
+        child: AppLoadingIndicator(topPadding: 48),
+      );
     }
 
     if (controller.error != null) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 36),
-        child: AppErrorView(
-          message: controller.error!,
-          onRetry: () => _loadSegment(_selectedSegment),
+      return SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 36),
+          child: AppErrorView(
+            message: controller.error!,
+            onRetry: () => _loadSegment(_selectedSegment),
+          ),
         ),
       );
     }
@@ -468,51 +524,24 @@ class _ProfileSocialTabState extends State<ProfileSocialTab> {
       final emptyText = _selectedSegment == SocialSegment.following
           ? 'No following yet.'
           : 'No followers yet.';
-      return AppEmptyState(icon: LucideIcons.userX, message: emptyText);
-    }
-
-    if (filtered.isEmpty && _searchQuery.trim().isNotEmpty) {
-      return const AppEmptyState(
-        icon: LucideIcons.search,
-        message: 'No users match your search.',
+      return SliverToBoxAdapter(
+        child: AppEmptyState(icon: LucideIcons.userX, message: emptyText),
       );
     }
 
-    final hasNext = controller.hasNextPage && _searchQuery.trim().isEmpty;
+    if (filtered.isEmpty && _searchQuery.trim().isNotEmpty) {
+      return const SliverToBoxAdapter(
+        child: AppEmptyState(
+          icon: LucideIcons.search,
+          message: 'No users match your search.',
+        ),
+      );
+    }
 
-    return Column(
-      children: [
-        for (var i = 0; i < filtered.length; i++) ...[
-          if (i > 0) const SizedBox(height: 10),
-          _buildUserCard(filtered[i]),
-        ],
-        if (controller.isLoadingMore)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 20),
-            child: AppLoadingIndicator(topPadding: 0),
-          )
-        else if (hasNext)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            child: Center(
-              child: OutlinedButton(
-                onPressed: _loadMore,
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: textSecondary,
-                  side: const BorderSide(color: cardBorderColor),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 10,
-                  ),
-                ),
-                child: const Text('Load more', style: TextStyle(fontSize: 13)),
-              ),
-            ),
-          ),
-      ],
+    return SliverList.separated(
+      itemCount: filtered.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 10),
+      itemBuilder: (context, index) => _buildUserCard(filtered[index]),
     );
   }
 

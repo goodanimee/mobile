@@ -120,6 +120,15 @@ const heartIcon = Colors.pinkAccent;
 /// Color for adult badges
 const adultBadge = Colors.redAccent;
 
+/// Color for destructive actions and error states
+const dangerColor = Colors.redAccent;
+
+/// Base fill color for loading skeletons
+const skeletonBase = Color(0xFF1E1E1E);
+
+/// Highlight color for loading skeleton shimmer
+const skeletonHighlight = Color(0xFF282828);
+
 /// Highlight color for spoiler tags and labels
 final spoilerColor = Color.lerp(Colors.white, Colors.redAccent, 0.25)!;
 
@@ -167,3 +176,129 @@ const loveGradient = [paletteRed, _paletteRedDark];
 
 /// Standard shadow style for cards
 const cardShadow = BoxShadow(color: Color(0x80000000), blurRadius: 4.0);
+
+/// Translucent fill color for glass cards
+const cardGlassFill = Color.fromRGBO(255, 255, 255, 0.03);
+
+/// Translucent border color for glass cards
+const cardGlassBorder = Colors.white12;
+
+/// Subtle text color for secondary native names
+const textSubtle = Colors.white38;
+
+/// Gold rank badge color
+const rankGold = Color(0xFFFACC15);
+
+/// Silver rank badge color
+const rankSilver = Color(0xFFE2E8F0);
+
+/// Bronze rank badge color
+const rankBronze = Color(0xFFFB923C);
+
+/// Translucent fill color for the stories see-all button
+const storySeeAllFill = Color.fromRGBO(255, 255, 255, 0.06);
+
+/// Translucent border color for the stories see-all button
+const storySeeAllBorder = Color.fromRGBO(255, 255, 255, 0.16);
+
+/// Highlighted link text color
+final linkAccentColor = Color.lerp(paletteBlue, textPrimary, 0.35)!;
+
+/// Deep danger background color for error snackbars
+const dangerBgColor = Color(0xFFD50000);
+
+/// Active favourite heart icon color
+const favouriteActiveColor = Color(0xFFFF1744);
+
+/// Fully transparent color
+const transparentColor = Colors.transparent;
+
+/// Translucent dark background for floating comment sheets and bars
+const sheetOverlayBg = Color(0xEB16181E);
+
+/// Chart color for completed media status
+const chartStatusCompleted = Color(0xFF22C55E);
+
+/// Chart color for planning media status
+const chartStatusPlanning = Color(0xFFEAB308);
+
+/// Chart color for paused media status
+const chartStatusPaused = Color(0xFFF97316);
+
+/// Chart color for dropped media status
+const chartStatusDropped = Color(0xFFEF4444);
+
+/// Chart color for repeating media status
+const chartStatusRepeating = Color(0xFFA855F7);
+
+/// Chart color for unspecified media status
+const chartStatusOther = Color(0xFF94A3B8);
+
+/// Chart color for TV format
+const chartFormatTv = Color(0xFF3B82F6);
+
+/// Chart color for TV short format
+const chartFormatTvShort = Color(0xFF60A5FA);
+
+/// Chart color for movie format
+const chartFormatMovie = Color(0xFFEC4899);
+
+/// Chart color for special format
+const chartFormatSpecial = Color(0xFF8B5CF6);
+
+/// Chart color for OVA format
+const chartFormatOva = Color(0xFF06B6D4);
+
+/// Chart color for ONA format
+const chartFormatOna = Color(0xFF14B8A6);
+
+/// Chart color for music format
+const chartFormatMusic = Color(0xFFF43F5E);
+
+/// Chart color for manga format
+const chartFormatManga = Color(0xFF10B981);
+
+/// Chart color for novel format
+const chartFormatNovel = Color(0xFFF59E0B);
+
+/// Chart color for one-shot format
+const chartFormatOneShot = Color(0xFF6366F1);
+
+/// Chart color for unspecified media format
+const chartFormatOther = Color(0xFF64748B);
+
+/// Start gradient color for winter season badge
+const seasonWinterStart = Color(0xFFE0F2FE);
+
+/// End gradient color for winter season badge
+const seasonWinterEnd = Color(0xFF2563EB);
+
+/// Border color for winter season and year badges
+const seasonWinterBorder = Color(0xFF93C5FD);
+
+/// Icon color for winter season and year badges
+const seasonWinterIcon = Color(0xFFBAE6FD);
+
+/// Start gradient color for spring season badge
+const seasonSpringStart = Color(0xFF2D6A4F);
+
+/// Border color for spring season badge
+const seasonSpringBorder = Color(0xFFF9A8D4);
+
+/// Icon color for spring season badge
+const seasonSpringIcon = Color(0xFFFBCFE8);
+
+/// Border color for summer season badge
+const seasonSummerBorder = Color(0xFF4ADE80);
+
+/// Icon color for summer season badge
+const seasonSummerIcon = Color(0xFFFDE047);
+
+/// Start gradient color for fall season badge
+const seasonFallStart = Color(0xFFEA580C);
+
+/// End gradient color for fall season badge
+const seasonFallEnd = Color(0xFFD97706);
+
+/// Icon color for fall season badge
+const seasonFallIcon = Color(0xFFFDBA74);

@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../api/ffi_core.dart';
 import '../../../proto/api.pb.dart';
+import '../../../services/app_settings_service.dart';
 import '../../../services/search_service.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
@@ -26,6 +27,7 @@ class TopChartsTab extends StatefulWidget {
   /// Creates the Top Charts tab.
   const TopChartsTab({super.key, this.fetchPage});
 
+  /// Creates the mutable state for [TopChartsTab].
   @override
   State<TopChartsTab> createState() => _TopChartsTabState();
 }
@@ -53,7 +55,20 @@ class _TopChartsTabState extends State<TopChartsTab>
       curve: kCurveEnter,
       reverseCurve: kCurveExit,
     );
+    AppSettingsService.titleLanguage.addListener(_onTitleLanguageChanged);
+    AppSettingsService.adultDiscoverListenable.addListener(
+      _onAdultDiscoverChanged,
+    );
     unawaited(_loadFirstPage());
+  }
+
+  void _onTitleLanguageChanged() {
+    if (mounted) setState(() {});
+  }
+
+  void _onAdultDiscoverChanged() {
+    if (!mounted) return;
+    unawaited(_loadFirstPage(clearBeforeLoad: true));
   }
 
   void _onControllerChanged() {
@@ -62,6 +77,10 @@ class _TopChartsTabState extends State<TopChartsTab>
 
   @override
   void dispose() {
+    AppSettingsService.titleLanguage.removeListener(_onTitleLanguageChanged);
+    AppSettingsService.adultDiscoverListenable.removeListener(
+      _onAdultDiscoverChanged,
+    );
     _controller.removeListener(_onControllerChanged);
     _controller.dispose();
     _optionsController.dispose();
@@ -74,7 +93,10 @@ class _TopChartsTabState extends State<TopChartsTab>
     required bool forceRefresh,
     required int requestToken,
   }) async {
-    final request = activeFilter.toSearchRequest(page: page);
+    final request = activeFilter.toSearchRequest(
+      page: page,
+      allowAdult: AppSettingsService.effectiveIncludeAdultInDiscover,
+    );
     final fetcher = widget.fetchPage;
     final result = fetcher != null
         ? await fetcher(request)
@@ -153,19 +175,20 @@ class _TopChartsTabState extends State<TopChartsTab>
 
   Color _rankColor(int rank) {
     return switch (rank) {
-      1 => const Color(0xFFFACC15),
-      2 => const Color(0xFFE2E8F0),
-      3 => const Color(0xFFFB923C),
+      1 => rankGold,
+      2 => rankSilver,
+      3 => rankBronze,
       _ => textMuted,
     };
   }
 
+  /// Builds the Top Charts tab.
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildHeader(),
+        _buildHeader(context),
         Expanded(
           child: RefreshIndicator(
             onRefresh: () => _loadFirstPage(forceRefresh: true),
@@ -177,7 +200,12 @@ class _TopChartsTabState extends State<TopChartsTab>
               onLoadMore: _loadNextPage,
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
+                padding: const EdgeInsets.fromLTRB(
+                  kPageHorizontalPadding,
+                  12,
+                  kPageHorizontalPadding,
+                  120,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -194,14 +222,14 @@ class _TopChartsTabState extends State<TopChartsTab>
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader(BuildContext context) {
     return Container(
-      height: 56,
+      constraints: const BoxConstraints(minHeight: 56),
       decoration: const BoxDecoration(
         color: bgColor,
         border: Border(bottom: BorderSide(color: cardBorderColor)),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       child: Row(
         children: [
           Expanded(
@@ -209,11 +237,11 @@ class _TopChartsTabState extends State<TopChartsTab>
               _filter.subheading,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 color: textPrimary,
-                fontSize: 20,
+                fontSize: fontTitle(context),
                 fontWeight: FontWeight.bold,
-                height: 1.0,
+                height: 1.1,
               ),
             ),
           ),
@@ -464,9 +492,9 @@ class _TopChartsTabState extends State<TopChartsTab>
     final rank = index + 1;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: kHorizontalCardVerticalGap),
       child: SizedBox(
-        height: 110,
+        height: RelationCard.preferredHeight(context),
         child: RelationCard.fromMedia(
           media: media,
           trailing: Row(
@@ -476,7 +504,7 @@ class _TopChartsTabState extends State<TopChartsTab>
                 '#$rank',
                 style: TextStyle(
                   color: _rankColor(rank),
-                  fontSize: 13,
+                  fontSize: fontSizeCaption,
                   fontWeight: FontWeight.w700,
                 ),
               ),

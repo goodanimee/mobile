@@ -49,6 +49,9 @@ class SearchFilterState {
   /// Tri-state adult content filter.
   bool? isAdult;
 
+  /// Default tri-state adult content filter derived from settings.
+  bool? defaultIsAdult;
+
   /// Filter for characters or staff with birthdays today.
   bool? isBirthday;
 
@@ -79,7 +82,8 @@ class SearchFilterState {
     this.durationMax,
     this.scoreMin,
     this.scoreMax,
-    this.isAdult,
+    this.isAdult = false,
+    this.defaultIsAdult = false,
     this.isBirthday,
     Map<String, bool?>? genres,
     Map<int, bool?>? tags,
@@ -115,7 +119,7 @@ class SearchFilterState {
     if (countMin != null || countMax != null) return true;
     if (durationMin != null || durationMax != null) return true;
     if (scoreMin != null || scoreMax != null) return true;
-    if (isAdult != null) return true;
+    if (isAdult != defaultIsAdult) return true;
     if (isBirthday != null) return true;
     if (genres.values.any((val) => val != null)) return true;
     if (tags.values.any((val) => val != null)) return true;
@@ -137,7 +141,7 @@ class SearchFilterState {
     durationMax = null;
     scoreMin = null;
     scoreMax = null;
-    isAdult = null;
+    isAdult = defaultIsAdult;
     isBirthday = null;
     genres.updateAll((key, val) => null);
     tags.updateAll((key, val) => null);

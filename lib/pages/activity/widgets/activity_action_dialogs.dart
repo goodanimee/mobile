@@ -1,3 +1,4 @@
+import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/components/feedback/feedback.dart';
 import 'package:goodanime/models/activity/activity.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -31,57 +32,127 @@ Future<ActivityActionChoice?> showActivityActionSheet(
   }
   return showModalBottomSheet<ActivityActionChoice>(
     context: context,
-    backgroundColor: Colors.transparent,
-    builder: (sheetContext) {
-      return SafeArea(
-        top: false,
-        child: Container(
-          margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-          decoration: BoxDecoration(
-            color: bgColor,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: cardBorderColor),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  margin: const EdgeInsets.symmetric(vertical: 10),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.25),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
+    isScrollControlled: true,
+    backgroundColor: transparentColor,
+    builder: (sheetContext) =>
+        _ActivityActionSheet(canEdit: canEdit, canDelete: canDelete),
+  );
+}
+
+class _ActivityActionSheet extends StatefulWidget {
+  final bool canEdit;
+  final bool canDelete;
+
+  const _ActivityActionSheet({required this.canEdit, required this.canDelete});
+
+  @override
+  State<_ActivityActionSheet> createState() => _ActivityActionSheetState();
+}
+
+class _ActivityActionSheetState extends State<_ActivityActionSheet> {
+  static const double _minChildSize = 0.16;
+  static const double _maxChildSize = 0.35;
+  late final DraggableScrollableController _sheetController;
+
+  @override
+  void initState() {
+    super.initState();
+    _sheetController = DraggableScrollableController();
+  }
+
+  @override
+  void dispose() {
+    _sheetController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final initialSize = widget.canEdit && widget.canDelete ? 0.24 : 0.18;
+    return DraggableScrollableSheet(
+      controller: _sheetController,
+      initialChildSize: initialSize,
+      minChildSize: _minChildSize,
+      maxChildSize: _maxChildSize,
+      expand: false,
+      builder: (sheetContext, scrollController) {
+        return SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            child: DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: cardBorderColor),
+              ),
+              child: Material(
+                color: bgColor,
+                borderRadius: BorderRadius.circular(16),
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    BottomSheetDragHeader(
+                      controller: _sheetController,
+                      minChildSize: _minChildSize,
+                      maxChildSize: _maxChildSize,
+                      child: Center(
+                        child: Container(
+                          width: 36,
+                          height: 4,
+                          margin: const EdgeInsets.symmetric(vertical: 10),
+                          decoration: BoxDecoration(
+                            color: textPrimary.withValues(alpha: 0.25),
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Flexible(
+                      child: SingleChildScrollView(
+                        controller: scrollController,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (widget.canEdit)
+                              _ActionSheetTile(
+                                icon: LucideIcons.pencil,
+                                label: 'Edit',
+                                color: textPrimary,
+                                onTap: () => Navigator.of(
+                                  sheetContext,
+                                ).pop(ActivityActionChoice.edit),
+                              ),
+                            if (widget.canEdit && widget.canDelete)
+                              const Divider(
+                                height: 1,
+                                thickness: 1,
+                                color: cardBorderColor,
+                              ),
+                            if (widget.canDelete)
+                              _ActionSheetTile(
+                                icon: LucideIcons.trash2,
+                                label: 'Delete',
+                                color: dangerColor,
+                                onTap: () => Navigator.of(
+                                  sheetContext,
+                                ).pop(ActivityActionChoice.delete),
+                              ),
+                            const SizedBox(height: 6),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              if (canEdit)
-                _ActionSheetTile(
-                  icon: LucideIcons.pencil,
-                  label: 'Edit',
-                  color: textPrimary,
-                  onTap: () =>
-                      Navigator.of(sheetContext).pop(ActivityActionChoice.edit),
-                ),
-              if (canEdit && canDelete)
-                const Divider(height: 1, thickness: 1, color: cardBorderColor),
-              if (canDelete)
-                _ActionSheetTile(
-                  icon: LucideIcons.trash2,
-                  label: 'Delete',
-                  color: Colors.redAccent,
-                  onTap: () => Navigator.of(
-                    sheetContext,
-                  ).pop(ActivityActionChoice.delete),
-                ),
-              const SizedBox(height: 6),
-            ],
+            ),
           ),
-        ),
-      );
-    },
-  );
+        );
+      },
+    );
+  }
 }
 
 class _ActionSheetTile extends StatelessWidget {
@@ -114,7 +185,7 @@ class _ActionSheetTile extends StatelessWidget {
               label,
               style: TextStyle(
                 color: color,
-                fontSize: 15,
+                fontSize: fontMedium(context),
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -182,6 +253,7 @@ Future<void> handleActivityLongPress(
       recipientName: activity.recipient?.name,
       initialActivity: activity,
     );
+    if (!context.mounted) return;
     if (edited != null) {
       onUpdated(edited);
     }
@@ -197,6 +269,7 @@ Future<void> handleActivityLongPress(
 
   try {
     final deleted = await ActivityService.deleteActivity(activity.id);
+    if (!context.mounted) return;
     if (deleted) {
       onDeleted(activity.id);
     }

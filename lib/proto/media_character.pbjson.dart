@@ -38,10 +38,16 @@ const CharacterName$json = {
       '5': 9,
       '10': 'alternativeSpoiler'
     },
+    {'1': 'first', '3': 6, '4': 1, '5': 9, '9': 2, '10': 'first', '17': true},
+    {'1': 'middle', '3': 7, '4': 1, '5': 9, '9': 3, '10': 'middle', '17': true},
+    {'1': 'last', '3': 8, '4': 1, '5': 9, '9': 4, '10': 'last', '17': true},
   ],
   '8': [
     {'1': '_native'},
     {'1': '_user_preferred'},
+    {'1': '_first'},
+    {'1': '_middle'},
+    {'1': '_last'},
   ],
 };
 
@@ -50,7 +56,9 @@ final $typed_data.Uint8List characterNameDescriptor = $convert.base64Decode(
     'Cg1DaGFyYWN0ZXJOYW1lEhIKBGZ1bGwYASABKAlSBGZ1bGwSGwoGbmF0aXZlGAIgASgJSABSBm'
     '5hdGl2ZYgBARIqCg51c2VyX3ByZWZlcnJlZBgDIAEoCUgBUg11c2VyUHJlZmVycmVkiAEBEiAK'
     'C2FsdGVybmF0aXZlGAQgAygJUgthbHRlcm5hdGl2ZRIvChNhbHRlcm5hdGl2ZV9zcG9pbGVyGA'
-    'UgAygJUhJhbHRlcm5hdGl2ZVNwb2lsZXJCCQoHX25hdGl2ZUIRCg9fdXNlcl9wcmVmZXJyZWQ=');
+    'UgAygJUhJhbHRlcm5hdGl2ZVNwb2lsZXISGQoFZmlyc3QYBiABKAlIAlIFZmlyc3SIAQESGwoG'
+    'bWlkZGxlGAcgASgJSANSBm1pZGRsZYgBARIXCgRsYXN0GAggASgJSARSBGxhc3SIAQFCCQoHX2'
+    '5hdGl2ZUIRCg9fdXNlcl9wcmVmZXJyZWRCCAoGX2ZpcnN0QgkKB19taWRkbGVCBwoFX2xhc3Q=');
 
 @$core.Deprecated('Use characterImageDescriptor instead')
 const CharacterImage$json = {

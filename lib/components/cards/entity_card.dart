@@ -35,6 +35,19 @@ class EntityCard extends StatelessWidget {
     this.onTap,
   });
 
+  /// Returns the scaled card height for [EntityCard] at the active text scale.
+  static double preferredHeight(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final nameHeight = scaler.scale(fontTitle(context)) * 1.25 * 2;
+    final nativeHeight = scaler.scale(fontMedium(context)) * 1.25;
+    final subtitleHeight = scaler.scale(fontSmall(context)) * 1.25;
+    return (nameHeight + nativeHeight + subtitleHeight + 30.0).clamp(
+      76.0,
+      210.0,
+    );
+  }
+
+  /// Builds the entity card.
   @override
   Widget build(BuildContext context) {
     return InkWell(
@@ -43,13 +56,13 @@ class EntityCard extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final cardWidth = constraints.maxWidth;
-          final imageWidth = (cardWidth * 0.38).clamp(65.0, 85.0);
+          final imageWidth = (cardWidth * 0.35).clamp(65.0, 96.0);
 
           return Container(
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.03),
+              color: cardGlassFill,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.white12),
+              border: Border.all(color: cardGlassBorder),
             ),
             child: Stack(
               children: [
@@ -69,7 +82,7 @@ class EntityCard extends StatelessWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Padding(
-                        padding: const EdgeInsets.only(top: 10, right: 8),
+                        padding: const EdgeInsets.fromLTRB(0, 10, 8, 8),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -78,7 +91,7 @@ class EntityCard extends StatelessWidget {
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                color: Colors.white,
+                                color: textPrimary,
                                 fontSize: fontTitle(context),
                                 fontWeight: FontWeight.bold,
                                 height: 1.2,
@@ -92,7 +105,7 @@ class EntityCard extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  color: Colors.white38,
+                                  color: textSubtle,
                                   fontSize: fontMedium(context),
                                   height: 1.2,
                                 ),
@@ -104,7 +117,7 @@ class EntityCard extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                color: Colors.white54,
+                                color: textMuted,
                                 fontSize: fontSmall(context),
                                 height: 1.2,
                               ),

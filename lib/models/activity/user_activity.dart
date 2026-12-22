@@ -269,6 +269,10 @@ class UserActivity {
     };
   }
 
+  /// Preferred Markdown content falling back to plain/HTML text.
+  String get displayMarkdown =>
+      textMarkdown.trim().isNotEmpty ? textMarkdown : textHtml;
+
   /// Best available editable source text, preferring [textMarkdown] over stripped [textHtml].
   String get editableText {
     if (textMarkdown.trim().isNotEmpty) {
@@ -299,10 +303,11 @@ class UserActivity {
     if (title == null) return '';
     if (title.userPreferred.trim().isNotEmpty ||
         title.romaji.trim().isNotEmpty ||
-        title.english.trim().isNotEmpty) {
+        title.english.trim().isNotEmpty ||
+        title.native.trim().isNotEmpty) {
       return title.displayTitle;
     }
-    return title.native.trim();
+    return '';
   }
 
   /// Capitalized action prefix before the media title for list activities.

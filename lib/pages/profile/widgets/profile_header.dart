@@ -30,6 +30,7 @@ class ProfileHeader extends StatelessWidget {
     this.onTapFollowers,
   });
 
+  /// Builds the profile header.
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -69,7 +70,7 @@ class ProfileHeader extends StatelessWidget {
                   end: Alignment.bottomCenter,
                   colors: [
                     shadowColor.withValues(alpha: 0.3),
-                    Colors.transparent,
+                    transparentColor,
                     bgColor.withValues(alpha: 0.8),
                     bgColor,
                   ],
@@ -80,13 +81,18 @@ class ProfileHeader extends StatelessWidget {
           ],
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
+          padding: const EdgeInsets.fromLTRB(
+            kPageHorizontalPadding,
+            14,
+            kPageHorizontalPadding,
+            16,
+          ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               _buildAvatar(profile.avatarUrl),
               const SizedBox(width: 14),
-              Expanded(child: _buildIdentityDetails()),
+              Expanded(child: _buildIdentityDetails(context)),
             ],
           ),
         ),
@@ -99,11 +105,11 @@ class ProfileHeader extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         border: Border.all(color: cardBorderColor, width: 2.5),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
-            color: Color(0x60000000),
+            color: shadowColor.withValues(alpha: 0.376),
             blurRadius: 8,
-            offset: Offset(0, 4),
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -118,7 +124,7 @@ class ProfileHeader extends StatelessWidget {
     );
   }
 
-  Widget _buildIdentityDetails() {
+  Widget _buildIdentityDetails(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -130,8 +136,8 @@ class ProfileHeader extends StatelessWidget {
                 profile.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 20,
+                style: TextStyle(
+                  fontSize: fontHeading(context),
                   fontWeight: FontWeight.bold,
                   color: textPrimary,
                   height: 1.2,
@@ -150,12 +156,14 @@ class ProfileHeader extends StatelessWidget {
           runSpacing: 6,
           children: [
             _buildStatChip(
+              context,
               count: profile.followingCount,
               label: 'Following',
               isActive: activeSocialSegment == SocialSegment.following,
               onTap: onTapFollowing,
             ),
             _buildStatChip(
+              context,
               count: profile.followersCount,
               label: 'Followers',
               isActive: activeSocialSegment == SocialSegment.followers,
@@ -167,7 +175,8 @@ class ProfileHeader extends StatelessWidget {
     );
   }
 
-  Widget _buildStatChip({
+  Widget _buildStatChip(
+    BuildContext context, {
     required int count,
     required String label,
     bool isActive = false,
@@ -185,10 +194,10 @@ class ProfileHeader extends StatelessWidget {
         children: [
           Text(
             StringUtils.formatCompactNumber(count),
-            style: const TextStyle(
+            style: TextStyle(
               color: textPrimary,
               fontWeight: FontWeight.bold,
-              fontSize: 12.5,
+              fontSize: fontCaption(context),
             ),
           ),
           const SizedBox(width: 4),
@@ -196,7 +205,7 @@ class ProfileHeader extends StatelessWidget {
             label,
             style: TextStyle(
               color: isActive ? textPrimary : textSecondary,
-              fontSize: 12.5,
+              fontSize: fontCaption(context),
               fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
             ),
           ),
@@ -211,7 +220,7 @@ class ProfileHeader extends StatelessWidget {
     );
 
     return Material(
-      color: Colors.transparent,
+      color: transparentColor,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         onTap: onTap,

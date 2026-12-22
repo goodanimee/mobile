@@ -3,9 +3,25 @@ query Viewer {
     id
     name
     createdAt
+    privacy
     unreadNotificationCount
     avatar {
       medium
+    }
+    options {
+      titleLanguage
+      staffNameLanguage
+      displayAdultContent
+      includeAdultContentInSearch
+      displayAdultActivities
+      restrictMessagesToFollowing
+      airingNotifications
+      notificationOptions {
+        type
+        enabled
+      }
+      timezone
+      activityMergeTime
     }
     mediaListOptions {
       animeList {

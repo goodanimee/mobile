@@ -7,6 +7,7 @@ query Taxonomy {
 
 fragment MediaTagFields on MediaTag {
   id
+  isAdult
   isGeneralSpoiler
   isMediaSpoiler
   name

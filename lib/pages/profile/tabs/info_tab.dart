@@ -5,9 +5,10 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../theme/theme.dart';
+import '../../../utils/app_navigation.dart';
 import '../../../utils/utils.dart';
 
-/// Info tab displaying list shortcuts and the user's HTML bio.
+/// Info tab displaying list shortcuts and the user's Markdown bio.
 class ProfileInfoTab extends StatelessWidget {
   /// User profile data to display.
   final UserProfile profile;
@@ -18,20 +19,38 @@ class ProfileInfoTab extends StatelessWidget {
   /// Callback triggered when the Manga List shortcut card is tapped.
   final VoidCallback onOpenMangaList;
 
+  /// Callback invoked with the saved bio on self-profile; hides edit when null.
+  final ValueChanged<String>? onBioUpdated;
+
   /// Creates a profile info tab.
   const ProfileInfoTab({
     super.key,
     required this.profile,
     required this.onOpenAnimeList,
     required this.onOpenMangaList,
+    this.onBioUpdated,
   });
 
+  Future<void> _openBioEditor(BuildContext context) async {
+    final updated = await AppNavigation.toBioEditor(
+      context,
+      initialBio: profile.about,
+      userId: profile.id,
+      username: profile.name,
+    );
+    if (!context.mounted) return;
+    if (updated != null) {
+      onBioUpdated?.call(updated);
+    }
+  }
+
+  /// Builds the profile info tab content.
   @override
   Widget build(BuildContext context) {
     final hasBio = profile.about.trim().isNotEmpty;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.symmetric(horizontal: kPageHorizontalPadding),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -60,13 +79,31 @@ class ProfileInfoTab extends StatelessWidget {
           Section(
             title: 'About',
             topSpacing: 20,
+            trailing: onBioUpdated != null
+                ? IconButton(
+                    icon: Icon(
+                      LucideIcons.pencil,
+                      size: scaledIconSize(context, 18),
+                      color: textMuted,
+                    ),
+                    tooltip: 'Edit Bio',
+                    constraints: const BoxConstraints(
+                      minWidth: 48,
+                      minHeight: 48,
+                    ),
+                    onPressed: () => _openBioEditor(context),
+                  )
+                : null,
             children: [
               if (hasBio)
                 HtmlDescription(markdown: profile.about)
               else
-                const Text(
+                Text(
                   'No bio available.',
-                  style: TextStyle(color: textMuted, fontSize: 14),
+                  style: TextStyle(
+                    color: textMuted,
+                    fontSize: fontParagraph(context),
+                  ),
                 ),
             ],
           ),
@@ -129,9 +166,9 @@ class _ListShortcutCard extends StatelessWidget {
                       label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: textPrimary,
-                        fontSize: 13,
+                        fontSize: fontCaption(context),
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -140,9 +177,9 @@ class _ListShortcutCard extends StatelessWidget {
                       '$formattedCount $unit',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: textSecondary,
-                        fontSize: 12,
+                        fontSize: fontSmall(context),
                       ),
                     ),
                   ],

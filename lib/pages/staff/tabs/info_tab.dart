@@ -13,7 +13,7 @@ class StaffInfoTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final name = staff.name?.displayName ?? 'Staff Member';
-    final nativeName = staff.name?.native ?? '';
+    final nativeName = staff.name?.secondaryName ?? '';
     final imageUrl = staff.image?.large ?? staff.image?.medium ?? '';
 
     final birthday = staff.dateOfBirth?.formatDisplayDate();

@@ -291,6 +291,90 @@ void main() {
     },
   );
 
+  test(
+    'clearAll with preserveNamespaces preserves viewer L1/L2 and viewer-state prefs while wiping other caches',
+    () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'cached_viewer': '{"id":42,"name":"Kurisu"}',
+        'cached_viewer_at': 123456,
+        'seen_story_activity_ids_v1': '{"42":10}',
+        'cached_anime_custom_lists': <String>['Fav'],
+        'cached_manga_custom_lists': <String>['Read'],
+        'cached_viewer_profile': 'profile_blob',
+        'media_cache_101': 'abc',
+        'media_cache_keys': <String>['101'],
+        'cached_media_list_ANIME': 'list',
+      });
+
+      var hookCleared = false;
+      store.registerClearHook(() => hookCleared = true);
+
+      final writeTime = DateTime(2026, 6, 1, 12);
+      store.clock = () => writeTime;
+      final viewer = pb.Viewer(id: 42, name: 'Kurisu');
+      await store.writeProto(CacheNamespace.viewer, 'self', viewer);
+      await store.writeRaw(
+        CacheNamespace.mediaDetails,
+        '101',
+        Uint8List.fromList(<int>[1, 2, 3]),
+      );
+
+      await store.clearAll(
+        preserveNamespaces: const <CacheNamespace>{CacheNamespace.viewer},
+      );
+
+      expect(hookCleared, isTrue);
+      expect(await store.readRaw(CacheNamespace.mediaDetails, '101'), isNull);
+
+      final l1Viewer = await store.readProto(
+        CacheNamespace.viewer,
+        'self',
+        pb.Viewer.fromBuffer,
+      );
+      expect(l1Viewer?.value.id, 42);
+      expect(l1Viewer?.value.name, 'Kurisu');
+
+      store.resetForTesting();
+      store.clock = () => writeTime.add(const Duration(minutes: 5));
+      final l2Viewer = await store.readProto(
+        CacheNamespace.viewer,
+        'self',
+        pb.Viewer.fromBuffer,
+      );
+      expect(l2Viewer?.value.id, 42);
+      expect(l2Viewer?.value.name, 'Kurisu');
+      expect(await store.readRaw(CacheNamespace.mediaDetails, '101'), isNull);
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('cached_viewer'), '{"id":42,"name":"Kurisu"}');
+      expect(prefs.getInt('cached_viewer_at'), 123456);
+      expect(prefs.getString('seen_story_activity_ids_v1'), '{"42":10}');
+      expect(prefs.getStringList('cached_anime_custom_lists'), <String>['Fav']);
+      expect(prefs.getStringList('cached_manga_custom_lists'), <String>[
+        'Read',
+      ]);
+      expect(prefs.containsKey('cached_viewer_profile'), isFalse);
+      expect(prefs.containsKey('media_cache_101'), isFalse);
+      expect(prefs.containsKey('media_cache_keys'), isFalse);
+      expect(prefs.containsKey('cached_media_list_ANIME'), isFalse);
+
+      await store.clearAll();
+      expect(prefs.containsKey('cached_viewer'), isFalse);
+      expect(prefs.containsKey('cached_viewer_at'), isFalse);
+      expect(prefs.containsKey('seen_story_activity_ids_v1'), isFalse);
+      expect(prefs.containsKey('cached_anime_custom_lists'), isFalse);
+      expect(prefs.containsKey('cached_manga_custom_lists'), isFalse);
+      expect(
+        await store.readProto(
+          CacheNamespace.viewer,
+          'self',
+          pb.Viewer.fromBuffer,
+        ),
+        isNull,
+      );
+    },
+  );
+
   group('CacheStore.patchProto', () {
     test(
       'preserves timestamp when preserveTimestamp is true and resets when false',

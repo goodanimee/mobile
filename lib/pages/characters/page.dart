@@ -5,7 +5,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/ffi_core.dart';
+import '../../services/app_settings_service.dart';
 import '../../services/character_service.dart';
+import '../../utils/adult_content_filter.dart';
 import '../../utils/app_navigation.dart';
 import '../../utils/detail_page_helpers.dart';
 import 'tabs/info_tab.dart';
@@ -50,16 +52,41 @@ class _CharacterPageState extends State<CharacterPage> {
   int _mediaPage = 1;
   bool _hasNextMediaPage = false;
   bool _isFetchingMoreMedia = false;
+  bool _hasNonAdultMediaOnFirstPage = true;
   String _selectedLanguage = 'Japanese';
 
   @override
   void initState() {
     super.initState();
+    AppSettingsService.displayLanguageListenable.addListener(
+      _onDisplayLanguageChanged,
+    );
+    AppSettingsService.displayAdultContent.addListener(
+      _onDisplayAdultContentChanged,
+    );
     _fetchCharacterDetails();
+  }
+
+  void _onDisplayLanguageChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  void _onDisplayAdultContentChanged() {
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   @override
   void dispose() {
+    AppSettingsService.displayLanguageListenable.removeListener(
+      _onDisplayLanguageChanged,
+    );
+    AppSettingsService.displayAdultContent.removeListener(
+      _onDisplayAdultContentChanged,
+    );
     _fetchController.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -68,7 +95,12 @@ class _CharacterPageState extends State<CharacterPage> {
   int? get _resolvedId => widget.characterId ?? widget.character?.id;
 
   List<String> get _availableLanguages {
-    final edges = _character?.media?.edges ?? [];
+    final edges = filterFilmographyByAdult<CharacterMediaEdge>(
+      _character?.media?.edges ?? [],
+      displayAdult: AppSettingsService.displayAdultContent.value,
+      hasNonAdultOnFirstPage: _hasNonAdultMediaOnFirstPage,
+      isAdult: (edge) => edge.node?.isAdult ?? false,
+    );
     final languages = <String>{};
     for (final edge in edges) {
       for (final va in edge.voiceActors) {
@@ -141,6 +173,9 @@ class _CharacterPageState extends State<CharacterPage> {
         setState(() {
           _character = data;
           _hasNextMediaPage = data.media?.pageInfo.hasNextPage ?? false;
+          _hasNonAdultMediaOnFirstPage = (data.media?.edges ?? []).any(
+            (e) => e.node != null && !e.node!.isAdult,
+          );
           if (!isBackgroundUpdate) {
             _mediaPage = 1;
           }
@@ -282,6 +317,7 @@ class _CharacterPageState extends State<CharacterPage> {
           character: _character!,
           isLoadingMore: _isFetchingMoreMedia,
           selectedLanguage: _selectedLanguage,
+          hasNonAdultOnFirstPage: _hasNonAdultMediaOnFirstPage,
         );
       default:
         return CharacterInfoTab(

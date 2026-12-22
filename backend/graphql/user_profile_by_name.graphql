@@ -11,6 +11,9 @@ query GetUserProfileByName($name: String!) {
     isFollowing
     isFollower
     createdAt
+    options {
+      restrictMessagesToFollowing
+    }
     statistics {
       anime {
         count

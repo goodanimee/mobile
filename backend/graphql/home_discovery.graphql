@@ -10,7 +10,7 @@ query HomeDiscovery(
   $mangaStartDateGreater: FuzzyDateInt
   $mangaStartDateLesser: FuzzyDateInt
   $mangaEndDateGreater: FuzzyDateInt
-  $isAdult: Boolean = false
+  $isAdult: Boolean
   $storiesMinCreatedAt: Int
   $viewerId: Int
   $includeRecommendations: Boolean!

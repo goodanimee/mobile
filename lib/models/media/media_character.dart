@@ -1,7 +1,9 @@
 import '../../proto/media_character.pb.dart' as pb;
+import '../../services/app_settings_service.dart';
 import '../common/common.dart';
 import 'media_min.dart';
 import 'media_staff.dart';
+import 'person_name_utils.dart';
 
 /// Represents the names of a character
 class CharacterName {
@@ -14,6 +16,15 @@ class CharacterName {
   /// User preferred name
   final String? userPreferred;
 
+  /// First name
+  final String? first;
+
+  /// Middle name
+  final String? middle;
+
+  /// Last name
+  final String? last;
+
   /// Alternative names
   final List<String> alternative;
 
@@ -25,17 +36,44 @@ class CharacterName {
     required this.full,
     this.native,
     this.userPreferred,
+    this.first,
+    this.middle,
+    this.last,
     required this.alternative,
     required this.alternativeSpoiler,
   });
 
-  /// Returns the preferred non-empty name (`userPreferred -> full -> 'Unknown'`).
-  String get displayName {
-    final preferred = userPreferred?.trim() ?? '';
-    if (preferred.isNotEmpty) return preferred;
-    if (full.trim().isNotEmpty) return full.trim();
-    return 'Unknown';
-  }
+  /// Resolves the primary display name for [language].
+  String resolveDisplayName(StaffNameLanguage language) =>
+      resolvePersonDisplayName(
+        language: language,
+        full: full,
+        native: native,
+        userPreferred: userPreferred,
+        first: first,
+        middle: middle,
+        last: last,
+      );
+
+  /// Returns the preferred non-empty name for the active [AppSettingsService.staffNameLanguage].
+  String get displayName =>
+      resolveDisplayName(AppSettingsService.staffNameLanguage.value);
+
+  /// Resolves the secondary name for [language], or `null` if unavailable or identical.
+  String? resolveSecondaryName(StaffNameLanguage language) =>
+      resolvePersonSecondaryName(
+        language: language,
+        full: full,
+        native: native,
+        userPreferred: userPreferred,
+        first: first,
+        middle: middle,
+        last: last,
+      );
+
+  /// Returns the secondary name for the active [AppSettingsService.staffNameLanguage], or `null`.
+  String? get secondaryName =>
+      resolveSecondaryName(AppSettingsService.staffNameLanguage.value);
 
   /// Creates a character name from a protobuf object
   factory CharacterName.fromProto(pb.CharacterName pbObj) {
@@ -43,6 +81,9 @@ class CharacterName {
       full: pbObj.full,
       native: pbObj.hasNative() ? pbObj.native : null,
       userPreferred: pbObj.hasUserPreferred() ? pbObj.userPreferred : null,
+      first: pbObj.hasFirst() ? pbObj.first : null,
+      middle: pbObj.hasMiddle() ? pbObj.middle : null,
+      last: pbObj.hasLast() ? pbObj.last : null,
       alternative: pbObj.alternative,
       alternativeSpoiler: pbObj.alternativeSpoiler,
     );
@@ -57,6 +98,9 @@ class CharacterName {
     );
     if (native != null) pbObj.native = native!;
     if (userPreferred != null) pbObj.userPreferred = userPreferred!;
+    if (first != null) pbObj.first = first!;
+    if (middle != null) pbObj.middle = middle!;
+    if (last != null) pbObj.last = last!;
     return pbObj;
   }
 }

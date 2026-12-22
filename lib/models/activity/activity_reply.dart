@@ -45,6 +45,10 @@ class ActivityReply {
     this.user,
   });
 
+  /// Preferred Markdown content falling back to plain/HTML text.
+  String get displayMarkdown =>
+      textMarkdown.trim().isNotEmpty ? textMarkdown : text;
+
   /// Best available editable source text, preferring [textMarkdown] over stripped [text].
   String get editableText {
     if (textMarkdown.trim().isNotEmpty) {

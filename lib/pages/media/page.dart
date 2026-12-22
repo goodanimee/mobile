@@ -5,6 +5,7 @@ import 'package:goodanime/utils/app_navigation.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../services/app_settings_service.dart';
 import '../../services/media_list_controller.dart';
 import '../../services/media_service.dart';
 import '../../theme/theme.dart';
@@ -56,12 +57,24 @@ class _MediaPageState extends State<MediaPage> {
   @override
   void initState() {
     super.initState();
+    AppSettingsService.displayLanguageListenable.addListener(
+      _onDisplayLanguageChanged,
+    );
     _fetchMediaDetails();
     _scrollController.addListener(_scrollListener);
   }
 
+  void _onDisplayLanguageChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
   @override
   void dispose() {
+    AppSettingsService.displayLanguageListenable.removeListener(
+      _onDisplayLanguageChanged,
+    );
     _fetchController.dispose();
     _scrollController.removeListener(_scrollListener);
     _scrollController.dispose();
@@ -221,6 +234,7 @@ class _MediaPageState extends State<MediaPage> {
           mediaId: widget.mediaId,
           relationsData: media.relations,
           initialRecommendations: media.recommendations,
+          isParentMediaAdult: media.isAdult,
         );
       case 4:
         return MediaRankingsTab(media: media);
@@ -237,10 +251,32 @@ class _MediaPageState extends State<MediaPage> {
     }
   }
 
+  Widget _wrapWithFloatingNav(BuildContext context, Widget child) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        child,
+        Positioned.fill(
+          child: FloatingControlsDock(
+            children: [
+              FloatingNav(
+                selectedIndex: -1,
+                onTap: (index) => AppNavigation.handleNavTap(context, index),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return Scaffold(backgroundColor: bgColor, body: Skeleton.detailPage());
+      return Scaffold(
+        backgroundColor: bgColor,
+        body: _wrapWithFloatingNav(context, Skeleton.detailPage()),
+      );
     }
 
     if (_error != null || _mediaData == null) {
@@ -250,9 +286,12 @@ class _MediaPageState extends State<MediaPage> {
           backgroundColor: bgColor,
           iconTheme: const IconThemeData(color: textPrimary),
         ),
-        body: AppErrorView(
-          message: _error ?? 'Anime not found',
-          onRetry: () => _fetchMediaDetails(forceRefresh: true),
+        body: _wrapWithFloatingNav(
+          context,
+          AppErrorView(
+            message: _error ?? 'Anime not found',
+            onRetry: () => _fetchMediaDetails(forceRefresh: true),
+          ),
         ),
       );
     }
@@ -282,6 +321,7 @@ class _MediaPageState extends State<MediaPage> {
           Navigator.of(context).pop(_didUpdate);
         },
         child: Stack(
+          fit: StackFit.expand,
           children: [
             RefreshIndicator(
               color: borderColor,
@@ -310,12 +350,8 @@ class _MediaPageState extends State<MediaPage> {
                 onToggleFavourite: _toggleFavourite,
               ),
             ),
-            Positioned(
-              bottom: 24,
-              right: 20,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                mainAxisSize: MainAxisSize.min,
+            Positioned.fill(
+              child: FloatingControlsDock(
                 children: [
                   EditEntryFab(
                     onTap: _showItemOptions,

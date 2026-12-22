@@ -73,6 +73,75 @@ class ViewerAvatar extends $pb.GeneratedMessage {
   void clearMedium() => $_clearField(1);
 }
 
+class NotificationOption extends $pb.GeneratedMessage {
+  factory NotificationOption({
+    $core.String? type,
+    $core.bool? enabled,
+  }) {
+    final result = NotificationOption._();
+    if (type != null) result.type = type;
+    if (enabled != null) result.enabled = enabled;
+    return result;
+  }
+
+  NotificationOption._();
+
+  factory NotificationOption.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      NotificationOption()..mergeFromBuffer(data, registry);
+  factory NotificationOption.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      NotificationOption()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'NotificationOption',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'goodanime'),
+      createEmptyInstance: NotificationOption.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'type')
+    ..aOB(2, _omitFieldNames ? '' : 'enabled')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  NotificationOption clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  NotificationOption copyWith(void Function(NotificationOption) updates) =>
+      super.copyWith((message) => updates(message as NotificationOption))
+          as NotificationOption;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use NotificationOption() / NotificationOption.new instead')
+  static NotificationOption create() => NotificationOption._();
+  static $pb.GeneratedMessage $_createMessage() => NotificationOption._();
+  @$core.override
+  NotificationOption createEmptyInstance() => NotificationOption._();
+  @$core.pragma('dart2js:noInline')
+  static NotificationOption getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<NotificationOption>(
+          NotificationOption.$_createMessage);
+  static NotificationOption? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get type => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set type($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasType() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearType() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.bool get enabled => $_getBF(1);
+  @$pb.TagNumber(2)
+  set enabled($core.bool value) => $_setBool(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasEnabled() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearEnabled() => $_clearField(2);
+}
+
 class Viewer extends $pb.GeneratedMessage {
   factory Viewer({
     $core.int? id,
@@ -82,6 +151,17 @@ class Viewer extends $pb.GeneratedMessage {
     $core.Iterable<$core.String>? animeCustomLists,
     $core.Iterable<$core.String>? mangaCustomLists,
     $core.int? unreadNotificationCount,
+    $core.String? titleLanguage,
+    $core.String? staffNameLanguage,
+    $core.bool? displayAdultContent,
+    $core.bool? includeAdultContentInSearch,
+    $core.bool? displayAdultActivities,
+    $core.bool? restrictMessagesToFollowing,
+    $core.String? privacy,
+    $core.String? timezone,
+    $core.int? activityMergeTime,
+    $core.bool? airingNotifications,
+    $core.Iterable<NotificationOption>? notificationOptions,
   }) {
     final result = Viewer._();
     if (id != null) result.id = id;
@@ -94,6 +174,23 @@ class Viewer extends $pb.GeneratedMessage {
       result.mangaCustomLists.addAll(mangaCustomLists);
     if (unreadNotificationCount != null)
       result.unreadNotificationCount = unreadNotificationCount;
+    if (titleLanguage != null) result.titleLanguage = titleLanguage;
+    if (staffNameLanguage != null) result.staffNameLanguage = staffNameLanguage;
+    if (displayAdultContent != null)
+      result.displayAdultContent = displayAdultContent;
+    if (includeAdultContentInSearch != null)
+      result.includeAdultContentInSearch = includeAdultContentInSearch;
+    if (displayAdultActivities != null)
+      result.displayAdultActivities = displayAdultActivities;
+    if (restrictMessagesToFollowing != null)
+      result.restrictMessagesToFollowing = restrictMessagesToFollowing;
+    if (privacy != null) result.privacy = privacy;
+    if (timezone != null) result.timezone = timezone;
+    if (activityMergeTime != null) result.activityMergeTime = activityMergeTime;
+    if (airingNotifications != null)
+      result.airingNotifications = airingNotifications;
+    if (notificationOptions != null)
+      result.notificationOptions.addAll(notificationOptions);
     return result;
   }
 
@@ -118,6 +215,18 @@ class Viewer extends $pb.GeneratedMessage {
     ..pPS(5, _omitFieldNames ? '' : 'animeCustomLists')
     ..pPS(6, _omitFieldNames ? '' : 'mangaCustomLists')
     ..aI(7, _omitFieldNames ? '' : 'unreadNotificationCount')
+    ..aOS(8, _omitFieldNames ? '' : 'titleLanguage')
+    ..aOS(9, _omitFieldNames ? '' : 'staffNameLanguage')
+    ..aOB(10, _omitFieldNames ? '' : 'displayAdultContent')
+    ..aOB(11, _omitFieldNames ? '' : 'includeAdultContentInSearch')
+    ..aOB(12, _omitFieldNames ? '' : 'displayAdultActivities')
+    ..aOB(13, _omitFieldNames ? '' : 'restrictMessagesToFollowing')
+    ..aOS(14, _omitFieldNames ? '' : 'privacy')
+    ..aOS(15, _omitFieldNames ? '' : 'timezone')
+    ..aI(16, _omitFieldNames ? '' : 'activityMergeTime')
+    ..aOB(17, _omitFieldNames ? '' : 'airingNotifications')
+    ..pPM<NotificationOption>(18, _omitFieldNames ? '' : 'notificationOptions',
+        subBuilder: NotificationOption.$_createMessage)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -192,6 +301,99 @@ class Viewer extends $pb.GeneratedMessage {
   $core.bool hasUnreadNotificationCount() => $_has(6);
   @$pb.TagNumber(7)
   void clearUnreadNotificationCount() => $_clearField(7);
+
+  @$pb.TagNumber(8)
+  $core.String get titleLanguage => $_getSZ(7);
+  @$pb.TagNumber(8)
+  set titleLanguage($core.String value) => $_setString(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasTitleLanguage() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearTitleLanguage() => $_clearField(8);
+
+  @$pb.TagNumber(9)
+  $core.String get staffNameLanguage => $_getSZ(8);
+  @$pb.TagNumber(9)
+  set staffNameLanguage($core.String value) => $_setString(8, value);
+  @$pb.TagNumber(9)
+  $core.bool hasStaffNameLanguage() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearStaffNameLanguage() => $_clearField(9);
+
+  @$pb.TagNumber(10)
+  $core.bool get displayAdultContent => $_getBF(9);
+  @$pb.TagNumber(10)
+  set displayAdultContent($core.bool value) => $_setBool(9, value);
+  @$pb.TagNumber(10)
+  $core.bool hasDisplayAdultContent() => $_has(9);
+  @$pb.TagNumber(10)
+  void clearDisplayAdultContent() => $_clearField(10);
+
+  @$pb.TagNumber(11)
+  $core.bool get includeAdultContentInSearch => $_getBF(10);
+  @$pb.TagNumber(11)
+  set includeAdultContentInSearch($core.bool value) => $_setBool(10, value);
+  @$pb.TagNumber(11)
+  $core.bool hasIncludeAdultContentInSearch() => $_has(10);
+  @$pb.TagNumber(11)
+  void clearIncludeAdultContentInSearch() => $_clearField(11);
+
+  @$pb.TagNumber(12)
+  $core.bool get displayAdultActivities => $_getBF(11);
+  @$pb.TagNumber(12)
+  set displayAdultActivities($core.bool value) => $_setBool(11, value);
+  @$pb.TagNumber(12)
+  $core.bool hasDisplayAdultActivities() => $_has(11);
+  @$pb.TagNumber(12)
+  void clearDisplayAdultActivities() => $_clearField(12);
+
+  @$pb.TagNumber(13)
+  $core.bool get restrictMessagesToFollowing => $_getBF(12);
+  @$pb.TagNumber(13)
+  set restrictMessagesToFollowing($core.bool value) => $_setBool(12, value);
+  @$pb.TagNumber(13)
+  $core.bool hasRestrictMessagesToFollowing() => $_has(12);
+  @$pb.TagNumber(13)
+  void clearRestrictMessagesToFollowing() => $_clearField(13);
+
+  @$pb.TagNumber(14)
+  $core.String get privacy => $_getSZ(13);
+  @$pb.TagNumber(14)
+  set privacy($core.String value) => $_setString(13, value);
+  @$pb.TagNumber(14)
+  $core.bool hasPrivacy() => $_has(13);
+  @$pb.TagNumber(14)
+  void clearPrivacy() => $_clearField(14);
+
+  @$pb.TagNumber(15)
+  $core.String get timezone => $_getSZ(14);
+  @$pb.TagNumber(15)
+  set timezone($core.String value) => $_setString(14, value);
+  @$pb.TagNumber(15)
+  $core.bool hasTimezone() => $_has(14);
+  @$pb.TagNumber(15)
+  void clearTimezone() => $_clearField(15);
+
+  @$pb.TagNumber(16)
+  $core.int get activityMergeTime => $_getIZ(15);
+  @$pb.TagNumber(16)
+  set activityMergeTime($core.int value) => $_setSignedInt32(15, value);
+  @$pb.TagNumber(16)
+  $core.bool hasActivityMergeTime() => $_has(15);
+  @$pb.TagNumber(16)
+  void clearActivityMergeTime() => $_clearField(16);
+
+  @$pb.TagNumber(17)
+  $core.bool get airingNotifications => $_getBF(16);
+  @$pb.TagNumber(17)
+  set airingNotifications($core.bool value) => $_setBool(16, value);
+  @$pb.TagNumber(17)
+  $core.bool hasAiringNotifications() => $_has(16);
+  @$pb.TagNumber(17)
+  void clearAiringNotifications() => $_clearField(17);
+
+  @$pb.TagNumber(18)
+  $pb.PbList<NotificationOption> get notificationOptions => $_getList(17);
 }
 
 const $core.bool _omitFieldNames =

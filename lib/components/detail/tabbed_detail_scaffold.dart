@@ -89,6 +89,7 @@ class TabbedDetailScaffold extends StatelessWidget {
     return Scaffold(
       backgroundColor: bgColor,
       body: Stack(
+        fit: StackFit.expand,
         children: [
           PagedScrollListener(
             hasMore: hasMore,
@@ -122,12 +123,8 @@ class TabbedDetailScaffold extends StatelessWidget {
               showFavourite: showFavourite,
             ),
           ),
-          Positioned(
-            bottom: 24,
-            right: 20,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              mainAxisSize: MainAxisSize.min,
+          Positioned.fill(
+            child: FloatingControlsDock(
               children: [
                 ?extraFab,
                 FloatingNav(

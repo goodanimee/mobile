@@ -80,6 +80,7 @@ class AuthService {
 
 /// Thrown when the stored access token is missing or invalid
 class AuthExpiredException implements Exception {
+  /// Returns a human-readable message describing the expired session.
   @override
   String toString() => 'Access token expired or invalid.';
 }

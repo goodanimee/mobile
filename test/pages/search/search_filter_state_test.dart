@@ -7,6 +7,7 @@ import 'package:goodanime/pages/search/page.dart';
 import 'package:goodanime/pages/search/utils/search_filter_state.dart';
 import 'package:goodanime/proto/api.pb.dart';
 import 'package:goodanime/proto/media_min.pb.dart' as pb_media;
+import 'package:goodanime/services/app_settings_service.dart';
 import 'package:goodanime/services/search_service.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -21,6 +22,9 @@ MediaMin _fakeMedia(int id, String title) {
 }
 
 void main() {
+  setUp(AppSettingsService.resetForTesting);
+  tearDown(AppSettingsService.resetForTesting);
+
   group('SearchFilterState', () {
     test('hasActiveFilters tracks each filter field accurately', () {
       final state = SearchFilterState();
@@ -59,9 +63,28 @@ void main() {
       expect(state.hasActiveFilters, isTrue);
       state.resetFilters();
 
-      state.isAdult = false;
+      state.isAdult = true;
       expect(state.hasActiveFilters, isTrue);
       state.resetFilters();
+      expect(state.isAdult, isFalse);
+      expect(state.hasActiveFilters, isFalse);
+
+      state.isAdult = null;
+      expect(state.hasActiveFilters, isTrue);
+      state.resetFilters();
+      expect(state.isAdult, isFalse);
+      expect(state.hasActiveFilters, isFalse);
+
+      final defaultNullState = SearchFilterState(
+        defaultIsAdult: null,
+        isAdult: null,
+      );
+      expect(defaultNullState.hasActiveFilters, isFalse);
+      defaultNullState.isAdult = false;
+      expect(defaultNullState.hasActiveFilters, isTrue);
+      defaultNullState.resetFilters();
+      expect(defaultNullState.isAdult, isNull);
+      expect(defaultNullState.hasActiveFilters, isFalse);
 
       state.isBirthday = true;
       expect(state.hasActiveFilters, isTrue);

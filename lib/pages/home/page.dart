@@ -10,15 +10,13 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../services/app_settings_service.dart';
 import '../../services/auth_service.dart';
-import '../../services/cache/cache.dart';
 import '../../services/custom_list_service.dart';
 import '../../services/deep_link_service.dart';
-import '../../services/discovery_service.dart';
-import '../../services/media_list_controller.dart';
+import '../../services/launch_tab_resolver.dart' as launch;
 import '../../services/notification_service.dart';
 import '../../services/update_service.dart';
-import '../../services/user_service.dart';
 import '../../theme/theme.dart';
 import '../login/page.dart';
 import '../media_list/page.dart';
@@ -30,8 +28,8 @@ import 'widgets/feed_scope_fab.dart';
 
 /// The main container page for the application
 class HomePage extends StatefulWidget {
-  /// SharedPreferences key storing the last active primary home tab (`0`, `1`, or `2`).
-  static const String keyLastHomeTab = 'cached_last_home_tab_index';
+  /// SharedPreferences key storing the last active top-level tab index (`0..4`).
+  static const String keyLastHomeTab = launch.keyLastHomeTab;
 
   /// Creates the home page
   const HomePage({super.key, this.tabBuilderOverride});
@@ -40,6 +38,7 @@ class HomePage extends StatefulWidget {
   @visibleForTesting
   final Widget Function(int index)? tabBuilderOverride;
 
+  /// Creates the mutable state for [HomePage].
   @override
   State<HomePage> createState() => _HomePageState();
 }
@@ -63,6 +62,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   bool _isLoading = true;
   int _navIndex = 0;
   int _lastPrimaryTab = 0;
+  bool _suppressTabPersist = false;
+  launch.LaunchTarget _launchTarget = const launch.LaunchTarget();
   bool _isGridMode = true;
   bool _isFeedSubTabActive = false;
   ActivityFeedScope _feedScope = ActivityFeedScope.following;
@@ -85,6 +86,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     DeepLinkService.instance.init(onAuthenticated: _handleAuthenticated);
     _loadTokenAndPreferences();
     AppNavigation.currentTab.addListener(_onTabChanged);
+    AppSettingsService.displayLanguageListenable.addListener(
+      _onDisplayLanguageChanged,
+    );
+  }
+
+  void _onDisplayLanguageChanged() {
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   void _onTabChanged() {
@@ -93,23 +103,42 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       if (CustomListService.instance.isPanelOpen) {
         unawaited(CustomListService.instance.setPanelOpen(false));
       }
+      if (!_suppressTabPersist && nextTab >= 0 && nextTab < 5) {
+        unawaited(_persistIntPref(HomePage.keyLastHomeTab, nextTab));
+      }
       if (_isPrimaryTab(nextTab)) {
         _lastPrimaryTab = nextTab;
-        unawaited(_persistLastPrimaryTab(nextTab));
       }
       setState(() => _navIndex = nextTab);
     }
   }
 
-  Future<void> _persistLastPrimaryTab(int tabIndex) async {
+  void _setCurrentTabSilently(int tabIndex) {
+    _suppressTabPersist = true;
+    try {
+      AppNavigation.currentTab.value = tabIndex;
+    } finally {
+      _suppressTabPersist = false;
+    }
+  }
+
+  Future<void> _persistIntPref(String key, int value) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt(HomePage.keyLastHomeTab, tabIndex);
+    await prefs.setInt(key, value);
+  }
+
+  Future<void> _persistStringPref(String key, String value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(key, value);
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     AppNavigation.currentTab.removeListener(_onTabChanged);
+    AppSettingsService.displayLanguageListenable.removeListener(
+      _onDisplayLanguageChanged,
+    );
     super.dispose();
   }
 
@@ -124,17 +153,23 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Future<void> _loadTokenAndPreferences() async {
     final prefs = await SharedPreferences.getInstance();
     final isGridMode = prefs.getBool('cached_is_grid_mode') ?? true;
-    final savedTab = prefs.getInt(HomePage.keyLastHomeTab);
-    final initialTab = (savedTab != null && _isPrimaryTab(savedTab))
-        ? savedTab
-        : 0;
+    final launchTarget = launch.resolveLaunchTarget(
+      setting: AppSettingsService.defaultLaunchTab.value,
+      lastTabIndex: prefs.getInt(HomePage.keyLastHomeTab),
+      lastHomeSubTab: prefs.getInt(launch.keyLastHomeSubTab),
+      lastAnimeSubTab: prefs.getString(launch.keyLastAnimeSubTab),
+      lastMangaSubTab: prefs.getString(launch.keyLastMangaSubTab),
+      lastProfileSubTab: prefs.getInt(launch.keyLastProfileSubTab),
+    );
+    final initialTab = launchTarget.tabIndex;
     final token = await AuthService.getRawToken();
     if (mounted) {
-      AppNavigation.currentTab.value = initialTab;
+      _navIndex = initialTab;
+      _lastPrimaryTab = initialTab;
+      _setCurrentTabSilently(initialTab);
       setState(() {
         _isGridMode = isGridMode;
-        _navIndex = initialTab;
-        _lastPrimaryTab = initialTab;
+        _launchTarget = launchTarget;
         _token = token;
         _isLoading = false;
       });
@@ -168,29 +203,31 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   /// Updates state with a new auth token
   void _handleAuthenticated(String token) {
     if (!mounted) return;
-    setState(() => _token = token);
+    final setting = AppSettingsService.defaultLaunchTab.value;
+    final target = setting != DefaultLaunchTab.resume
+        ? launch.LaunchTarget(tabIndex: setting.fixedTabIndex!)
+        : const launch.LaunchTarget();
+    _navIndex = target.tabIndex;
+    _lastPrimaryTab = target.tabIndex;
+    _setCurrentTabSilently(target.tabIndex);
+    setState(() {
+      _launchTarget = target;
+      _token = token;
+    });
     DeepLinkService.instance.markReady();
     unawaited(CustomListService.instance.syncFromRemote(forceRefresh: true));
   }
 
   /// Resets state on sign out
   Future<void> _handleSignOut() async {
-    await AuthService.clearToken();
-    await UserService.clearCache();
-    await DiscoveryService.clearSeenStoryActivityIds();
-    await CacheStore.instance.clearAll();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(HomePage.keyLastHomeTab);
-    DeepLinkService.instance.markUnauthenticated();
-    MediaListController.resetAll();
-    CustomListService.instance.reset();
-    NotificationService.clear();
-    AppNavigation.currentTab.value = 0;
+    await AppSettingsService.clearSessionForSignOut();
+    _navIndex = 0;
+    _lastPrimaryTab = 0;
+    _setCurrentTabSilently(0);
     if (mounted) {
       setState(() {
         _token = null;
-        _navIndex = 0;
-        _lastPrimaryTab = 0;
+        _launchTarget = const launch.LaunchTarget();
         _isFeedSubTabActive = false;
         _feedScope = ActivityFeedScope.following;
         _onToggleFeedScope = null;
@@ -269,6 +306,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     return switch (index) {
       0 => HomeHubTab(
         key: _homeHubKey,
+        initialSubTab: _launchTarget.homeSubTab,
+        onSubTabChanged: (sub) =>
+            unawaited(_persistIntPref(launch.keyLastHomeSubTab, sub)),
         onQuickNavChanged: _handleDiscoverQuickNavChanged,
         onFeedStateChanged: _handleHomeFeedStateChanged,
       ),
@@ -276,6 +316,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         key: const ValueKey('anime_tab'),
         mediaType: 'ANIME',
         isGridMode: _isGridMode,
+        initialSubTab: _launchTarget.animeSubTab,
+        onSubTabChanged: (sub) =>
+            unawaited(_persistStringPref(launch.keyLastAnimeSubTab, sub)),
         onSectionsChanged: (statuses, activeStatus, scrollTo) =>
             _handleSectionsChanged('ANIME', statuses, activeStatus, scrollTo),
       ),
@@ -283,11 +326,18 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         key: const ValueKey('manga_tab'),
         mediaType: 'MANGA',
         isGridMode: _isGridMode,
+        initialSubTab: _launchTarget.mangaSubTab,
+        onSubTabChanged: (sub) =>
+            unawaited(_persistStringPref(launch.keyLastMangaSubTab, sub)),
         onSectionsChanged: (statuses, activeStatus, scrollTo) =>
             _handleSectionsChanged('MANGA', statuses, activeStatus, scrollTo),
       ),
       3 => const SearchPage(),
       4 => ProfilePage(
+        showFloatingNav: false,
+        initialTabIndex: _launchTarget.profileSubTab,
+        onSubTabChanged: (sub) =>
+            unawaited(_persistIntPref(launch.keyLastProfileSubTab, sub)),
         onSignOut: _handleSignOut,
         onQuickNavChanged: _handleProfileQuickNavChanged,
         onComposeFabChanged: _handleProfileComposeFabChanged,
@@ -313,6 +363,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     );
   }
 
+  /// Builds the root home page shell.
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
@@ -324,6 +375,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
 
     final canHandleFeedBack = _navIndex == 0 && _isFeedSubTabActive;
+    final double navGap = scaledNavGap(context);
 
     return PopScope(
       canPop: _navIndex == _lastPrimaryTab && !canHandleFeedBack,
@@ -338,14 +390,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       child: Scaffold(
         body: SafeArea(
           child: Stack(
+            fit: StackFit.expand,
             children: [
               _buildBody(),
-              Positioned(
-                bottom: 24,
-                right: 20,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  mainAxisSize: MainAxisSize.min,
+              Positioned.fill(
+                child: FloatingControlsDock(
                   children: [
                     if (_navIndex == 0 && _isFeedSubTabActive) ...[
                       AppFab(
@@ -356,25 +405,25 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                         child: Icon(
                           LucideIcons.squarePen,
                           color: textPrimary,
-                          size: getResponsiveSize(context, 20.0),
+                          size: scaledIconSize(context, 20.0),
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      SizedBox(height: navGap),
                       if (_onToggleFeedScope != null) ...[
                         FeedScopeFab(
                           scope: _feedScope,
                           onToggle: _onToggleFeedScope!,
                         ),
-                        const SizedBox(height: 8),
+                        SizedBox(height: navGap),
                       ],
                     ],
                     if (_navIndex == 4) ...[
                       if (_profileComposeFab != null) ...[
                         _profileComposeFab!,
-                        const SizedBox(height: 8),
+                        SizedBox(height: navGap),
                       ],
                       ProfileFab(isSelf: true, onSignOut: _handleSignOut),
-                      const SizedBox(height: 8),
+                      SizedBox(height: navGap),
                     ],
                     FloatingNav(
                       selectedIndex: _navIndex,

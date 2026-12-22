@@ -8,6 +8,7 @@ import '../api/discovery_api.dart';
 import '../proto/api.pb.dart' as pb_api;
 import '../proto/user.pb.dart' as pb_user;
 import '../utils/season_utils.dart';
+import 'app_settings_service.dart';
 import 'auth_service.dart';
 import 'cache/cache.dart';
 import 'user_service.dart';
@@ -43,12 +44,13 @@ class DiscoveryService {
   static Future<String> _homeDiscoveryKey({
     int? viewerId,
     required DateTime targetNow,
+    required bool allowAdult,
   }) async {
     final resolvedViewerId = viewerId ?? await UserService.getCachedUserId();
     final currentSeason = SeasonUtils.currentSeason(targetNow);
     final upcomingSeason = SeasonUtils.nextSeason(targetNow);
     final mangaEndDateGreater = _computeMangaEndDateGreater(targetNow);
-    return 'v6:${resolvedViewerId ?? 0}:'
+    return 'v7:${resolvedViewerId ?? 0}:${allowAdult ? 'adult' : 'sfw'}:'
         '${currentSeason.season.apiValue}:${currentSeason.year}:'
         '${upcomingSeason.season.apiValue}:${upcomingSeason.year}:'
         '${targetNow.year}:$mangaEndDateGreater';
@@ -58,11 +60,15 @@ class DiscoveryService {
   static Future<CachedRead<HomeDiscoveryData>?> getCachedHomeDiscovery({
     int? viewerId,
     DateTime? now,
+    bool? allowAdult,
   }) async {
+    final resolvedAllowAdult =
+        allowAdult ?? AppSettingsService.effectiveIncludeAdultInDiscover;
     final targetNow = (now ?? DateTime.now()).toUtc();
     final key = await _homeDiscoveryKey(
       viewerId: viewerId,
       targetNow: targetNow,
+      allowAdult: resolvedAllowAdult,
     );
     final cached = await CacheStore.instance.readProto(
       CacheNamespace.discovery,
@@ -71,7 +77,10 @@ class DiscoveryService {
     );
     if (cached == null) return null;
     return CachedRead<HomeDiscoveryData>(
-      value: HomeDiscoveryData.fromProto(cached.value),
+      value: HomeDiscoveryData.fromProto(
+        cached.value,
+        allowAdult: resolvedAllowAdult,
+      ),
       updatedAt: cached.updatedAt,
       isFresh: cached.isFresh,
     );
@@ -83,7 +92,10 @@ class DiscoveryService {
     DateTime? now,
     List<int> airingMediaIds = const <int>[],
     bool forceRefresh = false,
+    bool? allowAdult,
   }) async {
+    final resolvedAllowAdult =
+        allowAdult ?? AppSettingsService.effectiveIncludeAdultInDiscover;
     final resolvedViewerId =
         viewerId ??
         await UserService.getCachedUserId() ??
@@ -93,6 +105,7 @@ class DiscoveryService {
     final key = await _homeDiscoveryKey(
       viewerId: resolvedViewerId ?? 0,
       targetNow: targetNow,
+      allowAdult: resolvedAllowAdult,
     );
 
     if (!forceRefresh) {
@@ -102,7 +115,10 @@ class DiscoveryService {
         pb_api.GetHomeDiscoveryResponse.fromBuffer,
       );
       if (cached != null && cached.isFresh) {
-        return HomeDiscoveryData.fromProto(cached.value);
+        return HomeDiscoveryData.fromProto(
+          cached.value,
+          allowAdult: resolvedAllowAdult,
+        );
       }
     }
 
@@ -126,6 +142,7 @@ class DiscoveryService {
         mangaStartDateLesser: mangaStartDateLesser,
         mangaEndDateGreater: mangaEndDateGreater,
         viewerId: resolvedViewerId ?? 0,
+        isAdult: resolvedAllowAdult,
         storiesMinCreatedAt: nowEpoch - storiesWindowSeconds,
         airingMediaIds: sanitizedIds,
         token: token,
@@ -136,7 +153,10 @@ class DiscoveryService {
         response,
         expectedEpoch: epoch,
       );
-      return HomeDiscoveryData.fromProto(response);
+      return HomeDiscoveryData.fromProto(
+        response,
+        allowAdult: resolvedAllowAdult,
+      );
     });
   }
 
@@ -144,11 +164,15 @@ class DiscoveryService {
     bool Function(List<pb_user.UserActivity> stories) transform, {
     DateTime? now,
     int? viewerId,
+    bool? allowAdult,
   }) async {
+    final resolvedAllowAdult =
+        allowAdult ?? AppSettingsService.effectiveIncludeAdultInDiscover;
     final targetNow = (now ?? DateTime.now()).toUtc();
     final key = await _homeDiscoveryKey(
       viewerId: viewerId,
       targetNow: targetNow,
+      allowAdult: resolvedAllowAdult,
     );
     await CacheStore.instance.patchProto(
       CacheNamespace.discovery,
@@ -167,6 +191,7 @@ class DiscoveryService {
     UserActivity updatedActivity, {
     DateTime? now,
     int? viewerId,
+    bool? allowAdult,
   }) {
     return _patchCachedStories(
       (stories) {
@@ -181,6 +206,7 @@ class DiscoveryService {
       },
       now: now,
       viewerId: viewerId,
+      allowAdult: allowAdult,
     );
   }
 
@@ -190,6 +216,7 @@ class DiscoveryService {
     int delta, {
     DateTime? now,
     int? viewerId,
+    bool? allowAdult,
   }) {
     if (delta == 0) return Future<void>.value();
     return _patchCachedStories(
@@ -207,6 +234,7 @@ class DiscoveryService {
       },
       now: now,
       viewerId: viewerId,
+      allowAdult: allowAdult,
     );
   }
 
@@ -215,6 +243,7 @@ class DiscoveryService {
     int activityId, {
     DateTime? now,
     int? viewerId,
+    bool? allowAdult,
   }) {
     return _patchCachedStories(
       (stories) {
@@ -225,6 +254,7 @@ class DiscoveryService {
       },
       now: now,
       viewerId: viewerId,
+      allowAdult: allowAdult,
     );
   }
 
@@ -235,9 +265,12 @@ class DiscoveryService {
     int perPage = 15,
     DateTime? now,
     bool forceRefresh = false,
+    bool? allowAdult,
     void Function(DiscoverySectionPageResult fresh)? onBackgroundUpdated,
     void Function(Object error)? onBackgroundError,
   }) async {
+    final resolvedAllowAdult =
+        allowAdult ?? AppSettingsService.effectiveIncludeAdultInDiscover;
     final targetNow = (now ?? DateTime.now()).toUtc();
     final currentSeason = SeasonUtils.currentSeason(targetNow);
     final upcomingSeason = SeasonUtils.nextSeason(targetNow);
@@ -261,7 +294,9 @@ class DiscoveryService {
         'v2:$mangaEndDateGreater',
       _ => '${upcomingSeason.season.apiValue}:${upcomingSeason.year}',
     };
-    final key = '${section.apiValue}:$page:$perPage:$scopeKey';
+    final key =
+        '${section.apiValue}:$page:$perPage:$scopeKey:'
+        '${resolvedAllowAdult ? 'adult' : 'sfw'}';
 
     return SwrCache.getOrFetchProto<
       pb_api.GetDiscoverySectionPageResponse,
@@ -271,7 +306,10 @@ class DiscoveryService {
       key: key,
       singleflightKey: 'discoverySection:$key',
       decoder: pb_api.GetDiscoverySectionPageResponse.fromBuffer,
-      fromProto: DiscoverySectionPageResult.fromProto,
+      fromProto: (proto) => DiscoverySectionPageResult.fromProto(
+        proto,
+        allowAdult: resolvedAllowAdult,
+      ),
       fetcher: (token) => DiscoveryApi.getDiscoverySectionPageResponse(
         section: section.apiValue,
         page: page,
@@ -283,6 +321,7 @@ class DiscoveryService {
         startDateGreater: isNewThisYearManga ? mangaStartDateGreater : 0,
         startDateLesser: isNewThisYearManga ? mangaStartDateLesser : 0,
         endDateGreater: isRecentlyFinishedManga ? mangaEndDateGreater : 0,
+        isAdult: resolvedAllowAdult,
         token: token,
       ),
       forceRefresh: forceRefresh,
@@ -339,11 +378,5 @@ class DiscoveryService {
       await prefs.setString(keySeenStoryActivityIds, jsonEncode(serializable));
     }
     return seen;
-  }
-
-  /// Clears all persisted seen story activity markers.
-  static Future<void> clearSeenStoryActivityIds() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(keySeenStoryActivityIds);
   }
 }

@@ -4,14 +4,15 @@ import pb "goodanime-backend/proto"
 
 // UserProfile represents a user's profile and media counts.
 type UserProfile struct {
-	ID          int32      `json:"id"`
-	Name        string     `json:"name"`
-	About       string     `json:"about"`
-	Avatar      UserAvatar `json:"avatar"`
-	BannerImage string     `json:"bannerImage"`
-	IsFollowing bool       `json:"isFollowing"`
-	IsFollower  bool       `json:"isFollower"`
-	CreatedAt   int32      `json:"createdAt"`
+	ID          int32          `json:"id"`
+	Name        string         `json:"name"`
+	About       string         `json:"about"`
+	Avatar      UserAvatar     `json:"avatar"`
+	BannerImage string         `json:"bannerImage"`
+	IsFollowing bool           `json:"isFollowing"`
+	IsFollower  bool           `json:"isFollower"`
+	CreatedAt   int32          `json:"createdAt"`
+	Options     *ViewerOptions `json:"options"`
 	Statistics  struct {
 		Anime struct {
 			Count int32 `json:"count"`
@@ -27,7 +28,7 @@ func (u *UserProfile) ToProto() *pb.UserProfile {
 	if u == nil || u.ID <= 0 {
 		return nil
 	}
-	return &pb.UserProfile{
+	profile := &pb.UserProfile{
 		Id:          u.ID,
 		Name:        u.Name,
 		About:       u.About,
@@ -39,6 +40,10 @@ func (u *UserProfile) ToProto() *pb.UserProfile {
 		AnimeCount:  u.Statistics.Anime.Count,
 		MangaCount:  u.Statistics.Manga.Count,
 	}
+	if u.Options != nil {
+		profile.RestrictMessagesToFollowing = u.Options.RestrictMessagesToFollowing
+	}
+	return profile
 }
 
 // UserProfileDTO represents the DTO for user profile queries.

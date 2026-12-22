@@ -22,6 +22,7 @@ class ActivityComposerPromptCard extends StatelessWidget {
     this.icon = LucideIcons.squarePen,
   });
 
+  /// Builds the tappable activity composer prompt card.
   @override
   Widget build(BuildContext context) {
     return Material(
@@ -45,9 +46,9 @@ class ActivityComposerPromptCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   promptText,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: textMuted,
-                    fontSize: 13.5,
+                    fontSize: fontBody(context),
                     fontWeight: FontWeight.w500,
                   ),
                 ),

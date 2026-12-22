@@ -10,6 +10,7 @@ import '../pages/media/page.dart';
 import '../pages/notifications/page.dart';
 import '../pages/profile/page.dart';
 import '../pages/profile/user_media_list_page.dart';
+import '../pages/settings/page.dart';
 import '../pages/staff/page.dart';
 import '../pages/studio/page.dart';
 import '../services/media_list_controller.dart';
@@ -244,6 +245,17 @@ class AppNavigation {
     );
   }
 
+  /// Navigates to the full application settings page.
+  static Future<void> toSettings(
+    BuildContext context, {
+    required VoidCallback onSignOut,
+  }) async {
+    await Navigator.push<void>(
+      context,
+      _buildPageRoute(SettingsPage(onSignOut: onSignOut)),
+    );
+  }
+
   /// Navigate to another user's read-only media list.
   static Future<void> toUserMediaList(
     BuildContext context, {
@@ -298,6 +310,26 @@ class AppNavigation {
           recipientId: recipientId,
           recipientName: recipientName,
           initialActivity: initialActivity,
+        ),
+      ),
+    );
+  }
+
+  /// Navigates to the full-screen editor for the authenticated user's profile bio.
+  static Future<String?> toBioEditor(
+    BuildContext context, {
+    required String initialBio,
+    int? userId,
+    String? username,
+  }) async {
+    return Navigator.push<String>(
+      context,
+      _buildPageRoute<String>(
+        ActivityComposerPage(
+          mode: ActivityComposerMode.bio,
+          initialBio: initialBio,
+          userId: userId,
+          username: username,
         ),
       ),
     );

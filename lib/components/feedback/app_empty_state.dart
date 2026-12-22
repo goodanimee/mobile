@@ -48,7 +48,10 @@ class AppEmptyState extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: TextStyle(color: textMuted, fontSize: fontSize ?? 14),
+              style: TextStyle(
+                color: textMuted,
+                fontSize: fontSize ?? fontBody(context),
+              ),
             ),
           ],
         ),
