@@ -15,6 +15,7 @@ import '../../services/auth_service.dart';
 import '../../services/custom_list_service.dart';
 import '../../services/deep_link_service.dart';
 import '../../services/launch_tab_resolver.dart' as launch;
+import '../../services/notification_poll_service.dart';
 import '../../services/notification_service.dart';
 import '../../services/update_service.dart';
 import '../../theme/theme.dart';
@@ -78,6 +79,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   static bool _isPrimaryTab(int tabIndex) =>
       tabIndex == 0 || tabIndex == 1 || tabIndex == 2;
 
+  /// Initializes listeners, deep links, and startup state.
   @override
   void initState() {
     super.initState();
@@ -132,8 +134,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     await prefs.setString(key, value);
   }
 
+  /// Cancels polling and removes observers and listeners.
   @override
   void dispose() {
+    NotificationPollService.onAppPaused();
     WidgetsBinding.instance.removeObserver(this);
     AppNavigation.currentTab.removeListener(_onTabChanged);
     AppSettingsService.displayLanguageListenable.removeListener(
@@ -142,10 +146,20 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     super.dispose();
   }
 
+  /// Refreshes notification state when app lifecycle changes.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && _token != null) {
-      unawaited(NotificationService.refreshUnreadCount());
+    if (widget.tabBuilderOverride != null) return;
+    if (state == AppLifecycleState.resumed) {
+      if (_token != null) {
+        unawaited(NotificationService.refreshUnreadCount());
+      }
+      unawaited(
+        NotificationPollService.onAppResumed(isAuthenticated: _token != null),
+      );
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      NotificationPollService.onAppPaused();
     }
   }
 
@@ -173,10 +187,17 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         _token = token;
         _isLoading = false;
       });
+      if (widget.tabBuilderOverride == null) {
+        await NotificationPollService.handleFirstLaunchPermissionIfNeeded(
+          isAuthenticated: token != null,
+        );
+      }
+      if (!mounted) return;
       if (token != null) {
         DeepLinkService.instance.markReady();
         if (widget.tabBuilderOverride == null) {
           unawaited(NotificationService.refreshUnreadCount());
+          NotificationPollService.onSignedIn(scheduleBackground: false);
         }
         await _checkForUpdate();
       }
@@ -215,6 +236,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       _token = token;
     });
     DeepLinkService.instance.markReady();
+    if (widget.tabBuilderOverride == null) {
+      NotificationPollService.onSignedIn();
+    }
     unawaited(CustomListService.instance.syncFromRemote(forceRefresh: true));
   }
 

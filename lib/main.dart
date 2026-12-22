@@ -5,8 +5,17 @@ import 'package:material_ui/material_ui.dart';
 import 'components/feedback/feedback.dart';
 import 'pages/home/page.dart';
 import 'services/app_settings_service.dart';
+import 'services/notification_poll_service.dart';
 import 'theme/theme.dart';
 import 'utils/app_navigation.dart';
+
+/// Background isolate entrypoint for periodic notification checks.
+@pragma('vm:entry-point')
+Future<void> notificationBackgroundEntrypoint() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await AppSettingsService.load();
+  await NotificationPollService.runBackgroundPoll();
+}
 
 /// Application entry point
 Future<void> main() async {

@@ -24,6 +24,9 @@ const kAnimBannerHold = Duration(seconds: 4);
 /// Cooldown duration between identical throttled toasts
 const kAnimToastCooldown = Duration(seconds: 4);
 
+/// Interval between automated notification checks
+const kAnimNotificationPollInterval = Duration(minutes: 30);
+
 /// Debounce delay before executing live search queries
 const kAnimSearchDebounce = Duration(milliseconds: 500);
 

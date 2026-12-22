@@ -17,6 +17,12 @@ class RateLimitGuard {
     return remaining < 0 || remaining > backgroundReserve;
   }
 
+  /// Returns true when remaining quota allows an automated notification check.
+  static bool canRunNotificationCheck() {
+    final remaining = remainingQuotaProvider();
+    return remaining < 0 || remaining > 0;
+  }
+
   /// Restores the default quota provider for tests.
   @visibleForTesting
   static void resetForTesting() {
