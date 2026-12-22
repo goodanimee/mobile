@@ -56,3 +56,7 @@ kotlin {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     }
 }
+
+dependencies {
+    implementation("androidx.work:work-runtime-ktx:2.10.0")
+}
