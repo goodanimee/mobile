@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goodanime/api/ffi_core.dart';
+import 'package:goodanime/components/feedback/feedback.dart';
 import 'package:goodanime/components/settings/settings.dart';
 import 'package:goodanime/models/activity/activity.dart';
 import 'package:goodanime/models/common/common.dart';
@@ -10,6 +11,7 @@ import 'package:goodanime/pages/profile/page.dart';
 import 'package:goodanime/proto/api.pb.dart';
 import 'package:goodanime/services/app_settings_service.dart';
 import 'package:goodanime/services/cache/cache.dart';
+import 'package:goodanime/services/floating_notification_service.dart';
 import 'package:goodanime/services/update_service.dart';
 import 'package:goodanime/services/user_service.dart';
 import 'package:goodanime/utils/app_navigation.dart';
@@ -88,6 +90,7 @@ void main() {
     UpdateService.resetForTesting();
     UpdateService.currentVersionOverride = () async => '0.11.0';
     UserService.resetForTesting();
+    FloatingNotificationService.resetForTesting();
   });
 
   tearDown(() {
@@ -95,13 +98,14 @@ void main() {
     AppSettingsService.resetForTesting();
     UpdateService.resetForTesting();
     UserService.resetForTesting();
+    FloatingNotificationService.resetForTesting();
   });
 
   group('SettingsBottomSheet refresh button', () {
     Widget buildSheetHost() {
       return MaterialApp(
         navigatorKey: AppNavigation.navigatorKey,
-        scaffoldMessengerKey: AppNavigation.scaffoldMessengerKey,
+        builder: FloatingNotificationHost.builder,
         home: Builder(
           builder: (context) => Scaffold(
             body: Center(
@@ -291,9 +295,8 @@ void main() {
           isNotNull,
         );
 
-        ScaffoldMessenger.of(
-          AppNavigation.navigatorKey.currentContext!,
-        ).clearSnackBars();
+        FloatingNotificationService.clearAll();
+        await tester.pumpAndSettle();
         throwRateLimit = false;
         await tester.tap(refreshButton);
         await tester.pumpAndSettle();
@@ -313,7 +316,7 @@ void main() {
     Widget buildSettingsHost() {
       return MaterialApp(
         navigatorKey: AppNavigation.navigatorKey,
-        scaffoldMessengerKey: AppNavigation.scaffoldMessengerKey,
+        builder: FloatingNotificationHost.builder,
         home: Builder(
           builder: (context) => Scaffold(
             body: Center(

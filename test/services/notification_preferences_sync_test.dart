@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goodanime/api/ffi_core.dart';
+import 'package:goodanime/components/feedback/feedback.dart';
 import 'package:goodanime/components/settings/settings.dart';
 import 'package:goodanime/models/user/user.dart';
 import 'package:goodanime/pages/settings/page.dart';
@@ -596,7 +597,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           navigatorKey: AppNavigation.navigatorKey,
-          scaffoldMessengerKey: AppNavigation.scaffoldMessengerKey,
+          builder: FloatingNotificationHost.builder,
           home: Builder(
             builder: (context) => Scaffold(
               body: ElevatedButton(

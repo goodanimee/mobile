@@ -5,6 +5,7 @@ import '../api/media_list_api.dart';
 import '../proto/api.pb.dart';
 import '../utils/app_navigation.dart';
 import 'auth_service.dart';
+import 'floating_notification_service.dart';
 import 'user_service.dart';
 
 /// Service managing custom media lists, drawer open/close persistence,
@@ -130,7 +131,7 @@ class CustomListService extends ChangeNotifier {
       await _writeLocalLists(isManga, previousLists, prefs: prefs);
       final msg = e.toString().replaceFirst('Exception: ', '');
       _lastError = '$errorPrefix: $msg';
-      AppNavigation.showSnackBar(_lastError!);
+      AppNavigation.showToast(_lastError!, tone: FloatingToastTone.error);
       return false;
     }
   }

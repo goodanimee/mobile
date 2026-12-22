@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../api/ffi_core.dart';
 import '../../services/app_settings_service.dart';
+import '../../services/floating_notification_service.dart';
 import '../../services/notification_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_navigation.dart';
@@ -20,6 +21,7 @@ class NotificationsPage extends StatefulWidget {
   /// Creates the notifications page.
   const NotificationsPage({super.key});
 
+  /// Creates state for [NotificationsPage].
   @override
   State<NotificationsPage> createState() => _NotificationsPageState();
 }
@@ -157,8 +159,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
       }
     } catch (e) {
       if (mounted) {
-        AppNavigation.showSnackBar(
+        AppNavigation.showToast(
           'Failed to ${approve ? 'approve' : 'decline'} follow request: $e',
+          tone: FloatingToastTone.error,
         );
       }
     } finally {

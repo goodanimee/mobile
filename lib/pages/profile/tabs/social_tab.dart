@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../api/ffi_core.dart';
+import '../../../services/floating_notification_service.dart';
 import '../../../services/user_service.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
@@ -358,8 +359,9 @@ class _ProfileSocialTabState extends State<ProfileSocialTab> {
         _updateUserAcrossSegments(previous);
       });
       widget.onFollowToggle?.call(user.id, previous.isFollowing);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to update follow status: $e')),
+      AppNavigation.showToast(
+        'Failed to update follow status: $e',
+        tone: FloatingToastTone.error,
       );
     }
   }

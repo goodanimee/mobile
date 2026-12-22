@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goodanime/api/ffi_core.dart';
+import 'package:goodanime/components/feedback/feedback.dart';
 import 'package:goodanime/components/settings/settings.dart';
 import 'package:goodanime/models/user/user.dart';
 import 'package:goodanime/services/app_settings_service.dart';
 import 'package:goodanime/services/auth_service.dart';
 import 'package:goodanime/services/cache/cache.dart';
+import 'package:goodanime/services/floating_notification_service.dart';
 import 'package:goodanime/services/user_service.dart';
 import 'package:goodanime/utils/app_navigation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -167,7 +169,7 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             navigatorKey: AppNavigation.navigatorKey,
-            scaffoldMessengerKey: AppNavigation.scaffoldMessengerKey,
+            builder: FloatingNotificationHost.builder,
             home: const Scaffold(body: SizedBox.shrink()),
           ),
         );
@@ -227,7 +229,7 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             navigatorKey: AppNavigation.navigatorKey,
-            scaffoldMessengerKey: AppNavigation.scaffoldMessengerKey,
+            builder: FloatingNotificationHost.builder,
             home: const Scaffold(body: SizedBox.shrink()),
           ),
         );
@@ -257,7 +259,7 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             navigatorKey: AppNavigation.navigatorKey,
-            scaffoldMessengerKey: AppNavigation.scaffoldMessengerKey,
+            builder: FloatingNotificationHost.builder,
             home: const Scaffold(body: SizedBox.shrink()),
           ),
         );
@@ -272,9 +274,8 @@ void main() {
           findsOneWidget,
         );
 
-        ScaffoldMessenger.of(
-          AppNavigation.navigatorKey.currentContext!,
-        ).clearSnackBars();
+        FloatingNotificationService.clearAll();
+        await tester.pumpAndSettle();
         UserService.fetchViewerOverride = (_) async {
           throw RateLimitException(20);
         };

@@ -8,6 +8,7 @@ import '../../../api/ffi_core.dart';
 import '../../../proto/api.pb.dart';
 import '../../../services/activity_service.dart';
 import '../../../services/auth_service.dart';
+import '../../../services/floating_notification_service.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
 import 'activity_action_dialogs.dart';
@@ -343,11 +344,9 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
       AppNavigation.showRateLimitToast();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to delete reply: $e'),
-            behavior: SnackBarBehavior.floating,
-          ),
+        AppNavigation.showToast(
+          'Failed to delete reply: $e',
+          tone: FloatingToastTone.error,
         );
       }
     }
@@ -410,11 +409,9 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
       final token = await AuthService.getRawToken();
       if (token == null || token.isEmpty) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Please log in to leave a comment.'),
-              behavior: SnackBarBehavior.floating,
-            ),
+          AppNavigation.showToast(
+            'Please log in to leave a comment.',
+            tone: FloatingToastTone.warning,
           );
         }
         return;
@@ -482,11 +479,9 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
       setState(() {
         _isSubmitting = false;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Failed to post comment: $e'),
-          behavior: SnackBarBehavior.floating,
-        ),
+      AppNavigation.showToast(
+        'Failed to post comment: $e',
+        tone: FloatingToastTone.error,
       );
     }
   }

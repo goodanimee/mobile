@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../api/ffi_core.dart';
 import '../../../services/activity_service.dart';
 import '../../../services/app_settings_service.dart';
+import '../../../services/floating_notification_service.dart';
 import '../../../services/media_service.dart';
 import '../../../services/user_service.dart';
 import '../../../theme/theme.dart';
@@ -313,9 +314,10 @@ class ProfileActivityTabState extends State<ProfileActivityTab> {
       performToggle: _performToggleLike,
       onError: (e) {
         if (!mounted) return;
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Failed to update like: $e')));
+        AppNavigation.showToast(
+          'Failed to update like: $e',
+          tone: FloatingToastTone.error,
+        );
       },
     );
   }

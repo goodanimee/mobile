@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../api/ffi_core.dart';
 import '../../services/activity_service.dart';
 import '../../services/auth_service.dart';
+import '../../services/floating_notification_service.dart';
 import '../../services/user_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_navigation.dart';
@@ -119,13 +120,12 @@ class _ActivityComposerPageState extends State<ActivityComposerPage> {
     }
   }
 
-  void _showMessage(String message) {
+  void _showMessage(
+    String message, {
+    FloatingToastTone tone = FloatingToastTone.error,
+  }) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
-      );
+    AppNavigation.showToast(message, tone: tone);
   }
 
   Future<void> _handleAttach() async {
@@ -156,7 +156,7 @@ class _ActivityComposerPageState extends State<ActivityComposerPage> {
           ? UserActivity.validateStatusText(rawText)
           : UserActivity.validateMessageText(rawText);
       if (validationError != null) {
-        _showMessage(validationError);
+        _showMessage(validationError, tone: FloatingToastTone.warning);
         return;
       }
 

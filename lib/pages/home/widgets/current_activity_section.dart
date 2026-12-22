@@ -7,6 +7,7 @@ import 'package:goodanime/models/common/common.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../services/floating_notification_service.dart';
 import '../../../services/media_list_controller.dart';
 import '../../../services/media_list_service.dart';
 import '../../../theme/theme.dart';
@@ -180,8 +181,9 @@ class _CurrentActivitySectionState extends State<CurrentActivitySection> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to update progress: $e')),
+        AppNavigation.showToast(
+          'Failed to update progress: $e',
+          tone: FloatingToastTone.error,
         );
       }
     } finally {

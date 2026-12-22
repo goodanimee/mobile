@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goodanime/api/ffi_core.dart';
+import 'package:goodanime/components/feedback/feedback.dart';
 import 'package:goodanime/models/user/user.dart';
 import 'package:goodanime/pages/activity/activity_composer_page.dart';
 import 'package:goodanime/pages/profile/page.dart';
@@ -7,6 +8,7 @@ import 'package:goodanime/pages/profile/tabs/info_tab.dart';
 import 'package:goodanime/proto/api.pb.dart';
 import 'package:goodanime/services/auth_service.dart';
 import 'package:goodanime/services/cache/cache.dart';
+import 'package:goodanime/services/floating_notification_service.dart';
 import 'package:goodanime/services/user_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -17,11 +19,13 @@ void main() {
     CacheStore.instance.resetForTesting();
     CacheStore.instance.disableDiskForTesting = true;
     UserService.resetForTesting();
+    FloatingNotificationService.resetForTesting();
   });
 
   tearDown(() {
     CacheStore.instance.resetForTesting();
     UserService.resetForTesting();
+    FloatingNotificationService.resetForTesting();
   });
 
   UserProfile sampleProfile({int id = 7, String about = 'Old bio'}) {
@@ -176,6 +180,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          builder: FloatingNotificationHost.builder,
           home: Builder(
             builder: (context) => Scaffold(
               body: ElevatedButton(
@@ -208,9 +213,7 @@ void main() {
       expect(find.text('Edit Bio'), findsOneWidget);
       expect(find.textContaining('Failed to save bio:'), findsOneWidget);
 
-      ScaffoldMessenger.of(
-        tester.element(find.byType(ActivityComposerPage)),
-      ).hideCurrentSnackBar();
+      FloatingNotificationService.clearAll();
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Save'));
@@ -253,6 +256,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          builder: FloatingNotificationHost.builder,
           home: Builder(
             builder: (context) => Scaffold(
               body: ElevatedButton(
@@ -284,6 +288,9 @@ void main() {
       expect(find.text('Edit Bio'), findsOneWidget);
       expect(find.byType(CircularProgressIndicator), findsNothing);
 
+      FloatingNotificationService.clearAll();
+      await tester.pumpAndSettle();
+
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
       expect(find.text('Edit Bio'), findsOneWidget);
@@ -293,9 +300,7 @@ void main() {
       );
       expect(find.byType(CircularProgressIndicator), findsNothing);
 
-      ScaffoldMessenger.of(
-        tester.element(find.byType(ActivityComposerPage)),
-      ).hideCurrentSnackBar();
+      FloatingNotificationService.clearAll();
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Save'));

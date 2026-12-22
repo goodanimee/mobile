@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../api/ffi_core.dart';
+import '../services/floating_notification_service.dart';
 import 'app_navigation.dart';
 import 'paged_list_controller.dart';
 
@@ -33,7 +34,7 @@ class DetailFetchController {
     required void Function() onErrorWithData,
     required void Function(String message) onError,
     String errorPrefix = 'Failed to load details',
-    String? errorSnackBarMessage,
+    String? errorToastMessage,
   }) async {
     _retryRunner.cancel();
     final token = ++_requestToken;
@@ -84,7 +85,7 @@ class DetailFetchController {
               onErrorWithData: onErrorWithData,
               onError: onError,
               errorPrefix: errorPrefix,
-              errorSnackBarMessage: errorSnackBarMessage,
+              errorToastMessage: errorToastMessage,
             ),
           ),
         );
@@ -96,8 +97,11 @@ class DetailFetchController {
         return;
       }
       onError('$errorPrefix: $e');
-      if (errorSnackBarMessage != null) {
-        AppNavigation.showSnackBar(errorSnackBarMessage);
+      if (errorToastMessage != null) {
+        AppNavigation.showToast(
+          errorToastMessage,
+          tone: FloatingToastTone.error,
+        );
       }
     }
   }
@@ -111,9 +115,8 @@ class DetailPageHelpers {
     return currentCount > 0 ? currentCount - 1 : 0;
   }
 
-  /// Optimistically toggles favourite state and rolls back with a SnackBar on error.
+  /// Optimistically toggles favourite state and rolls back with a toast on error.
   static Future<void> toggleFavourite<T>({
-    required BuildContext context,
     required bool Function() isMounted,
     required T? current,
     required bool isLoading,
@@ -137,11 +140,10 @@ class DetailPageHelpers {
     } catch (e) {
       if (isMounted()) {
         applyState(previous);
-        if (context.mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text('$errorPrefix: $e')));
-        }
+        AppNavigation.showToast(
+          '$errorPrefix: $e',
+          tone: FloatingToastTone.error,
+        );
       }
     } finally {
       if (isMounted()) {

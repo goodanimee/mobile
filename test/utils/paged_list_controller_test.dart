@@ -2,14 +2,22 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goodanime/api/ffi_core.dart';
+import 'package:goodanime/components/feedback/feedback.dart';
+import 'package:goodanime/services/floating_notification_service.dart';
 import 'package:goodanime/utils/app_navigation.dart';
 import 'package:goodanime/utils/paged_list_controller.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Tests for [RateLimitRetryRunner] and [PagedListController].
 void main() {
-  setUp(AppNavigation.resetToastThrottles);
-  tearDown(AppNavigation.resetToastThrottles);
+  setUp(() {
+    AppNavigation.resetToastThrottles();
+    FloatingNotificationService.resetForTesting();
+  });
+  tearDown(() {
+    AppNavigation.resetToastThrottles();
+    FloatingNotificationService.resetForTesting();
+  });
 
   group('RateLimitRetryRunner', () {
     testWidgets(
@@ -158,9 +166,9 @@ void main() {
         var attempts = 0;
 
         await tester.pumpWidget(
-          MaterialApp(
-            scaffoldMessengerKey: AppNavigation.scaffoldMessengerKey,
-            home: const Scaffold(body: SizedBox.shrink()),
+          const MaterialApp(
+            builder: FloatingNotificationHost.builder,
+            home: Scaffold(body: SizedBox.shrink()),
           ),
         );
 

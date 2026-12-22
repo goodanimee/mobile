@@ -14,6 +14,7 @@ import 'package:goodanime/proto/api.pb.dart';
 import 'package:goodanime/services/app_settings_service.dart';
 import 'package:goodanime/services/auth_service.dart';
 import 'package:goodanime/services/cache/cache.dart';
+import 'package:goodanime/services/floating_notification_service.dart';
 import 'package:goodanime/services/update_service.dart';
 import 'package:goodanime/services/user_service.dart';
 import 'package:goodanime/theme/theme.dart';
@@ -27,7 +28,7 @@ void main() {
   Widget buildTestApp({required VoidCallback onSignOut}) {
     return MaterialApp(
       navigatorKey: AppNavigation.navigatorKey,
-      scaffoldMessengerKey: AppNavigation.scaffoldMessengerKey,
+      builder: FloatingNotificationHost.builder,
       home: Builder(
         builder: (context) => Scaffold(
           body: Center(
@@ -66,12 +67,14 @@ void main() {
     UpdateService.resetForTesting();
     UpdateService.currentVersionOverride = () async => '0.11.0';
     UserService.resetForTesting();
+    FloatingNotificationService.resetForTesting();
   });
 
   tearDown(() {
     AppSettingsService.resetForTesting();
     UpdateService.resetForTesting();
     UserService.resetForTesting();
+    FloatingNotificationService.resetForTesting();
   });
 
   group('SettingsPage', () {
@@ -352,7 +355,7 @@ void main() {
     );
 
     testWidgets(
-      'manual update check when up to date keeps Latest app version at v0.11.0 and shows snackbar',
+      'manual update check when up to date keeps Latest app version at v0.11.0 and shows toast',
       (tester) async {
         tester.view.physicalSize = const Size(430, 900);
         tester.view.devicePixelRatio = 1.0;
@@ -633,7 +636,7 @@ void main() {
     );
 
     testWidgets(
-      'cancelling or dismissing Clear App Cache dialog leaves cache intact without showing snackbar',
+      'cancelling or dismissing Clear App Cache dialog leaves cache intact without showing toast',
       (tester) async {
         tester.view.physicalSize = const Size(430, 900);
         tester.view.devicePixelRatio = 1.0;

@@ -4,8 +4,10 @@ import 'package:goodanime/models/media/media.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../services/floating_notification_service.dart';
 import '../../services/media_list_service.dart';
 import '../../theme/theme.dart';
+import '../../utils/app_navigation.dart';
 import '../../utils/app_options.dart';
 import '../../utils/media_list_mutations.dart';
 import 'counter_editor.dart';
@@ -31,6 +33,7 @@ class MediaOptionsSheet extends StatefulWidget {
     this.scrollController,
   });
 
+  /// Creates state for [MediaOptionsSheet].
   @override
   State<MediaOptionsSheet> createState() => _MediaOptionsSheetState();
 }
@@ -245,7 +248,7 @@ class _MediaOptionsSheetState extends State<MediaOptionsSheet> {
                 child: Container(
                   height: 32,
                   width: double.infinity,
-                  color: Colors.transparent,
+                  color: transparentColor,
                   child: Column(
                     children: [
                       const SizedBox(height: 12),
@@ -253,7 +256,7 @@ class _MediaOptionsSheetState extends State<MediaOptionsSheet> {
                         width: 40,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.2),
+                          color: textPrimary.withValues(alpha: 0.2),
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
@@ -327,9 +330,9 @@ class _MediaOptionsSheetState extends State<MediaOptionsSheet> {
                                 'Advanced options',
                                 style: TextStyle(
                                   color: _showAdvancedOptions
-                                      ? Colors.white
+                                      ? textPrimary
                                       : textMuted,
-                                  fontSize: 13,
+                                  fontSize: fontCaption(context),
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -340,7 +343,7 @@ class _MediaOptionsSheetState extends State<MediaOptionsSheet> {
                                     : LucideIcons.chevronDown,
                                 size: 16,
                                 color: _showAdvancedOptions
-                                    ? Colors.white
+                                    ? textPrimary
                                     : textMuted,
                               ),
                             ],
@@ -452,15 +455,18 @@ class _MediaOptionsSheetState extends State<MediaOptionsSheet> {
             TextButton(
               onPressed: _isSaving ? null : _deleteEntry,
               style: TextButton.styleFrom(
-                foregroundColor: Colors.redAccent,
+                foregroundColor: dangerColor,
                 padding: EdgeInsets.symmetric(
                   horizontal: deletePaddingHorizontal,
                   vertical: 12,
                 ),
               ),
-              child: const Text(
+              child: Text(
                 'Delete',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  fontSize: fontMedium(context),
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             )
           else
@@ -479,11 +485,11 @@ class _MediaOptionsSheetState extends State<MediaOptionsSheet> {
                     borderRadius: BorderRadius.circular(10),
                   ),
                 ),
-                child: const Text(
+                child: Text(
                   'Cancel',
                   style: TextStyle(
-                    color: Colors.white70,
-                    fontSize: 15,
+                    color: textSecondary,
+                    fontSize: fontMedium(context),
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -493,7 +499,7 @@ class _MediaOptionsSheetState extends State<MediaOptionsSheet> {
                 onPressed: (_isSaving || !hasChanges) ? null : _saveChanges,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: borderColor,
-                  foregroundColor: Colors.white,
+                  foregroundColor: textPrimary,
                   padding: EdgeInsets.symmetric(
                     horizontal: savePaddingHorizontal,
                     vertical: 12,
@@ -509,13 +515,13 @@ class _MediaOptionsSheetState extends State<MediaOptionsSheet> {
                         height: 20,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: textPrimary,
                         ),
                       )
                     : Text(
                         hasEntryId ? 'Save' : 'Add',
-                        style: const TextStyle(
-                          fontSize: 15,
+                        style: TextStyle(
+                          fontSize: fontMedium(context),
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -541,9 +547,10 @@ class _MediaOptionsSheetState extends State<MediaOptionsSheet> {
     } catch (e) {
       if (mounted) {
         setState(() => _isSaving = false);
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Failed to delete entry: $e')));
+        AppNavigation.showToast(
+          'Failed to delete entry: $e',
+          tone: FloatingToastTone.error,
+        );
       }
     }
   }
@@ -616,9 +623,10 @@ class _MediaOptionsSheetState extends State<MediaOptionsSheet> {
     } catch (e) {
       if (mounted) {
         setState(() => _isSaving = false);
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Failed to save changes: $e')));
+        AppNavigation.showToast(
+          'Failed to save changes: $e',
+          tone: FloatingToastTone.error,
+        );
       }
     }
   }

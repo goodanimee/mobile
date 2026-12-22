@@ -3,6 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../services/floating_notification_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_navigation.dart';
 
@@ -18,7 +19,10 @@ class LoginPage extends StatelessWidget {
     );
 
     if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
-      AppNavigation.showSnackBar('Could not launch AniList login page.');
+      AppNavigation.showToast(
+        'Could not launch AniList login page.',
+        tone: FloatingToastTone.error,
+      );
     }
   }
 
@@ -64,11 +68,11 @@ class LoginPage extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 10),
-                const Text(
+                Text(
                   'Log in with AniList',
                   style: TextStyle(
                     color: textPrimary,
-                    fontSize: 15,
+                    fontSize: fontMedium(context),
                     fontWeight: FontWeight.w600,
                     letterSpacing: 0.3,
                   ),

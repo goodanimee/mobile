@@ -34,6 +34,7 @@ class MediaPage extends StatefulWidget {
   /// Creates a media page
   const MediaPage({super.key, required this.mediaId, this.fetchMediaOverride});
 
+  /// Creates state for [MediaPage].
   @override
   State<MediaPage> createState() => _MediaPageState();
 }
@@ -136,14 +137,13 @@ class _MediaPageState extends State<MediaPage> {
           _isLoading = false;
         });
       },
-      errorSnackBarMessage: 'Failed to load media details.',
+      errorToastMessage: 'Failed to load media details.',
     );
   }
 
   /// Toggles the media's favourite status
   Future<void> _toggleFavourite() {
     return DetailPageHelpers.toggleFavourite<Media>(
-      context: context,
       isMounted: () => mounted,
       current: _mediaData,
       isLoading: _isTogglingFavourite,

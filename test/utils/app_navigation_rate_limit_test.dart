@@ -1,11 +1,19 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:goodanime/components/feedback/feedback.dart';
+import 'package:goodanime/services/floating_notification_service.dart';
 import 'package:goodanime/utils/app_navigation.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Tests for rate-limit toast throttling and navigation fallback in [AppNavigation].
 void main() {
-  setUp(AppNavigation.resetToastThrottles);
-  tearDown(AppNavigation.resetToastThrottles);
+  setUp(() {
+    AppNavigation.resetToastThrottles();
+    FloatingNotificationService.resetForTesting();
+  });
+  tearDown(() {
+    AppNavigation.resetToastThrottles();
+    FloatingNotificationService.resetForTesting();
+  });
 
   testWidgets(
     'throttles identical rate-limit toasts with a 4-second cooldown',
@@ -14,9 +22,9 @@ void main() {
       AppNavigation.clock = () => now;
 
       await tester.pumpWidget(
-        MaterialApp(
-          scaffoldMessengerKey: AppNavigation.scaffoldMessengerKey,
-          home: const Scaffold(body: SizedBox.shrink()),
+        const MaterialApp(
+          builder: FloatingNotificationHost.builder,
+          home: Scaffold(body: SizedBox.shrink()),
         ),
       );
 
@@ -24,7 +32,7 @@ void main() {
       await tester.pump();
       expect(find.text('Too many requests to AniList'), findsOneWidget);
 
-      AppNavigation.scaffoldMessengerKey.currentState!.removeCurrentSnackBar();
+      FloatingNotificationService.clearAll();
       await tester.pumpAndSettle();
       expect(find.text('Too many requests to AniList'), findsNothing);
 
@@ -47,9 +55,9 @@ void main() {
     AppNavigation.clock = () => now;
 
     await tester.pumpWidget(
-      MaterialApp(
-        scaffoldMessengerKey: AppNavigation.scaffoldMessengerKey,
-        home: const Scaffold(body: SizedBox.shrink()),
+      const MaterialApp(
+        builder: FloatingNotificationHost.builder,
+        home: Scaffold(body: SizedBox.shrink()),
       ),
     );
 
@@ -57,7 +65,7 @@ void main() {
     await tester.pump();
     expect(find.text('This might take longer than expected'), findsOneWidget);
 
-    AppNavigation.scaffoldMessengerKey.currentState!.removeCurrentSnackBar();
+    FloatingNotificationService.clearAll();
     await tester.pumpAndSettle();
     expect(find.text('This might take longer than expected'), findsNothing);
 
@@ -77,7 +85,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        scaffoldMessengerKey: AppNavigation.scaffoldMessengerKey,
+        builder: FloatingNotificationHost.builder,
         home: Builder(
           builder: (rootContext) => Scaffold(
             body: TextButton(
@@ -116,7 +124,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        scaffoldMessengerKey: AppNavigation.scaffoldMessengerKey,
+        builder: FloatingNotificationHost.builder,
         home: Builder(
           builder: (context) {
             rootContext = context;

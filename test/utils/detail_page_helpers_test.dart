@@ -2,14 +2,22 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goodanime/api/ffi_core.dart';
+import 'package:goodanime/components/feedback/feedback.dart';
+import 'package:goodanime/services/floating_notification_service.dart';
 import 'package:goodanime/utils/app_navigation.dart';
 import 'package:goodanime/utils/detail_page_helpers.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Tests for detail page fetch/SWR/rate-limit and optimistic favourite helpers.
 void main() {
-  setUp(AppNavigation.resetToastThrottles);
-  tearDown(AppNavigation.resetToastThrottles);
+  setUp(() {
+    AppNavigation.resetToastThrottles();
+    FloatingNotificationService.resetForTesting();
+  });
+  tearDown(() {
+    AppNavigation.resetToastThrottles();
+    FloatingNotificationService.resetForTesting();
+  });
 
   testWidgets(
     'DetailFetchController ignores stale requests and stale SWR callbacks',
@@ -23,7 +31,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          scaffoldMessengerKey: AppNavigation.scaffoldMessengerKey,
+          builder: FloatingNotificationHost.builder,
           home: Builder(
             builder: (context) {
               capturedContext = context;
@@ -81,7 +89,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          scaffoldMessengerKey: AppNavigation.scaffoldMessengerKey,
+          builder: FloatingNotificationHost.builder,
           home: Builder(
             builder: (context) {
               capturedContext = context;
@@ -131,6 +139,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          builder: FloatingNotificationHost.builder,
           home: Builder(
             builder: (context) {
               capturedContext = context;
@@ -143,7 +152,6 @@ void main() {
       final completer = Completer<void>();
       final toggleFuture =
           DetailPageHelpers.toggleFavourite<({bool isFav, int count})>(
-            context: capturedContext,
             isMounted: () => capturedContext.mounted,
             current: value,
             isLoading: loading,

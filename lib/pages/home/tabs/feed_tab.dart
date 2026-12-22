@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../api/ffi_core.dart';
 import '../../../services/activity_service.dart';
 import '../../../services/app_settings_service.dart';
+import '../../../services/floating_notification_service.dart';
 import '../../../services/media_service.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/activity_feed_controller.dart';
@@ -67,6 +68,7 @@ class ActivityFeedTab extends StatefulWidget {
     this.onOpenPost,
   });
 
+  /// Creates state for [ActivityFeedTab].
   @override
   State<ActivityFeedTab> createState() => ActivityFeedTabState();
 }
@@ -77,6 +79,7 @@ class ActivityFeedTabState extends State<ActivityFeedTab> {
   ActivityFeedTypeFilter _selectedFilter = ActivityFeedTypeFilter.all;
   bool _hasReplies = false;
 
+  /// Initializes feed state, stream listeners, and loads the first page.
   @override
   void initState() {
     super.initState();
@@ -102,6 +105,7 @@ class ActivityFeedTabState extends State<ActivityFeedTab> {
     if (mounted) setState(() {});
   }
 
+  /// Reloads the feed when the requested [scope] changes.
   @override
   void didUpdateWidget(ActivityFeedTab oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -110,6 +114,7 @@ class ActivityFeedTabState extends State<ActivityFeedTab> {
     }
   }
 
+  /// Removes listeners and disposes the feed controller.
   @override
   void dispose() {
     AppSettingsService.adultActivitiesListenable.removeListener(
@@ -230,9 +235,10 @@ class ActivityFeedTabState extends State<ActivityFeedTab> {
       performToggle: _performToggleLike,
       onError: (e) {
         if (!mounted) return;
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Failed to update like: $e')));
+        AppNavigation.showToast(
+          'Failed to update like: $e',
+          tone: FloatingToastTone.error,
+        );
       },
     );
   }
@@ -251,6 +257,7 @@ class ActivityFeedTabState extends State<ActivityFeedTab> {
     }
   }
 
+  /// Builds the activity feed tab layout.
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -280,11 +287,11 @@ class ActivityFeedTabState extends State<ActivityFeedTab> {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         children: [
-          const Text(
+          Text(
             'Feed',
             style: TextStyle(
               color: textPrimary,
-              fontSize: 20,
+              fontSize: fontHeading(context),
               fontWeight: FontWeight.bold,
               height: 1.0,
             ),
@@ -322,9 +329,9 @@ class ActivityFeedTabState extends State<ActivityFeedTab> {
                       const SizedBox(width: 6),
                       Text(
                         widget.scope.label,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: textPrimary,
-                          fontSize: 12.5,
+                          fontSize: fontSmall(context),
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -377,7 +384,7 @@ class ActivityFeedTabState extends State<ActivityFeedTab> {
   }
 
   Widget _buildHasRepliesPill() {
-    final activeIconColor = Color.lerp(paletteGreen, Colors.white, 0.25)!;
+    final activeIconColor = Color.lerp(paletteGreen, textPrimary, 0.25)!;
     return AppFilterChip(
       label: 'Has Replies',
       selected: _hasReplies,
@@ -386,7 +393,7 @@ class ActivityFeedTabState extends State<ActivityFeedTab> {
       iconSize: 13,
       iconColor: _hasReplies ? activeIconColor : textSecondary,
       selectedBackgroundColor: paletteGreen.withValues(alpha: 0.22),
-      unselectedBackgroundColor: Colors.transparent,
+      unselectedBackgroundColor: transparentColor,
       selectedBorderColor: paletteGreen,
     );
   }

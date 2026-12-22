@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../services/app_settings_service.dart';
+import '../../services/floating_notification_service.dart';
 import '../../services/update_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_navigation.dart';
@@ -163,10 +164,11 @@ class _SettingsPageState extends State<SettingsPage> {
           unawaited(UpdateDialog.show(context, result.release!));
         }
       case UpdateCheckStatus.upToDate:
-        AppNavigation.showSnackBar('You are on the latest version');
+        AppNavigation.showToast('You are on the latest version');
       case UpdateCheckStatus.failed:
-        AppNavigation.showSnackBar(
+        AppNavigation.showToast(
           'Could not check for updates. Please try again.',
+          tone: FloatingToastTone.error,
         );
     }
   }
@@ -186,7 +188,10 @@ class _SettingsPageState extends State<SettingsPage> {
     await AppSettingsService.clearAppCache();
     if (!mounted) return;
     setState(() => _isClearingCache = false);
-    AppNavigation.showSnackBar('App cache cleared');
+    AppNavigation.showToast(
+      'App cache cleared',
+      tone: FloatingToastTone.success,
+    );
   }
 
   Future<void> _handleSignOutTap() async {

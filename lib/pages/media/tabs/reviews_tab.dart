@@ -11,6 +11,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
+import '../../../services/floating_notification_service.dart';
 import '../../../services/media_service.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
@@ -150,11 +151,9 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to toggle like: $e'),
-            backgroundColor: dangerBgColor,
-          ),
+        AppNavigation.showToast(
+          'Failed to toggle like: $e',
+          tone: FloatingToastTone.error,
         );
       }
     } finally {
@@ -570,7 +569,7 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
         showModalBottomSheet<void>(
           context: context,
           isScrollControlled: true,
-          backgroundColor: Colors.transparent,
+          backgroundColor: transparentColor,
           builder: (context) => ReviewSheet(
             review: review,
             mediaTitle: widget.mediaName,

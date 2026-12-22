@@ -33,6 +33,7 @@ class StudioPage extends StatefulWidget {
     this.fetchStudioOverride,
   });
 
+  /// Creates state for [StudioPage].
   @override
   State<StudioPage> createState() => _StudioPageState();
 }
@@ -138,13 +139,12 @@ class _StudioPageState extends State<StudioPage> {
         });
       },
       errorPrefix: 'Failed to load studio',
-      errorSnackBarMessage: 'Failed to load studio details.',
+      errorToastMessage: 'Failed to load studio details.',
     );
   }
 
   Future<void> _toggleFavourite() {
     return DetailPageHelpers.toggleFavourite<Studio>(
-      context: context,
       isMounted: () => mounted,
       current: _studio,
       isLoading: _isFavouriteLoading,

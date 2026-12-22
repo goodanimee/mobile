@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../api/ffi_core.dart';
 import '../../proto/api.pb.dart';
 import '../../services/app_settings_service.dart';
+import '../../services/floating_notification_service.dart';
 import '../../services/genre_service.dart';
 import '../../services/search_service.dart';
 import '../../services/user_service.dart';
@@ -21,13 +22,9 @@ import 'utils/search_sort_options.dart';
 import 'widgets/controls/active_dropdown.dart';
 import 'widgets/controls/search_sort_button.dart';
 import 'widgets/controls/search_top_bar.dart';
+import 'widgets/filters/search_filter_sheets.dart';
 import 'widgets/filters/search_filters_panel.dart';
-import 'widgets/filters/tri_state_filter_sheet.dart';
-import 'widgets/results/character_results_list.dart';
-import 'widgets/results/search_results_list.dart';
-import 'widgets/results/staff_results_list.dart';
-import 'widgets/results/studio_results_list.dart';
-import 'widgets/results/user_results_list.dart';
+import 'widgets/results/search_results_switch.dart';
 
 /// A page that allows users to search for media and filter results.
 class SearchPage extends StatefulWidget {
@@ -56,6 +53,7 @@ class SearchPage extends StatefulWidget {
     this.onSelectEntityUrl,
   });
 
+  /// Creates state for [SearchPage].
   @override
   State<SearchPage> createState() => _SearchPageState();
 }
@@ -340,7 +338,10 @@ class _SearchPageState extends State<SearchPage>
       _lastQueryText = '';
       _searchController.clear();
       _searchFocusNode.unfocus();
-      AppNavigation.showSnackBar('Invalid AniList link.');
+      AppNavigation.showToast(
+        'Invalid AniList link.',
+        tone: FloatingToastTone.error,
+      );
       return;
     }
 
@@ -351,7 +352,7 @@ class _SearchPageState extends State<SearchPage>
 
   void _onSearchInputChanged() {
     _debounceTimer?.cancel();
-    _debounceTimer = Timer(const Duration(milliseconds: 500), _performSearch);
+    _debounceTimer = Timer(kAnimSearchDebounce, _performSearch);
   }
 
   void _clearSearch() {
@@ -528,13 +529,7 @@ class _SearchPageState extends State<SearchPage>
   }
 
   void _toggleDropdown(ActiveDropdown type) {
-    setState(() {
-      if (_activeDropdown == type) {
-        _activeDropdown = null;
-      } else {
-        _activeDropdown = type;
-      }
-    });
+    setState(() => _activeDropdown = _activeDropdown == type ? null : type);
   }
 
   void _resetFilterFields() {
@@ -545,50 +540,14 @@ class _SearchPageState extends State<SearchPage>
     _staffResults.clear();
   }
 
-  void _resetAllFilters() {
-    setState(_resetFilterFields);
+  Future<void> _openFilterSheet(
+    Future<bool> Function(BuildContext, SearchFilterState) open,
+  ) async {
+    setState(() => _activeDropdown = null);
+    if (await open(context, _filterState) && mounted) setState(() {});
   }
 
-  Future<void> _showGenreBottomSheet() async {
-    setState(() {
-      _activeDropdown = null;
-    });
-
-    final result = await TriStateFilterSheet.showGenres(
-      context,
-      initialGenres: _filterState.genres,
-      allGenres: _visibleGenres,
-    );
-
-    if (result != null && mounted) {
-      setState(() {
-        _filterState.genres.clear();
-        _filterState.genres.addAll(result);
-      });
-    }
-  }
-
-  Future<void> _showTagBottomSheet() async {
-    setState(() {
-      _activeDropdown = null;
-    });
-
-    final result = await TriStateFilterSheet.showTags(
-      context,
-      initialTags: _filterState.tags,
-      initialMinPercentage: _filterState.minTagPercentage,
-      allTags: _visibleTags,
-    );
-
-    if (result != null && mounted) {
-      setState(() {
-        _filterState.tags.clear();
-        _filterState.tags.addAll(result.tags);
-        _filterState.minTagPercentage = result.minPercentage;
-      });
-    }
-  }
-
+  /// Builds the search page layout.
   @override
   Widget build(BuildContext context) {
     final double paddingVal = getResponsiveSize(context, 16.0);
@@ -653,8 +612,20 @@ class _SearchPageState extends State<SearchPage>
                                 });
                                 _performSearch();
                               },
-                              showGenreBottomSheet: _showGenreBottomSheet,
-                              showTagBottomSheet: _showTagBottomSheet,
+                              showGenreBottomSheet: () => _openFilterSheet(
+                                (ctx, state) => SearchFilterSheets.showGenres(
+                                  ctx,
+                                  filterState: state,
+                                  allGenres: _visibleGenres,
+                                ),
+                              ),
+                              showTagBottomSheet: () => _openFilterSheet(
+                                (ctx, state) => SearchFilterSheets.showTags(
+                                  ctx,
+                                  filterState: state,
+                                  allTags: _visibleTags,
+                                ),
+                              ),
                               showAllFilters: _showAllFilters,
                               onToggleFilters: () {
                                 if (_showAllFilters) {
@@ -670,7 +641,7 @@ class _SearchPageState extends State<SearchPage>
                                   _filtersController.forward();
                                 }
                               },
-                              onReset: _resetAllFilters,
+                              onReset: () => setState(_resetFilterFields),
                               onApply: _performSearch,
                             ),
                             const SizedBox(height: 16.0),
@@ -681,11 +652,23 @@ class _SearchPageState extends State<SearchPage>
                               child: const Divider(
                                 color: cardBorderColor,
                                 height: 1.0,
-                                thickness: 1.0,
                               ),
                             ),
                             const SizedBox(height: 16.0),
-                            _buildResultsList(),
+                            SearchResultsSwitch(
+                              searchType: _filterState.searchType,
+                              studioResults: _studioResults,
+                              characterResults: _characterResults,
+                              staffResults: _staffResults,
+                              userResults: _userResults,
+                              mediaResults: _mediaResults,
+                              isSearching: _isSearching,
+                              isSearchingMore: _isSearchingMore,
+                              searchError: _searchError,
+                              onRetry: _performSearch,
+                              viewerId: _viewerId,
+                              onSelectEntityUrl: widget.onSelectEntityUrl,
+                            ),
                           ],
                         ),
                       ),
@@ -712,58 +695,5 @@ class _SearchPageState extends State<SearchPage>
         ),
       ),
     );
-  }
-
-  Widget _buildResultsList() {
-    return switch (_filterState.searchType) {
-      'STUDIO' => StudioResultsList(
-        studioResults: _studioResults,
-        isSearching: _isSearching,
-        isSearchingMore: _isSearchingMore,
-        searchError: _searchError,
-        onRetry: _performSearch,
-        onSelectEntityUrl: widget.onSelectEntityUrl,
-      ),
-      'CHARACTER' => CharacterResultsList(
-        characterResults: _characterResults,
-        isSearching: _isSearching,
-        isSearchingMore: _isSearchingMore,
-        searchError: _searchError,
-        onRetry: _performSearch,
-        onSelectEntityUrl: widget.onSelectEntityUrl,
-      ),
-      'STAFF' => StaffResultsList(
-        staffResults: _staffResults,
-        isSearching: _isSearching,
-        isSearchingMore: _isSearchingMore,
-        searchError: _searchError,
-        onRetry: _performSearch,
-        onSelectEntityUrl: widget.onSelectEntityUrl,
-      ),
-      'USER' => UserResultsList(
-        userResults: _userResults,
-        isSearching: _isSearching,
-        isSearchingMore: _isSearchingMore,
-        searchError: _searchError,
-        onRetry: _performSearch,
-        viewerId: _viewerId,
-        onUserTap: widget.onSelectEntityUrl != null
-            ? (user) {
-                final slug = user.name.isNotEmpty
-                    ? Uri.encodeComponent(user.name)
-                    : '${user.id}';
-                widget.onSelectEntityUrl!('https://anilist.co/user/$slug');
-              }
-            : null,
-      ),
-      _ => SearchResultsList(
-        mediaResults: _mediaResults,
-        isSearching: _isSearching,
-        isSearchingMore: _isSearchingMore,
-        searchError: _searchError,
-        onRetry: _performSearch,
-        onSelectEntityUrl: widget.onSelectEntityUrl,
-      ),
-    };
   }
 }

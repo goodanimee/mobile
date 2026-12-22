@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'components/feedback/feedback.dart';
 import 'pages/home/page.dart';
 import 'services/app_settings_service.dart';
 import 'theme/theme.dart';
@@ -35,30 +36,29 @@ class MyApp extends StatelessWidget {
       title: 'GoodAnime',
       debugShowCheckedModeBanner: false,
       navigatorKey: AppNavigation.navigatorKey,
-      scaffoldMessengerKey: AppNavigation.scaffoldMessengerKey,
       theme: ThemeData(
         scaffoldBackgroundColor: bgColor,
         colorScheme: const ColorScheme.dark(surface: bgColor),
       ),
       builder: (context, child) {
         if (child == null) return const SizedBox.shrink();
+        final hostedChild = FloatingNotificationHost.builder(context, child);
         return ValueListenableBuilder<DisplaySize>(
           valueListenable: AppSettingsService.displaySize,
-          builder: (context, size, child) {
-            if (size == DisplaySize.normal) {
-              return child!;
-            }
+          builder: (context, size, innerChild) {
             final mediaQuery = MediaQuery.of(context);
             return MediaQuery(
-              data: mediaQuery.copyWith(
-                textScaler: TextScaler.linear(
-                  mediaQuery.textScaler.scale(1.0) * size.scaleFactor,
-                ),
-              ),
-              child: child!,
+              data: size == DisplaySize.normal
+                  ? mediaQuery
+                  : mediaQuery.copyWith(
+                      textScaler: TextScaler.linear(
+                        mediaQuery.textScaler.scale(1.0) * size.scaleFactor,
+                      ),
+                    ),
+              child: innerChild!,
             );
           },
-          child: child,
+          child: hostedChild,
         );
       },
       home: const HomePage(),

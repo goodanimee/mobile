@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../api/ffi_core.dart';
 import '../../services/app_settings_service.dart';
 import '../../services/character_service.dart';
+import '../../theme/theme.dart';
 import '../../utils/adult_content_filter.dart';
 import '../../utils/app_navigation.dart';
 import '../../utils/detail_page_helpers.dart';
@@ -36,6 +37,7 @@ class CharacterPage extends StatefulWidget {
     this.fetchCharacterOverride,
   });
 
+  /// Creates state for [CharacterPage].
   @override
   State<CharacterPage> createState() => _CharacterPageState();
 }
@@ -124,7 +126,7 @@ class _CharacterPageState extends State<CharacterPage> {
 
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: Colors.transparent,
+      backgroundColor: transparentColor,
       builder: (context) => CharacterLanguageSheet(
         languages: languages,
         selectedLanguage: _selectedLanguage,
@@ -203,7 +205,7 @@ class _CharacterPageState extends State<CharacterPage> {
         });
       },
       errorPrefix: 'Failed to load character details',
-      errorSnackBarMessage: 'Failed to load character details.',
+      errorToastMessage: 'Failed to load character details.',
     );
   }
 
@@ -261,7 +263,6 @@ class _CharacterPageState extends State<CharacterPage> {
     if (id == null) return;
 
     await DetailPageHelpers.toggleFavourite<Character>(
-      context: context,
       isMounted: () => mounted,
       current: _character,
       isLoading: _isFavouriteLoading,

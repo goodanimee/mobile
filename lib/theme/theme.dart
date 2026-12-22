@@ -204,9 +204,6 @@ const storySeeAllBorder = Color.fromRGBO(255, 255, 255, 0.16);
 /// Highlighted link text color
 final linkAccentColor = Color.lerp(paletteBlue, textPrimary, 0.35)!;
 
-/// Deep danger background color for error snackbars
-const dangerBgColor = Color(0xFFD50000);
-
 /// Active favourite heart icon color
 const favouriteActiveColor = Color(0xFFFF1744);
 
