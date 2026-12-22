@@ -2,11 +2,31 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:goodanime/models/user/user.dart';
 import 'package:goodanime/services/app_settings_service.dart';
 import 'package:goodanime/services/auth_service.dart';
 import 'package:goodanime/services/cache/cache.dart';
+import 'package:goodanime/services/viewer_options_sync.dart';
 import 'package:goodanime/utils/markdown/markdown.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+Viewer _viewer({
+  String titleLanguage = '',
+  String staffNameLanguage = '',
+  bool displayAdultContent = false,
+  bool includeAdultContentInSearch = false,
+  bool displayAdultActivities = false,
+}) => Viewer(
+  id: 1,
+  name: 'u',
+  avatarMedium: '',
+  createdAt: 0,
+  titleLanguage: titleLanguage,
+  staffNameLanguage: staffNameLanguage,
+  displayAdultContent: displayAdultContent,
+  includeAdultContentInSearch: includeAdultContentInSearch,
+  displayAdultActivities: displayAdultActivities,
+);
 
 void main() {
   setUp(() {
@@ -193,14 +213,14 @@ void main() {
         });
         await AppSettingsService.load();
 
-        await AppSettingsService.seedTitleLanguageFromViewer('NATIVE');
+        await seedViewerSettings(_viewer(titleLanguage: 'NATIVE'));
         expect(
           AppSettingsService.titleLanguage.value,
           equals(TitleLanguage.english),
         );
 
-        await AppSettingsService.seedTitleLanguageFromViewer(
-          'NATIVE',
+        await seedViewerSettings(
+          _viewer(titleLanguage: 'NATIVE'),
           fromFreshNetwork: true,
         );
         expect(
@@ -219,9 +239,7 @@ void main() {
     test(
       'seedTitleLanguageFromViewer seeds when no local preference exists',
       () async {
-        await AppSettingsService.seedTitleLanguageFromViewer(
-          'ENGLISH_STYLISED',
-        );
+        await seedViewerSettings(_viewer(titleLanguage: 'ENGLISH_STYLISED'));
         expect(
           AppSettingsService.titleLanguage.value,
           equals(TitleLanguage.english),
@@ -327,14 +345,14 @@ void main() {
         });
         await AppSettingsService.load();
 
-        await AppSettingsService.seedStaffNameLanguageFromViewer('NATIVE');
+        await seedViewerSettings(_viewer(staffNameLanguage: 'NATIVE'));
         expect(
           AppSettingsService.staffNameLanguage.value,
           equals(StaffNameLanguage.romajiWestern),
         );
 
-        await AppSettingsService.seedStaffNameLanguageFromViewer(
-          'NATIVE',
+        await seedViewerSettings(
+          _viewer(staffNameLanguage: 'NATIVE'),
           fromFreshNetwork: true,
         );
         expect(
@@ -353,7 +371,7 @@ void main() {
     test(
       'seedStaffNameLanguageFromViewer seeds when no local preference exists',
       () async {
-        await AppSettingsService.seedStaffNameLanguageFromViewer('ROMAJI');
+        await seedViewerSettings(_viewer(staffNameLanguage: 'ROMAJI'));
         expect(
           AppSettingsService.staffNameLanguage.value,
           equals(StaffNameLanguage.romaji),
@@ -435,11 +453,11 @@ void main() {
         });
         await AppSettingsService.load();
 
-        await AppSettingsService.seedDisplayAdultContentFromViewer(true);
+        await seedViewerSettings(_viewer(displayAdultContent: true));
         expect(AppSettingsService.displayAdultContent.value, isFalse);
 
-        await AppSettingsService.seedDisplayAdultContentFromViewer(
-          true,
+        await seedViewerSettings(
+          _viewer(displayAdultContent: true),
           fromFreshNetwork: true,
         );
         expect(AppSettingsService.displayAdultContent.value, isTrue);
@@ -455,7 +473,7 @@ void main() {
     test(
       'seedDisplayAdultContentFromViewer seeds when no local preference exists',
       () async {
-        await AppSettingsService.seedDisplayAdultContentFromViewer(true);
+        await seedViewerSettings(_viewer(displayAdultContent: true));
         expect(AppSettingsService.displayAdultContent.value, isTrue);
 
         final prefs = await SharedPreferences.getInstance();
@@ -518,19 +536,20 @@ void main() {
         });
         await AppSettingsService.load();
 
-        await AppSettingsService.seedIncludeAdultContentInSearchFromViewer(
-          true,
+        await seedViewerSettings(
+          _viewer(
+            includeAdultContentInSearch: true,
+            displayAdultActivities: true,
+          ),
         );
-        await AppSettingsService.seedDisplayAdultActivitiesFromViewer(true);
         expect(AppSettingsService.includeAdultContentInSearch.value, isFalse);
         expect(AppSettingsService.displayAdultActivities.value, isFalse);
 
-        await AppSettingsService.seedIncludeAdultContentInSearchFromViewer(
-          true,
-          fromFreshNetwork: true,
-        );
-        await AppSettingsService.seedDisplayAdultActivitiesFromViewer(
-          true,
+        await seedViewerSettings(
+          _viewer(
+            includeAdultContentInSearch: true,
+            displayAdultActivities: true,
+          ),
           fromFreshNetwork: true,
         );
         expect(AppSettingsService.includeAdultContentInSearch.value, isTrue);

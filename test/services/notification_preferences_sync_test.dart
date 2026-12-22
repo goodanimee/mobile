@@ -156,9 +156,15 @@ void main() {
       );
       expect(AppSettingsService.notificationPreferences.value.enabledCount, 19);
 
-      await AppSettingsService.seedNotificationPreferencesFromViewer(
-        airingNotifications: true,
-        options: {'FOLLOWING': true, 'THREAD_LIKE': true},
+      await seedViewerSettings(
+        const Viewer(
+          id: 1,
+          name: 'u',
+          avatarMedium: '',
+          createdAt: 0,
+          airingNotifications: true,
+          notificationOptions: {'FOLLOWING': true, 'THREAD_LIKE': true},
+        ),
       );
       expect(
         AppSettingsService.notificationPreferences.value.airingNotifications,
@@ -169,8 +175,8 @@ void main() {
         isFalse,
       );
 
-      await AppSettingsService.seedNotificationPreferencesFromViewer(
-        options: const {},
+      await seedViewerSettings(
+        const Viewer(id: 1, name: 'u', avatarMedium: '', createdAt: 0),
         fromFreshNetwork: true,
       );
       expect(
@@ -182,9 +188,15 @@ void main() {
         isFalse,
       );
 
-      await AppSettingsService.seedNotificationPreferencesFromViewer(
-        airingNotifications: true,
-        options: {'FOLLOWING': true},
+      await seedViewerSettings(
+        const Viewer(
+          id: 1,
+          name: 'u',
+          avatarMedium: '',
+          createdAt: 0,
+          airingNotifications: true,
+          notificationOptions: {'FOLLOWING': true},
+        ),
         fromFreshNetwork: true,
       );
       expect(
@@ -203,8 +215,14 @@ void main() {
         await AppSettingsService.load();
         final prefs = await SharedPreferences.getInstance();
 
-        await AppSettingsService.seedNotificationPreferencesFromViewer(
-          options: const {'AIRING': false, 'UNKNOWN_TYPE': false},
+        await seedViewerSettings(
+          const Viewer(
+            id: 1,
+            name: 'u',
+            avatarMedium: '',
+            createdAt: 0,
+            notificationOptions: {'AIRING': false, 'UNKNOWN_TYPE': false},
+          ),
         );
         expect(
           prefs.containsKey(AppSettingsService.notificationOptionsPrefKey),
@@ -221,8 +239,14 @@ void main() {
         );
         await AppSettingsService.setNotificationPreferences(custom);
 
-        await AppSettingsService.seedNotificationPreferencesFromViewer(
-          options: const {'AIRING': false, 'UNKNOWN_TYPE': false},
+        await seedViewerSettings(
+          const Viewer(
+            id: 1,
+            name: 'u',
+            avatarMedium: '',
+            createdAt: 0,
+            notificationOptions: {'AIRING': false, 'UNKNOWN_TYPE': false},
+          ),
           fromFreshNetwork: true,
         );
         expect(

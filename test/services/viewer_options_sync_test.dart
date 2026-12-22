@@ -10,6 +10,7 @@ import 'package:goodanime/proto/viewer.pb.dart' as pb_viewer;
 import 'package:goodanime/services/app_settings_service.dart';
 import 'package:goodanime/services/cache/cache.dart';
 import 'package:goodanime/services/user_service.dart';
+import 'package:goodanime/services/viewer_options_sync.dart';
 import 'package:goodanime/utils/app_navigation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -124,8 +125,14 @@ void main() {
       expect(AccountPrivacy.fromAnilistValue('UNKNOWN'), isNull);
 
       for (final privacy in AccountPrivacy.values) {
-        await AppSettingsService.seedAccountPrivacyFromViewer(
-          privacy.anilistValue,
+        await seedViewerSettings(
+          Viewer(
+            id: 1,
+            name: 'u',
+            avatarMedium: '',
+            createdAt: 0,
+            privacy: privacy.anilistValue,
+          ),
           fromFreshNetwork: true,
         );
         expect(AppSettingsService.accountPrivacy.value, privacy);
@@ -135,8 +142,14 @@ void main() {
     testWidgets('SettingsPage displays live Account Privacy label', (
       tester,
     ) async {
-      await AppSettingsService.seedAccountPrivacyFromViewer(
-        'SEMI_PUBLIC',
+      await seedViewerSettings(
+        const Viewer(
+          id: 1,
+          name: 'u',
+          avatarMedium: '',
+          createdAt: 0,
+          privacy: 'SEMI_PUBLIC',
+        ),
         fromFreshNetwork: true,
       );
       await tester.pumpWidget(buildSettingsApp());
@@ -196,14 +209,26 @@ void main() {
           const Duration(hours: -5);
       await AppSettingsService.setTimezone('device');
 
-      await AppSettingsService.seedTimezoneFromViewer(
-        '-05:00',
+      await seedViewerSettings(
+        const Viewer(
+          id: 1,
+          name: 'u',
+          avatarMedium: '',
+          createdAt: 0,
+          timezone: '-05:00',
+        ),
         fromFreshNetwork: true,
       );
       expect(AppSettingsService.timezone.value, 'device');
 
-      await AppSettingsService.seedTimezoneFromViewer(
-        '09:00',
+      await seedViewerSettings(
+        const Viewer(
+          id: 1,
+          name: 'u',
+          avatarMedium: '',
+          createdAt: 0,
+          timezone: '09:00',
+        ),
         fromFreshNetwork: true,
       );
       expect(AppSettingsService.timezone.value, '+09:00');
@@ -236,8 +261,14 @@ void main() {
           );
 
           await AppSettingsService.setTimezone('+09:00');
-          await AppSettingsService.seedTimezoneFromViewer(
-            invalid,
+          await seedViewerSettings(
+            Viewer(
+              id: 1,
+              name: 'u',
+              avatarMedium: '',
+              createdAt: 0,
+              timezone: invalid,
+            ),
             fromFreshNetwork: true,
           );
           expect(AppSettingsService.timezone.value, '+09:00');

@@ -10,6 +10,7 @@ import 'package:goodanime/services/app_settings_service.dart';
 import 'package:goodanime/services/cache/cache.dart';
 import 'package:goodanime/services/update_service.dart';
 import 'package:goodanime/services/user_service.dart';
+import 'package:goodanime/services/viewer_options_sync.dart';
 import 'package:goodanime/utils/app_navigation.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -107,13 +108,13 @@ void main() {
           isTrue,
         );
 
-        await AppSettingsService.seedRestrictMessagesToFollowingFromViewer(
-          false,
+        await seedViewerSettings(
+          const Viewer(id: 1, name: 'u', avatarMedium: '', createdAt: 0),
         );
         expect(AppSettingsService.restrictMessagesToFollowing.value, isTrue);
 
-        await AppSettingsService.seedRestrictMessagesToFollowingFromViewer(
-          false,
+        await seedViewerSettings(
+          const Viewer(id: 1, name: 'u', avatarMedium: '', createdAt: 0),
           fromFreshNetwork: true,
         );
         expect(AppSettingsService.restrictMessagesToFollowing.value, isFalse);

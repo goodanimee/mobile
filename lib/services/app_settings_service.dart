@@ -322,39 +322,11 @@ class AppSettingsService {
     await prefs.setString(titleLanguagePrefKey, language.anilistValue);
   }
 
-  /// Seeds [titleLanguage] from viewer options without overwriting local prefs on cache reads.
-  static Future<void> seedTitleLanguageFromViewer(
-    String? raw, {
-    bool fromFreshNetwork = false,
-  }) async {
-    final parsed = TitleLanguage.fromAnilistValue(raw);
-    if (parsed == null) return;
-    final prefs = await SharedPreferences.getInstance();
-    if (!fromFreshNetwork && prefs.containsKey(titleLanguagePrefKey)) return;
-    titleLanguage.value = parsed;
-    await prefs.setString(titleLanguagePrefKey, parsed.anilistValue);
-  }
-
   /// Updates the active staff and character name language and persists it to [SharedPreferences].
   static Future<void> setStaffNameLanguage(StaffNameLanguage language) async {
     staffNameLanguage.value = language;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(staffNameLanguagePrefKey, language.anilistValue);
-  }
-
-  /// Seeds [staffNameLanguage] from viewer options without overwriting local prefs on cache reads.
-  static Future<void> seedStaffNameLanguageFromViewer(
-    String? raw, {
-    bool fromFreshNetwork = false,
-  }) async {
-    final parsed = StaffNameLanguage.fromAnilistValue(raw);
-    if (parsed == null) return;
-    final prefs = await SharedPreferences.getInstance();
-    if (!fromFreshNetwork && prefs.containsKey(staffNameLanguagePrefKey)) {
-      return;
-    }
-    staffNameLanguage.value = parsed;
-    await prefs.setString(staffNameLanguagePrefKey, parsed.anilistValue);
   }
 
   static Future<void> _setBoolSetting(
@@ -367,34 +339,9 @@ class AppSettingsService {
     await prefs.setBool(prefKey, enabled);
   }
 
-  static Future<void> _seedBoolSettingFromViewer(
-    ValueNotifier<bool> notifier,
-    String prefKey,
-    bool enabled, {
-    required bool fromFreshNetwork,
-  }) async {
-    final prefs = await SharedPreferences.getInstance();
-    if (!fromFreshNetwork && prefs.containsKey(prefKey)) {
-      return;
-    }
-    notifier.value = enabled;
-    await prefs.setBool(prefKey, enabled);
-  }
-
   /// Updates whether 18+ adult content is displayed and persists it to [SharedPreferences].
   static Future<void> setDisplayAdultContent(bool enabled) =>
       _setBoolSetting(displayAdultContent, displayAdultContentPrefKey, enabled);
-
-  /// Seeds [displayAdultContent] from viewer options without overwriting local prefs on cache reads.
-  static Future<void> seedDisplayAdultContentFromViewer(
-    bool enabled, {
-    bool fromFreshNetwork = false,
-  }) => _seedBoolSettingFromViewer(
-    displayAdultContent,
-    displayAdultContentPrefKey,
-    enabled,
-    fromFreshNetwork: fromFreshNetwork,
-  );
 
   /// Updates whether 18+ content is included in search by default and persists it to [SharedPreferences].
   static Future<void> setIncludeAdultContentInSearch(bool enabled) =>
@@ -404,17 +351,6 @@ class AppSettingsService {
         enabled,
       );
 
-  /// Seeds [includeAdultContentInSearch] from viewer options without overwriting local prefs on cache reads.
-  static Future<void> seedIncludeAdultContentInSearchFromViewer(
-    bool enabled, {
-    bool fromFreshNetwork = false,
-  }) => _seedBoolSettingFromViewer(
-    includeAdultContentInSearch,
-    includeAdultContentInSearchPrefKey,
-    enabled,
-    fromFreshNetwork: fromFreshNetwork,
-  );
-
   /// Updates whether others' 18+ activities are displayed and persists it to [SharedPreferences].
   static Future<void> setDisplayAdultActivities(bool enabled) =>
       _setBoolSetting(
@@ -422,17 +358,6 @@ class AppSettingsService {
         displayAdultActivitiesPrefKey,
         enabled,
       );
-
-  /// Seeds [displayAdultActivities] from viewer options without overwriting local prefs on cache reads.
-  static Future<void> seedDisplayAdultActivitiesFromViewer(
-    bool enabled, {
-    bool fromFreshNetwork = false,
-  }) => _seedBoolSettingFromViewer(
-    displayAdultActivities,
-    displayAdultActivitiesPrefKey,
-    enabled,
-    fromFreshNetwork: fromFreshNetwork,
-  );
 
   /// Updates whether 18+ content is included in Discover and Top Charts and persists it to [SharedPreferences].
   static Future<void> setIncludeAdultContentInDiscover(bool enabled) =>
@@ -450,32 +375,6 @@ class AppSettingsService {
         enabled,
       );
 
-  /// Seeds [restrictMessagesToFollowing] from viewer options without overwriting local prefs on cache reads.
-  static Future<void> seedRestrictMessagesToFollowingFromViewer(
-    bool enabled, {
-    bool fromFreshNetwork = false,
-  }) => _seedBoolSettingFromViewer(
-    restrictMessagesToFollowing,
-    restrictMessagesToFollowingPrefKey,
-    enabled,
-    fromFreshNetwork: fromFreshNetwork,
-  );
-
-  /// Seeds [accountPrivacy] from viewer data without overwriting local prefs on cache reads.
-  static Future<void> seedAccountPrivacyFromViewer(
-    String? raw, {
-    bool fromFreshNetwork = false,
-  }) async {
-    final parsed = AccountPrivacy.fromAnilistValue(raw);
-    if (parsed == null) return;
-    final prefs = await SharedPreferences.getInstance();
-    if (!fromFreshNetwork && prefs.containsKey(accountPrivacyPrefKey)) {
-      return;
-    }
-    accountPrivacy.value = parsed;
-    await prefs.setString(accountPrivacyPrefKey, parsed.anilistValue);
-  }
-
   /// Updates the active timezone preference and persists it to [SharedPreferences].
   static Future<void> setTimezone(String value) async {
     final normalized = value == deviceTimezoneValue
@@ -483,27 +382,6 @@ class AppSettingsService {
         : (normalizeTimezoneFromAnilist(value) ?? deviceTimezoneValue);
     timezone.value = normalized;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(timezonePrefKey, normalized);
-  }
-
-  /// Seeds [timezone] from viewer options while preserving `'device'` when matching the device offset.
-  static Future<void> seedTimezoneFromViewer(
-    String? raw, {
-    bool fromFreshNetwork = false,
-  }) async {
-    final normalized = normalizeTimezoneFromAnilist(raw);
-    if (normalized == null) return;
-    final prefs = await SharedPreferences.getInstance();
-    final stored = prefs.getString(timezonePrefKey);
-    if (!fromFreshNetwork && stored != null) {
-      return;
-    }
-    final isDeviceStored = stored == deviceTimezoneValue;
-    if (isDeviceStored && normalized == formatDeviceTimezoneOptionValue()) {
-      timezone.value = deviceTimezoneValue;
-      return;
-    }
-    timezone.value = normalized;
     await prefs.setString(timezonePrefKey, normalized);
   }
 
@@ -515,21 +393,6 @@ class AppSettingsService {
         : normalizeActivityMergeTimeFromMinutes(int.tryParse(trimmed) ?? 0);
     activityMergeTime.value = normalized;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(activityMergeTimePrefKey, normalized);
-  }
-
-  /// Seeds [activityMergeTime] from viewer options without overwriting local prefs on cache reads.
-  static Future<void> seedActivityMergeTimeFromViewer(
-    int? minutes, {
-    bool fromFreshNetwork = false,
-  }) async {
-    if (minutes == null) return;
-    final prefs = await SharedPreferences.getInstance();
-    if (!fromFreshNetwork && prefs.containsKey(activityMergeTimePrefKey)) {
-      return;
-    }
-    final normalized = normalizeActivityMergeTimeFromMinutes(minutes);
-    activityMergeTime.value = normalized;
     await prefs.setString(activityMergeTimePrefKey, normalized);
   }
 
@@ -569,44 +432,6 @@ class AppSettingsService {
       notificationOptionsPrefKey,
       NotificationPreferencesState.encodeOptionsJson(normalized.options),
     );
-  }
-
-  /// Seeds [notificationPreferences] from viewer options without overwriting local prefs on cache reads.
-  static Future<void> seedNotificationPreferencesFromViewer({
-    bool? airingNotifications,
-    Map<String, bool>? options,
-    bool fromFreshNetwork = false,
-  }) async {
-    final prefs = await SharedPreferences.getInstance();
-    final current = notificationPreferences.value;
-    var nextAiring = current.airingNotifications;
-    var nextOptions = current.options;
-    var updated = false;
-
-    if (airingNotifications != null &&
-        (fromFreshNetwork || !prefs.containsKey(airingNotificationsPrefKey))) {
-      nextAiring = airingNotifications;
-      await prefs.setBool(airingNotificationsPrefKey, nextAiring);
-      updated = true;
-    }
-    final hasKnownOptions =
-        options != null &&
-        options.keys.any(NotificationPreferencesState.knownTypes.contains);
-    if (hasKnownOptions &&
-        (fromFreshNetwork || !prefs.containsKey(notificationOptionsPrefKey))) {
-      nextOptions = NotificationPreferencesState.normalizeOptions(options);
-      await prefs.setString(
-        notificationOptionsPrefKey,
-        NotificationPreferencesState.encodeOptionsJson(nextOptions),
-      );
-      updated = true;
-    }
-    if (updated) {
-      notificationPreferences.value = NotificationPreferencesState(
-        airingNotifications: nextAiring,
-        options: nextOptions,
-      );
-    }
   }
 
   /// Optional test override for clearing the disk image cache.

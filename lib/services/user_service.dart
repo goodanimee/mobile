@@ -13,6 +13,7 @@ import '../proto/viewer.pb.dart' as pb_viewer;
 import 'app_settings_service.dart';
 import 'auth_service.dart';
 import 'cache/cache.dart';
+import 'notification_service.dart';
 import 'profile_cache_helpers.dart';
 import 'user_activity_cache_helpers.dart';
 import 'viewer_options_sync.dart';
@@ -134,6 +135,7 @@ class UserService {
 
   /// Retrieves the viewer profile from [CacheStore] or network with SWR.
   static Future<Viewer?> getViewer({bool forceRefresh = false}) async {
+    final epoch = CacheStore.instance.clearEpoch;
     if (!forceRefresh) {
       final cached = await CacheStore.instance.readProto(
         CacheNamespace.viewer,
@@ -142,7 +144,15 @@ class UserService {
       );
       if (cached != null) {
         final viewer = Viewer.fromProto(cached.value);
-        seedViewerSettings(viewer);
+        if (CacheStore.instance.clearEpoch == epoch) {
+          NotificationService.seedUnreadCount(viewer.unreadNotificationCount);
+        }
+        unawaited(
+          seedViewerSettings(
+            viewer,
+            expectedEpoch: epoch,
+          ).then((_) {}, onError: (_) {}),
+        );
         if (!cached.isFresh && RateLimitGuard.canRunBackgroundRefresh()) {
           unawaited(_fetchAndCacheViewer().then((_) {}, onError: (_) {}));
         }
@@ -160,9 +170,19 @@ class UserService {
       );
       if (stale != null) {
         final viewer = Viewer.fromProto(stale.value);
-        seedViewerSettings(viewer);
+        if (CacheStore.instance.clearEpoch == epoch) {
+          NotificationService.seedUnreadCount(viewer.unreadNotificationCount);
+        }
+        unawaited(
+          seedViewerSettings(
+            viewer,
+            expectedEpoch: epoch,
+          ).then((_) {}, onError: (_) {}),
+        );
         return viewer;
       }
+      rethrow;
+    } on AuthExpiredException {
       rethrow;
     } catch (_) {
       final stale = await CacheStore.instance.readProto(
@@ -172,35 +192,61 @@ class UserService {
       );
       if (stale != null) {
         final viewer = Viewer.fromProto(stale.value);
-        seedViewerSettings(viewer);
+        if (CacheStore.instance.clearEpoch == epoch) {
+          NotificationService.seedUnreadCount(viewer.unreadNotificationCount);
+        }
+        unawaited(
+          seedViewerSettings(
+            viewer,
+            expectedEpoch: epoch,
+          ).then((_) {}, onError: (_) {}),
+        );
         return viewer;
       }
       return null;
     }
   }
 
-  static Future<Viewer> _fetchAndCacheViewer() {
-    return CacheStore.instance.singleflight('viewer:v1', () async {
-      final epoch = CacheStore.instance.clearEpoch;
-      final String token;
-      final Viewer viewer;
-      if (fetchViewerOverride != null) {
-        token = await AuthService.getRawToken() ?? '';
-        viewer = await fetchViewerOverride!(token);
-      } else {
-        token = await AuthService.getValidToken();
-        viewer = await UserApi.fetchViewer(token);
-      }
-      await CacheStore.instance.writeProto(
-        CacheNamespace.viewer,
-        _viewerCacheKey,
-        viewer.toProto(),
-        expectedEpoch: epoch,
-      );
-      if (CacheStore.instance.clearEpoch != epoch) return viewer;
-      seedViewerSettings(viewer, fromFreshNetwork: true);
-      return viewer;
-    });
+  /// Fetches fresh viewer data from AniList and updates local AniList-synced settings.
+  static Future<Viewer?> refreshViewerSettings({
+    bool Function()? shouldApply,
+  }) => _fetchAndCacheViewer(shouldApply: shouldApply);
+
+  static Future<Viewer?> _fetchAndCacheViewer({
+    bool Function()? shouldApply,
+  }) async {
+    final fetched = await CacheStore.instance.singleflight(
+      'viewer:v1',
+      () async {
+        final epoch = CacheStore.instance.clearEpoch;
+        final String token;
+        final Viewer viewer;
+        if (fetchViewerOverride != null) {
+          token = await AuthService.getRawToken() ?? '';
+          viewer = await fetchViewerOverride!(token);
+        } else {
+          token = await AuthService.getValidToken();
+          viewer = await UserApi.fetchViewer(token);
+        }
+        if (CacheStore.instance.clearEpoch != epoch) return null;
+        await CacheStore.instance.writeProto(
+          CacheNamespace.viewer,
+          _viewerCacheKey,
+          viewer.toProto(),
+          expectedEpoch: epoch,
+        );
+        if (CacheStore.instance.clearEpoch != epoch) return null;
+        return (viewer: viewer, epoch: epoch);
+      },
+    );
+    if (fetched == null) return null;
+    final applied = await seedViewerSettings(
+      fetched.viewer,
+      fromFreshNetwork: true,
+      expectedEpoch: fetched.epoch,
+      shouldApply: shouldApply,
+    );
+    return applied ? fetched.viewer : null;
   }
 
   static Future<UpdateUserOptionsResponse> _callUpdateUserOptions({
