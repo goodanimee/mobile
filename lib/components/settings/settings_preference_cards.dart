@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../api/ffi_core.dart';
 import '../../services/app_settings_service.dart';
+import '../../services/auth_service.dart';
 import '../../services/user_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_navigation.dart';
@@ -124,6 +125,29 @@ class StaffNameLanguageSettingsCard extends StatelessWidget {
   }
 }
 
+/// Refreshes AniList-synced viewer settings and displays feedback via [AppNavigation].
+Future<bool> refreshAnilistSettingsWithFeedback({
+  bool Function()? shouldApply,
+}) async {
+  try {
+    final viewer = await UserService.refreshViewerSettings(
+      shouldApply: shouldApply,
+    );
+    if (viewer == null) return false;
+    AppNavigation.showSnackBar('Settings refreshed from AniList');
+    return true;
+  } on RateLimitException {
+    AppNavigation.showRateLimitToast();
+    return false;
+  } on AuthExpiredException {
+    AppNavigation.showSnackBar('Session expired. Please sign in again.');
+    return false;
+  } catch (_) {
+    AppNavigation.showSnackBar('Could not refresh settings from AniList.');
+    return false;
+  }
+}
+
 /// Captures initial AniList-synced settings to batch-sync only changed values.
 class AnilistSettingsSyncSnapshot {
   final TitleLanguage _initialTitleLanguage;
@@ -135,8 +159,9 @@ class AnilistSettingsSyncSnapshot {
   final String _initialTimezone;
   final String _initialActivityMergeTime;
   final NotificationPreferencesState _initialNotificationPreferences;
+  Future<bool>? _inFlightSync;
 
-  const AnilistSettingsSyncSnapshot._({
+  AnilistSettingsSyncSnapshot._({
     required TitleLanguage titleLanguage,
     required StaffNameLanguage staffNameLanguage,
     required bool displayAdultContent,
@@ -173,8 +198,22 @@ class AnilistSettingsSyncSnapshot {
     );
   }
 
-  /// Syncs any settings that changed since capture to AniList.
-  Future<void> syncIfChanged() async {
+  ({
+    TitleLanguage? titleLanguage,
+    StaffNameLanguage? staffNameLanguage,
+    bool? displayAdultContent,
+    bool? includeAdultContentInSearch,
+    bool? displayAdultActivities,
+    bool? restrictMessagesToFollowing,
+    bool timezoneChanged,
+    String? timezone,
+    bool activityMergeTimeChanged,
+    int? activityMergeTime,
+    bool? airingNotifications,
+    Map<String, bool>? notificationOptions,
+    NotificationPreferencesState currentNotif,
+  })
+  _computeDiff() {
     final currentTitle = AppSettingsService.titleLanguage.value;
     final currentStaff = AppSettingsService.staffNameLanguage.value;
     final currentAdult = AppSettingsService.displayAdultContent.value;
@@ -188,110 +227,144 @@ class AnilistSettingsSyncSnapshot {
     final currentActivityMergeTime = AppSettingsService.activityMergeTime.value;
     final currentNotif = AppSettingsService.notificationPreferences.value;
 
-    final changedTitle = currentTitle != _initialTitleLanguage
-        ? currentTitle
-        : null;
-    final changedStaff = currentStaff != _initialStaffNameLanguage
-        ? currentStaff
-        : null;
-    final changedAdult = currentAdult != _initialDisplayAdultContent
-        ? currentAdult
-        : null;
-    final changedAdultSearch =
-        currentAdultSearch != _initialIncludeAdultContentInSearch
-        ? currentAdultSearch
-        : null;
-    final changedAdultActivities =
-        currentAdultActivities != _initialDisplayAdultActivities
-        ? currentAdultActivities
-        : null;
-    final changedRestrictMessages =
-        currentRestrictMessages != _initialRestrictMessagesToFollowing
-        ? currentRestrictMessages
-        : null;
     final timezoneChanged = currentTimezone != _initialTimezone;
-    final changedTimezone = timezoneChanged
-        ? AppSettingsService.timezoneToAnilistValue(currentTimezone)
-        : null;
     final activityMergeTimeChanged =
         currentActivityMergeTime != _initialActivityMergeTime;
-    final changedActivityMergeTime = activityMergeTimeChanged
-        ? AppSettingsService.activityMergeTimeToAnilistMinutes(
-            currentActivityMergeTime,
-          )
-        : null;
-    final changedAiring =
-        currentNotif.airingNotifications !=
-            _initialNotificationPreferences.airingNotifications
-        ? currentNotif.airingNotifications
-        : null;
-    final changedNotifOptions =
-        !NotificationPreferencesState.optionsEqual(
-          currentNotif.options,
-          _initialNotificationPreferences.options,
-        )
-        ? currentNotif.options
-        : null;
 
-    if (changedTitle == null &&
-        changedStaff == null &&
-        changedAdult == null &&
-        changedAdultSearch == null &&
-        changedAdultActivities == null &&
-        changedRestrictMessages == null &&
-        changedTimezone == null &&
-        changedActivityMergeTime == null &&
-        changedAiring == null &&
-        changedNotifOptions == null) {
-      return;
+    return (
+      titleLanguage: currentTitle != _initialTitleLanguage
+          ? currentTitle
+          : null,
+      staffNameLanguage: currentStaff != _initialStaffNameLanguage
+          ? currentStaff
+          : null,
+      displayAdultContent: currentAdult != _initialDisplayAdultContent
+          ? currentAdult
+          : null,
+      includeAdultContentInSearch:
+          currentAdultSearch != _initialIncludeAdultContentInSearch
+          ? currentAdultSearch
+          : null,
+      displayAdultActivities:
+          currentAdultActivities != _initialDisplayAdultActivities
+          ? currentAdultActivities
+          : null,
+      restrictMessagesToFollowing:
+          currentRestrictMessages != _initialRestrictMessagesToFollowing
+          ? currentRestrictMessages
+          : null,
+      timezoneChanged: timezoneChanged,
+      timezone: timezoneChanged
+          ? AppSettingsService.timezoneToAnilistValue(currentTimezone)
+          : null,
+      activityMergeTimeChanged: activityMergeTimeChanged,
+      activityMergeTime: activityMergeTimeChanged
+          ? AppSettingsService.activityMergeTimeToAnilistMinutes(
+              currentActivityMergeTime,
+            )
+          : null,
+      airingNotifications:
+          currentNotif.airingNotifications !=
+              _initialNotificationPreferences.airingNotifications
+          ? currentNotif.airingNotifications
+          : null,
+      notificationOptions:
+          !NotificationPreferencesState.optionsEqual(
+            currentNotif.options,
+            _initialNotificationPreferences.options,
+          )
+          ? currentNotif.options
+          : null,
+      currentNotif: currentNotif,
+    );
+  }
+
+  /// Whether any AniList-synced setting differs from the captured baseline.
+  bool get hasChanges {
+    final diff = _computeDiff();
+    return diff.titleLanguage != null ||
+        diff.staffNameLanguage != null ||
+        diff.displayAdultContent != null ||
+        diff.includeAdultContentInSearch != null ||
+        diff.displayAdultActivities != null ||
+        diff.restrictMessagesToFollowing != null ||
+        diff.timezone != null ||
+        diff.activityMergeTime != null ||
+        diff.airingNotifications != null ||
+        diff.notificationOptions != null;
+  }
+
+  /// Syncs any settings that changed since capture to AniList.
+  Future<bool> syncIfChanged() {
+    final inFlight = _inFlightSync;
+    if (inFlight != null) return inFlight;
+    final next = _performSync().whenComplete(() => _inFlightSync = null);
+    _inFlightSync = next;
+    return next;
+  }
+
+  Future<bool> _performSync() async {
+    final diff = _computeDiff();
+    if (diff.titleLanguage == null &&
+        diff.staffNameLanguage == null &&
+        diff.displayAdultContent == null &&
+        diff.includeAdultContentInSearch == null &&
+        diff.displayAdultActivities == null &&
+        diff.restrictMessagesToFollowing == null &&
+        diff.timezone == null &&
+        diff.activityMergeTime == null &&
+        diff.airingNotifications == null &&
+        diff.notificationOptions == null) {
+      return true;
     }
 
     Future<void> rollback() async {
-      if (changedTitle != null) {
+      if (diff.titleLanguage != null) {
         await AppSettingsService.setTitleLanguage(_initialTitleLanguage);
       }
-      if (changedStaff != null) {
+      if (diff.staffNameLanguage != null) {
         await AppSettingsService.setStaffNameLanguage(
           _initialStaffNameLanguage,
         );
       }
-      if (changedAdult != null) {
+      if (diff.displayAdultContent != null) {
         await AppSettingsService.setDisplayAdultContent(
           _initialDisplayAdultContent,
         );
       }
-      if (changedAdultSearch != null) {
+      if (diff.includeAdultContentInSearch != null) {
         await AppSettingsService.setIncludeAdultContentInSearch(
           _initialIncludeAdultContentInSearch,
         );
       }
-      if (changedAdultActivities != null) {
+      if (diff.displayAdultActivities != null) {
         await AppSettingsService.setDisplayAdultActivities(
           _initialDisplayAdultActivities,
         );
       }
-      if (changedRestrictMessages != null) {
+      if (diff.restrictMessagesToFollowing != null) {
         await AppSettingsService.setRestrictMessagesToFollowing(
           _initialRestrictMessagesToFollowing,
         );
       }
-      if (timezoneChanged) {
+      if (diff.timezoneChanged) {
         await AppSettingsService.setTimezone(_initialTimezone);
       }
-      if (activityMergeTimeChanged) {
+      if (diff.activityMergeTimeChanged) {
         await AppSettingsService.setActivityMergeTime(
           _initialActivityMergeTime,
         );
       }
-      if (changedAiring != null || changedNotifOptions != null) {
+      if (diff.airingNotifications != null ||
+          diff.notificationOptions != null) {
         await AppSettingsService.setNotificationPreferences(
           NotificationPreferencesState(
-            airingNotifications: changedAiring != null
+            airingNotifications: diff.airingNotifications != null
                 ? _initialNotificationPreferences.airingNotifications
-                : currentNotif.airingNotifications,
-            options: changedNotifOptions != null
+                : diff.currentNotif.airingNotifications,
+            options: diff.notificationOptions != null
                 ? _initialNotificationPreferences.options
-                : currentNotif.options,
+                : diff.currentNotif.options,
           ),
         );
       }
@@ -299,22 +372,25 @@ class AnilistSettingsSyncSnapshot {
 
     try {
       await UserService.updateUserOptions(
-        titleLanguage: changedTitle,
-        staffNameLanguage: changedStaff,
-        displayAdultContent: changedAdult,
-        includeAdultContentInSearch: changedAdultSearch,
-        displayAdultActivities: changedAdultActivities,
-        restrictMessagesToFollowing: changedRestrictMessages,
-        timezone: changedTimezone,
-        activityMergeTime: changedActivityMergeTime,
-        airingNotifications: changedAiring,
-        notificationOptions: changedNotifOptions,
+        titleLanguage: diff.titleLanguage,
+        staffNameLanguage: diff.staffNameLanguage,
+        displayAdultContent: diff.displayAdultContent,
+        includeAdultContentInSearch: diff.includeAdultContentInSearch,
+        displayAdultActivities: diff.displayAdultActivities,
+        restrictMessagesToFollowing: diff.restrictMessagesToFollowing,
+        timezone: diff.timezone,
+        activityMergeTime: diff.activityMergeTime,
+        airingNotifications: diff.airingNotifications,
+        notificationOptions: diff.notificationOptions,
       );
+      return true;
     } on RateLimitException {
       await rollback();
       AppNavigation.showRateLimitToast();
+      return false;
     } catch (_) {
       await rollback();
+      return false;
     }
   }
 }

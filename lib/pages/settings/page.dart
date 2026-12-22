@@ -33,9 +33,10 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
-  late final AnilistSettingsSyncSnapshot _syncSnapshot;
+  late AnilistSettingsSyncSnapshot _syncSnapshot;
 
   bool _didSignOut = false;
+  bool _isRefreshingSettings = false;
   bool _isCheckingUpdates = false;
   bool _isClearingCache = false;
   String _currentVersion = '';
@@ -126,6 +127,28 @@ class _SettingsPageState extends State<SettingsPage> {
   Future<void> _openAnilistAccountSettings() async {
     final uri = Uri.parse('https://anilist.co/settings/account');
     await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  Future<void> _handleRefreshSettings() async {
+    if (_isRefreshingSettings) return;
+    setState(() => _isRefreshingSettings = true);
+    if (_syncSnapshot.hasChanges) {
+      final synced = await _syncSnapshot.syncIfChanged();
+      if (!mounted) return;
+      if (!synced) {
+        setState(() => _isRefreshingSettings = false);
+        return;
+      }
+      _syncSnapshot = AnilistSettingsSyncSnapshot.capture();
+    }
+    final refreshed = await refreshAnilistSettingsWithFeedback(
+      shouldApply: () => mounted,
+    );
+    if (!mounted) return;
+    if (refreshed) {
+      _syncSnapshot = AnilistSettingsSyncSnapshot.capture();
+    }
+    setState(() => _isRefreshingSettings = false);
   }
 
   Future<void> _handleCheckForUpdates() async {
@@ -252,256 +275,286 @@ class _SettingsPageState extends State<SettingsPage> {
               children: [
                 _buildHeader(context),
                 Expanded(
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(
-                      kPageHorizontalPadding,
-                      16,
-                      kPageHorizontalPadding,
-                      120,
-                    ),
-                    children: [
-                      const SettingsSectionHeader(title: 'Appearance'),
-                      SettingsCard(
-                        child: ValueListenableBuilder<DisplaySize>(
-                          valueListenable: AppSettingsService.displaySize,
-                          builder: (context, displaySize, _) {
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const SettingsTitleHeader(
-                                  title: 'Display Size',
-                                ),
-                                const SizedBox(height: 10),
-                                SettingsSegmentedControl<DisplaySize>(
-                                  options: const [
-                                    (value: DisplaySize.small, label: 'Small'),
-                                    (
-                                      value: DisplaySize.normal,
-                                      label: 'Normal',
+                  child: RefreshIndicator(
+                    color: borderColor,
+                    backgroundColor: hoverBgColor,
+                    onRefresh: _handleRefreshSettings,
+                    child: AbsorbPointer(
+                      absorbing: _isRefreshingSettings,
+                      child: ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(
+                          kPageHorizontalPadding,
+                          16,
+                          kPageHorizontalPadding,
+                          120,
+                        ),
+                        children: [
+                          const SettingsSectionHeader(title: 'Appearance'),
+                          SettingsCard(
+                            child: ValueListenableBuilder<DisplaySize>(
+                              valueListenable: AppSettingsService.displaySize,
+                              builder: (context, displaySize, _) {
+                                return Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const SettingsTitleHeader(
+                                      title: 'Display Size',
                                     ),
-                                    (value: DisplaySize.large, label: 'Large'),
-                                    (value: DisplaySize.huge, label: 'Huge'),
+                                    const SizedBox(height: 10),
+                                    SettingsSegmentedControl<DisplaySize>(
+                                      options: const [
+                                        (
+                                          value: DisplaySize.small,
+                                          label: 'Small',
+                                        ),
+                                        (
+                                          value: DisplaySize.normal,
+                                          label: 'Normal',
+                                        ),
+                                        (
+                                          value: DisplaySize.large,
+                                          label: 'Large',
+                                        ),
+                                        (
+                                          value: DisplaySize.huge,
+                                          label: 'Huge',
+                                        ),
+                                      ],
+                                      selectedValue: displaySize,
+                                      onChanged: (selected) => unawaited(
+                                        AppSettingsService.setDisplaySize(
+                                          selected,
+                                        ),
+                                      ),
+                                    ),
                                   ],
-                                  selectedValue: displaySize,
-                                  onChanged: (selected) => unawaited(
-                                    AppSettingsService.setDisplaySize(selected),
-                                  ),
-                                ),
-                              ],
-                            );
-                          },
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      const ButtonPositionSettingsCard(),
-                      const SizedBox(height: 24),
-                      const SettingsSectionHeader(title: 'Behavior'),
-                      const TitleLanguageSettingsCard(),
-                      const SizedBox(height: 12),
-                      const StaffNameLanguageSettingsCard(),
-                      const SizedBox(height: 12),
-                      const AdultContentSettingsCard(),
-                      const SizedBox(height: 12),
-                      ValueListenableBuilder<String>(
-                        valueListenable: AppSettingsService.timezone,
-                        builder: (context, timezone, _) {
-                          return SettingsActionCard(
-                            title: 'Timezone',
-                            syncsWithAnilist: true,
-                            valueText: formatTimezoneLabel(timezone),
-                            onTap: () => unawaited(_pickTimezone()),
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                      ValueListenableBuilder<String>(
-                        valueListenable: AppSettingsService.activityMergeTime,
-                        builder: (context, mergeTime, _) {
-                          return SettingsActionCard(
-                            title: 'Activity Merge Time',
-                            syncsWithAnilist: true,
-                            valueText: formatActivityMergeTimeLabel(mergeTime),
-                            onTap: () => unawaited(_pickActivityMergeTime()),
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                      ValueListenableBuilder<DefaultLaunchTab>(
-                        valueListenable: AppSettingsService.defaultLaunchTab,
-                        builder: (context, launchTab, _) {
-                          return SettingsActionCard(
-                            title: 'Default Launch Tab',
-                            valueText: launchTab.label,
-                            onTap: () => unawaited(_pickDefaultLaunchTab()),
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                      ValueListenableBuilder<DiscoverLayoutState>(
-                        valueListenable: AppSettingsService.discoverLayout,
-                        builder: (context, discoverLayout, _) {
-                          return SettingsActionCard(
-                            title: 'Customize Discover Layout',
-                            valueText: discoverLayout.summaryLabel,
-                            onTap: () => unawaited(_openDiscoverLayout()),
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                      ValueListenableBuilder<NotificationPreferencesState>(
-                        valueListenable:
-                            AppSettingsService.notificationPreferences,
-                        builder: (context, notificationPreferences, _) {
-                          return SettingsActionCard(
-                            title: 'Notification Preferences',
-                            syncsWithAnilist: true,
-                            valueText:
-                                '${notificationPreferences.enabledCount} / ${notificationPreferences.totalCount} enabled',
-                            onTap: () =>
-                                unawaited(_openNotificationPreferences()),
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 24),
-                      const SettingsSectionHeader(title: 'Privacy'),
-                      SettingsCard(
-                        child: SizedBox(
-                          width: double.infinity,
-                          child: Wrap(
-                            alignment: WrapAlignment.spaceBetween,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            spacing: 12,
-                            runSpacing: 10,
-                            children: [
-                              ValueListenableBuilder<AccountPrivacy>(
-                                valueListenable:
-                                    AppSettingsService.accountPrivacy,
-                                builder: (context, privacy, _) {
-                                  return SettingsSwitchTextColumn(
-                                    title: 'Account Privacy',
-                                    subtitle: privacy.label,
-                                    syncsWithAnilist: true,
-                                  );
-                                },
-                              ),
-                              SettingsOutlineButton(
-                                label: 'Manage on AniList',
-                                icon: LucideIcons.externalLink,
-                                onTap: () =>
-                                    unawaited(_openAnilistAccountSettings()),
-                              ),
-                            ],
+                                );
+                              },
+                            ),
                           ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ValueListenableBuilder<bool>(
-                        valueListenable:
-                            AppSettingsService.restrictMessagesToFollowing,
-                        builder: (context, restrictMessages, _) {
-                          return SettingsSwitchCard(
-                            title: 'Restrict Messages to Following',
-                            subtitle:
-                                'Only allow profile messages from users you follow',
-                            syncsWithAnilist: true,
-                            value: restrictMessages,
-                            onChanged: (value) => unawaited(
-                              AppSettingsService.setRestrictMessagesToFollowing(
-                                value,
+                          const SizedBox(height: 12),
+                          const ButtonPositionSettingsCard(),
+                          const SizedBox(height: 24),
+                          const SettingsSectionHeader(title: 'Behavior'),
+                          const TitleLanguageSettingsCard(),
+                          const SizedBox(height: 12),
+                          const StaffNameLanguageSettingsCard(),
+                          const SizedBox(height: 12),
+                          const AdultContentSettingsCard(),
+                          const SizedBox(height: 12),
+                          ValueListenableBuilder<String>(
+                            valueListenable: AppSettingsService.timezone,
+                            builder: (context, timezone, _) {
+                              return SettingsActionCard(
+                                title: 'Timezone',
+                                syncsWithAnilist: true,
+                                valueText: formatTimezoneLabel(timezone),
+                                onTap: () => unawaited(_pickTimezone()),
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 12),
+                          ValueListenableBuilder<String>(
+                            valueListenable:
+                                AppSettingsService.activityMergeTime,
+                            builder: (context, mergeTime, _) {
+                              return SettingsActionCard(
+                                title: 'Activity Merge Time',
+                                syncsWithAnilist: true,
+                                valueText: formatActivityMergeTimeLabel(
+                                  mergeTime,
+                                ),
+                                onTap: () =>
+                                    unawaited(_pickActivityMergeTime()),
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 12),
+                          ValueListenableBuilder<DefaultLaunchTab>(
+                            valueListenable:
+                                AppSettingsService.defaultLaunchTab,
+                            builder: (context, launchTab, _) {
+                              return SettingsActionCard(
+                                title: 'Default Launch Tab',
+                                valueText: launchTab.label,
+                                onTap: () => unawaited(_pickDefaultLaunchTab()),
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 12),
+                          ValueListenableBuilder<DiscoverLayoutState>(
+                            valueListenable: AppSettingsService.discoverLayout,
+                            builder: (context, discoverLayout, _) {
+                              return SettingsActionCard(
+                                title: 'Customize Discover Layout',
+                                valueText: discoverLayout.summaryLabel,
+                                onTap: () => unawaited(_openDiscoverLayout()),
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 12),
+                          ValueListenableBuilder<NotificationPreferencesState>(
+                            valueListenable:
+                                AppSettingsService.notificationPreferences,
+                            builder: (context, notificationPreferences, _) {
+                              return SettingsActionCard(
+                                title: 'Notification Preferences',
+                                syncsWithAnilist: true,
+                                valueText:
+                                    '${notificationPreferences.enabledCount} / ${notificationPreferences.totalCount} enabled',
+                                onTap: () =>
+                                    unawaited(_openNotificationPreferences()),
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 24),
+                          const SettingsSectionHeader(title: 'Privacy'),
+                          SettingsCard(
+                            child: SizedBox(
+                              width: double.infinity,
+                              child: Wrap(
+                                alignment: WrapAlignment.spaceBetween,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                spacing: 12,
+                                runSpacing: 10,
+                                children: [
+                                  ValueListenableBuilder<AccountPrivacy>(
+                                    valueListenable:
+                                        AppSettingsService.accountPrivacy,
+                                    builder: (context, privacy, _) {
+                                      return SettingsSwitchTextColumn(
+                                        title: 'Account Privacy',
+                                        subtitle: privacy.label,
+                                        syncsWithAnilist: true,
+                                      );
+                                    },
+                                  ),
+                                  SettingsOutlineButton(
+                                    label: 'Manage on AniList',
+                                    icon: LucideIcons.externalLink,
+                                    onTap: () => unawaited(
+                                      _openAnilistAccountSettings(),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 24),
-                      const SettingsSectionHeader(title: 'System'),
-                      SettingsCard(
-                        child: AnimatedBuilder(
-                          animation: _updateListenable,
-                          builder: (context, _) {
-                            final release = UpdateService.availableUpdate.value;
-                            final latestChecked =
-                                UpdateService.latestCheckedVersion.value;
-                            final currentLabel = _currentVersion.isNotEmpty
-                                ? 'v$_currentVersion'
-                                : '-';
-                            final latestLabel = release != null
-                                ? 'v${SemVer.parse(release.tagName)}'
-                                : (latestChecked != null &&
-                                      latestChecked.isNotEmpty)
-                                ? 'v$latestChecked'
-                                : currentLabel;
-
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                SizedBox(
-                                  width: double.infinity,
-                                  child: Wrap(
-                                    alignment: WrapAlignment.spaceBetween,
-                                    crossAxisAlignment:
-                                        WrapCrossAlignment.center,
-                                    spacing: 12,
-                                    runSpacing: 8,
-                                    children: [
-                                      const SettingsTitleHeader(
-                                        title: 'App version',
-                                      ),
-                                      if (release != null)
-                                        SettingsOutlineButton(
-                                          label: 'Update now',
-                                          accent: true,
-                                          onTap: () => unawaited(
-                                            UpdateDialog.show(context, release),
-                                          ),
-                                        )
-                                      else if (_isCheckingUpdates)
-                                        const SettingsOutlineButton(
-                                          label: 'Checking...',
-                                          onTap: null,
-                                        )
-                                      else
-                                        SettingsOutlineButton(
-                                          label: 'Check for updates',
-                                          onTap: () => unawaited(
-                                            _handleCheckForUpdates(),
-                                          ),
-                                        ),
-                                    ],
+                          ),
+                          const SizedBox(height: 12),
+                          ValueListenableBuilder<bool>(
+                            valueListenable:
+                                AppSettingsService.restrictMessagesToFollowing,
+                            builder: (context, restrictMessages, _) {
+                              return SettingsSwitchCard(
+                                title: 'Restrict Messages to Following',
+                                subtitle:
+                                    'Only allow profile messages from users you follow',
+                                syncsWithAnilist: true,
+                                value: restrictMessages,
+                                onChanged: (value) => unawaited(
+                                  AppSettingsService.setRestrictMessagesToFollowing(
+                                    value,
                                   ),
                                 ),
-                                const SizedBox(height: 12),
-                                _buildVersionDetailRow(
-                                  context,
-                                  label: 'Current app version',
-                                  value: currentLabel,
-                                ),
-                                const SizedBox(height: 6),
-                                _buildVersionDetailRow(
-                                  context,
-                                  label: 'Latest app version',
-                                  value: latestLabel,
-                                ),
-                              ],
-                            );
-                          },
-                        ),
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 24),
+                          const SettingsSectionHeader(title: 'System'),
+                          SettingsCard(
+                            child: AnimatedBuilder(
+                              animation: _updateListenable,
+                              builder: (context, _) {
+                                final release =
+                                    UpdateService.availableUpdate.value;
+                                final latestChecked =
+                                    UpdateService.latestCheckedVersion.value;
+                                final currentLabel = _currentVersion.isNotEmpty
+                                    ? 'v$_currentVersion'
+                                    : '-';
+                                final latestLabel = release != null
+                                    ? 'v${SemVer.parse(release.tagName)}'
+                                    : (latestChecked != null &&
+                                          latestChecked.isNotEmpty)
+                                    ? 'v$latestChecked'
+                                    : currentLabel;
+
+                                return Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    SizedBox(
+                                      width: double.infinity,
+                                      child: Wrap(
+                                        alignment: WrapAlignment.spaceBetween,
+                                        crossAxisAlignment:
+                                            WrapCrossAlignment.center,
+                                        spacing: 12,
+                                        runSpacing: 8,
+                                        children: [
+                                          const SettingsTitleHeader(
+                                            title: 'App version',
+                                          ),
+                                          if (release != null)
+                                            SettingsOutlineButton(
+                                              label: 'Update now',
+                                              accent: true,
+                                              onTap: () => unawaited(
+                                                UpdateDialog.show(
+                                                  context,
+                                                  release,
+                                                ),
+                                              ),
+                                            )
+                                          else if (_isCheckingUpdates)
+                                            const SettingsOutlineButton(
+                                              label: 'Checking...',
+                                              onTap: null,
+                                            )
+                                          else
+                                            SettingsOutlineButton(
+                                              label: 'Check for updates',
+                                              onTap: () => unawaited(
+                                                _handleCheckForUpdates(),
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    _buildVersionDetailRow(
+                                      context,
+                                      label: 'Current app version',
+                                      value: currentLabel,
+                                    ),
+                                    const SizedBox(height: 6),
+                                    _buildVersionDetailRow(
+                                      context,
+                                      label: 'Latest app version',
+                                      value: latestLabel,
+                                    ),
+                                  ],
+                                );
+                              },
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          SettingsActionCard(
+                            title: 'Clear App Cache',
+                            subtitle: _isClearingCache
+                                ? 'Clearing cache...'
+                                : 'Remove cached API responses and images',
+                            onTap: _isClearingCache
+                                ? null
+                                : () => unawaited(_handleClearCacheTap()),
+                          ),
+                          const SizedBox(height: 20),
+                          SettingsSignOutButton(
+                            onTap: () => unawaited(_handleSignOutTap()),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 12),
-                      SettingsActionCard(
-                        title: 'Clear App Cache',
-                        subtitle: _isClearingCache
-                            ? 'Clearing cache...'
-                            : 'Remove cached API responses and images',
-                        onTap: _isClearingCache
-                            ? null
-                            : () => unawaited(_handleClearCacheTap()),
-                      ),
-                      const SizedBox(height: 20),
-                      SettingsSignOutButton(
-                        onTap: () => unawaited(_handleSignOutTap()),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ],

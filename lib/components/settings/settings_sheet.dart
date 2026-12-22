@@ -34,6 +34,12 @@ class SettingsBottomSheet extends StatefulWidget {
   /// Callback invoked with the measured total height required to display all content.
   final ValueChanged<double>? onMeasuredHeight;
 
+  /// Callback invoked before refreshing to flush pending local edits.
+  final Future<bool> Function()? onSyncPendingBeforeRefresh;
+
+  /// Callback invoked after AniList-synced settings are refreshed.
+  final VoidCallback? onSettingsRefreshed;
+
   /// Creates a quick settings bottom sheet.
   const SettingsBottomSheet({
     super.key,
@@ -44,6 +50,8 @@ class SettingsBottomSheet extends StatefulWidget {
     this.minChildSize,
     this.maxChildSize,
     this.onMeasuredHeight,
+    this.onSyncPendingBeforeRefresh,
+    this.onSettingsRefreshed,
   });
 
   /// Displays the quick settings modal bottom sheet.
@@ -52,7 +60,7 @@ class SettingsBottomSheet extends StatefulWidget {
     required VoidCallback onSignOut,
     VoidCallback? onOpenAllSettings,
   }) async {
-    final syncSnapshot = AnilistSettingsSyncSnapshot.capture();
+    var syncSnapshot = AnilistSettingsSyncSnapshot.capture();
     var didSignOut = false;
     await showModalBottomSheet<void>(
       context: context,
@@ -65,6 +73,16 @@ class SettingsBottomSheet extends StatefulWidget {
           onSignOut();
         },
         onOpenAllSettings: onOpenAllSettings,
+        onSyncPendingBeforeRefresh: () async {
+          if (!syncSnapshot.hasChanges) return true;
+          final ok = await syncSnapshot.syncIfChanged();
+          if (ok) {
+            syncSnapshot = AnilistSettingsSyncSnapshot.capture();
+          }
+          return ok;
+        },
+        onSettingsRefreshed: () =>
+            syncSnapshot = AnilistSettingsSyncSnapshot.capture(),
       ),
     );
     if (didSignOut) return;
@@ -81,6 +99,7 @@ class _SettingsBottomSheetState extends State<SettingsBottomSheet> {
   final GlobalKey _contentKey = GlobalKey();
   final GlobalKey _footerKey = GlobalKey();
   String _currentVersion = '';
+  bool _isRefreshingSettings = false;
   double? _lastReportedHeight;
   bool _measurementScheduled = false;
 
@@ -152,6 +171,27 @@ class _SettingsBottomSheetState extends State<SettingsBottomSheet> {
         widget.onMeasuredHeight?.call(totalHeight);
       }
     });
+  }
+
+  Future<void> _handleRefreshSettings() async {
+    if (_isRefreshingSettings) return;
+    setState(() => _isRefreshingSettings = true);
+    if (widget.onSyncPendingBeforeRefresh != null) {
+      final synced = await widget.onSyncPendingBeforeRefresh!();
+      if (!mounted) return;
+      if (!synced) {
+        setState(() => _isRefreshingSettings = false);
+        return;
+      }
+    }
+    final refreshed = await refreshAnilistSettingsWithFeedback(
+      shouldApply: () => mounted,
+    );
+    if (!mounted) return;
+    if (refreshed) {
+      widget.onSettingsRefreshed?.call();
+    }
+    setState(() => _isRefreshingSettings = false);
   }
 
   Future<void> _handleSignOutTap(BuildContext context) async {
@@ -266,7 +306,32 @@ class _SettingsBottomSheetState extends State<SettingsBottomSheet> {
                     },
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 4),
+                IconButton(
+                  tooltip: 'Refresh settings from AniList',
+                  constraints: const BoxConstraints(
+                    minWidth: 48,
+                    minHeight: 48,
+                  ),
+                  icon: _isRefreshingSettings
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: borderColor,
+                          ),
+                        )
+                      : Icon(
+                          LucideIcons.refreshCw,
+                          size: scaledIconSize(context, 18),
+                          color: textSecondary,
+                        ),
+                  onPressed: _isRefreshingSettings
+                      ? null
+                      : () => unawaited(_handleRefreshSettings()),
+                ),
+                const SizedBox(width: 4),
                 Material(
                   color: transparentColor,
                   shape: RoundedRectangleBorder(
@@ -327,18 +392,21 @@ class _SettingsBottomSheetState extends State<SettingsBottomSheet> {
         child: Padding(
           key: _contentKey,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-          child: const Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ButtonPositionSettingsCard(),
-              SizedBox(height: 12),
-              TitleLanguageSettingsCard(),
-              SizedBox(height: 12),
-              StaffNameLanguageSettingsCard(),
-              SizedBox(height: 12),
-              AdultContentSettingsCard(showSubOptions: false),
-            ],
+          child: AbsorbPointer(
+            absorbing: _isRefreshingSettings,
+            child: const Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ButtonPositionSettingsCard(),
+                SizedBox(height: 12),
+                TitleLanguageSettingsCard(),
+                SizedBox(height: 12),
+                StaffNameLanguageSettingsCard(),
+                SizedBox(height: 12),
+                AdultContentSettingsCard(showSubOptions: false),
+              ],
+            ),
           ),
         ),
       ),
@@ -356,8 +424,15 @@ class _SettingsBottomSheetState extends State<SettingsBottomSheet> {
 class _SettingsSheetModal extends StatefulWidget {
   final VoidCallback onSignOut;
   final VoidCallback? onOpenAllSettings;
+  final Future<bool> Function()? onSyncPendingBeforeRefresh;
+  final VoidCallback? onSettingsRefreshed;
 
-  const _SettingsSheetModal({required this.onSignOut, this.onOpenAllSettings});
+  const _SettingsSheetModal({
+    required this.onSignOut,
+    this.onOpenAllSettings,
+    this.onSyncPendingBeforeRefresh,
+    this.onSettingsRefreshed,
+  });
 
   /// Creates state for the settings modal sheet wrapper.
   @override
@@ -453,6 +528,8 @@ class _SettingsSheetModalState extends State<_SettingsSheetModal> {
             minChildSize: _minChildSize,
             maxChildSize: _maxChildSize,
             onMeasuredHeight: _handleMeasuredHeight,
+            onSyncPendingBeforeRefresh: widget.onSyncPendingBeforeRefresh,
+            onSettingsRefreshed: widget.onSettingsRefreshed,
           ),
         );
       },
