@@ -85,6 +85,12 @@ class FloatingBannerItem {
   /// Optional accent color for the leading icon and badge border.
   final Color? accentColor;
 
+  /// Optional right-side thumbnail image URL.
+  final String? imageUrl;
+
+  /// Whether [imageUrl] should be clipped as a circle instead of a portrait card.
+  final bool isCircularImage;
+
   /// Auto-dismiss display duration.
   final Duration duration;
 
@@ -99,6 +105,8 @@ class FloatingBannerItem {
     this.timestamp,
     this.icon = LucideIcons.bell,
     this.accentColor,
+    this.imageUrl,
+    this.isCircularImage = false,
     required this.duration,
     this.onTap,
   });
@@ -107,7 +115,7 @@ class FloatingBannerItem {
 /// Root state controller for floating bottom toasts and top notification banners.
 class FloatingNotificationService {
   /// Maximum number of stacked banners kept visible at once.
-  static const int maxVisibleBanners = 3;
+  static const int maxVisibleBanners = 5;
 
   /// Current active bottom toast and FIFO queue state.
   static final ValueNotifier<FloatingToastState> toastState =
@@ -194,6 +202,8 @@ class FloatingNotificationService {
     String? timestamp,
     IconData icon = LucideIcons.bell,
     Color? accentColor,
+    String? imageUrl,
+    bool isCircularImage = false,
     Duration? duration,
     VoidCallback? onTap,
   }) {
@@ -205,6 +215,8 @@ class FloatingNotificationService {
       timestamp: timestamp,
       icon: icon,
       accentColor: accentColor,
+      imageUrl: imageUrl,
+      isCircularImage: isCircularImage,
       duration: duration ?? kAnimBannerHold,
       onTap: onTap,
     );

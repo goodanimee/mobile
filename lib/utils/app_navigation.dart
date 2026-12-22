@@ -28,6 +28,9 @@ class AppNavigation {
   /// Global state for the active tab on the HomePage
   static final ValueNotifier<int> currentTab = ValueNotifier<int>(0);
 
+  /// Whether [NotificationsPage] is currently open on the navigation stack.
+  static bool isNotificationsPageOpen = false;
+
   /// Notifier to track when new search filters are pending.
   static final ValueNotifier<int> pendingFiltersVersion = ValueNotifier<int>(0);
 
@@ -87,6 +90,8 @@ class AppNavigation {
     String? timestamp,
     IconData icon = LucideIcons.bell,
     Color? accentColor,
+    String? imageUrl,
+    bool isCircularImage = false,
     Duration? duration,
     VoidCallback? onTap,
   }) {
@@ -96,6 +101,8 @@ class AppNavigation {
       timestamp: timestamp,
       icon: icon,
       accentColor: accentColor,
+      imageUrl: imageUrl,
+      isCircularImage: isCircularImage,
       duration: duration,
       onTap: onTap,
     );
@@ -267,10 +274,16 @@ class AppNavigation {
 
   /// Navigates to the user notifications page.
   static Future<void> toNotifications(BuildContext context) async {
-    await Navigator.push<void>(
-      context,
-      _buildPageRoute(const NotificationsPage()),
-    );
+    if (isNotificationsPageOpen) return;
+    isNotificationsPageOpen = true;
+    try {
+      await Navigator.push<void>(
+        context,
+        _buildPageRoute(const NotificationsPage()),
+      );
+    } finally {
+      isNotificationsPageOpen = false;
+    }
   }
 
   /// Navigates to the full application settings page.

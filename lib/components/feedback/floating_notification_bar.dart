@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -20,6 +21,7 @@ class _MatteGlassSurface extends StatelessWidget {
     required this.child,
   });
 
+  /// Builds the blurred matte glass surface.
   @override
   Widget build(BuildContext context) {
     final resolvedOpacity = opacity.clamp(0.0, 1.0);
@@ -217,6 +219,7 @@ class _ToastPeekShell extends StatelessWidget {
     required this.opacity,
   });
 
+  /// Builds a non-interactive peeking shell behind the active toast.
   @override
   Widget build(BuildContext context) {
     final shellOpacity = opacity.clamp(0.0, 1.0);
@@ -261,6 +264,12 @@ class FloatingTopNotification extends StatelessWidget {
   /// Optional accent color for the leading icon and badge border.
   final Color? accentColor;
 
+  /// Optional right-side thumbnail image URL.
+  final String? imageUrl;
+
+  /// Whether [imageUrl] should be clipped as a circle instead of a portrait card.
+  final bool isCircularImage;
+
   /// Opacity multiplier applied directly to surface colors and blur sigma.
   final double opacity;
 
@@ -272,6 +281,8 @@ class FloatingTopNotification extends StatelessWidget {
     this.timestamp,
     this.icon = LucideIcons.bell,
     this.accentColor,
+    this.imageUrl,
+    this.isCircularImage = false,
     this.opacity = 1.0,
   });
 
@@ -281,7 +292,12 @@ class FloatingTopNotification extends StatelessWidget {
     final resolvedOpacity = opacity.clamp(0.0, 1.0);
     final resolvedAccent = accentColor ?? borderColor;
     final hasTimestamp = timestamp != null && timestamp!.isNotEmpty;
+    final trimmedImageUrl = imageUrl?.trim() ?? '';
+    final hasImage = trimmedImageUrl.isNotEmpty;
     final badgeSize = 42 * controlScale(context);
+    final thumbWidth = (isCircularImage ? 46 : 48) * controlScale(context);
+    final thumbHeight = (isCircularImage ? 46 : 66) * controlScale(context);
+    final thumbRadius = BorderRadius.circular(isCircularImage ? 999 : 10);
     return _MatteGlassSurface(
       borderRadius: BorderRadius.circular(16),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -314,8 +330,10 @@ class FloatingTopNotification extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
                   children: [
-                    Expanded(
+                    Flexible(
                       child: Text(
                         title,
                         maxLines: 1,
@@ -331,7 +349,7 @@ class FloatingTopNotification extends StatelessWidget {
                       ),
                     ),
                     if (hasTimestamp) ...[
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 6),
                       Text(
                         timestamp!,
                         maxLines: 1,
@@ -346,7 +364,7 @@ class FloatingTopNotification extends StatelessWidget {
                     ],
                   ],
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 8),
                 Text(
                   body,
                   maxLines: 2,
@@ -363,6 +381,39 @@ class FloatingTopNotification extends StatelessWidget {
               ],
             ),
           ),
+          if (hasImage) ...[
+            const SizedBox(width: 12),
+            Container(
+              width: thumbWidth,
+              height: thumbHeight,
+              foregroundDecoration: BoxDecoration(
+                borderRadius: thumbRadius,
+                border: Border.all(
+                  color: cardGlassBorder.withValues(
+                    alpha: cardGlassBorder.a * resolvedOpacity,
+                  ),
+                ),
+              ),
+              child: ClipRRect(
+                borderRadius: thumbRadius,
+                child: CachedNetworkImage(
+                  imageUrl: trimmedImageUrl,
+                  fit: BoxFit.cover,
+                  imageBuilder: (context, provider) => Image(
+                    image: provider,
+                    fit: BoxFit.cover,
+                    opacity: AlwaysStoppedAnimation<double>(resolvedOpacity),
+                  ),
+                  placeholder: (context, url) => Container(
+                    color: skeletonBase.withValues(alpha: resolvedOpacity),
+                  ),
+                  errorWidget: (context, url, error) => Container(
+                    color: skeletonBase.withValues(alpha: resolvedOpacity),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

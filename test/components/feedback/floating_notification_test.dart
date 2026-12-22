@@ -174,7 +174,7 @@ void main() {
   );
 
   testWidgets(
-    'top banner deck keeps newest at front, caps at 3 mid-display, applies peek transforms, and auto-dismisses',
+    'top banner deck keeps newest at front, caps at 5 mid-display, tucks slots 3..4 invisibly, and auto-dismisses',
     (tester) async {
       await tester.pumpWidget(buildHost());
 
@@ -190,27 +190,43 @@ void main() {
         title: 'Banner 3',
         body: 'Body 3',
       );
-      await tester.pump();
-      await tester.pump(kAnimStandard);
-      expect(find.byKey(ValueKey('floating_banner_$id1')), findsOneWidget);
-
       final id4 = FloatingNotificationService.showBanner(
         title: 'Banner 4',
         body: 'Body 4',
       );
+      final id5 = FloatingNotificationService.showBanner(
+        title: 'Banner 5',
+        body: 'Body 5',
+      );
+      await tester.pump();
+      await tester.pump(kAnimStandard);
+      expect(find.byKey(ValueKey('floating_banner_$id1')), findsOneWidget);
+
+      final id6 = FloatingNotificationService.showBanner(
+        title: 'Banner 6',
+        body: 'Body 6',
+      );
       await tester.pump();
       await tester.pump(kAnimStandard);
 
-      expect(FloatingNotificationService.banners.value.length, 3);
+      expect(FloatingNotificationService.banners.value.length, 5);
       expect(
         FloatingNotificationService.banners.value.map((e) => e.id).toList(),
-        equals([id4, id3, id2]),
+        equals([id6, id5, id4, id3, id2]),
       );
       expect(find.byKey(ValueKey('floating_banner_$id1')), findsNothing);
+      expect(find.byKey(ValueKey('floating_banner_$id6')), findsOneWidget);
+      expect(find.byKey(ValueKey('floating_banner_$id5')), findsOneWidget);
       expect(find.byKey(ValueKey('floating_banner_$id4')), findsOneWidget);
       expect(find.byKey(ValueKey('floating_banner_$id3')), findsOneWidget);
       expect(find.byKey(ValueKey('floating_banner_$id2')), findsOneWidget);
 
+      final layer6 = tester.widget<IgnorePointer>(
+        find.byKey(ValueKey('floating_banner_layer_$id6')),
+      );
+      final layer5 = tester.widget<IgnorePointer>(
+        find.byKey(ValueKey('floating_banner_layer_$id5')),
+      );
       final layer4 = tester.widget<IgnorePointer>(
         find.byKey(ValueKey('floating_banner_layer_$id4')),
       );
@@ -220,10 +236,18 @@ void main() {
       final layer2 = tester.widget<IgnorePointer>(
         find.byKey(ValueKey('floating_banner_layer_$id2')),
       );
-      expect(layer4.ignoring, isFalse);
+      expect(layer6.ignoring, isFalse);
+      expect(layer5.ignoring, isTrue);
+      expect(layer4.ignoring, isTrue);
       expect(layer3.ignoring, isTrue);
       expect(layer2.ignoring, isTrue);
 
+      final banner6 = tester.widget<FloatingTopNotification>(
+        find.byKey(ValueKey('floating_banner_$id6')),
+      );
+      final banner5 = tester.widget<FloatingTopNotification>(
+        find.byKey(ValueKey('floating_banner_$id5')),
+      );
       final banner4 = tester.widget<FloatingTopNotification>(
         find.byKey(ValueKey('floating_banner_$id4')),
       );
@@ -233,10 +257,24 @@ void main() {
       final banner2 = tester.widget<FloatingTopNotification>(
         find.byKey(ValueKey('floating_banner_$id2')),
       );
-      expect(banner4.opacity, 1.0);
-      expect(banner3.opacity, closeTo(0.78, 0.001));
-      expect(banner2.opacity, closeTo(0.56, 0.001));
+      expect(banner6.opacity, 1.0);
+      expect(banner5.opacity, closeTo(0.78, 0.001));
+      expect(banner4.opacity, closeTo(0.56, 0.001));
+      expect(banner3.opacity, closeTo(0.0, 0.001));
+      expect(banner2.opacity, closeTo(0.0, 0.001));
 
+      final scale6 = tester.widget<AnimatedScale>(
+        find.descendant(
+          of: find.byKey(ValueKey('floating_banner_layer_$id6')),
+          matching: find.byType(AnimatedScale),
+        ),
+      );
+      final scale5 = tester.widget<AnimatedScale>(
+        find.descendant(
+          of: find.byKey(ValueKey('floating_banner_layer_$id5')),
+          matching: find.byType(AnimatedScale),
+        ),
+      );
       final scale4 = tester.widget<AnimatedScale>(
         find.descendant(
           of: find.byKey(ValueKey('floating_banner_layer_$id4')),
@@ -249,31 +287,26 @@ void main() {
           matching: find.byType(AnimatedScale),
         ),
       );
-      final scale2 = tester.widget<AnimatedScale>(
-        find.descendant(
-          of: find.byKey(ValueKey('floating_banner_layer_$id2')),
-          matching: find.byType(AnimatedScale),
-        ),
-      );
-      expect(scale4.scale, 1.0);
-      expect(scale3.scale, 0.95);
-      expect(scale2.scale, 0.90);
+      expect(scale6.scale, 1.0);
+      expect(scale5.scale, 0.95);
+      expect(scale4.scale, 0.90);
+      expect(scale3.scale, 0.90);
 
       await tester.pump(
         kAnimBannerHold - kAnimStandard - const Duration(milliseconds: 50),
       );
-      expect(find.byKey(ValueKey('floating_banner_$id4')), findsOneWidget);
+      expect(find.byKey(ValueKey('floating_banner_$id6')), findsOneWidget);
 
       await tester.pump(const Duration(milliseconds: 50));
       await tester.pump(kAnimFast + const Duration(milliseconds: 50));
       expect(
         FloatingNotificationService.banners.value.map((e) => e.id).toList(),
-        equals([id3, id2]),
+        equals([id5, id4, id3, id2]),
       );
       expect(
         tester
             .widget<IgnorePointer>(
-              find.byKey(ValueKey('floating_banner_layer_$id3')),
+              find.byKey(ValueKey('floating_banner_layer_$id5')),
             )
             .ignoring,
         isFalse,
@@ -282,37 +315,38 @@ void main() {
       expect(
         tester
             .widget<FloatingTopNotification>(
-              find.byKey(ValueKey('floating_banner_$id3')),
+              find.byKey(ValueKey('floating_banner_$id5')),
             )
             .opacity,
         closeTo(1.0, 0.01),
       );
       expect(
         tester
-            .widget<AnimatedScale>(
-              find.descendant(
-                of: find.byKey(ValueKey('floating_banner_layer_$id3')),
-                matching: find.byType(AnimatedScale),
-              ),
+            .widget<FloatingTopNotification>(
+              find.byKey(ValueKey('floating_banner_$id3')),
             )
-            .scale,
-        1.0,
+            .opacity,
+        closeTo(0.56, 0.01),
       );
-
-      await tester.pump(
-        kAnimBannerHold - kAnimStandard - const Duration(milliseconds: 150),
-      );
-      expect(find.byKey(ValueKey('floating_banner_$id3')), findsOneWidget);
-      await tester.pump(const Duration(milliseconds: 150));
-      await tester.pump(kAnimFast + const Duration(milliseconds: 50));
       expect(
-        FloatingNotificationService.banners.value.map((e) => e.id).toList(),
-        equals([id2]),
+        tester
+            .widget<FloatingTopNotification>(
+              find.byKey(ValueKey('floating_banner_$id2')),
+            )
+            .opacity,
+        closeTo(0.0, 0.01),
       );
 
-      await tester.pump(kAnimBannerHold - const Duration(milliseconds: 150));
-      expect(find.byKey(ValueKey('floating_banner_$id2')), findsOneWidget);
-      await tester.pump(const Duration(milliseconds: 150));
+      for (final nextId in [id4, id3, id2]) {
+        await tester.pump(
+          kAnimBannerHold - kAnimStandard - const Duration(milliseconds: 150),
+        );
+        await tester.pump(const Duration(milliseconds: 150));
+        await tester.pump(kAnimFast + const Duration(milliseconds: 50));
+        await tester.pump(kAnimStandard);
+        expect(find.byKey(ValueKey('floating_banner_$nextId')), findsOneWidget);
+      }
+      await tester.pump(kAnimBannerHold);
       await tester.pump(kAnimFast + const Duration(milliseconds: 50));
       expect(FloatingNotificationService.banners.value, isEmpty);
     },
@@ -839,6 +873,118 @@ void main() {
           findsNothing,
         );
       }
+    },
+  );
+
+  testWidgets(
+    'FloatingTopNotification renders right-side portrait and circular thumbnails, baseline timestamp, and stays overflow-free at huge display size',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        buildHost(
+          displaySize: DisplaySize.huge,
+          home: const Scaffold(
+            body: Column(
+              children: [
+                FloatingTopNotification(
+                  title:
+                      'A very long anime notification title that must truncate cleanly',
+                  body:
+                      'Episode 12 of 24 aired with a longer description that wraps cleanly without overflow.',
+                  timestamp: 'now',
+                  icon: LucideIcons.tv,
+                  accentColor: paletteGreen,
+                  imageUrl: 'https://example.com/cover.jpg',
+                ),
+                SizedBox(height: 12),
+                FloatingTopNotification(
+                  title: 'TestUser',
+                  body: 'Replied to your activity.',
+                  timestamp: '2m',
+                  icon: LucideIcons.messageCircle,
+                  accentColor: borderColor,
+                  imageUrl: 'https://example.com/avatar.png',
+                  isCircularImage: true,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+
+      final scale = controlScale(
+        tester.element(find.byType(FloatingTopNotification).first),
+      );
+      final portrait = tester.widget<Container>(
+        find.byWidgetPredicate(
+          (w) =>
+              w is Container &&
+              w.foregroundDecoration is BoxDecoration &&
+              (w.foregroundDecoration! as BoxDecoration).borderRadius ==
+                  BorderRadius.circular(10),
+        ),
+      );
+      expect(portrait.constraints?.maxWidth, closeTo(48 * scale, 0.1));
+      expect(portrait.constraints?.maxHeight, closeTo(66 * scale, 0.1));
+
+      final avatar = tester.widget<Container>(
+        find.byWidgetPredicate(
+          (w) =>
+              w is Container &&
+              w.foregroundDecoration is BoxDecoration &&
+              (w.foregroundDecoration! as BoxDecoration).borderRadius ==
+                  BorderRadius.circular(999),
+        ),
+      );
+      expect(avatar.constraints?.maxWidth, closeTo(46 * scale, 0.1));
+      expect(avatar.constraints?.maxHeight, closeTo(46 * scale, 0.1));
+
+      final headerRow = tester.widget<Row>(
+        find
+            .ancestor(of: find.text('TestUser'), matching: find.byType(Row))
+            .first,
+      );
+      expect(headerRow.crossAxisAlignment, CrossAxisAlignment.baseline);
+      expect(headerRow.textBaseline, TextBaseline.alphabetic);
+      expect(
+        find.ancestor(
+          of: find.text('TestUser'),
+          matching: find.byType(Flexible),
+        ),
+        findsOneWidget,
+      );
+
+      final bannerFinder = find.byType(FloatingTopNotification);
+      final blurFinder = find.descendant(
+        of: bannerFinder,
+        matching: find.byType(BackdropFilter),
+      );
+      expect(blurFinder, findsNWidgets(2));
+      expect(
+        find.descendant(of: bannerFinder, matching: find.byType(Opacity)),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: bannerFinder,
+          matching: find.byType(AnimatedOpacity),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: bannerFinder,
+          matching: find.byType(FadeTransition),
+        ),
+        findsNothing,
+      );
     },
   );
 }

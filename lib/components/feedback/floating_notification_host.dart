@@ -59,6 +59,7 @@ class _FloatingNotificationHostState extends State<FloatingNotificationHost>
   final Map<FloatingBannerItem, _BannerEntry> _bannerEntries =
       Map<FloatingBannerItem, _BannerEntry>.identity();
 
+  /// Initializes toast animation controllers and service listeners.
   @override
   void initState() {
     super.initState();
@@ -73,6 +74,7 @@ class _FloatingNotificationHostState extends State<FloatingNotificationHost>
     _syncBanners();
   }
 
+  /// Removes listeners, cancels timers, and disposes animation controllers.
   @override
   void dispose() {
     FloatingNotificationService.toastState.removeListener(_onToastStateChanged);
@@ -436,21 +438,21 @@ class _FloatingNotificationHostState extends State<FloatingNotificationHost>
     int activeIndex, {
     required bool isFront,
   }) {
-    final clampedIndex = activeIndex.clamp(0, 2);
-    final targetOffsetY = switch (clampedIndex) {
+    final targetOffsetY = switch (activeIndex) {
       0 => 0.0,
       1 => 10.0,
       _ => 20.0,
     };
-    final targetScale = switch (clampedIndex) {
+    final targetScale = switch (activeIndex) {
       0 => 1.0,
       1 => 0.95,
       _ => 0.90,
     };
-    final targetOpacity = switch (clampedIndex) {
+    final targetOpacity = switch (activeIndex) {
       0 => 1.0,
       1 => 0.78,
-      _ => 0.56,
+      2 => 0.56,
+      _ => 0.0,
     };
 
     final item = entry.item;
@@ -574,6 +576,8 @@ class _FloatingNotificationHostState extends State<FloatingNotificationHost>
                           timestamp: item.timestamp,
                           icon: item.icon,
                           accentColor: item.accentColor,
+                          imageUrl: item.imageUrl,
+                          isCircularImage: item.isCircularImage,
                           opacity: effectiveOpacity,
                         ),
                       ),
