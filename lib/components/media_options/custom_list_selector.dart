@@ -60,7 +60,7 @@ class CustomListSelector extends StatelessWidget {
                       thickness: 0.5,
                       color: cardBorderColor,
                     ),
-                  _buildRow(lists[index]),
+                  _buildRow(context, lists[index]),
                 ],
               ],
             ),
@@ -70,7 +70,7 @@ class CustomListSelector extends StatelessWidget {
     );
   }
 
-  Widget _buildRow(String listName) {
+  Widget _buildRow(BuildContext context, String listName) {
     final isSelected = selectedCustomLists.contains(listName);
 
     return InkWell(
@@ -85,8 +85,8 @@ class CustomListSelector extends StatelessWidget {
             Expanded(
               child: Text(
                 listName,
-                style: const TextStyle(
-                  fontSize: 15,
+                style: TextStyle(
+                  fontSize: fontMedium(context),
                   fontWeight: FontWeight.w500,
                   color: textPrimary,
                 ),
@@ -98,8 +98,8 @@ class CustomListSelector extends StatelessWidget {
               value: isSelected,
               onChanged: (val) => _toggleList(listName, val),
               activeTrackColor: borderColor,
-              activeThumbColor: Colors.white,
-              inactiveTrackColor: Colors.white.withValues(alpha: 0.08),
+              activeThumbColor: textPrimary,
+              inactiveTrackColor: textPrimary.withValues(alpha: 0.08),
               inactiveThumbColor: textMuted,
             ),
           ],

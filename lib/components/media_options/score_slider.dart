@@ -2,6 +2,7 @@ import 'package:goodanime/components/common/common.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../theme/theme.dart';
 import '../../utils/media_list_mutations.dart';
 import 'option_section_card.dart';
 import 'stepper_icon_button.dart';
@@ -124,9 +125,9 @@ class _ScoreSliderState extends State<ScoreSlider> {
                                   ),
                               textAlign: TextAlign.center,
                               autofocus: true,
-                              style: const TextStyle(
-                                color: Colors.amber,
-                                fontSize: 24,
+                              style: TextStyle(
+                                color: scoreStar,
+                                fontSize: fontDisplay(context),
                                 fontWeight: FontWeight.bold,
                               ),
                               decoration: const InputDecoration(
@@ -142,9 +143,9 @@ class _ScoreSliderState extends State<ScoreSlider> {
                           )
                         : Text(
                             widget.score.toStringAsFixed(1),
-                            style: const TextStyle(
-                              color: Colors.amber,
-                              fontSize: 24,
+                            style: TextStyle(
+                              color: scoreStar,
+                              fontSize: fontDisplay(context),
                               fontWeight: FontWeight.bold,
                             ),
                           ),
@@ -181,7 +182,7 @@ class _ScoreSliderState extends State<ScoreSlider> {
                         10,
                         (index) => LucideStarIcon(
                           isFilled: false,
-                          color: Colors.white.withValues(alpha: 0.1),
+                          color: textPrimary.withValues(alpha: 0.1),
                           size: starWidth,
                         ),
                       ),
@@ -196,7 +197,7 @@ class _ScoreSliderState extends State<ScoreSlider> {
                             10,
                             (index) => LucideStarIcon(
                               isFilled: true,
-                              color: Colors.amber,
+                              color: scoreStar,
                               size: starWidth,
                             ),
                           ),

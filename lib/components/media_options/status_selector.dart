@@ -67,9 +67,9 @@ class StatusSelector extends StatelessWidget {
           return Container(
             height: barHeight,
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.02),
+              color: textPrimary.withValues(alpha: 0.02),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+              border: Border.all(color: textPrimary.withValues(alpha: 0.08)),
             ),
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -109,7 +109,7 @@ class StatusSelector extends StatelessWidget {
                                   Container(
                                     width: 1,
                                     height: barHeight * 0.33,
-                                    color: Colors.white.withValues(alpha: 0.08),
+                                    color: textPrimary.withValues(alpha: 0.08),
                                   )
                                 else
                                   const SizedBox(width: 1),
@@ -136,10 +136,10 @@ class StatusSelector extends StatelessWidget {
                                   color: isSelected
                                       ? Color.lerp(
                                           borderColor,
-                                          Colors.white,
+                                          textPrimary,
                                           0.5,
                                         )!
-                                      : Colors.white30,
+                                      : textHint,
                                   size: iconSize,
                                 ),
                               ),

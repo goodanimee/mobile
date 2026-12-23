@@ -146,9 +146,9 @@ class _CustomListCardShellState extends State<CustomListCardShell> {
           children: [
             const Icon(LucideIcons.folder, size: 28, color: textMuted),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'No custom lists yet',
-              style: TextStyle(fontSize: 12, color: textMuted),
+              style: TextStyle(fontSize: fontSmall(context), color: textMuted),
               textAlign: TextAlign.center,
             ),
             if (widget.showAddControls) ...[
@@ -156,17 +156,24 @@ class _CustomListCardShellState extends State<CustomListCardShell> {
               InkWell(
                 onTap: _startAdding,
                 borderRadius: BorderRadius.circular(8),
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(LucideIcons.plus, size: 14, color: borderColor),
-                      SizedBox(width: 6),
+                      const Icon(
+                        LucideIcons.plus,
+                        size: 14,
+                        color: borderColor,
+                      ),
+                      const SizedBox(width: 6),
                       Text(
                         'Create a custom list',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: fontSmall(context),
                           fontWeight: FontWeight.w600,
                           color: borderColor,
                         ),
@@ -199,15 +206,15 @@ class _CustomListCardShellState extends State<CustomListCardShell> {
                       child: TextField(
                         controller: _textController,
                         focusNode: _focusNode,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: textPrimary,
-                          fontSize: 13,
+                          fontSize: fontCaption(context),
                         ),
                         decoration: InputDecoration(
                           hintText: 'New list name...',
-                          hintStyle: const TextStyle(
+                          hintStyle: TextStyle(
                             color: textMuted,
-                            fontSize: 12,
+                            fontSize: fontSmall(context),
                           ),
                           isDense: true,
                           contentPadding: const EdgeInsets.symmetric(
@@ -245,7 +252,7 @@ class _CustomListCardShellState extends State<CustomListCardShell> {
                       child: const Icon(
                         LucideIcons.check,
                         size: 16,
-                        color: Colors.white,
+                        color: textPrimary,
                       ),
                     ),
                   ),
@@ -255,7 +262,10 @@ class _CustomListCardShellState extends State<CustomListCardShell> {
                 const SizedBox(height: 4),
                 Text(
                   _errorMessage!,
-                  style: const TextStyle(color: Colors.redAccent, fontSize: 11),
+                  style: TextStyle(
+                    color: dangerColor,
+                    fontSize: fontMini(context),
+                  ),
                 ),
               ],
             ],
@@ -303,11 +313,11 @@ class _CustomListCardShellState extends State<CustomListCardShell> {
               children: [
                 const Icon(LucideIcons.folderCog, size: 16, color: borderColor),
                 const SizedBox(width: 8),
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Custom Lists',
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: fontParagraph(context),
                       fontWeight: FontWeight.bold,
                       color: textPrimary,
                     ),

@@ -25,13 +25,13 @@ class AdultBadge extends StatelessWidget {
             border: Border.all(color: adultBadge.withValues(alpha: 0.5)),
             borderRadius: BorderRadius.circular(4),
           ),
-          child: const Text(
+          child: Text(
             'ADULT',
             style: TextStyle(
               color: textPrimary,
-              fontSize: 10,
+              fontSize: fontMicro(context),
               fontWeight: FontWeight.w900,
-              shadows: [
+              shadows: const [
                 Shadow(
                   offset: Offset(0, 1),
                   blurRadius: 2.0,
@@ -89,8 +89,8 @@ class ScoreBadge extends StatelessWidget {
   /// Size of the star icon.
   final double iconSize;
 
-  /// Font size of [label].
-  final double fontSize;
+  /// Font size of [label]. Defaults to [fontSmall] when null.
+  final double? fontSize;
 
   /// Horizontal spacing between the star icon and [label].
   final double spacing;
@@ -105,9 +105,9 @@ class ScoreBadge extends StatelessWidget {
     this.boxed = false,
     this.padding = const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
     this.iconSize = 14,
-    this.fontSize = 12,
+    this.fontSize,
     this.spacing = 4,
-    this.textColor = Colors.white70,
+    this.textColor = textSecondary,
   });
 
   /// Creates an inline score badge from an AniList 0-100 average score.
@@ -115,9 +115,9 @@ class ScoreBadge extends StatelessWidget {
     int averageScore, {
     Key? key,
     double iconSize = 14,
-    double fontSize = 12,
+    double? fontSize,
     double spacing = 4,
-    Color textColor = Colors.white70,
+    Color textColor = textSecondary,
   }) => ScoreBadge(
     key: key,
     label: (averageScore / 10).toStringAsFixed(1),
@@ -138,7 +138,7 @@ class ScoreBadge extends StatelessWidget {
           label,
           style: TextStyle(
             color: textColor,
-            fontSize: fontSize,
+            fontSize: fontSize ?? fontSmall(context),
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -150,7 +150,7 @@ class ScoreBadge extends StatelessWidget {
     return Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.05),
+        color: textPrimary.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(6),
         border: Border.all(color: cardBorderColor),
       ),
@@ -173,8 +173,8 @@ class CompactIconCount extends StatelessWidget {
   /// Size of [icon].
   final double iconSize;
 
-  /// Font size of the count text.
-  final double fontSize;
+  /// Font size of the count text. Defaults to [fontSmall] when null.
+  final double? fontSize;
 
   /// Color of the count text.
   final Color textColor;
@@ -186,8 +186,8 @@ class CompactIconCount extends StatelessWidget {
     required this.iconColor,
     required this.count,
     this.iconSize = 14,
-    this.fontSize = 12,
-    this.textColor = Colors.white70,
+    this.fontSize,
+    this.textColor = textSecondary,
   });
 
   @override
@@ -201,7 +201,7 @@ class CompactIconCount extends StatelessWidget {
           StringUtils.formatCompactNumber(count),
           style: TextStyle(
             color: textColor,
-            fontSize: fontSize,
+            fontSize: fontSize ?? fontSmall(context),
             fontWeight: FontWeight.bold,
           ),
         ),

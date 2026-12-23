@@ -67,7 +67,7 @@ class AppNetworkImage extends StatelessWidget {
     return Container(
       width: width,
       height: height,
-      color: Colors.white.withValues(alpha: 0.05),
+      color: textPrimary.withValues(alpha: 0.05),
       child: Center(
         child: Icon(fallbackIcon, color: borderColor.withValues(alpha: 0.5)),
       ),

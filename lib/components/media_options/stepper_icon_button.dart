@@ -40,19 +40,19 @@ class StepperIconButton extends StatelessWidget {
         height: size,
         decoration: BoxDecoration(
           color: enabled
-              ? Colors.white.withValues(alpha: 0.03)
-              : Colors.transparent,
+              ? textPrimary.withValues(alpha: 0.03)
+              : transparentColor,
           border: Border.all(
             color: enabled
-                ? Colors.white.withValues(alpha: 0.06)
-                : Colors.white.withValues(alpha: 0.01),
+                ? textPrimary.withValues(alpha: 0.06)
+                : textPrimary.withValues(alpha: 0.01),
           ),
           borderRadius: BorderRadius.circular(10),
         ),
         child: Center(
           child: Icon(
             icon,
-            color: enabled ? Colors.white : Colors.white24,
+            color: enabled ? textPrimary : textPrimary.withValues(alpha: 0.24),
             size: iconSize,
           ),
         ),

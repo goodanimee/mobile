@@ -19,10 +19,10 @@ class FollowsYouBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(4),
         border: Border.all(color: paletteBlue.withValues(alpha: 0.4)),
       ),
-      child: const Text(
+      child: Text(
         'Follows you',
         style: TextStyle(
-          fontSize: 10,
+          fontSize: fontMicro(context),
           color: paletteBlue,
           fontWeight: FontWeight.w600,
         ),
@@ -96,9 +96,9 @@ class SocialUserCard extends StatelessWidget {
                     user.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: textPrimary,
-                      fontSize: 14,
+                      fontSize: fontParagraph(context),
                       fontWeight: FontWeight.w600,
                     ),
                   ),

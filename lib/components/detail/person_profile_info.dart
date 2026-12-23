@@ -118,9 +118,9 @@ class _PersonProfileInfoState extends State<PersonProfileInfo> {
             return Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.05),
+                color: textPrimary.withValues(alpha: 0.05),
                 borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+                border: Border.all(color: textPrimary.withValues(alpha: 0.05)),
               ),
               child: Text(
                 n,
@@ -145,7 +145,7 @@ class _PersonProfileInfoState extends State<PersonProfileInfo> {
           HtmlSpoilerButton(
             isRevealed: false,
             onTap: () => setState(() => _isSpoilerVisible = true),
-            style: const TextStyle(fontSize: 12),
+            style: TextStyle(fontSize: fontSmall(context)),
             isInline: true,
             label: 'Tap to reveal spoilers',
             icon: LucideIcons.triangleAlert,
@@ -173,7 +173,7 @@ class _PersonProfileInfoState extends State<PersonProfileInfo> {
                     alias,
                     style: TextStyle(
                       color: spoilerColor,
-                      fontSize: 12,
+                      fontSize: fontSmall(context),
                       fontWeight: FontWeight.w600,
                     ),
                   ),

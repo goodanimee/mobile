@@ -124,7 +124,7 @@ class _HtmlDescriptionState extends State<HtmlDescription> {
     final baseStyle =
         widget.style ??
         TextStyle(
-          color: Colors.white70,
+          color: textSecondary,
           fontSize: fontMedium(context),
           height: 1.5,
         );
@@ -196,7 +196,7 @@ class _HtmlDescriptionState extends State<HtmlDescription> {
         padding: const EdgeInsets.only(left: 12, top: 4, bottom: 4),
         decoration: BoxDecoration(
           border: const Border(left: BorderSide(color: borderColor, width: 3)),
-          color: Colors.white.withValues(alpha: 0.03),
+          color: textPrimary.withValues(alpha: 0.03),
         ),
         child: _buildBlocks(
           context,

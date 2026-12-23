@@ -173,7 +173,7 @@ class _CounterEditorState extends State<CounterEditor> {
                                 textAlign: TextAlign.center,
                                 autofocus: true,
                                 style: TextStyle(
-                                  color: Colors.white,
+                                  color: textPrimary,
                                   fontSize: valueFontSize,
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -238,7 +238,7 @@ class _CounterEditorState extends State<CounterEditor> {
                                   '${widget.value}',
                                   key: ValueKey<int>(widget.value),
                                   style: TextStyle(
-                                    color: Colors.white,
+                                    color: textPrimary,
                                     fontSize: valueFontSize,
                                     fontWeight: FontWeight.bold,
                                   ),

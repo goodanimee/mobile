@@ -122,7 +122,7 @@ class _SortMenuOverlayState extends State<SortMenuOverlay>
                   border: Border.all(color: cardBorderColor),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.5),
+                      color: shadowColor.withValues(alpha: 0.5),
                       blurRadius: 8,
                       offset: const Offset(0, 4),
                     ),
@@ -151,9 +151,7 @@ class _SortMenuOverlayState extends State<SortMenuOverlay>
                             child: Container(
                               width: double.infinity,
                               height: itemHeight,
-                              color: isActive
-                                  ? hoverBgColor
-                                  : Colors.transparent,
+                              color: isActive ? hoverBgColor : transparentColor,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 16,
                               ),

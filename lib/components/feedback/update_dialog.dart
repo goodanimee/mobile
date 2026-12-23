@@ -108,7 +108,7 @@ class UpdateDialog extends StatelessWidget {
                             if (states.contains(WidgetState.hovered)) {
                               return hoverBgColor;
                             }
-                            return Colors.transparent;
+                            return transparentColor;
                           }),
                         ),
                     child: Text(
