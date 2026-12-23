@@ -14,6 +14,7 @@ import 'package:goodanime/proto/api.pb.dart';
 import 'package:goodanime/services/app_settings_service.dart';
 import 'package:goodanime/services/auth_service.dart';
 import 'package:goodanime/services/cache/cache.dart';
+import 'package:goodanime/services/diagnostics/diagnostics.dart';
 import 'package:goodanime/services/floating_notification_service.dart';
 import 'package:goodanime/services/system_settings_platform.dart';
 import 'package:goodanime/services/update_service.dart';
@@ -747,6 +748,48 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.text('Enabled for anilist.co links'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Export Logs renders between Open AniList Links and Clear App Cache and opens sheet',
+      (tester) async {
+        tester.view.physicalSize = const Size(430, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        DiagnosticsContext.resetForTesting();
+        LogService.resetForTesting();
+        LogService.directoryProviderOverride = () async =>
+            throw const FileSystemException('unavailable');
+        addTearDown(() {
+          DiagnosticsContext.resetForTesting();
+          LogService.resetForTesting();
+        });
+
+        await openSettingsPage(tester);
+        await scrollSettingsTo(tester, find.text('Export Logs'));
+
+        final linksTop = tester.getTopLeft(find.text('Open AniList Links')).dy;
+        final exportTop = tester.getTopLeft(find.text('Export Logs')).dy;
+        final clearCacheTop = tester
+            .getTopLeft(find.text('Clear App Cache'))
+            .dy;
+        expect(exportTop, greaterThan(linksTop));
+        expect(exportTop, lessThan(clearCacheTop));
+
+        await tester.tap(find.text('Export Logs'));
+        await tester.pump();
+        for (var i = 0; i < 20; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)),
+          );
+          await tester.pump();
+          if (find.text('Time range').evaluate().isNotEmpty) break;
+        }
+        expect(find.text('Save recent diagnostics to Downloads'), findsWidgets);
+        expect(find.text('Time range'), findsOneWidget);
       },
     );
   });
