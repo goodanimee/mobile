@@ -7,6 +7,7 @@ export 'app_network_image.dart';
 export 'badges.dart';
 export 'bottom_sheet_drag_handle.dart';
 export 'clamped_feed_content.dart';
+export 'custom_slider_thumb_shape.dart';
 export 'lucide_icons_helper.dart';
 export 'paged_scroll_listener.dart';
 export 'pill.dart';
