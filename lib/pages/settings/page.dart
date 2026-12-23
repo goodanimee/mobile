@@ -10,9 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../services/app_settings_service.dart';
-import '../../services/auth_service.dart';
 import '../../services/floating_notification_service.dart';
-import '../../services/notification_poll_service.dart';
 import '../../services/update_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_navigation.dart';
@@ -42,7 +40,6 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _isRefreshingSettings = false;
   bool _isCheckingUpdates = false;
   bool _isClearingCache = false;
-  bool _isUpdatingPushNotifications = false;
   String _currentVersion = '';
 
   static final Listenable _updateListenable = Listenable.merge([
@@ -126,20 +123,6 @@ class _SettingsPageState extends State<SettingsPage> {
       onChanged: (next) =>
           unawaited(AppSettingsService.setNotificationPreferences(next)),
     );
-  }
-
-  Future<void> _handlePushNotificationsChanged(bool value) async {
-    if (_isUpdatingPushNotifications) return;
-    _isUpdatingPushNotifications = true;
-    try {
-      final isAuthenticated = await AuthService.getRawToken() != null;
-      await NotificationPollService.setPushNotificationsEnabled(
-        value,
-        isAuthenticated: isAuthenticated,
-      );
-    } finally {
-      _isUpdatingPushNotifications = false;
-    }
   }
 
   Future<void> _openAnilistAccountSettings() async {
@@ -412,22 +395,6 @@ class _SettingsPageState extends State<SettingsPage> {
                                 title: 'Customize Discover Layout',
                                 valueText: discoverLayout.summaryLabel,
                                 onTap: () => unawaited(_openDiscoverLayout()),
-                              );
-                            },
-                          ),
-                          const SizedBox(height: 12),
-                          ValueListenableBuilder<bool>(
-                            valueListenable:
-                                AppSettingsService.pushNotificationsEnabled,
-                            builder: (context, pushEnabled, _) {
-                              return SettingsSwitchCard(
-                                title: 'Push Notifications',
-                                subtitle:
-                                    'Alert in the background every 30 minutes',
-                                value: pushEnabled,
-                                onChanged: (value) => unawaited(
-                                  _handlePushNotificationsChanged(value),
-                                ),
                               );
                             },
                           ),

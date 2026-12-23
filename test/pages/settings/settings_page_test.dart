@@ -15,8 +15,6 @@ import 'package:goodanime/services/app_settings_service.dart';
 import 'package:goodanime/services/auth_service.dart';
 import 'package:goodanime/services/cache/cache.dart';
 import 'package:goodanime/services/floating_notification_service.dart';
-import 'package:goodanime/services/notification_platform.dart';
-import 'package:goodanime/services/notification_poll_service.dart';
 import 'package:goodanime/services/update_service.dart';
 import 'package:goodanime/services/user_service.dart';
 import 'package:goodanime/theme/theme.dart';
@@ -70,8 +68,6 @@ void main() {
     UpdateService.currentVersionOverride = () async => '0.11.0';
     UserService.resetForTesting();
     FloatingNotificationService.resetForTesting();
-    NotificationPlatform.resetForTesting();
-    NotificationPollService.resetForTesting();
   });
 
   tearDown(() {
@@ -79,8 +75,6 @@ void main() {
     UpdateService.resetForTesting();
     UserService.resetForTesting();
     FloatingNotificationService.resetForTesting();
-    NotificationPlatform.resetForTesting();
-    NotificationPollService.resetForTesting();
   });
 
   group('SettingsPage', () {
@@ -135,18 +129,7 @@ void main() {
 
         await scrollSettingsTo(tester, find.text('Notification Preferences'));
         expect(find.text('Airing Notifications'), findsNothing);
-        expect(find.text('Push Notifications'), findsOneWidget);
-        expect(
-          find.text('Alert in the background every 30 minutes'),
-          findsOneWidget,
-        );
-        final pushCard = tester.widget<SettingsSwitchCard>(
-          find.ancestor(
-            of: find.text('Push Notifications'),
-            matching: find.byType(SettingsSwitchCard),
-          ),
-        );
-        expect(pushCard.syncsWithAnilist, isFalse);
+        expect(find.text('Push Notifications'), findsNothing);
         expect(find.text('Notification Preferences'), findsOneWidget);
         expect(find.text('22 / 22 enabled'), findsOneWidget);
 
@@ -710,50 +693,6 @@ void main() {
           () => store.readRaw(CacheNamespace.mediaDetails, '101'),
         );
         expect(cachedMedia?.bytes, equals(<int>[9]));
-      },
-    );
-
-    testWidgets(
-      'Push Notifications switch updates AppSettingsService and schedules periodic work',
-      (tester) async {
-        tester.view.physicalSize = const Size(430, 900);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
-
-        await AuthService.saveToken('settings-token', expiresInSeconds: 3600);
-        var scheduledCalls = 0;
-        var cancelledCalls = 0;
-        NotificationPlatform.checkPermissionOverride = () async =>
-            const NotificationPermissionResult(granted: true);
-        NotificationPlatform.schedulePeriodicCheckOverride = (_) async {
-          scheduledCalls++;
-        };
-        NotificationPlatform.cancelPeriodicCheckOverride = () async {
-          cancelledCalls++;
-        };
-
-        await openSettingsPage(tester);
-        await scrollSettingsTo(tester, find.text('Push Notifications'));
-
-        final pushSwitch = find.descendant(
-          of: find.ancestor(
-            of: find.text('Push Notifications'),
-            matching: find.byType(SettingsSwitchCard),
-          ),
-          matching: find.byType(Switch),
-        );
-        await tester.tap(pushSwitch);
-        await tester.pumpAndSettle();
-
-        expect(AppSettingsService.pushNotificationsEnabled.value, isTrue);
-        expect(scheduledCalls, equals(1));
-
-        await tester.tap(pushSwitch);
-        await tester.pumpAndSettle();
-
-        expect(AppSettingsService.pushNotificationsEnabled.value, isFalse);
-        expect(cancelledCalls, equals(1));
       },
     );
   });
