@@ -28,8 +28,9 @@ FetchMediaSearchRequest buildSearchRequest({
   TitleLanguage? titleLanguage,
 }) {
   final req = FetchMediaSearchRequest(page: page);
-  if (query.isNotEmpty) {
-    req.query = query;
+  final trimmedQuery = query.trim();
+  if (trimmedQuery.isNotEmpty) {
+    req.query = trimmedQuery;
   }
   req.type = mediaType;
 
@@ -41,14 +42,12 @@ FetchMediaSearchRequest buildSearchRequest({
     req.sort.add(mappedSort);
   }
 
-  final includedFormats = formats.entries
-      .where((e) => e.value == true)
-      .map((e) => e.key)
-      .toList();
-  final excludedFormats = formats.entries
-      .where((e) => e.value == false)
-      .map((e) => e.key)
-      .toList();
+  final includedFormats =
+      formats.entries.where((e) => e.value == true).map((e) => e.key).toList()
+        ..sort();
+  final excludedFormats =
+      formats.entries.where((e) => e.value == false).map((e) => e.key).toList()
+        ..sort();
 
   if (includedFormats.length == 1) {
     req.format = includedFormats.first;
@@ -119,14 +118,12 @@ FetchMediaSearchRequest buildSearchRequest({
     req.isAdult = isAdult;
   }
 
-  final includedGenres = genres.entries
-      .where((e) => e.value == true)
-      .map((e) => e.key)
-      .toList();
-  final excludedGenres = genres.entries
-      .where((e) => e.value == false)
-      .map((e) => e.key)
-      .toList();
+  final includedGenres =
+      genres.entries.where((e) => e.value == true).map((e) => e.key).toList()
+        ..sort();
+  final excludedGenres =
+      genres.entries.where((e) => e.value == false).map((e) => e.key).toList()
+        ..sort();
 
   if (includedGenres.isNotEmpty) {
     req.genreIn.addAll(includedGenres);
@@ -160,9 +157,11 @@ FetchMediaSearchRequest buildSearchRequest({
   });
 
   if (tagInNames.isNotEmpty) {
+    tagInNames.sort();
     req.tagIn.addAll(tagInNames);
   }
   if (tagNotInNames.isNotEmpty) {
+    tagNotInNames.sort();
     req.tagNotIn.addAll(tagNotInNames);
   }
 
@@ -210,8 +209,9 @@ FetchStudioSearchRequest buildStudioSearchRequest({
   required String sortBy,
 }) {
   final req = FetchStudioSearchRequest(page: page);
-  if (query.isNotEmpty) {
-    req.query = query;
+  final trimmedQuery = query.trim();
+  if (trimmedQuery.isNotEmpty) {
+    req.query = trimmedQuery;
   }
   final mappedSort = mapStudioSortOption(sortBy);
   if (mappedSort != null) {
@@ -228,13 +228,17 @@ FetchCharacterSearchRequest buildCharacterSearchRequest({
   bool? isBirthday,
 }) {
   final req = FetchCharacterSearchRequest(page: page);
-  if (query.isNotEmpty) {
-    req.query = query;
+  final trimmedQuery = query.trim();
+  if (trimmedQuery.isNotEmpty) {
+    req.query = trimmedQuery;
   }
   if (isBirthday != null) {
     req.isBirthday = isBirthday;
   }
-  final mappedSort = mapEntitySortOption(sortBy, hasQuery: query.isNotEmpty);
+  final mappedSort = mapEntitySortOption(
+    sortBy,
+    hasQuery: trimmedQuery.isNotEmpty,
+  );
   if (mappedSort != null) {
     req.sort.add(mappedSort);
   }
@@ -249,13 +253,17 @@ FetchStaffSearchRequest buildStaffSearchRequest({
   bool? isBirthday,
 }) {
   final req = FetchStaffSearchRequest(page: page);
-  if (query.isNotEmpty) {
-    req.query = query;
+  final trimmedQuery = query.trim();
+  if (trimmedQuery.isNotEmpty) {
+    req.query = trimmedQuery;
   }
   if (isBirthday != null) {
     req.isBirthday = isBirthday;
   }
-  final mappedSort = mapEntitySortOption(sortBy, hasQuery: query.isNotEmpty);
+  final mappedSort = mapEntitySortOption(
+    sortBy,
+    hasQuery: trimmedQuery.isNotEmpty,
+  );
   if (mappedSort != null) {
     req.sort.add(mappedSort);
   }
@@ -269,10 +277,14 @@ FetchUserSearchRequest buildUserSearchRequest({
   required String sortBy,
 }) {
   final req = FetchUserSearchRequest(page: page);
-  if (query.isNotEmpty) {
-    req.query = query;
+  final trimmedQuery = query.trim();
+  if (trimmedQuery.isNotEmpty) {
+    req.query = trimmedQuery;
   }
-  final mappedSort = mapUserSortOption(sortBy, hasQuery: query.isNotEmpty);
+  final mappedSort = mapUserSortOption(
+    sortBy,
+    hasQuery: trimmedQuery.isNotEmpty,
+  );
   if (mappedSort != null) {
     req.sort.add(mappedSort);
   }

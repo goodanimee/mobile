@@ -74,6 +74,100 @@ class UserSearchResult {
 
 /// Service for executing AniList searches with 30-minute caching and SWR.
 class SearchService {
+  /// Computes the normalized cache key for a search [request].
+  static String cacheKeyForRequest(String kind, GeneratedMessage request) {
+    final normalized = _normalizeRequestForCacheKey(request);
+    return 'v1:$kind:${CacheStore.hashBytes(normalized.writeToBuffer())}';
+  }
+
+  static GeneratedMessage _normalizeRequestForCacheKey(
+    GeneratedMessage request,
+  ) {
+    if (request is FetchMediaSearchRequest) {
+      final copy = request.deepCopy();
+      if (copy.hasQuery()) {
+        final trimmed = copy.query.trim().toLowerCase();
+        if (trimmed.isEmpty) {
+          copy.clearQuery();
+        } else {
+          copy.query = trimmed;
+        }
+      }
+      _sortRepeatedField(copy.sort);
+      _sortRepeatedField(copy.formatIn);
+      _sortRepeatedField(copy.formatNotIn);
+      _sortRepeatedField(copy.genreIn);
+      _sortRepeatedField(copy.genreNotIn);
+      _sortRepeatedField(copy.tagIn);
+      _sortRepeatedField(copy.tagNotIn);
+      return copy;
+    }
+    if (request is FetchStudioSearchRequest) {
+      final copy = request.deepCopy();
+      _normalizeQueryField(copy.hasQuery(), () => copy.query, (q) {
+        if (q.isEmpty) {
+          copy.clearQuery();
+        } else {
+          copy.query = q;
+        }
+      });
+      _sortRepeatedField(copy.sort);
+      return copy;
+    }
+    if (request is FetchCharacterSearchRequest) {
+      final copy = request.deepCopy();
+      _normalizeQueryField(copy.hasQuery(), () => copy.query, (q) {
+        if (q.isEmpty) {
+          copy.clearQuery();
+        } else {
+          copy.query = q;
+        }
+      });
+      _sortRepeatedField(copy.sort);
+      return copy;
+    }
+    if (request is FetchStaffSearchRequest) {
+      final copy = request.deepCopy();
+      _normalizeQueryField(copy.hasQuery(), () => copy.query, (q) {
+        if (q.isEmpty) {
+          copy.clearQuery();
+        } else {
+          copy.query = q;
+        }
+      });
+      _sortRepeatedField(copy.sort);
+      return copy;
+    }
+    if (request is FetchUserSearchRequest) {
+      final copy = request.deepCopy();
+      _normalizeQueryField(copy.hasQuery(), () => copy.query, (q) {
+        if (q.isEmpty) {
+          copy.clearQuery();
+        } else {
+          copy.query = q;
+        }
+      });
+      _sortRepeatedField(copy.sort);
+      return copy;
+    }
+    return request;
+  }
+
+  static void _normalizeQueryField(
+    bool hasQuery,
+    String Function() read,
+    void Function(String normalized) write,
+  ) {
+    if (!hasQuery) return;
+    write(read().trim().toLowerCase());
+  }
+
+  static void _sortRepeatedField(List<String> values) {
+    if (values.length > 1) {
+      values.sort();
+    }
+  }
+
   static Future<TResult>
   _executeCachedSearch<TProto extends GeneratedMessage, TResult>({
     required String kind,
@@ -85,7 +179,7 @@ class SearchService {
     void Function(TResult fresh)? onBackgroundUpdated,
     void Function(Object error)? onBackgroundError,
   }) {
-    final key = 'v1:$kind:${CacheStore.hashBytes(request.writeToBuffer())}';
+    final key = cacheKeyForRequest(kind, request);
     return SwrCache.getOrFetchProto<TProto, TResult>(
       namespace: CacheNamespace.search,
       key: key,

@@ -271,6 +271,7 @@ void main() {
         await tester.pump();
         expect(readCarousel().isLoadingMore, isTrue);
 
+        await AppSettingsService.setIncludeAdultContentInDiscover(true);
         await AppSettingsService.setDisplayAdultContent(true);
         await tester.pumpAndSettle();
         expect(fetchCount, equals(2));

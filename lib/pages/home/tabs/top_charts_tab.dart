@@ -40,10 +40,13 @@ class _TopChartsTabState extends State<TopChartsTab>
 
   TopChartsFilter _filter = const TopChartsFilter();
   bool _showMoreOptions = false;
+  bool _lastEffectiveAdultDiscover = false;
 
   @override
   void initState() {
     super.initState();
+    _lastEffectiveAdultDiscover =
+        AppSettingsService.effectiveIncludeAdultInDiscover;
     _controller = PagedListController<MediaMin>(itemKey: (m) => m.id)
       ..addListener(_onControllerChanged);
     _optionsController = AnimationController(
@@ -68,6 +71,9 @@ class _TopChartsTabState extends State<TopChartsTab>
 
   void _onAdultDiscoverChanged() {
     if (!mounted) return;
+    final next = AppSettingsService.effectiveIncludeAdultInDiscover;
+    if (next == _lastEffectiveAdultDiscover) return;
+    _lastEffectiveAdultDiscover = next;
     unawaited(_loadFirstPage(clearBeforeLoad: true));
   }
 

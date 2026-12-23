@@ -98,6 +98,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
 
   int _loadGeneration = 0;
   int _mediaListRevision = 0;
+  bool _lastEffectiveAdultDiscover = false;
   HomeDiscoveryData? _data;
   Map<int, int> _seenStories = <int, int>{};
   bool _isLoading = true;
@@ -121,6 +122,8 @@ class _DiscoverTabState extends State<DiscoverTab> {
   @override
   void initState() {
     super.initState();
+    _lastEffectiveAdultDiscover =
+        AppSettingsService.effectiveIncludeAdultInDiscover;
     AppSettingsService.discoverLayout.addListener(_onDiscoverLayoutChanged);
     AppSettingsService.adultDiscoverListenable.addListener(
       _onAdultDiscoverChanged,
@@ -188,6 +191,9 @@ class _DiscoverTabState extends State<DiscoverTab> {
 
   void _onAdultDiscoverChanged() {
     if (!mounted) return;
+    final next = AppSettingsService.effectiveIncludeAdultInDiscover;
+    if (next == _lastEffectiveAdultDiscover) return;
+    _lastEffectiveAdultDiscover = next;
     unawaited(_loadData());
   }
 

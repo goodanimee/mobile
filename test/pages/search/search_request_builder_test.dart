@@ -145,7 +145,7 @@ void main() {
         formats: {'TV': true, 'OVA': true, 'MOVIE': false, 'SPECIAL': false},
       );
 
-      expect(req.formatIn, ['TV', 'OVA']);
+      expect(req.formatIn, ['OVA', 'TV']);
       expect(req.formatNotIn, ['MOVIE', 'SPECIAL']);
       expect(req.hasFormat(), isFalse);
       expect(req.hasFormatNot(), isFalse);
