@@ -15,6 +15,7 @@ import 'package:goodanime/services/app_settings_service.dart';
 import 'package:goodanime/services/auth_service.dart';
 import 'package:goodanime/services/cache/cache.dart';
 import 'package:goodanime/services/floating_notification_service.dart';
+import 'package:goodanime/services/system_settings_platform.dart';
 import 'package:goodanime/services/update_service.dart';
 import 'package:goodanime/services/user_service.dart';
 import 'package:goodanime/theme/theme.dart';
@@ -68,6 +69,7 @@ void main() {
     UpdateService.currentVersionOverride = () async => '0.11.0';
     UserService.resetForTesting();
     FloatingNotificationService.resetForTesting();
+    SystemSettingsPlatform.resetForTesting();
   });
 
   tearDown(() {
@@ -75,6 +77,7 @@ void main() {
     UpdateService.resetForTesting();
     UserService.resetForTesting();
     FloatingNotificationService.resetForTesting();
+    SystemSettingsPlatform.resetForTesting();
   });
 
   group('SettingsPage', () {
@@ -693,6 +696,57 @@ void main() {
           () => store.readRaw(CacheNamespace.mediaDetails, '101'),
         );
         expect(cachedMedia?.bytes, equals(<int>[9]));
+      },
+    );
+
+    testWidgets(
+      'Open AniList Links renders in System, shows live status, opens settings, and refreshes on resume',
+      (tester) async {
+        tester.view.physicalSize = const Size(430, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        bool? linksEnabled;
+        var openCalls = 0;
+        SystemSettingsPlatform.areAnilistLinksEnabledOverride = () async =>
+            linksEnabled;
+        SystemSettingsPlatform.openDefaultLinksSettingsOverride = () async {
+          openCalls++;
+        };
+
+        await openSettingsPage(tester);
+        await scrollSettingsTo(tester, find.text('Open AniList Links'));
+
+        final versionTop = tester.getTopLeft(find.text('App version')).dy;
+        final linksTop = tester.getTopLeft(find.text('Open AniList Links')).dy;
+        final clearCacheTop = tester
+            .getTopLeft(find.text('Clear App Cache'))
+            .dy;
+        expect(linksTop, greaterThan(versionTop));
+        expect(linksTop, lessThan(clearCacheTop));
+        expect(find.text('Open anilist.co links in GoodAnime'), findsOneWidget);
+
+        linksEnabled = false;
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Not enabled - tap to allow anilist.co links'),
+          findsOneWidget,
+        );
+
+        await tester.tap(find.text('Open AniList Links'));
+        await tester.pumpAndSettle();
+        expect(openCalls, equals(1));
+
+        linksEnabled = true;
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Enabled for anilist.co links'), findsOneWidget);
       },
     );
   });

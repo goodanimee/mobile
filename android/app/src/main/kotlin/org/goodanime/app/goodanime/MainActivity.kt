@@ -151,6 +151,24 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            SystemSettingsBridge.CHANNEL_NAME,
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "areAnilistLinksEnabled" -> {
+                    result.success(SystemSettingsBridge.areAnilistLinksEnabled(this))
+                }
+
+                "openDefaultLinksSettings" -> {
+                    SystemSettingsBridge.openDefaultLinksSettings(this)
+                    result.success(null)
+                }
+
+                else -> result.notImplemented()
+            }
+        }
     }
 
     override fun onRequestPermissionsResult(
