@@ -305,7 +305,7 @@ class _ExportLogsSheetState extends State<ExportLogsSheet> {
               inactiveTrackColor: cardBorderColor,
               trackHeight: 2.0,
               thumbColor: borderColor,
-              overlayColor: Colors.transparent,
+              overlayColor: transparentColor,
               overlayShape: SliderComponentShape.noOverlay,
               tickMarkShape: SliderTickMarkShape.noTickMark,
               thumbShape: const CustomSliderThumbShape(),

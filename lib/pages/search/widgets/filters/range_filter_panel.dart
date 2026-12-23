@@ -198,7 +198,7 @@ class _RangeFilterPanelState extends State<RangeFilterPanel> {
               inactiveTrackColor: cardBorderColor,
               trackHeight: 2.0,
               thumbColor: borderColor,
-              overlayColor: Colors.transparent,
+              overlayColor: transparentColor,
               overlayShape: SliderComponentShape.noOverlay,
               rangeThumbShape: const CustomRangeSliderThumbShape(),
               rangeTrackShape: const RoundedRectRangeSliderTrackShape(),

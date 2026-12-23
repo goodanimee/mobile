@@ -277,8 +277,8 @@ class _UserMediaListPageState extends State<UserMediaListPage> {
                     activeSectionName ?? subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 17,
+                    style: TextStyle(
+                      fontSize: getResponsiveSize(context, 17),
                       fontWeight: FontWeight.bold,
                       color: textPrimary,
                       height: 1.15,
@@ -289,8 +289,8 @@ class _UserMediaListPageState extends State<UserMediaListPage> {
                       subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 12,
+                      style: TextStyle(
+                        fontSize: fontSmall(context),
                         color: textSecondary,
                       ),
                     ),

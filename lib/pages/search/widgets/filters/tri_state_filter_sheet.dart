@@ -138,7 +138,7 @@ class TriStateFilterSheet<K, T> extends StatefulWidget {
                     inactiveTrackColor: cardBorderColor,
                     trackHeight: 2.0,
                     thumbColor: borderColor,
-                    overlayColor: Colors.transparent,
+                    overlayColor: transparentColor,
                     overlayShape: SliderComponentShape.noOverlay,
                     thumbShape: const CustomSliderThumbShape(),
                   ),
@@ -168,7 +168,7 @@ class TriStateFilterSheet<K, T> extends StatefulWidget {
     return showModalBottomSheet<R>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      backgroundColor: transparentColor,
       builder: (context) => _TriStateFilterSheetModal(builder: builder),
     );
   }
@@ -226,7 +226,7 @@ class _TriStateFilterSheetState<K, T> extends State<TriStateFilterSheet<K, T>> {
           width: 40.0,
           height: 4.0,
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.2),
+            color: textPrimary.withValues(alpha: 0.2),
             borderRadius: BorderRadius.circular(2.0),
           ),
         ),
@@ -400,7 +400,7 @@ class _TriStateFilterSheetState<K, T> extends State<TriStateFilterSheet<K, T>> {
                       child: Text(
                         'Apply',
                         style: TextStyle(
-                          color: Colors.white,
+                          color: textPrimary,
                           fontWeight: FontWeight.bold,
                           fontSize: fontBody(context),
                         ),
@@ -430,12 +430,12 @@ class _TriStateFilterSheetState<K, T> extends State<TriStateFilterSheet<K, T>> {
     final Color rightIconColor;
 
     if (state == null) {
-      bg = Colors.transparent;
-      border = Colors.transparent;
+      bg = transparentColor;
+      border = transparentColor;
       textColor = textMuted;
       fontWeight = FontWeight.normal;
       rightIcon = null;
-      rightIconColor = Colors.transparent;
+      rightIconColor = transparentColor;
     } else if (state) {
       bg = paletteGreen.withValues(alpha: 0.1);
       border = paletteGreen.withValues(alpha: 0.3);

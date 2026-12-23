@@ -56,7 +56,7 @@ class SearchTypeSelector extends StatelessWidget {
         decoration: BoxDecoration(
           color: isSelected
               ? borderColor.withValues(alpha: 0.15)
-              : Colors.transparent,
+              : transparentColor,
           borderRadius: BorderRadius.circular(20.0),
           border: Border.all(color: isSelected ? borderColor : cardBorderColor),
         ),

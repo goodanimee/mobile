@@ -47,7 +47,7 @@ class MediaHeader extends StatelessWidget {
                   end: Alignment.bottomCenter,
                   colors: [
                     shadowColor.withValues(alpha: 0.3),
-                    Colors.transparent,
+                    transparentColor,
                     bgColor.withValues(alpha: 0.8),
                     bgColor,
                   ],
@@ -78,8 +78,8 @@ class MediaHeader extends StatelessWidget {
                       title,
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 22,
+                      style: TextStyle(
+                        fontSize: getResponsiveSize(context, 22),
                         fontWeight: FontWeight.bold,
                         color: textPrimary,
                         height: 1.2,
@@ -91,15 +91,16 @@ class MediaHeader extends StatelessWidget {
                         secondaryTitle,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: textMuted,
-                          fontSize: 15,
+                          fontSize: fontMedium(context),
                           height: 1.2,
                         ),
                       ),
                     ],
                     const SizedBox(height: 16),
                     _buildInfoRow(
+                      context,
                       _getFormatIcon(media.format),
                       media.format.isNotEmpty
                           ? media.format.replaceAll('_', ' ')
@@ -108,6 +109,7 @@ class MediaHeader extends StatelessWidget {
                     const SizedBox(height: 8),
                     if (media.type == 'ANIME') ...[
                       _buildInfoRow(
+                        context,
                         LucideIcons.timer,
                         media.episodes > 0
                             ? '${media.episodes} ${StringUtils.pluralize(media.episodes, 'Episode', 'Episodes')}'
@@ -115,6 +117,7 @@ class MediaHeader extends StatelessWidget {
                       ),
                       const SizedBox(height: 8),
                       _buildInfoRow(
+                        context,
                         LucideIcons.rss,
                         media.status.isNotEmpty ? media.status : 'FINISHED',
                       ),
@@ -123,12 +126,14 @@ class MediaHeader extends StatelessWidget {
                           media.seasonYear! > 0) ...[
                         const SizedBox(height: 8),
                         _buildInfoRow(
+                          context,
                           LucideIcons.calendarDays,
                           '${media.season} ${media.seasonYear}'.toUpperCase(),
                         ),
                       ],
                     ] else ...[
                       _buildInfoRow(
+                        context,
                         LucideIcons.bookOpen,
                         media.chapters > 0
                             ? '${media.chapters} ${StringUtils.pluralize(media.chapters, 'Chapter', 'Chapters')}'
@@ -137,12 +142,14 @@ class MediaHeader extends StatelessWidget {
                       if (media.volumes > 0) ...[
                         const SizedBox(height: 8),
                         _buildInfoRow(
+                          context,
                           LucideIcons.bookCopy,
                           '${media.volumes} ${StringUtils.pluralize(media.volumes, 'Volume', 'Volumes')}',
                         ),
                       ],
                       const SizedBox(height: 8),
                       _buildInfoRow(
+                        context,
                         LucideIcons.rss,
                         media.status.isNotEmpty ? media.status : 'FINISHED',
                       ),
@@ -158,7 +165,7 @@ class MediaHeader extends StatelessWidget {
   }
 
   /// Builds a single information row with an icon and label
-  Widget _buildInfoRow(IconData icon, String label) {
+  Widget _buildInfoRow(BuildContext context, IconData icon, String label) {
     return Row(
       children: [
         Icon(icon, color: textSecondary, size: 18),
@@ -168,9 +175,9 @@ class MediaHeader extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               color: textSecondary,
-              fontSize: 14,
+              fontSize: fontParagraph(context),
               fontWeight: FontWeight.w500,
             ),
           ),

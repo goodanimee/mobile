@@ -423,7 +423,7 @@ class _TopChartsTabState extends State<TopChartsTab>
         decoration: BoxDecoration(
           color: isSelected
               ? borderColor.withValues(alpha: 0.15)
-              : Colors.transparent,
+              : transparentColor,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: isSelected ? borderColor : cardBorderColor),
         ),
@@ -450,7 +450,7 @@ class _TopChartsTabState extends State<TopChartsTab>
       selected: isSelected,
       onTap: onTap,
       selectedBackgroundColor: borderColor.withValues(alpha: 0.15),
-      unselectedBackgroundColor: Colors.transparent,
+      unselectedBackgroundColor: transparentColor,
     );
   }
 

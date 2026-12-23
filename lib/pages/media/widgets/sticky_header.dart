@@ -52,10 +52,10 @@ class StickyHeader extends StatelessWidget {
           height: topPadding + 56,
           padding: EdgeInsets.only(top: topPadding),
           decoration: BoxDecoration(
-            color: showStickyBar ? bgColor : Colors.transparent,
+            color: showStickyBar ? bgColor : transparentColor,
             border: Border(
               bottom: BorderSide(
-                color: showStickyBar ? cardBorderColor : Colors.transparent,
+                color: showStickyBar ? cardBorderColor : transparentColor,
               ),
             ),
           ),
@@ -92,8 +92,8 @@ class StickyHeader extends StatelessWidget {
                             titleText,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 17,
+                            style: TextStyle(
+                              fontSize: getResponsiveSize(context, 17),
                               fontWeight: FontWeight.bold,
                               color: textPrimary,
                             ),
@@ -158,7 +158,7 @@ class StickyHeader extends StatelessWidget {
           padding: EdgeInsets.all(8),
           decoration: BoxDecoration(
             color: showStickyBar
-                ? Colors.transparent
+                ? transparentColor
                 : shadowColor.withValues(alpha: 0.4),
             shape: BoxShape.circle,
           ),

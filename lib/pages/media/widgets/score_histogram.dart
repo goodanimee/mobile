@@ -38,22 +38,22 @@ class _ScoreHistogramState extends State<ScoreHistogram> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Row(
+        Row(
           children: [
             Text(
               'Score Distribution',
               style: TextStyle(
                 color: textSecondary,
-                fontSize: 14,
+                fontSize: fontParagraph(context),
                 fontWeight: FontWeight.w500,
               ),
             ),
-            SizedBox(width: 8),
-            Icon(LucideIcons.badgeInfo, size: 12, color: textHint),
-            SizedBox(width: 4),
+            const SizedBox(width: 8),
+            const Icon(LucideIcons.badgeInfo, size: 12, color: textHint),
+            const SizedBox(width: 4),
             Text(
               'Tap for details',
-              style: TextStyle(color: textMuted, fontSize: 10),
+              style: TextStyle(color: textMuted, fontSize: fontMicro(context)),
             ),
           ],
         ),
@@ -93,7 +93,7 @@ class _ScoreHistogramState extends State<ScoreHistogram> {
                                   widthFactor: 0.75,
                                   child: Container(
                                     decoration: BoxDecoration(
-                                      color: Colors.white.withValues(
+                                      color: textPrimary.withValues(
                                         alpha: 0.03,
                                       ),
                                       borderRadius: BorderRadius.circular(6),
@@ -129,7 +129,10 @@ class _ScoreHistogramState extends State<ScoreHistogram> {
                     const SizedBox(height: 8),
                     Text(
                       '${(score / 10).toInt()}',
-                      style: const TextStyle(color: textMuted, fontSize: 10),
+                      style: TextStyle(
+                        color: textMuted,
+                        fontSize: fontMicro(context),
+                      ),
                     ),
                   ],
                 ),
@@ -157,16 +160,19 @@ class _ScoreHistogramState extends State<ScoreHistogram> {
         children: [
           Text(
             'Score: ${(score / 10).toStringAsFixed(1)}',
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 14,
+            style: TextStyle(
+              color: textPrimary,
+              fontSize: fontParagraph(context),
               fontWeight: FontWeight.bold,
             ),
           ),
           const SizedBox(height: 8),
           Text(
             '$amount users',
-            style: const TextStyle(color: textSecondary, fontSize: 13),
+            style: TextStyle(
+              color: textSecondary,
+              fontSize: fontCaption(context),
+            ),
           ),
         ],
       ),

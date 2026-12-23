@@ -33,7 +33,7 @@ class AdultRow extends StatelessWidget {
     final Color adultIconColor;
 
     if (isAdult == null) {
-      adultBg = Colors.transparent;
+      adultBg = transparentColor;
       adultBorder = cardBorderColor;
       adultIconColor = textSecondary;
       adultLabel = 'Adult';

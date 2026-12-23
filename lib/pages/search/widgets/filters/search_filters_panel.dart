@@ -151,7 +151,7 @@ class SearchFiltersPanel extends StatelessWidget {
               iconColor: active ? borderColor : textSecondary,
               backgroundColor: active
                   ? borderColor.withValues(alpha: 0.15)
-                  : Colors.transparent,
+                  : transparentColor,
               borderColor: active ? borderColor : cardBorderColor,
               textColor: textPrimary,
               onTap: () => onBirthdayChanged?.call(!active),

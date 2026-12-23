@@ -40,7 +40,7 @@ class StatTooltip {
             child: GestureDetector(
               onTap: hide,
               behavior: HitTestBehavior.opaque,
-              child: Container(color: Colors.transparent),
+              child: Container(color: transparentColor),
             ),
           ),
           CompositedTransformFollower(
@@ -54,7 +54,7 @@ class StatTooltip {
                 ? Alignment.topCenter
                 : Alignment.bottomCenter,
             child: Material(
-              color: Colors.transparent,
+              color: transparentColor,
               child: _TooltipBubble(
                 width: width,
                 showAbove: showAbove,

@@ -64,13 +64,13 @@ class FormatFilterPanel extends StatelessWidget {
     final Color rightIconColor;
 
     if (state == null) {
-      bg = Colors.transparent;
-      border = Colors.transparent;
+      bg = transparentColor;
+      border = transparentColor;
       iconColor = textMuted;
       textColor = textMuted;
       fontWeight = FontWeight.normal;
       rightIcon = null;
-      rightIconColor = Colors.transparent;
+      rightIconColor = transparentColor;
     } else if (state == true) {
       bg = paletteGreen.withValues(alpha: 0.1);
       border = paletteGreen.withValues(alpha: 0.3);
@@ -236,12 +236,12 @@ class SingleSelectFilterPanel extends StatelessWidget {
           decoration: BoxDecoration(
             color: isSelected
                 ? borderColor.withValues(alpha: 0.1)
-                : Colors.transparent,
+                : transparentColor,
             borderRadius: BorderRadius.circular(6.0),
             border: Border.all(
               color: isSelected
                   ? borderColor.withValues(alpha: 0.3)
-                  : Colors.transparent,
+                  : transparentColor,
             ),
           ),
           child: Row(

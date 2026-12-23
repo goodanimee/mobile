@@ -6,6 +6,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../theme/theme.dart';
+
 /// A tab displaying trailers and streaming episodes for a media item
 class MediaContentTab extends StatelessWidget {
   /// The media data
@@ -89,14 +91,13 @@ class MediaContentTab extends StatelessWidget {
                       width: double.infinity,
                       height: double.infinity,
                       fit: BoxFit.cover,
-                      placeholder: (context, url) => Container(
-                        color: Colors.white.withValues(alpha: 0.05),
-                      ),
+                      placeholder: (context, url) =>
+                          Container(color: textPrimary.withValues(alpha: 0.05)),
                       errorWidget: (context, url, error) => Container(
-                        color: Colors.white.withValues(alpha: 0.05),
-                        child: const Icon(
+                        color: textPrimary.withValues(alpha: 0.05),
+                        child: Icon(
                           LucideIcons.circleAlert,
-                          color: Colors.white24,
+                          color: textPrimary.withValues(alpha: 0.24),
                         ),
                       ),
                     ),
@@ -105,11 +106,11 @@ class MediaContentTab extends StatelessWidget {
                     width: 68,
                     height: 48,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFF0000).withValues(alpha: 0.9),
+                      color: brandYouTube.withValues(alpha: 0.9),
                       borderRadius: BorderRadius.circular(12),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.3),
+                          color: shadowColor.withValues(alpha: 0.3),
                           blurRadius: 10,
                           spreadRadius: 2,
                         ),
@@ -117,7 +118,7 @@ class MediaContentTab extends StatelessWidget {
                     ),
                     child: const Icon(
                       LucideIcons.play,
-                      color: Colors.white,
+                      color: textPrimary,
                       size: 28,
                     ),
                   ),
@@ -136,6 +137,7 @@ class MediaContentTab extends StatelessWidget {
               itemCount: continueWatching.length,
               separatorBuilder: (context, index) => const SizedBox(width: 12),
               itemBuilder: (context, index) => _buildEpisodeCard(
+                context,
                 continueWatching[index],
                 index,
                 isWatched: false,
@@ -152,6 +154,7 @@ class MediaContentTab extends StatelessWidget {
                 itemCount: watchedEpisodes.length,
                 separatorBuilder: (context, index) => const SizedBox(width: 12),
                 itemBuilder: (context, index) => _buildEpisodeCard(
+                  context,
                   watchedEpisodes[index],
                   index,
                   isWatched: true,
@@ -169,6 +172,7 @@ class MediaContentTab extends StatelessWidget {
               itemCount: allEpisodes.length,
               separatorBuilder: (context, index) => const SizedBox(width: 12),
               itemBuilder: (context, index) => _buildEpisodeCard(
+                context,
                 allEpisodes[index],
                 index,
                 isWatched: false,
@@ -189,6 +193,7 @@ class MediaContentTab extends StatelessWidget {
   }
 
   Widget _buildEpisodeCard(
+    BuildContext context,
     StreamingEpisode ep,
     int index, {
     required bool isWatched,
@@ -226,11 +231,11 @@ class MediaContentTab extends StatelessWidget {
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF47521).withValues(alpha: 0.9),
+                      color: brandCrunchyroll.withValues(alpha: 0.9),
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.3),
+                          color: shadowColor.withValues(alpha: 0.3),
                           blurRadius: 8,
                           spreadRadius: 1,
                         ),
@@ -238,7 +243,7 @@ class MediaContentTab extends StatelessWidget {
                     ),
                     child: Icon(
                       isWatched ? LucideIcons.rotateCcw : LucideIcons.play,
-                      color: Colors.white,
+                      color: textPrimary,
                       size: 22,
                     ),
                   ),
@@ -250,9 +255,9 @@ class MediaContentTab extends StatelessWidget {
               epTitle,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 13,
+              style: TextStyle(
+                color: textPrimary,
+                fontSize: fontCaption(context),
                 fontWeight: FontWeight.w500,
               ),
             ),
