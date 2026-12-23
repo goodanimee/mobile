@@ -132,21 +132,46 @@ func GetRateLimitRemaining() C.int {
 	return C.int(currentRateLimitRemaining())
 }
 
+func bodySnippet(respBody []byte, maxRunes int) string {
+	snippet := strings.TrimSpace(string(respBody))
+	if runes := []rune(snippet); len(runes) > maxRunes {
+		return string(runes[:maxRunes])
+	}
+	return snippet
+}
+
 // executeGraphQL executes a GraphQL query and parses the response data into T.
 func executeGraphQL[T any](token, query string, variables map[string]any) (*T, error) {
-	if secondsLeft, active := rateLimit.checkCooldown(nowFunc()); active {
+	startedAt := nowFunc()
+	ev := httpTelemetryEvent{
+		Operation: extractGraphQLOperation(query),
+	}
+
+	if secondsLeft, active := rateLimit.checkCooldown(startedAt); active {
+		ev.CooldownBlocked = true
+		ev.CooldownSeconds = secondsLeft
+		ev.DurationMs = nowFunc().Sub(startedAt).Milliseconds()
+		recordHttpTelemetry(ev)
 		return nil, fmt.Errorf("RATE_LIMITED:%d", secondsLeft)
 	}
 
 	q := models.GraphQLQuery{Query: query, Variables: variables}
 	body, err := json.Marshal(q)
 	if err != nil {
-		return nil, fmt.Errorf("failed to marshal request: %w", err)
+		wrapped := fmt.Errorf("failed to marshal request: %w", err)
+		ev.NetworkError = wrapped.Error()
+		ev.DurationMs = nowFunc().Sub(startedAt).Milliseconds()
+		recordHttpTelemetry(ev)
+		return nil, wrapped
 	}
 
 	req, err := http.NewRequest("POST", "https://graphql.anilist.co", bytes.NewBuffer(body))
 	if err != nil {
-		return nil, fmt.Errorf("failed to create request: %w", err)
+		wrapped := fmt.Errorf("failed to create request: %w", err)
+		ev.NetworkError = wrapped.Error()
+		ev.DurationMs = nowFunc().Sub(startedAt).Milliseconds()
+		recordHttpTelemetry(ev)
+		return nil, wrapped
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
@@ -157,55 +182,99 @@ func executeGraphQL[T any](token, query string, variables map[string]any) (*T, e
 
 	resp, err := httpClient.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("request failed: %w", err)
+		wrapped := fmt.Errorf("request failed: %w", err)
+		ev.NetworkError = wrapped.Error()
+		ev.DurationMs = nowFunc().Sub(startedAt).Milliseconds()
+		recordHttpTelemetry(ev)
+		return nil, wrapped
 	}
 	defer resp.Body.Close()
 
+	ev.HttpStatus = resp.StatusCode
+	setTelemetryHeaders(&ev, resp.Header)
+
 	respBody, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return nil, fmt.Errorf("failed to read response: %w", err)
+		wrapped := fmt.Errorf("failed to read response: %w", err)
+		ev.NetworkError = wrapped.Error()
+		ev.DurationMs = nowFunc().Sub(startedAt).Milliseconds()
+		recordHttpTelemetry(ev)
+		return nil, wrapped
 	}
 
+	ev.ResponseBytes = len(respBody)
 	now := nowFunc()
+	ev.DurationMs = now.Sub(startedAt).Milliseconds()
 	retryAfterHeader := rateLimit.updateFromHeaders(resp.Header, now)
 
 	if resp.StatusCode == http.StatusTooManyRequests {
 		retryAfter := rateLimit.activateCooldown(retryAfterHeader, now)
+		ev.CooldownSeconds = retryAfter
+		if snippet := bodySnippet(respBody, 300); snippet != "" {
+			ev.NetworkError = snippet
+		}
+		recordHttpTelemetry(ev)
 		return nil, fmt.Errorf("RATE_LIMITED:%d", retryAfter)
 	}
 
 	var apiResp models.GraphQLResponse[T]
 	unmarshalErr := json.Unmarshal(respBody, &apiResp)
 	if unmarshalErr == nil && len(apiResp.Errors) > 0 {
-		for _, gqlErr := range apiResp.Errors {
+		first := apiResp.Errors[0]
+		errMsg := first.Message
+		if len(first.Validation) > 0 {
+			vBytes, _ := json.Marshal(first.Validation)
+			errMsg = fmt.Sprintf("%s: %s", first.Message, string(vBytes))
+		}
+		maxMsgs := len(apiResp.Errors)
+		if maxMsgs > 3 {
+			maxMsgs = 3
+		}
+		telemetryMsgs := make([]string, 0, maxMsgs+1)
+		telemetryMsgs = append(telemetryMsgs, errMsg)
+		for i := 1; i < maxMsgs; i++ {
+			telemetryMsgs = append(telemetryMsgs, apiResp.Errors[i].Message)
+		}
+		for i, gqlErr := range apiResp.Errors {
 			if strings.Contains(strings.ToLower(gqlErr.Message), "too many requests") {
 				retryAfter := rateLimit.activateCooldown(retryAfterHeader, now)
+				ev.CooldownSeconds = retryAfter
+				if i >= maxMsgs {
+					telemetryMsgs = append(telemetryMsgs, gqlErr.Message)
+				}
+				ev.GraphqlError = strings.Join(telemetryMsgs, " | ")
+				recordHttpTelemetry(ev)
 				return nil, fmt.Errorf("RATE_LIMITED:%d", retryAfter)
 			}
 		}
-		first := apiResp.Errors[0]
-		if len(first.Validation) > 0 {
-			vBytes, _ := json.Marshal(first.Validation)
-			return nil, fmt.Errorf("%s: %s", first.Message, string(vBytes))
-		}
-		return nil, fmt.Errorf("%s", first.Message)
+		ev.GraphqlError = strings.Join(telemetryMsgs, " | ")
+		recordHttpTelemetry(ev)
+		return nil, fmt.Errorf("%s", errMsg)
 	}
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		snippet := strings.TrimSpace(string(respBody))
-		if runes := []rune(snippet); len(runes) > 300 {
-			snippet = string(runes[:300])
-		}
+		snippet := bodySnippet(respBody, 300)
+		var httpErr error
 		if snippet != "" {
-			return nil, fmt.Errorf("HTTP error %d: %s - %s", resp.StatusCode, http.StatusText(resp.StatusCode), snippet)
+			httpErr = fmt.Errorf("HTTP error %d: %s - %s", resp.StatusCode, http.StatusText(resp.StatusCode), snippet)
+		} else {
+			httpErr = fmt.Errorf("HTTP error %d: %s", resp.StatusCode, http.StatusText(resp.StatusCode))
 		}
-		return nil, fmt.Errorf("HTTP error %d: %s", resp.StatusCode, http.StatusText(resp.StatusCode))
+		ev.NetworkError = httpErr.Error()
+		recordHttpTelemetry(ev)
+		return nil, httpErr
 	}
 
 	if unmarshalErr != nil {
-		return nil, fmt.Errorf("failed to parse response: %w", unmarshalErr)
+		wrapped := fmt.Errorf("failed to parse response: %w", unmarshalErr)
+		contentType := resp.Header.Get("Content-Type")
+		snippet := bodySnippet(respBody, 300)
+		ev.GraphqlError = fmt.Sprintf("parse error (%s): %v | body: %s", contentType, unmarshalErr, snippet)
+		recordHttpTelemetry(ev)
+		return nil, wrapped
 	}
 
+	recordHttpTelemetry(ev)
 	return &apiResp.Data, nil
 }
 
@@ -253,12 +322,26 @@ func handleFFI[Req any, Resp any, PReq protoPointer[Req], PResp protoPointer[Res
 	token *C.char,
 	outLen *C.int,
 	fn func(tk string, req PReq, resp PResp) error,
-) *C.uint8_t {
+) (ret *C.uint8_t) {
+	var respVal Resp
+	resp := PResp(&respVal)
+	defer func() {
+		if r := recover(); r != nil {
+			msg := fmt.Sprintf("backend panic: %v", r)
+			recordHttpTelemetry(httpTelemetryEvent{
+				Operation:    "ffi_panic",
+				NetworkError: msg,
+			})
+			var zero Resp
+			respVal = zero
+			setProtoError(resp, msg)
+			ret = marshalAndReturn(resp, outLen)
+		}
+	}()
+
 	tk := C.GoString(token)
 	var reqVal Req
 	req := PReq(&reqVal)
-	var respVal Resp
-	resp := PResp(&respVal)
 
 	if err := decodeRequest(reqPtr, reqLen, req); err != nil {
 		setProtoError(resp, err.Error())
@@ -275,10 +358,24 @@ func handleTokenFFI[Resp any, PResp protoPointer[Resp]](
 	token *C.char,
 	outLen *C.int,
 	fn func(tk string, resp PResp) error,
-) *C.uint8_t {
-	tk := C.GoString(token)
+) (ret *C.uint8_t) {
 	var respVal Resp
 	resp := PResp(&respVal)
+	defer func() {
+		if r := recover(); r != nil {
+			msg := fmt.Sprintf("backend panic: %v", r)
+			recordHttpTelemetry(httpTelemetryEvent{
+				Operation:    "ffi_panic",
+				NetworkError: msg,
+			})
+			var zero Resp
+			respVal = zero
+			setProtoError(resp, msg)
+			ret = marshalAndReturn(resp, outLen)
+		}
+	}()
+
+	tk := C.GoString(token)
 
 	if err := fn(tk, resp); err != nil {
 		setProtoError(resp, err.Error())

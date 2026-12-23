@@ -1,4 +1,4 @@
-query Media($page: Int, $perPage: Int, $mediaId: Int) {
+query MediaActivities($page: Int, $perPage: Int, $mediaId: Int) {
   Page(page: $page, perPage: $perPage) {
     pageInfo {
       hasNextPage
