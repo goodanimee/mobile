@@ -196,7 +196,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       if (token != null) {
         DeepLinkService.instance.markReady();
         if (widget.tabBuilderOverride == null) {
-          unawaited(NotificationService.refreshUnreadCount());
+          try {
+            await NotificationService.refreshUnreadCount();
+          } catch (_) {}
+          if (!mounted) return;
           NotificationPollService.onSignedIn(scheduleBackground: false);
         }
         await _checkForUpdate();
@@ -239,7 +242,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (widget.tabBuilderOverride == null) {
       NotificationPollService.onSignedIn();
     }
-    unawaited(CustomListService.instance.syncFromRemote(forceRefresh: true));
+    unawaited(CustomListService.instance.syncFromRemote());
   }
 
   /// Resets state on sign out

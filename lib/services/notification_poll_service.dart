@@ -69,6 +69,14 @@ class NotificationPollService {
     final generation = _sessionGeneration;
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (!force &&
+          NotificationService.hasRecentUnreadSync &&
+          NotificationService.unreadCount.value == 0) {
+        final lastSeenId = prefs.getInt(lastSeenNotificationIdPrefKey);
+        if (lastSeenId != null && lastSeenId > 0) {
+          return const <AppNotification>[];
+        }
+      }
       final nowMs = clock().millisecondsSinceEpoch;
       final outcome = await _fetchNewNotifications(
         prefs: prefs,

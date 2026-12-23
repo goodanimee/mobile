@@ -220,36 +220,21 @@ class _ProfilePageState extends State<ProfilePage> {
       int? viewerId;
       UserProfile? profile;
 
-      Future<void> refreshViewerQuietly() => UserService.getViewer(
-        forceRefresh: true,
-      ).then((_) {}, onError: (_) {});
-
       if (widget.userId == null && widget.username == null) {
-        if (forceRefresh &&
-            widget.fetchViewerIdOverride == null &&
-            _profile != null) {
-          final viewerRefresh = refreshViewerQuietly();
-          viewerId = _profile!.id;
-          profile = await _fetchProfile(
-            userId: viewerId,
-            forceRefresh: true,
-            loadGeneration: loadGeneration,
-          );
-          await viewerRefresh;
-        } else {
-          viewerId = widget.fetchViewerIdOverride != null
-              ? await widget.fetchViewerIdOverride!()
-              : (forceRefresh
-                    ? (await UserService.getViewer(forceRefresh: true))?.id
-                    : await UserService.getUserId());
-          if (!mounted || loadGeneration != _profileLoadGeneration) return;
-          if (viewerId == null) throw Exception('Failed to load profile');
-          profile = await _fetchProfile(
-            userId: viewerId,
-            forceRefresh: forceRefresh,
-            loadGeneration: loadGeneration,
-          );
-        }
+        viewerId = widget.fetchViewerIdOverride != null
+            ? await widget.fetchViewerIdOverride!()
+            : (forceRefresh
+                  ? (_profile?.id ??
+                        await UserService.getCachedUserId() ??
+                        await UserService.getUserId())
+                  : await UserService.getUserId());
+        if (!mounted || loadGeneration != _profileLoadGeneration) return;
+        if (viewerId == null) throw Exception('Failed to load profile');
+        profile = await _fetchProfile(
+          userId: viewerId,
+          forceRefresh: forceRefresh,
+          loadGeneration: loadGeneration,
+        );
         if (!mounted || loadGeneration != _profileLoadGeneration) return;
         _isSelf = true;
       } else {
@@ -261,27 +246,14 @@ class _ProfilePageState extends State<ProfilePage> {
           viewerId = await UserService.getCachedUserId();
         }
         if (!mounted || loadGeneration != _profileLoadGeneration) return;
-        final isKnownSelf = viewerId != null && widget.userId == viewerId;
-        final canRefreshViewer =
-            forceRefresh && widget.fetchViewerIdOverride == null;
-        final viewerRefresh = (canRefreshViewer && isKnownSelf)
-            ? refreshViewerQuietly()
-            : null;
         profile = await _fetchProfile(
           userId: widget.userId,
           username: widget.username,
           forceRefresh: forceRefresh,
           loadGeneration: loadGeneration,
         );
-        if (viewerRefresh != null) await viewerRefresh;
         if (!mounted || loadGeneration != _profileLoadGeneration) return;
-        final isSelf =
-            viewerId != null && profile != null && profile.id == viewerId;
-        if (viewerRefresh == null && canRefreshViewer && isSelf) {
-          await refreshViewerQuietly();
-          if (!mounted || loadGeneration != _profileLoadGeneration) return;
-        }
-        _isSelf = isSelf;
+        _isSelf = viewerId != null && profile != null && profile.id == viewerId;
       }
 
       if (profile == null) {

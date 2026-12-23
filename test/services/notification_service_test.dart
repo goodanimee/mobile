@@ -270,7 +270,7 @@ void main() {
     );
 
     test(
-      'page 1 uses SWR cache when reset is not needed and page > 1 bypasses cache',
+      'page 1 and page > 1 use SWR cache when reset is not needed and forceRefresh bypasses cache',
       () async {
         var calls = 0;
         NotificationService.fetchNotificationsOverride =
@@ -310,6 +310,14 @@ void main() {
         );
         expect(page2.items.first.id, 2);
         expect(page2Again.items.first.id, 2);
+        expect(calls, 2);
+
+        final page2Forced = await NotificationService.getNotifications(
+          category: NotificationCategory.follows,
+          page: 2,
+          forceRefresh: true,
+        );
+        expect(page2Forced.items.first.id, 2);
         expect(calls, 3);
       },
     );
