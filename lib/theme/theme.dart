@@ -299,3 +299,9 @@ const seasonFallEnd = Color(0xFFD97706);
 
 /// Icon color for fall season badge
 const seasonFallIcon = Color(0xFFFDBA74);
+
+/// Brand color for YouTube trailer badges.
+const brandYouTube = Color(0xFFFF0000);
+
+/// Brand color for Crunchyroll streaming badges.
+const brandCrunchyroll = Color(0xFFF47521);
