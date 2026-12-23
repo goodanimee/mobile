@@ -7,6 +7,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../utils/semver.dart';
+import 'diagnostics/diagnostics.dart';
 
 /// Outcome of a manual application update check.
 enum UpdateCheckStatus {
@@ -88,29 +89,43 @@ class UpdateService {
       await prefs.setInt(_keyLastCheckAt, now);
     }
 
+    final sw = Stopwatch()..start();
+    int? httpStatus;
+    String? latestTag;
+    String? errorMessage;
+    var outcome = UpdateCheckStatus.failed;
+    var level = LogLevel.error;
+
     try {
       final uri = Uri.parse(_apiUrl);
       const headers = {'Accept': 'application/vnd.github+json'};
       final response = httpGetOverride != null
           ? await httpGetOverride!(uri, headers: headers)
           : await http.get(uri, headers: headers);
+      httpStatus = response.statusCode;
 
       if (response.statusCode != 200) {
+        level = LogLevel.warn;
+        errorMessage = 'HTTP ${response.statusCode}';
         return const UpdateCheckResult(status: UpdateCheckStatus.failed);
       }
 
       final data = jsonDecode(response.body);
       if (data is! Map<String, dynamic>) {
+        errorMessage = 'invalid_response_json';
         return const UpdateCheckResult(status: UpdateCheckStatus.failed);
       }
 
       final release = ReleaseInfo.fromJson(data);
+      latestTag = release.tagName.isEmpty ? null : release.tagName;
       if (release.tagName.isEmpty) {
+        errorMessage = 'empty_tag_name';
         return const UpdateCheckResult(status: UpdateCheckStatus.failed);
       }
 
       final versionStr = await getCurrentVersion();
       if (versionStr.isEmpty) {
+        errorMessage = 'empty_current_version';
         return const UpdateCheckResult(status: UpdateCheckStatus.failed);
       }
 
@@ -124,16 +139,35 @@ class UpdateService {
 
       if (latestVersion <= currentVersion) {
         availableUpdate.value = null;
+        outcome = UpdateCheckStatus.upToDate;
+        level = LogLevel.info;
         return const UpdateCheckResult(status: UpdateCheckStatus.upToDate);
       }
 
       availableUpdate.value = release;
+      outcome = UpdateCheckStatus.updateAvailable;
+      level = LogLevel.info;
       return UpdateCheckResult(
         status: UpdateCheckStatus.updateAvailable,
         release: release,
       );
-    } catch (_) {
+    } catch (error) {
+      errorMessage = error.toString();
       return const UpdateCheckResult(status: UpdateCheckStatus.failed);
+    } finally {
+      sw.stop();
+      LogService.log(
+        level: level,
+        category: LogCategory.api,
+        event: 'GitHubReleaseCheck',
+        durationMs: sw.elapsedMilliseconds,
+        data: {
+          'httpStatus': ?httpStatus,
+          'status': outcome.name,
+          'latestTag': ?latestTag,
+        },
+        error: errorMessage,
+      );
     }
   }
 

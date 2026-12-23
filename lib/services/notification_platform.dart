@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../theme/animations.dart';
+import 'diagnostics/diagnostics.dart';
 
 /// Result of checking or requesting OS notification permission.
 @immutable
@@ -97,9 +98,11 @@ class NotificationPlatform {
       return _parsePermissionResult(raw);
     } on MissingPluginException {
       return const NotificationPermissionResult(granted: false);
-    } on PlatformException {
+    } on PlatformException catch (err) {
+      _logPlatformFailure('checkPermission', err);
       return const NotificationPermissionResult(granted: false);
-    } on FlutterError {
+    } on FlutterError catch (err) {
+      _logPlatformFailure('checkPermission', err);
       return const NotificationPermissionResult(granted: false);
     }
   }
@@ -116,9 +119,11 @@ class NotificationPlatform {
       return _parsePermissionResult(raw);
     } on MissingPluginException {
       return const NotificationPermissionResult(granted: false);
-    } on PlatformException {
+    } on PlatformException catch (err) {
+      _logPlatformFailure('requestPermission', err);
       return const NotificationPermissionResult(granted: false);
-    } on FlutterError {
+    } on FlutterError catch (err) {
+      _logPlatformFailure('requestPermission', err);
       return const NotificationPermissionResult(granted: false);
     }
   }
@@ -133,9 +138,11 @@ class NotificationPlatform {
       await _channel.invokeMethod<void>('openNotificationSettings');
     } on MissingPluginException {
       return;
-    } on PlatformException {
+    } on PlatformException catch (err) {
+      _logPlatformFailure('openNotificationSettings', err);
       return;
-    } on FlutterError {
+    } on FlutterError catch (err) {
+      _logPlatformFailure('openNotificationSettings', err);
       return;
     }
   }
@@ -154,9 +161,11 @@ class NotificationPlatform {
       });
     } on MissingPluginException {
       return;
-    } on PlatformException {
+    } on PlatformException catch (err) {
+      _logPlatformFailure('schedulePeriodicCheck', err);
       return;
-    } on FlutterError {
+    } on FlutterError catch (err) {
+      _logPlatformFailure('schedulePeriodicCheck', err);
       return;
     }
   }
@@ -171,9 +180,11 @@ class NotificationPlatform {
       await _channel.invokeMethod<void>('cancelPeriodicCheck');
     } on MissingPluginException {
       return;
-    } on PlatformException {
+    } on PlatformException catch (err) {
+      _logPlatformFailure('cancelPeriodicCheck', err);
       return;
-    } on FlutterError {
+    } on FlutterError catch (err) {
+      _logPlatformFailure('cancelPeriodicCheck', err);
       return;
     }
   }
@@ -190,9 +201,11 @@ class NotificationPlatform {
       return raw ?? false;
     } on MissingPluginException {
       return false;
-    } on PlatformException {
+    } on PlatformException catch (err) {
+      _logPlatformFailure('consumePendingOpenNotifications', err);
       return false;
-    } on FlutterError {
+    } on FlutterError catch (err) {
+      _logPlatformFailure('consumePendingOpenNotifications', err);
       return false;
     }
   }
@@ -209,9 +222,11 @@ class NotificationPlatform {
       await _bgChannel.invokeMethod<void>('showNotifications', items);
     } on MissingPluginException {
       return;
-    } on PlatformException {
+    } on PlatformException catch (err) {
+      _logPlatformFailure('showBackgroundNotifications', err);
       return;
-    } on FlutterError {
+    } on FlutterError catch (err) {
+      _logPlatformFailure('showBackgroundNotifications', err);
       return;
     }
   }
@@ -226,11 +241,23 @@ class NotificationPlatform {
       await _bgChannel.invokeMethod<void>('completeBackgroundCheck');
     } on MissingPluginException {
       return;
-    } on PlatformException {
+    } on PlatformException catch (err) {
+      _logPlatformFailure('completeBackgroundCheck', err);
       return;
-    } on FlutterError {
+    } on FlutterError catch (err) {
+      _logPlatformFailure('completeBackgroundCheck', err);
       return;
     }
+  }
+
+  static void _logPlatformFailure(String method, Object err) {
+    LogService.log(
+      level: LogLevel.error,
+      category: LogCategory.error,
+      event: 'notification_platform_error',
+      error: err.toString(),
+      data: {'method': method},
+    );
   }
 
   /// Clears handler state and test overrides.

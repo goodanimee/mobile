@@ -12,6 +12,7 @@ import '../utils/app_navigation.dart';
 import 'app_settings_service.dart';
 import 'auth_service.dart';
 import 'cache/rate_limit.dart';
+import 'diagnostics/diagnostics.dart';
 import 'floating_notification_service.dart';
 import 'notification_platform.dart';
 import 'notification_service.dart';
@@ -69,12 +70,13 @@ class NotificationPollService {
     try {
       final prefs = await SharedPreferences.getInstance();
       final nowMs = clock().millisecondsSinceEpoch;
-      final newItems = await _fetchNewNotifications(
+      final outcome = await _fetchNewNotifications(
         prefs: prefs,
         nowMs: nowMs,
         force: force,
         generation: generation,
       );
+      final newItems = outcome.items;
       if (_sessionGeneration != generation || newItems.isEmpty) {
         return const <AppNotification>[];
       }
@@ -101,7 +103,14 @@ class NotificationPollService {
       }
 
       return newItems;
-    } catch (_) {
+    } catch (err, stack) {
+      LogService.log(
+        level: LogLevel.error,
+        category: LogCategory.error,
+        event: 'foreground_poll_error',
+        error: err.toString(),
+        data: {'stack': stack.toString()},
+      );
       return const <AppNotification>[];
     } finally {
       if (_sessionGeneration == generation) {
@@ -113,22 +122,53 @@ class NotificationPollService {
   /// Executes a single background poll inside the headless Android isolate.
   static Future<void> runBackgroundPoll() async {
     final generation = _sessionGeneration;
+    final sw = Stopwatch()..start();
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.reload();
       final enabled =
           prefs.getBool(AppSettingsService.pushNotificationsEnabledPrefKey) ??
           false;
-      if (!enabled) return;
+      if (!enabled) {
+        sw.stop();
+        LogService.log(
+          level: LogLevel.info,
+          category: LogCategory.lifecycle,
+          event: 'background_poll',
+          durationMs: sw.elapsedMilliseconds,
+          data: const {'outcome': 'disabled'},
+        );
+        return;
+      }
 
       final nowMs = clock().millisecondsSinceEpoch;
-      final newItems = await _fetchNewNotifications(
+      final outcome = await _fetchNewNotifications(
         prefs: prefs,
         nowMs: nowMs,
         force: false,
         generation: generation,
       );
-      if (_sessionGeneration != generation || newItems.isEmpty) return;
+      final newItems = outcome.items;
+      if (_sessionGeneration != generation || newItems.isEmpty) {
+        sw.stop();
+        final reason = _sessionGeneration != generation
+            ? 'generation_changed'
+            : outcome.skipReason;
+        LogService.log(
+          level: reason == 'expired_token' || reason == 'rate_limit_blocked'
+              ? LogLevel.warn
+              : LogLevel.info,
+          category: LogCategory.lifecycle,
+          event: 'background_poll',
+          durationMs: sw.elapsedMilliseconds,
+          data: {
+            'outcome': reason != null ? 'skipped' : 'ok',
+            'reason': ?reason,
+            'newCount': 0,
+          },
+        );
+        return;
+      }
 
       final payload = newItems
           .map((item) {
@@ -144,9 +184,27 @@ class NotificationPollService {
           })
           .toList(growable: false);
       await NotificationPlatform.showBackgroundNotifications(payload);
-    } catch (_) {
+      sw.stop();
+      LogService.log(
+        level: LogLevel.info,
+        category: LogCategory.lifecycle,
+        event: 'background_poll',
+        durationMs: sw.elapsedMilliseconds,
+        data: {'outcome': 'ok', 'newCount': newItems.length},
+      );
+    } catch (error, stack) {
+      sw.stop();
+      LogService.log(
+        level: LogLevel.error,
+        category: LogCategory.lifecycle,
+        event: 'background_poll_error',
+        durationMs: sw.elapsedMilliseconds,
+        data: {'stack': stack.toString()},
+        error: error.toString(),
+      );
       return;
     } finally {
+      await LogService.flush();
       await NotificationPlatform.completeBackgroundCheck();
     }
   }
@@ -355,7 +413,8 @@ class NotificationPollService {
     }
   }
 
-  static Future<List<AppNotification>> _fetchNewNotifications({
+  static Future<({List<AppNotification> items, String? skipReason})>
+  _fetchNewNotifications({
     required SharedPreferences prefs,
     required int nowMs,
     required bool force,
@@ -363,31 +422,46 @@ class NotificationPollService {
   }) async {
     await prefs.reload();
     if (_sessionGeneration != generation) {
-      return const <AppNotification>[];
+      return (
+        items: const <AppNotification>[],
+        skipReason: 'generation_changed',
+      );
     }
 
     final token = await AuthService.getRawToken();
-    if (_sessionGeneration != generation ||
-        token == null ||
-        token.trim().isEmpty) {
-      return const <AppNotification>[];
+    if (_sessionGeneration != generation) {
+      return (
+        items: const <AppNotification>[],
+        skipReason: 'generation_changed',
+      );
+    }
+    if (token == null || token.trim().isEmpty) {
+      return (items: const <AppNotification>[], skipReason: 'missing_token');
     }
 
     final expiry = await AuthService.getTokenExpiry();
-    if (_sessionGeneration != generation ||
-        (expiry != null && nowMs >= expiry.millisecondsSinceEpoch)) {
-      return const <AppNotification>[];
+    if (_sessionGeneration != generation) {
+      return (
+        items: const <AppNotification>[],
+        skipReason: 'generation_changed',
+      );
+    }
+    if (expiry != null && nowMs >= expiry.millisecondsSinceEpoch) {
+      return (items: const <AppNotification>[], skipReason: 'expired_token');
     }
 
     if (!RateLimitGuard.canRunNotificationCheck()) {
-      return const <AppNotification>[];
+      return (
+        items: const <AppNotification>[],
+        skipReason: 'rate_limit_blocked',
+      );
     }
 
     final lastPollMs = prefs.getInt(lastNotificationPollMsPrefKey);
     if (!force &&
         lastPollMs != null &&
         nowMs - lastPollMs < kAnimNotificationPollInterval.inMilliseconds) {
-      return const <AppNotification>[];
+      return (items: const <AppNotification>[], skipReason: 'throttled');
     }
 
     final NotificationPage page;
@@ -408,13 +482,16 @@ class NotificationPollService {
     }
 
     if (_sessionGeneration != generation) {
-      return const <AppNotification>[];
+      return (
+        items: const <AppNotification>[],
+        skipReason: 'generation_changed',
+      );
     }
 
     await prefs.setInt(lastNotificationPollMsPrefKey, nowMs);
 
     if (page.items.isEmpty) {
-      return const <AppNotification>[];
+      return (items: const <AppNotification>[], skipReason: null);
     }
 
     var maxId = page.items.first.id;
@@ -427,7 +504,7 @@ class NotificationPollService {
     final lastSeenId = prefs.getInt(lastSeenNotificationIdPrefKey);
     if (lastSeenId == null) {
       await prefs.setInt(lastSeenNotificationIdPrefKey, maxId);
-      return const <AppNotification>[];
+      return (items: const <AppNotification>[], skipReason: 'watermark_seeded');
     }
 
     final newer = page.items.where((item) => item.id > lastSeenId).toList()
@@ -438,9 +515,9 @@ class NotificationPollService {
     }
 
     if (newer.length > maxAlertNotifications) {
-      return newer.sublist(0, maxAlertNotifications);
+      return (items: newer.sublist(0, maxAlertNotifications), skipReason: null);
     }
-    return newer;
+    return (items: newer, skipReason: null);
   }
 
   static ({String title, String body, String? imageUrl, bool isCircularImage})

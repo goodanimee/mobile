@@ -1,5 +1,6 @@
 import 'package:shared_preferences/shared_preferences.dart';
 import '../api/user_api.dart';
+import 'diagnostics/diagnostics.dart';
 
 const _keyToken = 'anilist_access_token';
 const _keyExpiry = 'anilist_token_expiry';
@@ -22,10 +23,16 @@ class AuthService {
   }
 
   /// Removes the stored token and expiry from local storage
-  static Future<void> clearToken() async {
+  static Future<void> clearToken({String reason = 'explicit'}) async {
     final prefs = await _prefs;
     await prefs.remove(_keyToken);
     await prefs.remove(_keyExpiry);
+    LogService.log(
+      level: LogLevel.warn,
+      category: LogCategory.lifecycle,
+      event: 'auth_token_cleared',
+      data: {'reason': reason},
+    );
   }
 
   /// Returns the raw stored token string without validation
@@ -52,7 +59,7 @@ class AuthService {
     final expiry = prefs.getInt(_keyExpiry);
     if (expiry != null) {
       if (DateTime.now().millisecondsSinceEpoch >= expiry) {
-        await clearToken();
+        await clearToken(reason: 'expired');
         throw AuthExpiredException();
       }
       return token;
@@ -60,7 +67,7 @@ class AuthService {
 
     final valid = await _probe(token);
     if (!valid) {
-      await clearToken();
+      await clearToken(reason: 'probe_failed');
       throw AuthExpiredException();
     }
 
@@ -72,7 +79,13 @@ class AuthService {
     try {
       final viewer = await UserApi.fetchViewer(token);
       return viewer.id != 0;
-    } catch (_) {
+    } catch (err) {
+      LogService.log(
+        level: LogLevel.warn,
+        category: LogCategory.api,
+        event: 'auth_probe_failed',
+        error: err.toString(),
+      );
       return false;
     }
   }

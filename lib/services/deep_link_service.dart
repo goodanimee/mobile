@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import '../utils/anilist_url_parser.dart';
 import '../utils/app_navigation.dart';
 import 'auth_service.dart';
+import 'diagnostics/diagnostics.dart';
 import 'floating_notification_service.dart';
 
 /// Centralized service for handling cold-start and warm-start OS deep links.
@@ -37,8 +38,14 @@ class DeepLinkService {
         _handledInitialUri = initialUri.toString();
         await _handleIncomingUri(initialUri);
       }
-    } catch (err) {
-      debugPrint('Initial Deep Link Error: $err');
+    } catch (err, stack) {
+      LogService.log(
+        level: LogLevel.error,
+        category: LogCategory.error,
+        event: 'deep_link_initial_error',
+        error: err.toString(),
+        data: {'stack': stack.toString()},
+      );
     }
 
     _linkSubscription = _appLinks.uriLinkStream.listen(
@@ -50,8 +57,14 @@ class DeepLinkService {
         }
         _handleIncomingUri(uri);
       },
-      onError: (Object err) {
-        debugPrint('Deep Link Stream Error: $err');
+      onError: (Object err, StackTrace stack) {
+        LogService.log(
+          level: LogLevel.error,
+          category: LogCategory.error,
+          event: 'deep_link_stream_error',
+          error: err.toString(),
+          data: {'stack': stack.toString()},
+        );
       },
     );
   }
@@ -84,6 +97,17 @@ class DeepLinkService {
           ? Uri.splitQueryString(uri.fragment)
           : uri.queryParameters;
 
+      final oauthError = params['error'];
+      if (oauthError != null && oauthError.isNotEmpty) {
+        LogService.log(
+          level: LogLevel.error,
+          category: LogCategory.error,
+          event: 'oauth_callback_error',
+          error: oauthError,
+        );
+        return;
+      }
+
       final token = params['access_token'] ?? params['code'];
       if (token != null) {
         final expiresIn = params['expires_in'] != null
@@ -92,6 +116,12 @@ class DeepLinkService {
 
         await AuthService.saveToken(token, expiresInSeconds: expiresIn);
         _onAuthenticated?.call(token);
+      } else {
+        LogService.log(
+          level: LogLevel.error,
+          category: LogCategory.error,
+          event: 'oauth_callback_missing_token',
+        );
       }
       return;
     }
@@ -112,6 +142,12 @@ class DeepLinkService {
       if (target != null) {
         AppNavigation.openAnilistTarget(target);
       } else {
+        LogService.log(
+          level: LogLevel.warn,
+          category: LogCategory.route,
+          event: 'deep_link_invalid',
+          data: {'scheme': uri.scheme, 'host': uri.host, 'path': uri.path},
+        );
         AppNavigation.showToast(
           'Invalid or unsupported AniList link.',
           tone: FloatingToastTone.error,

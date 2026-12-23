@@ -535,6 +535,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
 
     await Navigator.of(context).push<void>(
       PageRouteBuilder<void>(
+        settings: const RouteSettings(name: '/story'),
         pageBuilder: (context, animation, secondaryAnimation) =>
             StoryViewerPage(
               groups: session.groups,

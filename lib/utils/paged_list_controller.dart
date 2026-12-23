@@ -4,6 +4,7 @@ import 'dart:collection';
 import 'package:flutter/foundation.dart';
 
 import '../api/ffi_core.dart';
+import '../services/diagnostics/diagnostics.dart';
 import 'app_navigation.dart';
 
 /// Manages a single retry timer after hitting an API rate limit.
@@ -184,6 +185,12 @@ class PagedListController<T> extends ChangeNotifier {
         onColdRateLimit(e);
         return;
       }
+      LogService.log(
+        level: LogLevel.warn,
+        category: LogCategory.api,
+        event: 'paged_rate_limit_retry_scheduled',
+        data: {'retryAfterSeconds': e.retryAfterSeconds},
+      );
       AppNavigation.showDelayedLoadToast();
       _retryRunner.schedule(
         e.retryAfterSeconds,
@@ -199,9 +206,16 @@ class PagedListController<T> extends ChangeNotifier {
           ),
         ),
       );
-    } catch (e) {
+    } catch (e, stack) {
       if (!isCurrentToken(token)) return;
       if (_items.isNotEmpty) {
+        LogService.log(
+          level: LogLevel.warn,
+          category: LogCategory.error,
+          event: 'paged_refresh_error',
+          error: e.toString(),
+          data: {'stack': stack.toString()},
+        );
         _isLoading = false;
         _notify();
         return;
@@ -239,8 +253,15 @@ class PagedListController<T> extends ChangeNotifier {
       _isLoadingMore = false;
       _notify();
       (onRateLimited ?? AppNavigation.showRateLimitToast)();
-    } catch (_) {
+    } catch (e, stack) {
       if (!isCurrentToken(token)) return;
+      LogService.log(
+        level: LogLevel.warn,
+        category: LogCategory.error,
+        event: 'paged_load_more_error',
+        error: e.toString(),
+        data: {'page': nextPage, 'stack': stack.toString()},
+      );
       _isLoadingMore = false;
       _notify();
     }
