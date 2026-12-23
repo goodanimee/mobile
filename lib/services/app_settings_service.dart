@@ -14,6 +14,7 @@ import 'custom_list_service.dart';
 import 'deep_link_service.dart';
 import 'launch_tab_resolver.dart';
 import 'media_list_controller.dart';
+import 'notification_poll_service.dart';
 import 'notification_service.dart';
 
 export 'app_settings_enums.dart';
@@ -76,6 +77,14 @@ class AppSettingsService {
 
   /// SharedPreferences key storing serialized non-Airing notification preferences.
   static const String notificationOptionsPrefKey = 'app_notification_options';
+
+  /// SharedPreferences key storing whether background push notifications are enabled.
+  static const String pushNotificationsEnabledPrefKey =
+      'app_push_notifications_enabled';
+
+  /// SharedPreferences key storing whether OS notification permission was requested once.
+  static const String notificationPermissionRequestedPrefKey =
+      'app_notification_permission_requested';
 
   /// Minutes in two weeks (maximum fixed merge interval before "always").
   static const int activityMergeTimeTwoWeeksMinutes =
@@ -154,6 +163,10 @@ class AppSettingsService {
   notificationPreferences = ValueNotifier<NotificationPreferencesState>(
     NotificationPreferencesState.defaults(),
   );
+
+  /// Reactive flag indicating whether background push notifications are enabled.
+  static final ValueNotifier<bool> pushNotificationsEnabled =
+      ValueNotifier<bool>(false);
 
   /// Optional test override for resolving the device's current UTC offset.
   @visibleForTesting
@@ -296,6 +309,8 @@ class AppSettingsService {
         prefs.getString(notificationOptionsPrefKey),
       ),
     );
+    pushNotificationsEnabled.value =
+        prefs.getBool(pushNotificationsEnabledPrefKey) ?? false;
   }
 
   /// Updates the active display size and persists it to [SharedPreferences].
@@ -414,6 +429,14 @@ class AppSettingsService {
     await prefs.setString(discoverLayoutPrefKey, normalized.toJsonString());
   }
 
+  /// Updates whether background push notifications are enabled and persists it.
+  static Future<void> setPushNotificationsEnabled(bool value) =>
+      _setBoolSetting(
+        pushNotificationsEnabled,
+        pushNotificationsEnabledPrefKey,
+        value,
+      );
+
   /// Updates AniList notification preferences and persists both keys to [SharedPreferences].
   static Future<void> setNotificationPreferences(
     NotificationPreferencesState value,
@@ -472,6 +495,7 @@ class AppSettingsService {
     MediaListController.resetAll();
     CustomListService.instance.reset();
     NotificationService.clear();
+    await NotificationPollService.onSignedOut();
   }
 
   /// Resets in-memory settings state back to defaults for tests.
@@ -494,5 +518,6 @@ class AppSettingsService {
     defaultLaunchTab.value = DefaultLaunchTab.resume;
     discoverLayout.value = DiscoverLayoutState.mostlyAnime();
     notificationPreferences.value = NotificationPreferencesState.defaults();
+    pushNotificationsEnabled.value = false;
   }
 }

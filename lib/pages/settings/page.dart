@@ -10,6 +10,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../services/app_settings_service.dart';
+import '../../services/floating_notification_service.dart';
+import '../../services/system_settings_platform.dart';
 import '../../services/update_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_navigation.dart';
@@ -32,13 +34,15 @@ class SettingsPage extends StatefulWidget {
   State<SettingsPage> createState() => _SettingsPageState();
 }
 
-class _SettingsPageState extends State<SettingsPage> {
+class _SettingsPageState extends State<SettingsPage>
+    with WidgetsBindingObserver {
   late AnilistSettingsSyncSnapshot _syncSnapshot;
 
   bool _didSignOut = false;
   bool _isRefreshingSettings = false;
   bool _isCheckingUpdates = false;
   bool _isClearingCache = false;
+  bool? _anilistLinksEnabled;
   String _currentVersion = '';
 
   static final Listenable _updateListenable = Listenable.merge([
@@ -46,21 +50,38 @@ class _SettingsPageState extends State<SettingsPage> {
     UpdateService.latestCheckedVersion,
   ]);
 
-  /// Captures the initial AniList settings snapshot and loads the app version.
+  /// Captures the initial AniList settings snapshot and loads app status details.
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _syncSnapshot = AnilistSettingsSyncSnapshot.capture();
     unawaited(_loadCurrentVersion());
+    unawaited(_refreshAnilistLinksStatus());
   }
 
   /// Syncs any changed AniList settings when leaving the page.
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     if (!_didSignOut) {
       unawaited(_syncSnapshot.syncIfChanged());
     }
     super.dispose();
+  }
+
+  /// Refreshes AniList default link status when returning to the app.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_refreshAnilistLinksStatus());
+    }
+  }
+
+  Future<void> _refreshAnilistLinksStatus() async {
+    final enabled = await SystemSettingsPlatform.areAnilistLinksEnabled();
+    if (!mounted) return;
+    setState(() => _anilistLinksEnabled = enabled);
   }
 
   Future<void> _loadCurrentVersion() async {
@@ -163,10 +184,11 @@ class _SettingsPageState extends State<SettingsPage> {
           unawaited(UpdateDialog.show(context, result.release!));
         }
       case UpdateCheckStatus.upToDate:
-        AppNavigation.showSnackBar('You are on the latest version');
+        AppNavigation.showToast('You are on the latest version');
       case UpdateCheckStatus.failed:
-        AppNavigation.showSnackBar(
+        AppNavigation.showToast(
           'Could not check for updates. Please try again.',
+          tone: FloatingToastTone.error,
         );
     }
   }
@@ -186,7 +208,10 @@ class _SettingsPageState extends State<SettingsPage> {
     await AppSettingsService.clearAppCache();
     if (!mounted) return;
     setState(() => _isClearingCache = false);
-    AppNavigation.showSnackBar('App cache cleared');
+    AppNavigation.showToast(
+      'App cache cleared',
+      tone: FloatingToastTone.success,
+    );
   }
 
   Future<void> _handleSignOutTap() async {
@@ -536,6 +561,19 @@ class _SettingsPageState extends State<SettingsPage> {
                                   ],
                                 );
                               },
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          SettingsActionCard(
+                            title: 'Open AniList Links',
+                            subtitle: switch (_anilistLinksEnabled) {
+                              true => 'Enabled for anilist.co links',
+                              false =>
+                                'Not enabled - tap to allow anilist.co links',
+                              null => 'Open anilist.co links in GoodAnime',
+                            },
+                            onTap: () => unawaited(
+                              SystemSettingsPlatform.openDefaultLinksSettings(),
                             ),
                           ),
                           const SizedBox(height: 12),

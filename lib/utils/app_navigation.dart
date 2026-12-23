@@ -1,5 +1,6 @@
 import 'package:goodanime/models/activity/activity.dart';
 import 'package:goodanime/models/media/media.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -13,6 +14,7 @@ import '../pages/profile/user_media_list_page.dart';
 import '../pages/settings/page.dart';
 import '../pages/staff/page.dart';
 import '../pages/studio/page.dart';
+import '../services/floating_notification_service.dart';
 import '../services/media_list_controller.dart';
 import '../theme/theme.dart';
 import 'anilist_url_parser.dart';
@@ -23,12 +25,11 @@ class AppNavigation {
   static final GlobalKey<NavigatorState> navigatorKey =
       GlobalKey<NavigatorState>();
 
-  /// Global scaffold messenger key for displaying snackbars
-  static final GlobalKey<ScaffoldMessengerState> scaffoldMessengerKey =
-      GlobalKey<ScaffoldMessengerState>();
-
   /// Global state for the active tab on the HomePage
   static final ValueNotifier<int> currentTab = ValueNotifier<int>(0);
+
+  /// Whether [NotificationsPage] is currently open on the navigation stack.
+  static bool isNotificationsPageOpen = false;
 
   /// Notifier to track when new search filters are pending.
   static final ValueNotifier<int> pendingFiltersVersion = ValueNotifier<int>(0);
@@ -45,7 +46,6 @@ class AppNavigation {
   /// Pending tag name filter.
   static String? pendingTagName;
 
-  static const Duration _toastCooldown = Duration(seconds: 4);
   static final Map<String, DateTime> _lastToastAt = <String, DateTime>{};
 
   /// Clock source used for toast throttling.
@@ -70,33 +70,68 @@ class AppNavigation {
     );
   }
 
-  /// Displays a snackbar message using the global scaffold messenger
-  static void showSnackBar(String message) {
-    final messenger = scaffoldMessengerKey.currentState;
-    if (messenger == null) return;
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+  /// Displays a floating bottom pill toast notification.
+  static void showToast(
+    String message, {
+    FloatingToastTone tone = FloatingToastTone.info,
+    Duration? duration,
+  }) {
+    FloatingNotificationService.showToast(
+      message,
+      tone: tone,
+      duration: duration,
+    );
   }
 
-  static void _showThrottledToast(String message) {
+  /// Displays a floating top notification banner.
+  static void showNotificationBanner({
+    required String title,
+    required String body,
+    String? timestamp,
+    IconData icon = LucideIcons.bell,
+    Color? accentColor,
+    String? imageUrl,
+    bool isCircularImage = false,
+    Duration? duration,
+    VoidCallback? onTap,
+  }) {
+    FloatingNotificationService.showBanner(
+      title: title,
+      body: body,
+      timestamp: timestamp,
+      icon: icon,
+      accentColor: accentColor,
+      imageUrl: imageUrl,
+      isCircularImage: isCircularImage,
+      duration: duration,
+      onTap: onTap,
+    );
+  }
+
+  static void _showThrottledToast(String message, FloatingToastTone tone) {
     final now = clock();
     final lastShown = _lastToastAt[message];
-    if (lastShown != null && now.difference(lastShown) < _toastCooldown) {
+    if (lastShown != null && now.difference(lastShown) < kAnimToastCooldown) {
       return;
     }
     _lastToastAt[message] = now;
-    showSnackBar(message);
+    showToast(message, tone: tone);
   }
 
   /// Displays a throttled rate-limit toast notification.
   static void showRateLimitToast() {
-    _showThrottledToast('Too many requests to AniList');
+    _showThrottledToast(
+      'Too many requests to AniList',
+      FloatingToastTone.warning,
+    );
   }
 
   /// Displays a throttled delayed-load toast notification.
   static void showDelayedLoadToast() {
-    _showThrottledToast('This might take longer than expected');
+    _showThrottledToast(
+      'This might take longer than expected',
+      FloatingToastTone.info,
+    );
   }
 
   /// Shows a delayed-load toast and pops [context] when navigation can pop.
@@ -158,7 +193,7 @@ class AppNavigation {
     }
 
     if (AnilistUrlParser.isAnilistEntityPath(rawUrl, allowRelative: true)) {
-      showSnackBar('Invalid AniList link.');
+      showToast('Invalid AniList link.', tone: FloatingToastTone.error);
       return;
     }
 
@@ -239,10 +274,16 @@ class AppNavigation {
 
   /// Navigates to the user notifications page.
   static Future<void> toNotifications(BuildContext context) async {
-    await Navigator.push<void>(
-      context,
-      _buildPageRoute(const NotificationsPage()),
-    );
+    if (isNotificationsPageOpen) return;
+    isNotificationsPageOpen = true;
+    try {
+      await Navigator.push<void>(
+        context,
+        _buildPageRoute(const NotificationsPage()),
+      );
+    } finally {
+      isNotificationsPageOpen = false;
+    }
   }
 
   /// Navigates to the full application settings page.

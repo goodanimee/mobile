@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goodanime/components/cards/cards.dart';
 import 'package:goodanime/components/common/common.dart';
+import 'package:goodanime/components/feedback/feedback.dart';
 import 'package:goodanime/components/settings/settings.dart';
 import 'package:goodanime/main.dart';
 import 'package:goodanime/pages/login/page.dart';
@@ -141,7 +142,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           navigatorKey: AppNavigation.navigatorKey,
-          scaffoldMessengerKey: AppNavigation.scaffoldMessengerKey,
+          builder: FloatingNotificationHost.builder,
           home: SettingsPage(onSignOut: () {}),
         ),
       );

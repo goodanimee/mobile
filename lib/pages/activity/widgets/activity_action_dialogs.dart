@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../api/ffi_core.dart';
 import '../../../services/activity_service.dart';
 import '../../../services/auth_service.dart';
+import '../../../services/floating_notification_service.dart';
 import '../../../services/user_service.dart';
 import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
@@ -277,11 +278,9 @@ Future<void> handleActivityLongPress(
     AppNavigation.showRateLimitToast();
   } catch (e) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Failed to delete activity: $e'),
-          behavior: SnackBarBehavior.floating,
-        ),
+      AppNavigation.showToast(
+        'Failed to delete activity: $e',
+        tone: FloatingToastTone.error,
       );
     }
   }

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:goodanime/components/feedback/feedback.dart';
 import 'package:goodanime/components/settings/settings.dart';
 import 'package:goodanime/models/user/viewer.dart';
 import 'package:goodanime/pages/settings/page.dart';
@@ -41,7 +42,7 @@ void main() {
   Widget buildSettingsApp() {
     return MaterialApp(
       navigatorKey: AppNavigation.navigatorKey,
-      scaffoldMessengerKey: AppNavigation.scaffoldMessengerKey,
+      builder: FloatingNotificationHost.builder,
       home: Builder(
         builder: (context) => Scaffold(
           body: Center(

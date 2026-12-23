@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import '../utils/anilist_url_parser.dart';
 import '../utils/app_navigation.dart';
 import 'auth_service.dart';
+import 'floating_notification_service.dart';
 
 /// Centralized service for handling cold-start and warm-start OS deep links.
 class DeepLinkService {
@@ -78,7 +79,7 @@ class DeepLinkService {
   }
 
   Future<void> _handleIncomingUri(Uri uri) async {
-    if (uri.scheme == 'org.goodanime.app' && uri.host == 'callback') {
+    if (uri.scheme == 'dev.thedrone7.goodanime' && uri.host == 'callback') {
       final params = uri.hasFragment
           ? Uri.splitQueryString(uri.fragment)
           : uri.queryParameters;
@@ -111,7 +112,10 @@ class DeepLinkService {
       if (target != null) {
         AppNavigation.openAnilistTarget(target);
       } else {
-        AppNavigation.showSnackBar('Invalid or unsupported AniList link.');
+        AppNavigation.showToast(
+          'Invalid or unsupported AniList link.',
+          tone: FloatingToastTone.error,
+        );
       }
     });
   }

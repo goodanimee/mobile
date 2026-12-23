@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../api/ffi_core.dart';
 import '../../services/app_settings_service.dart';
 import '../../services/auth_service.dart';
+import '../../services/floating_notification_service.dart';
 import '../../services/user_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_navigation.dart';
@@ -134,16 +135,25 @@ Future<bool> refreshAnilistSettingsWithFeedback({
       shouldApply: shouldApply,
     );
     if (viewer == null) return false;
-    AppNavigation.showSnackBar('Settings refreshed from AniList');
+    AppNavigation.showToast(
+      'Settings refreshed from AniList',
+      tone: FloatingToastTone.success,
+    );
     return true;
   } on RateLimitException {
     AppNavigation.showRateLimitToast();
     return false;
   } on AuthExpiredException {
-    AppNavigation.showSnackBar('Session expired. Please sign in again.');
+    AppNavigation.showToast(
+      'Session expired. Please sign in again.',
+      tone: FloatingToastTone.error,
+    );
     return false;
   } catch (_) {
-    AppNavigation.showSnackBar('Could not refresh settings from AniList.');
+    AppNavigation.showToast(
+      'Could not refresh settings from AniList.',
+      tone: FloatingToastTone.error,
+    );
     return false;
   }
 }

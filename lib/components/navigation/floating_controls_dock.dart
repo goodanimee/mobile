@@ -7,6 +7,9 @@ class FloatingControlsDock extends StatelessWidget {
   /// Default horizontal edge inset applied to anchored controls.
   static const double defaultHorizontalInset = 20.0;
 
+  /// Default bottom edge inset applied to anchored controls.
+  static const double defaultBottomInset = 24.0;
+
   /// Column children displayed in the floating dock.
   final List<Widget> children;
 
@@ -20,7 +23,7 @@ class FloatingControlsDock extends StatelessWidget {
   const FloatingControlsDock({
     super.key,
     required this.children,
-    this.bottom = 24.0,
+    this.bottom = defaultBottomInset,
     this.horizontalInset = defaultHorizontalInset,
   });
 

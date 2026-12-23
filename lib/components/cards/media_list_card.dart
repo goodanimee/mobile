@@ -4,8 +4,10 @@ import 'package:goodanime/models/media/media.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../services/floating_notification_service.dart';
 import '../../services/media_list_service.dart';
 import '../../theme/theme.dart';
+import '../../utils/app_navigation.dart';
 import '../../utils/app_options.dart';
 import '../../utils/media_list_mutations.dart';
 import '../../utils/utils.dart';
@@ -215,15 +217,15 @@ class _MediaListCardState extends State<MediaListCard> {
         MediaOptionsResult(entry: updatedEntry),
       );
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _progress = widget.entry.progress;
         _status = widget.entry.status;
       });
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to update progress: $e')),
-        );
-      }
+      AppNavigation.showToast(
+        'Failed to update progress: $e',
+        tone: FloatingToastTone.error,
+      );
     } finally {
       if (mounted) setState(() => _isUpdating = false);
     }

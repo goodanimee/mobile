@@ -26,6 +26,7 @@ class StaffPage extends StatefulWidget {
   /// Creates a staff page.
   const StaffPage({super.key, required this.staff, this.fetchStaffOverride});
 
+  /// Creates state for [StaffPage].
   @override
   State<StaffPage> createState() => _StaffPageState();
 }
@@ -153,7 +154,7 @@ class _StaffPageState extends State<StaffPage> {
         });
       },
       errorPrefix: 'Failed to load staff details',
-      errorSnackBarMessage: 'Failed to load staff details.',
+      errorToastMessage: 'Failed to load staff details.',
     );
   }
 
@@ -277,7 +278,6 @@ class _StaffPageState extends State<StaffPage> {
 
   Future<void> _toggleFavourite() {
     return DetailPageHelpers.toggleFavourite<Staff>(
-      context: context,
       isMounted: () => mounted,
       current: _staff,
       isLoading: _isFavouriteLoading,

@@ -1,11 +1,16 @@
+import 'dart:async';
+
 import 'package:goodanime/components/settings/settings.dart';
 import 'package:goodanime/models/user/user.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../services/app_settings_service.dart';
+import '../../../services/auth_service.dart';
+import '../../../services/notification_poll_service.dart';
 import '../../../theme/theme.dart';
 import 'settings_ui_widgets.dart';
 
-/// Draggable bottom sheet displaying grouped AniList notification toggles.
+/// Draggable bottom sheet displaying push and grouped AniList notification toggles.
 class NotificationPreferencesSheet extends StatefulWidget {
   /// Initial notification preferences state.
   final NotificationPreferencesState initialState;
@@ -46,6 +51,7 @@ class NotificationPreferencesSheet extends StatefulWidget {
 class _NotificationPreferencesSheetState
     extends State<NotificationPreferencesSheet> {
   late NotificationPreferencesState _state;
+  bool _isUpdatingPushNotifications = false;
 
   /// Initializes the local editable notification preferences state.
   @override
@@ -79,6 +85,20 @@ class _NotificationPreferencesSheetState
     _updateState(_state.copyWith(options: nextOptions));
   }
 
+  Future<void> _handlePushNotificationsChanged(bool value) async {
+    if (_isUpdatingPushNotifications) return;
+    _isUpdatingPushNotifications = true;
+    try {
+      final isAuthenticated = await AuthService.getRawToken() != null;
+      await NotificationPollService.setPushNotificationsEnabled(
+        value,
+        isAuthenticated: isAuthenticated,
+      );
+    } finally {
+      _isUpdatingPushNotifications = false;
+    }
+  }
+
   /// Builds the notification preferences bottom sheet.
   @override
   Widget build(BuildContext context) {
@@ -86,7 +106,6 @@ class _NotificationPreferencesSheetState
 
     return SettingsModalSheetShell(
       title: 'Notification Preferences',
-      syncsWithAnilist: true,
       initialChildSize: 0.78,
       bodyBuilder: (context, scrollController) {
         return ListView(
@@ -98,10 +117,26 @@ class _NotificationPreferencesSheetState
             bottomPadding,
           ),
           children: [
+            ValueListenableBuilder<bool>(
+              valueListenable: AppSettingsService.pushNotificationsEnabled,
+              builder: (context, pushEnabled, _) {
+                return SettingsCard(
+                  child: SettingsSwitchRow(
+                    title: 'Push Notifications',
+                    subtitle: 'Alert in the background every 30 minutes',
+                    value: pushEnabled,
+                    onChanged: (value) =>
+                        unawaited(_handlePushNotificationsChanged(value)),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 12),
             SettingsCard(
               child: SettingsSwitchRow(
                 title: 'Airing Episodes',
                 subtitle: 'Get notified when a show you are watching airs',
+                syncsWithAnilist: true,
                 value: _state.airingNotifications,
                 onChanged: _toggleAiring,
               ),
@@ -115,6 +150,7 @@ class _NotificationPreferencesSheetState
                     SettingsSwitchRow(
                       title: group.title,
                       subtitle: group.subtitle,
+                      syncsWithAnilist: true,
                       value: _state.isGroupEnabled(group),
                       onChanged: (value) => _toggleGroup(group, value),
                     ),

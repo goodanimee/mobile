@@ -2,6 +2,7 @@ import 'package:goodanime/components/cards/cards.dart';
 import 'package:goodanime/models/user/user.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../services/floating_notification_service.dart';
 import '../../../../services/user_service.dart';
 import '../../../../utils/app_navigation.dart';
 import 'search_results_shell.dart';
@@ -49,6 +50,7 @@ class UserResultsList extends StatefulWidget {
     this.onUserUpdated,
   });
 
+  /// Creates state for [UserResultsList].
   @override
   State<UserResultsList> createState() => _UserResultsListState();
 }
@@ -86,8 +88,9 @@ class _UserResultsListState extends State<UserResultsList> {
         _localOverrides[user.id] = previous;
       });
       widget.onUserUpdated?.call(previous);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to update follow status: $e')),
+      AppNavigation.showToast(
+        'Failed to update follow status: $e',
+        tone: FloatingToastTone.error,
       );
     }
   }

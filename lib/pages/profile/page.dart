@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../api/ffi_core.dart';
 import '../../services/app_settings_service.dart';
 import '../../services/auth_service.dart';
+import '../../services/floating_notification_service.dart';
 import '../../services/user_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_navigation.dart';
@@ -301,8 +302,9 @@ class _ProfilePageState extends State<ProfilePage> {
       _notifyQuickNav();
     } on AuthExpiredException {
       if (!mounted || loadGeneration != _profileLoadGeneration) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Session expired. Please sign in again.')),
+      AppNavigation.showToast(
+        'Session expired. Please sign in again.',
+        tone: FloatingToastTone.error,
       );
       await _handleSignOut();
     } on RateLimitException catch (e) {
@@ -383,8 +385,9 @@ class _ProfilePageState extends State<ProfilePage> {
         _profile = previousProfile;
         _isFollowLoading = false;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to update follow status: $e')),
+      AppNavigation.showToast(
+        'Failed to update follow status: $e',
+        tone: FloatingToastTone.error,
       );
     }
   }

@@ -9,6 +9,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../api/ffi_core.dart';
 import '../../services/app_settings_service.dart';
+import '../../services/floating_notification_service.dart';
+import '../../services/notification_poll_service.dart';
 import '../../services/notification_service.dart';
 import '../../theme/theme.dart';
 import '../../utils/app_navigation.dart';
@@ -20,6 +22,7 @@ class NotificationsPage extends StatefulWidget {
   /// Creates the notifications page.
   const NotificationsPage({super.key});
 
+  /// Creates state for [NotificationsPage].
   @override
   State<NotificationsPage> createState() => _NotificationsPageState();
 }
@@ -30,6 +33,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
   NotificationCategory _category = NotificationCategory.all;
   int _sessionUnreadCount = 0;
 
+  /// Initializes pagination controller, listeners, and initial page load.
   @override
   void initState() {
     super.initState();
@@ -54,6 +58,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
     }
   }
 
+  /// Removes listeners and disposes the pagination controller.
   @override
   void dispose() {
     AppSettingsService.displayLanguageListenable.removeListener(
@@ -72,6 +77,18 @@ class _NotificationsPageState extends State<NotificationsPage> {
     );
   }
 
+  void _markPageOneSeen(List<AppNotification> items) {
+    var maxId = 0;
+    for (final item in items) {
+      if (item.id > maxId) {
+        maxId = item.id;
+      }
+    }
+    if (maxId > 0) {
+      unawaited(NotificationPollService.markSeenThrough(maxId));
+    }
+  }
+
   Future<PagedResult<AppNotification>> _fetchPage(
     int page, {
     required bool forceRefresh,
@@ -86,6 +103,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
       onBackgroundUpdated: page == 1
           ? (fresh) {
               if (!mounted || _category != activeCategory) return;
+              if (activeCategory == NotificationCategory.all) {
+                _markPageOneSeen(fresh.items);
+              }
               _controller.applyBackgroundUpdate(
                 _toPagedResult(fresh),
                 requestToken: requestToken,
@@ -99,6 +119,12 @@ class _NotificationsPageState extends State<NotificationsPage> {
         }
       },
     );
+    if (mounted &&
+        _controller.isCurrentToken(requestToken) &&
+        activeCategory == NotificationCategory.all &&
+        page == 1) {
+      _markPageOneSeen(response.items);
+    }
     return _toPagedResult(response);
   }
 
@@ -157,8 +183,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
       }
     } catch (e) {
       if (mounted) {
-        AppNavigation.showSnackBar(
+        AppNavigation.showToast(
           'Failed to ${approve ? 'approve' : 'decline'} follow request: $e',
+          tone: FloatingToastTone.error,
         );
       }
     } finally {
@@ -205,6 +232,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
     }
   }
 
+  /// Builds the notifications page layout.
   @override
   Widget build(BuildContext context) {
     return Scaffold(

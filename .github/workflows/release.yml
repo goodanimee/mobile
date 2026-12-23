@@ -63,7 +63,76 @@ jobs:
 
       - name: Write .env
         if: steps.tag.outputs.exists == 'false'
-        run: echo "ANILIST_CLIENT_ID=${{ secrets.ANILIST_CLIENT_ID }}" > .env
+        env:
+          ANILIST_CLIENT_ID: ${{ secrets.ANILIST_CLIENT_ID }}
+        run: printf 'ANILIST_CLIENT_ID=%s\n' "$ANILIST_CLIENT_ID" > .env
+
+      - name: Set up Android signing
+        if: steps.tag.outputs.exists == 'false'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$(printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]')" ] || \
+             [ -z "$(printf '%s' "$ANDROID_KEYSTORE_PASSWORD" | tr -d '[:space:]')" ] || \
+             [ -z "$(printf '%s' "$ANDROID_KEY_ALIAS" | tr -d '[:space:]')" ] || \
+             [ -z "$(printf '%s' "$ANDROID_KEY_PASSWORD" | tr -d '[:space:]')" ]; then
+            echo "::error::Missing required Android signing secrets."
+            exit 1
+          fi
+          KEYSTORE_PATH="${RUNNER_TEMP}/goodanime-release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$KEYSTORE_PATH"
+          if [ ! -s "$KEYSTORE_PATH" ]; then
+            echo "::error::Decoded Android keystore file is empty."
+            exit 1
+          fi
+          KEYSTORE_PATH="$KEYSTORE_PATH" python3 - <<'EOF'
+          import os
+
+          def escape_prop(val):
+              out = []
+              leading = True
+              for ch in val:
+                  if ch == "\\":
+                      out.append("\\\\")
+                      leading = False
+                  elif ch == "\t":
+                      out.append("\\t")
+                      leading = False
+                  elif ch == "\n":
+                      out.append("\\n")
+                      leading = False
+                  elif ch == "\r":
+                      out.append("\\r")
+                      leading = False
+                  elif ch == "\f":
+                      out.append("\\f")
+                      leading = False
+                  elif ch == " " and leading:
+                      out.append("\\ ")
+                  elif 0x20 <= ord(ch) <= 0x7E:
+                      out.append(ch)
+                      leading = False
+                  else:
+                      raw = ch.encode("utf-16-be")
+                      for i in range(0, len(raw), 2):
+                          code = int.from_bytes(raw[i:i + 2], "big")
+                          out.append(f"\\u{code:04x}")
+                      leading = False
+              return "".join(out)
+
+          entries = [
+              ("storeFile", os.environ["KEYSTORE_PATH"]),
+              ("storePassword", os.environ["ANDROID_KEYSTORE_PASSWORD"]),
+              ("keyAlias", os.environ["ANDROID_KEY_ALIAS"]),
+              ("keyPassword", os.environ["ANDROID_KEY_PASSWORD"]),
+          ]
+          with open("android/key.properties", "w", encoding="utf-8", newline="\n") as f:
+              for key, val in entries:
+                  f.write(f"{key}={escape_prop(val)}\n")
+          EOF
 
       - name: Build
         if: steps.tag.outputs.exists == 'false'
@@ -71,6 +140,10 @@ jobs:
           flutter pub get
           flutter build apk --release
           flutter build appbundle --release
+
+      - name: Cleanup Android signing
+        if: always() && steps.tag.outputs.exists == 'false'
+        run: rm -f android/key.properties "${RUNNER_TEMP}/goodanime-release.jks"
 
       - name: Stage artifacts
         if: steps.tag.outputs.exists == 'false'

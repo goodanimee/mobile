@@ -1,10 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:goodanime/components/feedback/feedback.dart';
 import 'package:goodanime/components/settings/settings.dart';
 import 'package:goodanime/models/discovery/discovery.dart';
 import 'package:goodanime/pages/settings/page.dart';
 import 'package:goodanime/pages/settings/widgets/discover_layout_sheet.dart';
 import 'package:goodanime/pages/settings/widgets/notification_preferences_sheet.dart';
 import 'package:goodanime/services/app_settings_service.dart';
+import 'package:goodanime/services/auth_service.dart';
+import 'package:goodanime/services/notification_platform.dart';
+import 'package:goodanime/services/notification_poll_service.dart';
 import 'package:goodanime/services/update_service.dart';
 import 'package:goodanime/services/user_service.dart';
 import 'package:goodanime/theme/theme.dart';
@@ -17,7 +21,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         navigatorKey: AppNavigation.navigatorKey,
-        scaffoldMessengerKey: AppNavigation.scaffoldMessengerKey,
+        builder: FloatingNotificationHost.builder,
         home: Builder(
           builder: (context) => Scaffold(
             body: Center(
@@ -50,12 +54,16 @@ void main() {
     UpdateService.resetForTesting();
     UpdateService.currentVersionOverride = () async => '0.11.0';
     UserService.resetForTesting();
+    NotificationPlatform.resetForTesting();
+    NotificationPollService.resetForTesting();
   });
 
   tearDown(() {
     AppSettingsService.resetForTesting();
     UpdateService.resetForTesting();
     UserService.resetForTesting();
+    NotificationPlatform.resetForTesting();
+    NotificationPollService.resetForTesting();
   });
 
   group('Settings modal sheets', () {
@@ -230,6 +238,18 @@ void main() {
 
         await openSettingsPage(tester);
 
+        await AuthService.saveToken('sheet-token', expiresInSeconds: 3600);
+        var scheduledCalls = 0;
+        var cancelledCalls = 0;
+        NotificationPlatform.checkPermissionOverride = () async =>
+            const NotificationPermissionResult(granted: true);
+        NotificationPlatform.schedulePeriodicCheckOverride = (_) async {
+          scheduledCalls++;
+        };
+        NotificationPlatform.cancelPeriodicCheckOverride = () async {
+          cancelledCalls++;
+        };
+
         await scrollSettingsTo(tester, find.text('Notification Preferences'));
         expect(find.text('22 / 22 enabled'), findsOneWidget);
 
@@ -238,7 +258,51 @@ void main() {
 
         expect(tester.takeException(), isNull);
         expect(find.byType(NotificationPreferencesSheet), findsOneWidget);
+        expect(find.text('Push Notifications'), findsOneWidget);
         expect(find.text('Airing Episodes'), findsOneWidget);
+        expect(
+          tester.getTopLeft(find.text('Push Notifications')).dy,
+          lessThan(tester.getTopLeft(find.text('Airing Episodes')).dy),
+        );
+
+        final pushCard = find
+            .ancestor(
+              of: find.text('Push Notifications'),
+              matching: find.byType(SettingsCard),
+            )
+            .first;
+        expect(
+          find.descendant(of: pushCard, matching: find.byType(AnilistSyncIcon)),
+          findsNothing,
+        );
+
+        final pushSwitch = find.descendant(
+          of: pushCard,
+          matching: find.byType(Switch),
+        );
+        await tester.tap(pushSwitch);
+        await tester.pumpAndSettle();
+        expect(AppSettingsService.pushNotificationsEnabled.value, isTrue);
+        expect(scheduledCalls, equals(1));
+
+        await tester.tap(pushSwitch);
+        await tester.pumpAndSettle();
+        expect(AppSettingsService.pushNotificationsEnabled.value, isFalse);
+        expect(cancelledCalls, equals(1));
+
+        final airingHeaderCard = find
+            .ancestor(
+              of: find.text('Airing Episodes'),
+              matching: find.byType(SettingsCard),
+            )
+            .first;
+        expect(
+          find.descendant(
+            of: airingHeaderCard,
+            matching: find.byType(AnilistSyncIcon),
+          ),
+          findsOneWidget,
+        );
 
         final sheetScrollable = find
             .descendant(
