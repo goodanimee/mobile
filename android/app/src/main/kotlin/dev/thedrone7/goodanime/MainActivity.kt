@@ -1,4 +1,4 @@
-package org.goodanime.app.goodanime
+package dev.thedrone7.goodanime
 
 import android.Manifest
 import android.content.Intent

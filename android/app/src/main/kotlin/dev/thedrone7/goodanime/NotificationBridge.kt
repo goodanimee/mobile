@@ -1,4 +1,4 @@
-package org.goodanime.app.goodanime
+package dev.thedrone7.goodanime
 
 import android.Manifest
 import android.app.NotificationChannel
@@ -38,11 +38,11 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 object NotificationBridge {
-    const val CHANNEL_NAME = "org.goodanime.app/notifications"
-    const val BG_CHANNEL_NAME = "org.goodanime.app/notifications_bg"
-    const val EXTRA_OPEN_NOTIFICATIONS = "org.goodanime.app.OPEN_NOTIFICATIONS"
+    const val CHANNEL_NAME = "dev.thedrone7.goodanime/notifications"
+    const val BG_CHANNEL_NAME = "dev.thedrone7.goodanime/notifications_bg"
+    const val EXTRA_OPEN_NOTIFICATIONS = "dev.thedrone7.goodanime.OPEN_NOTIFICATIONS"
     const val NOTIFICATION_CHANNEL_ID = "anilist_notifications"
-    const val NOTIFICATION_GROUP_KEY = "org.goodanime.app.NOTIFICATIONS_GROUP"
+    const val NOTIFICATION_GROUP_KEY = "dev.thedrone7.goodanime.NOTIFICATIONS_GROUP"
     const val SUMMARY_NOTIFICATION_ID = -900000
     const val UNIQUE_WORK_NAME = "goodanime_notification_poll"
     const val FLUTTER_PREFS_NAME = "FlutterSharedPreferences"

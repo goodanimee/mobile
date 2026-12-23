@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "org.goodanime.app.goodanime"
+    namespace = "dev.thedrone7.goodanime"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -14,7 +14,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "org.goodanime.app.goodanime"
+        applicationId = "dev.thedrone7.goodanime"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

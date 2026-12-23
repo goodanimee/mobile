@@ -1,4 +1,4 @@
-package org.goodanime.app.goodanime
+package dev.thedrone7.goodanime
 
 import android.content.Context
 import androidx.work.CoroutineWorker

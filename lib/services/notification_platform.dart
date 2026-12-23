@@ -24,10 +24,10 @@ class NotificationPlatform {
   NotificationPlatform._();
 
   static const MethodChannel _channel = MethodChannel(
-    'org.goodanime.app/notifications',
+    'dev.thedrone7.goodanime/notifications',
   );
   static const MethodChannel _bgChannel = MethodChannel(
-    'org.goodanime.app/notifications_bg',
+    'dev.thedrone7.goodanime/notifications_bg',
   );
 
   static VoidCallback? _openNotificationsHandler;

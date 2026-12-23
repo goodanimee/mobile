@@ -79,7 +79,7 @@ class DeepLinkService {
   }
 
   Future<void> _handleIncomingUri(Uri uri) async {
-    if (uri.scheme == 'org.goodanime.app' && uri.host == 'callback') {
+    if (uri.scheme == 'dev.thedrone7.goodanime' && uri.host == 'callback') {
       final params = uri.hasFragment
           ? Uri.splitQueryString(uri.fragment)
           : uri.queryParameters;

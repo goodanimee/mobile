@@ -32,8 +32,8 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <!-- Accepts URIs that begin with "org.goodanime.app://callback" -->
-                <data android:scheme="org.goodanime.app" android:host="callback" />
+                <!-- Accepts URIs that begin with "dev.thedrone7.goodanime://callback" -->
+                <data android:scheme="dev.thedrone7.goodanime" android:host="callback" />
             </intent-filter>
             <!-- Deep linking for AniList entity URLs -->
             <intent-filter>

@@ -1,4 +1,4 @@
-package org.goodanime.app.goodanime
+package dev.thedrone7.goodanime
 
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -10,7 +10,7 @@ import android.os.Build
 import android.provider.Settings
 
 object SystemSettingsBridge {
-    const val CHANNEL_NAME = "org.goodanime.app/system_settings"
+    const val CHANNEL_NAME = "dev.thedrone7.goodanime/system_settings"
 
     fun areAnilistLinksEnabled(context: Context): Boolean? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null

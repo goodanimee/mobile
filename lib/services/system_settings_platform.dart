@@ -6,7 +6,7 @@ class SystemSettingsPlatform {
   SystemSettingsPlatform._();
 
   static const MethodChannel _channel = MethodChannel(
-    'org.goodanime.app/system_settings',
+    'dev.thedrone7.goodanime/system_settings',
   );
 
   /// Optional test override for [areAnilistLinksEnabled].
