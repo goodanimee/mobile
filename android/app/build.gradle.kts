@@ -1,6 +1,43 @@
+import java.io.File
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+val keystoreProperties = Properties()
+val keystorePropertiesFile = rootProject.file("key.properties")
+var resolvedStoreFile: File? = null
+var releaseStorePassword: String? = null
+var releaseKeyAlias: String? = null
+var releaseKeyPassword: String? = null
+val hasReleaseSigning = keystorePropertiesFile.isFile
+
+if (hasReleaseSigning) {
+    keystorePropertiesFile.bufferedReader(Charsets.UTF_8).use { keystoreProperties.load(it) }
+    val requiredKeys = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+    val missingKeys = requiredKeys.filter { keystoreProperties.getProperty(it).isNullOrBlank() }
+    if (missingKeys.isNotEmpty()) {
+        throw GradleException(
+            "Missing required keys in android/key.properties: ${missingKeys.joinToString(", ")}"
+        )
+    }
+    val storeFilePath = keystoreProperties.getProperty("storeFile").trim()
+    val candidateStoreFile = if (File(storeFilePath).isAbsolute) {
+        File(storeFilePath)
+    } else {
+        rootProject.file(storeFilePath)
+    }
+    if (!candidateStoreFile.isFile) {
+        throw GradleException(
+            "Release keystore file not found: ${candidateStoreFile.absolutePath}"
+        )
+    }
+    resolvedStoreFile = candidateStoreFile
+    releaseStorePassword = keystoreProperties.getProperty("storePassword")
+    releaseKeyAlias = keystoreProperties.getProperty("keyAlias").trim()
+    releaseKeyPassword = keystoreProperties.getProperty("keyPassword")
 }
 
 android {
@@ -26,9 +63,24 @@ android {
         }
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = resolvedStoreFile
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (hasReleaseSigning) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -49,6 +101,20 @@ android {
 
 flutter {
     source = "../.."
+}
+
+if (!hasReleaseSigning && System.getenv("CI")?.equals("true", ignoreCase = true) == true) {
+    val releasePackagingTask = Regex("^(assemble|bundle|package|sign).*Release(Bundle|UniversalApk|Apk)?$")
+    gradle.taskGraph.whenReady {
+        val hasReleaseTask = allTasks.any { task ->
+            task.project == project && releasePackagingTask.matches(task.name)
+        }
+        if (hasReleaseTask) {
+            throw GradleException(
+                "Release signing configuration (android/key.properties) is required for CI release builds."
+            )
+        }
+    }
 }
 
 kotlin {
