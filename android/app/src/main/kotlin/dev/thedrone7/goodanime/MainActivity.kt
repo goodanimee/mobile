@@ -55,9 +55,23 @@ class MainActivity : FlutterActivity() {
                             errorMessage: String?,
                             errorDetails: Any?,
                         ) {
+                            NativeDiagnosticsLog.log(
+                                this@MainActivity,
+                                "error",
+                                "error",
+                                "open_notifications_intent_failed",
+                                mapOf("errorCode" to errorCode),
+                                error = errorMessage,
+                            )
                         }
 
                         override fun notImplemented() {
+                            NativeDiagnosticsLog.log(
+                                this@MainActivity,
+                                "warn",
+                                "error",
+                                "open_notifications_intent_unimplemented",
+                            )
                         }
                     },
                 )
@@ -164,6 +178,35 @@ class MainActivity : FlutterActivity() {
                 "openDefaultLinksSettings" -> {
                     SystemSettingsBridge.openDefaultLinksSettings(this)
                     result.success(null)
+                }
+
+                "getDeviceInfo" -> {
+                    result.success(SystemSettingsBridge.getDeviceInfo())
+                }
+
+                else -> result.notImplemented()
+            }
+        }
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            DiagnosticsExportBridge.CHANNEL_NAME,
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "saveToDownloads" -> {
+                    val sourcePath = call.argument<String>("sourcePath")
+                    val fileName = call.argument<String>("fileName")
+                    if (sourcePath.isNullOrBlank() || fileName.isNullOrBlank()) {
+                        result.error("EXPORT_FAILED", "Missing sourcePath or fileName", null)
+                        return@setMethodCallHandler
+                    }
+                    DiagnosticsExportBridge.saveToDownloads(this, sourcePath, fileName) { outcome ->
+                        outcome
+                            .onSuccess { payload -> result.success(payload) }
+                            .onFailure { err ->
+                                result.error("EXPORT_FAILED", err.message, null)
+                            }
+                    }
                 }
 
                 else -> result.notImplemented()

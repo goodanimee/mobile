@@ -22,7 +22,14 @@ object SystemSettingsBridge {
             if (!state.isLinkHandlingAllowed) return false
             val hosts = state.hostToStateMap
             isHostEnabled(hosts["anilist.co"]) || isHostEnabled(hosts["www.anilist.co"])
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            NativeDiagnosticsLog.log(
+                context,
+                "error",
+                "error",
+                "domain_verification_failed",
+                error = e.message ?: e.javaClass.simpleName,
+            )
             null
         }
     }
@@ -46,9 +53,25 @@ object SystemSettingsBridge {
             }
             try {
                 context.startActivity(fallback)
-            } catch (_: ActivityNotFoundException) {
+            } catch (e: ActivityNotFoundException) {
+                NativeDiagnosticsLog.log(
+                    context,
+                    "error",
+                    "error",
+                    "open_default_links_failed",
+                    error = e.message ?: e.javaClass.simpleName,
+                )
             }
         }
+    }
+
+    fun getDeviceInfo(): Map<String, Any> {
+        return mapOf(
+            "sdkInt" to Build.VERSION.SDK_INT,
+            "release" to (Build.VERSION.RELEASE ?: ""),
+            "manufacturer" to (Build.MANUFACTURER ?: ""),
+            "model" to (Build.MODEL ?: ""),
+        )
     }
 
     private fun isHostEnabled(state: Int?): Boolean {

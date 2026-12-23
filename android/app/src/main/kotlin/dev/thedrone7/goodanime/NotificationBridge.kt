@@ -113,7 +113,14 @@ object NotificationBridge {
             }
             try {
                 context.startActivity(fallback)
-            } catch (_: ActivityNotFoundException) {
+            } catch (e: ActivityNotFoundException) {
+                NativeDiagnosticsLog.log(
+                    context,
+                    "error",
+                    "error",
+                    "open_notification_settings_failed",
+                    error = e.message ?: e.javaClass.simpleName,
+                )
             }
         }
     }
@@ -175,6 +182,7 @@ object NotificationBridge {
             }
             val isCircular = (item["isCircularImage"] as? Boolean) == true
             val bitmap = fetchBitmap(
+                context,
                 item["imageUrl"] as? String,
                 isCircular,
             )
@@ -229,7 +237,15 @@ object NotificationBridge {
             if (isAppInForeground.get()) return
             try {
                 manager.notify(notificationId, notification)
-            } catch (_: SecurityException) {
+            } catch (e: SecurityException) {
+                NativeDiagnosticsLog.log(
+                    context,
+                    "error",
+                    "error",
+                    "notification_post_failed",
+                    mapOf("summary" to false),
+                    error = e.message ?: e.javaClass.simpleName,
+                )
             }
             summaryLines.add(if (body.isNotBlank()) "$title: $body" else title)
         }
@@ -256,12 +272,21 @@ object NotificationBridge {
                 .build()
             try {
                 manager.notify(SUMMARY_NOTIFICATION_ID, summaryNotification)
-            } catch (_: SecurityException) {
+            } catch (e: SecurityException) {
+                NativeDiagnosticsLog.log(
+                    context,
+                    "error",
+                    "error",
+                    "notification_post_failed",
+                    mapOf("summary" to true),
+                    error = e.message ?: e.javaClass.simpleName,
+                )
             }
         }
     }
 
     private suspend fun fetchBitmap(
+        context: Context,
         urlString: String?,
         circular: Boolean,
     ): Bitmap? = withContext(Dispatchers.IO) {
@@ -269,14 +294,32 @@ object NotificationBridge {
         var connection: HttpURLConnection? = null
         try {
             val url = URL(urlString)
-            if (!url.protocol.equals("https", ignoreCase = true)) return@withContext null
+            if (!url.protocol.equals("https", ignoreCase = true)) {
+                NativeDiagnosticsLog.log(
+                    context,
+                    "warn",
+                    "api",
+                    "bitmap_fetch_failed",
+                    mapOf("reason" to "non_https"),
+                )
+                return@withContext null
+            }
             connection = (url.openConnection() as HttpURLConnection).apply {
                 connectTimeout = IMAGE_TIMEOUT_MS
                 readTimeout = IMAGE_TIMEOUT_MS
                 instanceFollowRedirects = true
             }
             val code = connection.responseCode
-            if (code !in 200..299) return@withContext null
+            if (code !in 200..299) {
+                NativeDiagnosticsLog.log(
+                    context,
+                    "warn",
+                    "api",
+                    "bitmap_fetch_failed",
+                    mapOf("reason" to "http_status", "httpStatus" to code),
+                )
+                return@withContext null
+            }
 
             val buffer = ByteArray(8192)
             val output = ByteArrayOutputStream()
@@ -286,14 +329,32 @@ object NotificationBridge {
                     val read = input.read(buffer)
                     if (read == -1) break
                     total += read
-                    if (total > MAX_IMAGE_BYTES) return@withContext null
+                    if (total > MAX_IMAGE_BYTES) {
+                        NativeDiagnosticsLog.log(
+                            context,
+                            "warn",
+                            "api",
+                            "bitmap_fetch_failed",
+                            mapOf("reason" to "max_bytes_exceeded"),
+                        )
+                        return@withContext null
+                    }
                     output.write(buffer, 0, read)
                 }
             }
             val bytes = output.toByteArray()
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext null
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+                NativeDiagnosticsLog.log(
+                    context,
+                    "warn",
+                    "api",
+                    "bitmap_fetch_failed",
+                    mapOf("reason" to "invalid_bounds"),
+                )
+                return@withContext null
+            }
             var sampleSize = 1
             while (maxOf(bounds.outWidth / sampleSize, bounds.outHeight / sampleSize) >
                 MAX_IMAGE_DIMENSION * 2
@@ -302,7 +363,16 @@ object NotificationBridge {
             }
             val decodeOptions = BitmapFactory.Options().apply { inSampleSize = sampleSize }
             val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, decodeOptions)
-                ?: return@withContext null
+                ?: run {
+                    NativeDiagnosticsLog.log(
+                        context,
+                        "warn",
+                        "api",
+                        "bitmap_fetch_failed",
+                        mapOf("reason" to "decode_failed"),
+                    )
+                    return@withContext null
+                }
 
             val maxDim = maxOf(decoded.width, decoded.height)
             val scaled = if (maxDim > MAX_IMAGE_DIMENSION) {
@@ -354,7 +424,15 @@ object NotificationBridge {
             rounded
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            NativeDiagnosticsLog.log(
+                context,
+                "warn",
+                "api",
+                "bitmap_fetch_failed",
+                mapOf("reason" to "exception"),
+                error = e.message ?: e.javaClass.simpleName,
+            )
             null
         } finally {
             connection?.disconnect()
