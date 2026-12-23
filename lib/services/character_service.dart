@@ -5,6 +5,7 @@ import '../proto/api.pb.dart';
 import '../proto/media_character.pb.dart' as pb_char;
 import 'auth_service.dart';
 import 'cache/cache.dart';
+import 'user_service.dart';
 
 /// Service for managing character details and favorites with 60-minute caching.
 class CharacterService {
@@ -41,6 +42,7 @@ class CharacterService {
     final req = ToggleFavouriteCharacterRequest(characterId: characterId);
     await CharacterApi.toggleFavouriteCharacter(req, token);
 
+    var becameUnfavourited = false;
     await CacheStore.instance.patchProto(
       CacheNamespace.character,
       _cacheKey(characterId, 1),
@@ -48,6 +50,7 @@ class CharacterService {
       (pbCurrent) {
         final current = Character.fromProto(pbCurrent);
         final wasFav = current.isFavourite ?? false;
+        becameUnfavourited = wasFav;
         final count = current.favourites ?? 0;
         return current
             .copyWith(
@@ -57,5 +60,10 @@ class CharacterService {
             .toProto();
       },
     );
+    if (becameUnfavourited) {
+      await UserService.removeFromCachedViewerFavourites(
+        characterId: characterId,
+      );
+    }
   }
 }

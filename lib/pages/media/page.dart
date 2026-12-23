@@ -46,6 +46,7 @@ class _MediaPageState extends State<MediaPage> {
   String? _error;
   bool _showSpoilers = false;
   int _selectedTabIndex = 0;
+  final Set<int> _initializedTabs = <int>{0};
   bool _didUpdate = false;
   bool _isTogglingFavourite = false;
   int _refreshCount = 0;
@@ -204,16 +205,15 @@ class _MediaPageState extends State<MediaPage> {
   /// Handles manual pull-to-refresh
   Future<void> _handleRefresh() async {
     await _fetchMediaDetails(forceRefresh: true);
-    if (_selectedTabIndex == 5) {
+    if (_initializedTabs.contains(5) || _selectedTabIndex == 5) {
       setState(() {
         _refreshCount++;
       });
     }
   }
 
-  /// Builds the content of the currently selected tab
-  Widget _buildActiveTab(Media media) {
-    switch (_selectedTabIndex) {
+  Widget _buildTabContent(int index, Media media) {
+    switch (index) {
       case 0:
         return MediaInfoTab(
           media: media,
@@ -249,6 +249,28 @@ class _MediaPageState extends State<MediaPage> {
       default:
         return const SizedBox.shrink();
     }
+  }
+
+  /// Builds initialized tabs lazily and keeps inactive tabs mounted offstage.
+  Widget _buildActiveTab(Media media) {
+    final children = <Widget>[];
+    for (var i = 0; i < 6; i++) {
+      if (!_initializedTabs.contains(i)) continue;
+      final isSelected = i == _selectedTabIndex;
+      children.add(
+        KeyedSubtree(
+          key: ValueKey<int>(i),
+          child: Offstage(
+            offstage: !isSelected,
+            child: TickerMode(
+              enabled: isSelected,
+              child: _buildTabContent(i, media),
+            ),
+          ),
+        ),
+      );
+    }
+    return Stack(children: children);
   }
 
   Widget _wrapWithFloatingNav(BuildContext context, Widget child) {
@@ -308,7 +330,10 @@ class _MediaPageState extends State<MediaPage> {
         (icon: LucideIcons.messageSquareHeart, label: 'Social'),
       ],
       selectedIndex: _selectedTabIndex,
-      onSelect: (index) => setState(() => _selectedTabIndex = index),
+      onSelect: (index) => setState(() {
+        _selectedTabIndex = index;
+        _initializedTabs.add(index);
+      }),
       scrollController: _scrollController,
     );
 

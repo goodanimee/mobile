@@ -16,6 +16,7 @@ import 'activity_service.dart';
 import 'auth_service.dart';
 import 'cache/cache.dart';
 import 'media_list_controller.dart';
+import 'user_service.dart';
 
 /// Service for managing media details, paginated tabs, and favorites.
 class MediaService {
@@ -26,6 +27,30 @@ class MediaService {
     String token,
   )?
   toggleActivityLikeOverride;
+
+  /// Optional test override for rating a review.
+  @visibleForTesting
+  static Future<ReviewNode> Function(
+    int reviewId,
+    ReviewUserRating rating,
+    String token,
+  )?
+  rateReviewOverride;
+
+  static final Map<int, Set<String>> _reviewCacheKeys = <int, Set<String>>{};
+  static final VoidCallback _clearHook = _clearMemoryCaches;
+
+  static void _clearMemoryCaches() {
+    _reviewCacheKeys.clear();
+  }
+
+  /// Clears tracked media review keys and test overrides.
+  @visibleForTesting
+  static void resetForTesting() {
+    _clearMemoryCaches();
+    toggleActivityLikeOverride = null;
+    rateReviewOverride = null;
+  }
 
   static String _mediaKey(int mediaId) => 'v1:$mediaId';
   static String _studioKey(int studioId, int page) => 'v1:$studioId:$page';
@@ -99,6 +124,12 @@ class MediaService {
     );
     await saveCachedMediaDetails(updatedMedia);
     controller.patchMediaFavourite(mediaId, updatedMedia.isFavourite);
+    if (!updatedMedia.isFavourite) {
+      await UserService.removeFromCachedViewerFavourites(
+        animeId: currentMedia.type == 'MANGA' ? null : mediaId,
+        mangaId: currentMedia.type == 'MANGA' ? mediaId : null,
+      );
+    }
   }
 
   /// Toggles the favorite status of an anime.
@@ -219,12 +250,14 @@ class MediaService {
     int page, {
     bool forceRefresh = false,
   }) {
+    final key = 'v1:reviews:$mediaId:$page';
+    _reviewCacheKeys.putIfAbsent(mediaId, () => <String>{}).add(key);
     return SwrCache.getOrFetchModel<
       pb_review.ReviewConnection,
       ReviewConnection
     >(
       namespace: CacheNamespace.mediaDetails,
-      key: 'v1:reviews:$mediaId:$page',
+      key: key,
       singleflightKey: 'mediaReviews:$mediaId:$page',
       decoder: pb_review.ReviewConnection.fromBuffer,
       fromProto: ReviewConnection.fromProto,
@@ -234,17 +267,79 @@ class MediaService {
         token,
       ),
       forceRefresh: forceRefresh,
+      clearHook: _clearHook,
     );
   }
 
-  /// Rates a review on AniList.
+  static bool _applyReviewRating(
+    List<pb_review.ReviewNode> nodes,
+    ReviewNode updated,
+  ) {
+    var changed = false;
+    for (final node in nodes) {
+      if (node.id == updated.id) {
+        node
+          ..rating = updated.rating
+          ..ratingAmount = updated.ratingAmount
+          ..userRating = updated.userRating.toProto();
+        changed = true;
+      }
+    }
+    return changed;
+  }
+
+  static Future<void> _patchCachedReview(
+    ReviewNode updated, {
+    int? mediaId,
+  }) async {
+    if (mediaId != null) {
+      await CacheStore.instance.patchProto<pb_media.Media>(
+        CacheNamespace.mediaDetails,
+        _mediaKey(mediaId),
+        pb_media.Media.fromBuffer,
+        (current) {
+          if (!current.hasReviews()) return null;
+          final next = current.deepCopy();
+          return _applyReviewRating(next.reviews.nodes, updated) ? next : null;
+        },
+      );
+    }
+
+    final reviewKeys = mediaId != null
+        ? (_reviewCacheKeys[mediaId] ?? const <String>{})
+        : _reviewCacheKeys.values.expand((keys) => keys);
+    for (final key in reviewKeys) {
+      await CacheStore.instance.patchProto<pb_review.ReviewConnection>(
+        CacheNamespace.mediaDetails,
+        key,
+        pb_review.ReviewConnection.fromBuffer,
+        (current) {
+          final next = current.deepCopy();
+          return _applyReviewRating(next.nodes, updated) ? next : null;
+        },
+      );
+    }
+  }
+
+  /// Rates a review on AniList and patches cached review vote fields.
   static Future<ReviewNode> rateReview(
     int reviewId,
-    ReviewUserRating rating,
-  ) async {
+    ReviewUserRating rating, {
+    int? mediaId,
+  }) async {
     final token = await AuthService.getRawToken() ?? '';
-    final req = RateReviewRequest(reviewId: reviewId, rating: rating.toProto());
-    return MediaApi.rateReview(req, token);
+    final ReviewNode updated;
+    if (rateReviewOverride != null) {
+      updated = await rateReviewOverride!(reviewId, rating, token);
+    } else {
+      final req = RateReviewRequest(
+        reviewId: reviewId,
+        rating: rating.toProto(),
+      );
+      updated = await MediaApi.rateReview(req, token);
+    }
+    await _patchCachedReview(updated, mediaId: mediaId);
+    return updated;
   }
 
   /// Fetches media activities pagination results with 5-minute caching.
@@ -253,12 +348,14 @@ class MediaService {
     int page, {
     bool forceRefresh = false,
   }) {
+    final key = 'v1:media_act:$mediaId:$page';
+    ActivityService.trackMediaActivityCacheKey(key);
     return SwrCache.getOrFetchModel<
       FetchMediaActivitiesResponse,
       ListActivityConnection
     >(
       namespace: CacheNamespace.activities,
-      key: 'v1:media_act:$mediaId:$page',
+      key: key,
       singleflightKey: 'mediaAct:$mediaId:$page',
       decoder: FetchMediaActivitiesResponse.fromBuffer,
       fromProto: (resp) => ListActivityConnection(
@@ -308,6 +405,7 @@ class MediaService {
     final req = ToggleFavouriteStudioRequest()..studioId = studioId;
     await MediaApi.toggleFavouriteStudio(req, token);
 
+    var becameUnfavourited = false;
     await CacheStore.instance.patchProto(
       CacheNamespace.studio,
       _studioKey(studioId, 1),
@@ -315,6 +413,7 @@ class MediaService {
       (pbCurrent) {
         final current = Studio.fromProto(pbCurrent);
         final wasFav = current.isFavourite ?? false;
+        becameUnfavourited = wasFav;
         final count = current.favourites ?? 0;
         return current
             .copyWith(
@@ -324,6 +423,9 @@ class MediaService {
             .toProto();
       },
     );
+    if (becameUnfavourited) {
+      await UserService.removeFromCachedViewerFavourites(studioId: studioId);
+    }
   }
 
   /// Fetches details of a staff member by its ID with 60-minute caching and SWR.
@@ -362,6 +464,7 @@ class MediaService {
     final req = ToggleFavouriteStaffRequest()..staffId = staffId;
     await MediaApi.toggleFavouriteStaff(req, token);
 
+    var becameUnfavourited = false;
     await CacheStore.instance.patchProto(
       CacheNamespace.staff,
       _staffKey(staffId, 1, 1),
@@ -369,6 +472,7 @@ class MediaService {
       (pbCurrent) {
         final current = Staff.fromProto(pbCurrent);
         final wasFav = current.isFavourite ?? false;
+        becameUnfavourited = wasFav;
         final count = current.favourites ?? 0;
         return current
             .copyWith(
@@ -378,5 +482,8 @@ class MediaService {
             .toProto();
       },
     );
+    if (becameUnfavourited) {
+      await UserService.removeFromCachedViewerFavourites(staffId: staffId);
+    }
   }
 }

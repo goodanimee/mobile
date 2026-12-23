@@ -13,6 +13,9 @@ class ReviewSheet extends StatefulWidget {
   /// The review data to display
   final ReviewNode review;
 
+  /// The ID of the media that owns [review].
+  final int mediaId;
+
   /// The media/anime title
   final String mediaTitle;
 
@@ -26,6 +29,7 @@ class ReviewSheet extends StatefulWidget {
   const ReviewSheet({
     super.key,
     required this.review,
+    required this.mediaId,
     required this.mediaTitle,
     this.onReviewUpdated,
     this.onUserTap,
@@ -76,6 +80,7 @@ class _ReviewSheetState extends State<ReviewSheet> {
       final responseReview = await MediaService.rateReview(
         widget.review.id,
         finalVote,
+        mediaId: widget.mediaId,
       );
       if (mounted) {
         setState(() {

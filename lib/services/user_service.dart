@@ -23,7 +23,13 @@ class UserService {
   static const String _viewerCacheKey = 'v1:viewer';
   static const String _legacyCachedUserKey = 'cached_viewer';
   static const String _legacyCachedAtKey = 'cached_viewer_at';
-  static final VoidCallback _clearHook = clearTrackedUserActivityCacheKeys;
+  static final Set<String> _favouritesCacheKeys = <String>{};
+  static final VoidCallback _clearHook = _clearMemoryCaches;
+
+  static void _clearMemoryCaches() {
+    clearTrackedUserActivityCacheKeys();
+    _favouritesCacheKeys.clear();
+  }
 
   /// Optional test override for fetching the authenticated viewer.
   @visibleForTesting
@@ -105,7 +111,8 @@ class UserService {
   /// Restores test overrides to defaults.
   @visibleForTesting
   static void resetForTesting() {
-    clearTrackedUserActivityCacheKeys();
+    _clearMemoryCaches();
+    clearUsernameAliases();
     fetchViewerOverride = null;
     fetchUserProfileOverride = null;
     toggleFollowOverride = null;
@@ -144,6 +151,7 @@ class UserService {
       );
       if (cached != null) {
         final viewer = Viewer.fromProto(cached.value);
+        registerUsernameAlias(viewer.name, viewer.id);
         if (CacheStore.instance.clearEpoch == epoch) {
           NotificationService.seedUnreadCount(viewer.unreadNotificationCount);
         }
@@ -170,6 +178,7 @@ class UserService {
       );
       if (stale != null) {
         final viewer = Viewer.fromProto(stale.value);
+        registerUsernameAlias(viewer.name, viewer.id);
         if (CacheStore.instance.clearEpoch == epoch) {
           NotificationService.seedUnreadCount(viewer.unreadNotificationCount);
         }
@@ -192,6 +201,7 @@ class UserService {
       );
       if (stale != null) {
         final viewer = Viewer.fromProto(stale.value);
+        registerUsernameAlias(viewer.name, viewer.id);
         if (CacheStore.instance.clearEpoch == epoch) {
           NotificationService.seedUnreadCount(viewer.unreadNotificationCount);
         }
@@ -240,6 +250,7 @@ class UserService {
       },
     );
     if (fetched == null) return null;
+    registerUsernameAlias(fetched.viewer.name, fetched.viewer.id);
     final applied = await seedViewerSettings(
       fetched.viewer,
       fromFreshNetwork: true,
@@ -402,33 +413,70 @@ class UserService {
       return null;
     }
 
-    final key = profileCacheKey(userId: userId, username: trimmedName);
+    int? effectiveUserId = hasId ? userId : null;
+    String? effectiveUsername = hasId ? null : trimmedName;
+    if (!hasId) {
+      final aliasedId =
+          resolveUserIdForUsername(trimmedName) ??
+          PreviewCacheService.cachedUserIdForUsername(trimmedName);
+      if (aliasedId != null && aliasedId > 0) {
+        effectiveUserId = aliasedId;
+        effectiveUsername = null;
+      }
+    }
+    final hasEffectiveId = effectiveUserId != null && effectiveUserId > 0;
+    final epoch = CacheStore.instance.clearEpoch;
+    final key = profileCacheKey(
+      userId: effectiveUserId,
+      username: effectiveUsername,
+    );
+
+    Future<void> mirrorToIdKey(UserProfile profile) async {
+      if (CacheStore.instance.clearEpoch != epoch) return;
+      registerUsernameAlias(profile.name, profile.id);
+      if (!hasEffectiveId && profile.id > 0) {
+        await CacheStore.instance.writeProto(
+          CacheNamespace.userProfile,
+          profileCacheKey(userId: profile.id),
+          profile.toProto(),
+          expectedEpoch: epoch,
+        );
+      }
+    }
+
     try {
-      return await SwrCache.getOrFetchModel<pb_user.UserProfile, UserProfile>(
-        namespace: CacheNamespace.userProfile,
-        key: key,
-        singleflightKey: 'userProfile:$key',
-        decoder: pb_user.UserProfile.fromBuffer,
-        fromProto: UserProfile.fromProto,
-        toProto: (profile) => profile.toProto(),
-        fetcher: (token) {
-          if (fetchUserProfileOverride != null) {
-            return fetchUserProfileOverride!(
-              userId: userId,
-              username: username,
-              token: token,
-            );
-          }
-          return UserApi.getUserProfile(
-            userId: userId,
-            username: username,
-            token: token,
+      final profile =
+          await SwrCache.getOrFetchModel<pb_user.UserProfile, UserProfile>(
+            namespace: CacheNamespace.userProfile,
+            key: key,
+            singleflightKey: 'userProfile:$key',
+            decoder: pb_user.UserProfile.fromBuffer,
+            fromProto: UserProfile.fromProto,
+            toProto: (p) => p.toProto(),
+            fetcher: (token) async {
+              final fetched = fetchUserProfileOverride != null
+                  ? await fetchUserProfileOverride!(
+                      userId: effectiveUserId,
+                      username: effectiveUsername,
+                      token: token,
+                    )
+                  : await UserApi.getUserProfile(
+                      userId: effectiveUserId,
+                      username: effectiveUsername,
+                      token: token,
+                    );
+              await mirrorToIdKey(fetched);
+              return fetched;
+            },
+            forceRefresh: forceRefresh,
+            onBackgroundUpdated: (fresh) {
+              unawaited(mirrorToIdKey(fresh));
+              onBackgroundUpdated?.call(fresh);
+            },
+            onBackgroundError: onBackgroundError,
           );
-        },
-        forceRefresh: forceRefresh,
-        onBackgroundUpdated: onBackgroundUpdated,
-        onBackgroundError: onBackgroundError,
-      );
+      registerUsernameAlias(profile.name, profile.id);
+      return profile;
     } on RateLimitException {
       rethrow;
     } catch (_) {
@@ -548,6 +596,7 @@ class UserService {
   }) {
     final categoryKey = category?.apiKey ?? 'all';
     final key = 'v1:$userId:$categoryKey:$page:$perPage';
+    _favouritesCacheKeys.add(key);
     return SwrCache.getOrFetchModel<pb_user.UserFavourites, UserFavourites>(
       namespace: CacheNamespace.userFavourites,
       key: key,
@@ -574,9 +623,99 @@ class UserService {
         );
       },
       forceRefresh: forceRefresh,
+      clearHook: _clearHook,
       onBackgroundUpdated: onBackgroundUpdated,
       onBackgroundError: onBackgroundError,
     );
+  }
+
+  /// Removes unfavourited entity IDs from cached viewer favourites pages.
+  static Future<void> removeFromCachedViewerFavourites({
+    int? animeId,
+    int? mangaId,
+    int? characterId,
+    int? staffId,
+    int? studioId,
+  }) async {
+    final viewerId = await getCachedUserId();
+    if (viewerId == null || viewerId <= 0) return;
+
+    final prefix = 'v1:$viewerId:';
+    final candidates = <String>{
+      ..._favouritesCacheKeys.where((key) => key.startsWith(prefix)),
+      'v1:$viewerId:all:1:25',
+      if (animeId != null) 'v1:$viewerId:anime:1:25',
+      if (mangaId != null) 'v1:$viewerId:manga:1:25',
+      if (characterId != null) 'v1:$viewerId:characters:1:25',
+      if (staffId != null) 'v1:$viewerId:staff:1:25',
+      if (studioId != null) 'v1:$viewerId:studios:1:25',
+    };
+
+    for (final key in candidates) {
+      await CacheStore.instance.patchProto<pb_user.UserFavourites>(
+        CacheNamespace.userFavourites,
+        key,
+        pb_user.UserFavourites.fromBuffer,
+        (current) {
+          final next = current.deepCopy();
+          var changed = false;
+
+          if (animeId != null && next.hasAnime()) {
+            final before = next.anime.nodes.length;
+            next.anime.nodes.removeWhere((n) => n.id == animeId);
+            final removed = before - next.anime.nodes.length;
+            if (removed > 0) {
+              next.anime.total = (next.anime.total - removed).clamp(0, 1 << 30);
+              changed = true;
+            }
+          }
+          if (mangaId != null && next.hasManga()) {
+            final before = next.manga.nodes.length;
+            next.manga.nodes.removeWhere((n) => n.id == mangaId);
+            final removed = before - next.manga.nodes.length;
+            if (removed > 0) {
+              next.manga.total = (next.manga.total - removed).clamp(0, 1 << 30);
+              changed = true;
+            }
+          }
+          if (characterId != null && next.hasCharacters()) {
+            final before = next.characters.nodes.length;
+            next.characters.nodes.removeWhere((n) => n.id == characterId);
+            final removed = before - next.characters.nodes.length;
+            if (removed > 0) {
+              next.characters.total = (next.characters.total - removed).clamp(
+                0,
+                1 << 30,
+              );
+              changed = true;
+            }
+          }
+          if (staffId != null && next.hasStaff()) {
+            final before = next.staff.nodes.length;
+            next.staff.nodes.removeWhere((n) => n.id == staffId);
+            final removed = before - next.staff.nodes.length;
+            if (removed > 0) {
+              next.staff.total = (next.staff.total - removed).clamp(0, 1 << 30);
+              changed = true;
+            }
+          }
+          if (studioId != null && next.hasStudios()) {
+            final before = next.studios.nodes.length;
+            next.studios.nodes.removeWhere((n) => n.id == studioId);
+            final removed = before - next.studios.nodes.length;
+            if (removed > 0) {
+              next.studios.total = (next.studios.total - removed).clamp(
+                0,
+                1 << 30,
+              );
+              changed = true;
+            }
+          }
+
+          return changed ? next : null;
+        },
+      );
+    }
   }
 
   /// Fetches paginated following or followers for [userId] with 30m caching and SWR.
@@ -596,7 +735,13 @@ class UserService {
       key: key,
       singleflightKey: 'userSocial:$key',
       decoder: GetUserSocialResponse.fromBuffer,
-      fromProto: SocialUserPage.fromProto,
+      fromProto: (resp) {
+        final socialPage = SocialUserPage.fromProto(resp);
+        for (final user in socialPage.users) {
+          registerUsernameAlias(user.name, user.id);
+        }
+        return socialPage;
+      },
       toProto: (socialPage) => socialPage.toProto(),
       fetcher: (token) {
         if (fetchUserSocialOverride != null) {

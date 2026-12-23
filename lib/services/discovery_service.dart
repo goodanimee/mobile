@@ -186,6 +186,33 @@ class DiscoveryService {
     );
   }
 
+  /// Patches a story matching [activityId] in cached Home Discovery using [transform].
+  static Future<void> patchCachedStoryWhere(
+    int activityId,
+    UserActivity Function(UserActivity current) transform, {
+    DateTime? now,
+    int? viewerId,
+    bool? allowAdult,
+  }) {
+    return _patchCachedStories(
+      (stories) {
+        var updated = false;
+        for (var i = 0; i < stories.length; i++) {
+          if (stories[i].id == activityId) {
+            stories[i] = transform(
+              UserActivity.fromProto(stories[i]),
+            ).toProto();
+            updated = true;
+          }
+        }
+        return updated;
+      },
+      now: now,
+      viewerId: viewerId,
+      allowAdult: allowAdult,
+    );
+  }
+
   /// Patches a single story entry in the cached Home Discovery payload.
   static Future<void> patchCachedStoryActivity(
     UserActivity updatedActivity, {
