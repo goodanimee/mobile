@@ -205,6 +205,7 @@ class _MediaPageState extends State<MediaPage> {
   /// Handles manual pull-to-refresh
   Future<void> _handleRefresh() async {
     await _fetchMediaDetails(forceRefresh: true);
+    if (!mounted) return;
     if (_initializedTabs.contains(5) || _selectedTabIndex == 5) {
       setState(() {
         _refreshCount++;

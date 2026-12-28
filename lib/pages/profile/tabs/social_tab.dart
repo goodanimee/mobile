@@ -159,6 +159,7 @@ class _ProfileSocialTabState extends State<ProfileSocialTab> {
       }
       _loadSegment(_selectedSegment);
     } else if (oldWidget.refreshTrigger != widget.refreshTrigger) {
+      _loadedSegments.clear();
       _loadSegment(_selectedSegment, forceRefresh: true);
     } else if (oldWidget.initialSegment != widget.initialSegment &&
         widget.initialSegment != _selectedSegment) {
@@ -455,7 +456,7 @@ class _ProfileSocialTabState extends State<ProfileSocialTab> {
 
   Widget _buildSearchBar() {
     return Container(
-      height: 42,
+      constraints: const BoxConstraints(minHeight: 42),
       decoration: BoxDecoration(
         color: hoverBgColor,
         borderRadius: BorderRadius.circular(10),

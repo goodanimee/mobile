@@ -173,12 +173,14 @@ class _CharacterPageState extends State<CharacterPage> {
       hasData: () => _character != null,
       onData: (data, {required isBackgroundUpdate}) {
         setState(() {
-          _character = data;
-          _hasNextMediaPage = data.media?.pageInfo.hasNextPage ?? false;
-          _hasNonAdultMediaOnFirstPage = (data.media?.edges ?? []).any(
-            (e) => e.node != null && !e.node!.isAdult,
-          );
-          if (!isBackgroundUpdate) {
+          if (isBackgroundUpdate && _mediaPage > 1 && _character != null) {
+            _character = data.copyWith(media: _character!.media);
+          } else {
+            _character = data;
+            _hasNextMediaPage = data.media?.pageInfo.hasNextPage ?? false;
+            _hasNonAdultMediaOnFirstPage = (data.media?.edges ?? []).any(
+              (e) => e.node != null && !e.node!.isAdult,
+            );
             _mediaPage = 1;
           }
           _isLoading = false;

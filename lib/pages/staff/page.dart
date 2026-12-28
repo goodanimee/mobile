@@ -116,19 +116,30 @@ class _StaffPageState extends State<StaffPage> {
       hasData: () => _staff != null,
       onData: (data, {required isBackgroundUpdate}) {
         setState(() {
-          _staff = data;
-          _hasNextStaffMediaPage =
-              data.staffMedia?.pageInfo.hasNextPage ?? false;
-          _hasNextCharacterMediaPage =
-              data.characterMedia?.pageInfo.hasNextPage ?? false;
-          _hasNonAdultStaffMediaOnFirstPage = (data.staffMedia?.edges ?? [])
-              .any((e) => e.node != null && !e.node!.isAdult);
-          _hasNonAdultCharacterMediaOnFirstPage =
-              (data.characterMedia?.edges ?? []).any(
-                (e) => e.node != null && !e.node!.isAdult,
-              );
-          if (!isBackgroundUpdate) {
+          final keepStaffMedia =
+              isBackgroundUpdate && _staffMediaPage > 1 && _staff != null;
+          final keepCharMedia =
+              isBackgroundUpdate && _characterMediaPage > 1 && _staff != null;
+          _staff = data.copyWith(
+            staffMedia: keepStaffMedia ? _staff!.staffMedia : data.staffMedia,
+            characterMedia: keepCharMedia
+                ? _staff!.characterMedia
+                : data.characterMedia,
+          );
+          if (!keepStaffMedia) {
+            _hasNextStaffMediaPage =
+                data.staffMedia?.pageInfo.hasNextPage ?? false;
+            _hasNonAdultStaffMediaOnFirstPage = (data.staffMedia?.edges ?? [])
+                .any((e) => e.node != null && !e.node!.isAdult);
             _staffMediaPage = 1;
+          }
+          if (!keepCharMedia) {
+            _hasNextCharacterMediaPage =
+                data.characterMedia?.pageInfo.hasNextPage ?? false;
+            _hasNonAdultCharacterMediaOnFirstPage =
+                (data.characterMedia?.edges ?? []).any(
+                  (e) => e.node != null && !e.node!.isAdult,
+                );
             _characterMediaPage = 1;
           }
           _isLoading = false;

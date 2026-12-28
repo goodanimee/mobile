@@ -138,10 +138,12 @@ class _UserMediaListPageState extends State<UserMediaListPage>
         setState(() => _isGridMode = cachedGrid);
       }
     } catch (_) {}
+    if (!mounted) return;
     await _loadLists();
   }
 
   Future<void> _loadLists({bool forceRefresh = false}) async {
+    if (!mounted) return;
     if (_lists.isEmpty) {
       setState(() {
         _isLoading = true;
@@ -304,56 +306,54 @@ class _UserMediaListPageState extends State<UserMediaListPage>
     final subtitle = "${widget.username}'s $typeTitle";
 
     return Container(
-      height: 56,
+      constraints: const BoxConstraints(minHeight: 56),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
       decoration: const BoxDecoration(
         color: bgColor,
         border: Border(bottom: BorderSide(color: cardBorderColor)),
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: Row(
-          children: [
-            IconButton(
-              icon: const Icon(LucideIcons.arrowLeft, color: textPrimary),
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-            const SizedBox(width: 4),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+      child: Row(
+        children: [
+          IconButton(
+            icon: const Icon(LucideIcons.arrowLeft, color: textPrimary),
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  activeSectionName ?? subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: getResponsiveSize(context, 17),
+                    fontWeight: FontWeight.bold,
+                    color: textPrimary,
+                    height: 1.15,
+                  ),
+                ),
+                if (activeSectionName != null)
                   Text(
-                    activeSectionName ?? subtitle,
+                    subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: getResponsiveSize(context, 17),
-                      fontWeight: FontWeight.bold,
-                      color: textPrimary,
-                      height: 1.15,
+                      fontSize: fontSmall(context),
+                      color: textSecondary,
                     ),
                   ),
-                  if (activeSectionName != null)
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: fontSmall(context),
-                        color: textSecondary,
-                      ),
-                    ),
-                ],
-              ),
+              ],
             ),
-            if (activeSectionName != null)
-              IconButton(
-                icon: const Icon(LucideIcons.sortDesc, color: textPrimary),
-                onPressed: _toggleSortMenu,
-              ),
-          ],
-        ),
+          ),
+          if (activeSectionName != null)
+            IconButton(
+              icon: const Icon(LucideIcons.sortDesc, color: textPrimary),
+              onPressed: _toggleSortMenu,
+            ),
+        ],
       ),
     );
   }

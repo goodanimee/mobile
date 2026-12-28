@@ -91,6 +91,8 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
   bool _isSubmitting = false;
 
   int? _viewerId;
+  int _loadGeneration = 0;
+  final Set<int> _togglingReplyIds = <int>{};
   String? _replyingToAuthor;
   ActivityReply? _editingReply;
 
@@ -144,8 +146,10 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
   }
 
   Future<void> _loadReplies() async {
+    final gen = ++_loadGeneration;
     setState(() {
       _isLoading = _replies.isEmpty;
+      _isFetchingMore = false;
       _error = null;
     });
 
@@ -155,7 +159,14 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
           : await ActivityService.getActivityReplies(
               widget.activityId,
               onBackgroundUpdated: (fresh) {
-                if (!mounted) return;
+                if (!mounted || gen != _loadGeneration) return;
+                if (_currentPage > 1) {
+                  setState(() {
+                    _totalCount = fresh.total;
+                  });
+                  widget.onReplyCountChanged?.call(fresh.total);
+                  return;
+                }
                 setState(() {
                   _replies
                     ..clear()
@@ -169,14 +180,14 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
                 widget.onReplyCountChanged?.call(fresh.total);
               },
               onBackgroundError: (error) {
-                if (!mounted) return;
+                if (!mounted || gen != _loadGeneration) return;
                 if (error is RateLimitException) {
                   AppNavigation.showRateLimitToast();
                 }
               },
             );
 
-      if (!mounted) return;
+      if (!mounted || gen != _loadGeneration) return;
       setState(() {
         _replies
           ..clear()
@@ -188,7 +199,7 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
       });
       widget.onReplyCountChanged?.call(page.total);
     } on RateLimitException {
-      if (!mounted) return;
+      if (!mounted || gen != _loadGeneration) return;
       if (_replies.isNotEmpty) {
         setState(() {
           _isLoading = false;
@@ -203,7 +214,7 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
       });
       AppNavigation.handleColdRateLimit(context);
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || gen != _loadGeneration) return;
       if (_replies.isNotEmpty) {
         setState(() => _isLoading = false);
         return;
@@ -217,6 +228,7 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
 
   Future<void> _loadMoreReplies() async {
     if (_isFetchingMore) return;
+    final gen = _loadGeneration;
     setState(() {
       _isFetchingMore = true;
     });
@@ -230,7 +242,7 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
               page: nextPage,
             );
 
-      if (!mounted) return;
+      if (!mounted || gen != _loadGeneration) return;
       setState(() {
         _replies.addAll(page.replies);
         _hasNextPage = page.pageInfo.hasNextPage;
@@ -239,13 +251,13 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
         _isFetchingMore = false;
       });
     } on RateLimitException {
-      if (!mounted) return;
+      if (!mounted || gen != _loadGeneration) return;
       setState(() {
         _isFetchingMore = false;
       });
       AppNavigation.showRateLimitToast();
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || gen != _loadGeneration) return;
       setState(() {
         _isFetchingMore = false;
       });
@@ -352,9 +364,11 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
   }
 
   Future<void> _toggleReplyLike(ActivityReply reply) async {
+    if (_togglingReplyIds.contains(reply.id)) return;
     final index = _replies.indexWhere((r) => r.id == reply.id);
     if (index == -1) return;
 
+    _togglingReplyIds.add(reply.id);
     final original = _replies[index];
     final optimistic = original.toggleLikeOptimistic();
 
@@ -397,6 +411,8 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
           _replies[curIndex] = original;
         }
       });
+    } finally {
+      _togglingReplyIds.remove(reply.id);
     }
   }
 
@@ -404,23 +420,25 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
     final text = _textController.text.trim();
     if (text.isEmpty || _isSubmitting) return;
 
-    if (widget.saveReply == null) {
-      final token = await AuthService.getRawToken();
-      if (token == null || token.isEmpty) {
-        if (mounted) {
-          AppNavigation.showToast(
-            'Please log in to leave a comment.',
-            tone: FloatingToastTone.warning,
-          );
-        }
-        return;
-      }
-    }
-
     final editingTarget = _editingReply;
     setState(() {
       _isSubmitting = true;
     });
+
+    if (widget.saveReply == null) {
+      final token = await AuthService.getRawToken();
+      if (!mounted) return;
+      if (token == null || token.isEmpty) {
+        setState(() {
+          _isSubmitting = false;
+        });
+        AppNavigation.showToast(
+          'Please log in to leave a comment.',
+          tone: FloatingToastTone.warning,
+        );
+        return;
+      }
+    }
 
     try {
       final savedReply = widget.saveReply != null

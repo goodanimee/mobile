@@ -105,14 +105,14 @@ class _StudioPageState extends State<StudioPage> {
       onData: (data, {required isBackgroundUpdate}) {
         setState(() {
           _studio = data;
-          _mediaNodes
-            ..clear()
-            ..addAll(data.media?.nodes ?? []);
-          _hasNonAdultMediaOnFirstPage = (data.media?.nodes ?? []).any(
-            (m) => !m.isAdult,
-          );
-          _hasNextPage = data.media?.pageInfo.hasNextPage ?? false;
-          if (!isBackgroundUpdate) {
+          if (!(isBackgroundUpdate && _currentPage > 1)) {
+            _mediaNodes
+              ..clear()
+              ..addAll(data.media?.nodes ?? []);
+            _hasNonAdultMediaOnFirstPage = (data.media?.nodes ?? []).any(
+              (m) => !m.isAdult,
+            );
+            _hasNextPage = data.media?.pageInfo.hasNextPage ?? false;
             _currentPage = 1;
           }
           _isLoading = false;
