@@ -282,11 +282,13 @@ class _ReviewSheetState extends State<ReviewSheet> {
                             size: 18,
                           ),
                           const SizedBox(width: 6),
-                          Text(
-                            '$_rating of $_ratingAmount people upvoted this review',
-                            style: TextStyle(
-                              color: textHint,
-                              fontSize: fontLarge(context),
+                          Expanded(
+                            child: Text(
+                              '$_rating of $_ratingAmount people upvoted this review',
+                              style: TextStyle(
+                                color: textHint,
+                                fontSize: fontLarge(context),
+                              ),
                             ),
                           ),
                         ],

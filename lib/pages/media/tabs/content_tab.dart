@@ -30,6 +30,12 @@ class MediaContentTab extends StatelessWidget {
       trailerThumbnail = 'https://img.youtube.com/vi/$id/hqdefault.jpg';
     }
 
+    final captionFontSize = fontCaption(context);
+    final scaledCaption = MediaQuery.textScalerOf(
+      context,
+    ).scale(captionFontSize);
+    final episodeRailHeight = 112.5 + 8 + (scaledCaption * 1.4 * 2) + 8;
+
     final rawEpisodes = media.streamingEpisodes;
 
     int getEpNum(StreamingEpisode ep) {
@@ -131,7 +137,7 @@ class MediaContentTab extends StatelessWidget {
         if (showSplitView) ...[
           const SectionTitle(title: 'Continue Watching', bottomPadding: 12),
           SizedBox(
-            height: 160,
+            height: episodeRailHeight,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: continueWatching.length,
@@ -148,7 +154,7 @@ class MediaContentTab extends StatelessWidget {
           if (watchedEpisodes.isNotEmpty) ...[
             const SectionTitle(title: 'Watched Episodes', bottomPadding: 12),
             SizedBox(
-              height: 160,
+              height: episodeRailHeight,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 itemCount: watchedEpisodes.length,
@@ -166,7 +172,7 @@ class MediaContentTab extends StatelessWidget {
         ] else if (allEpisodes.isNotEmpty) ...[
           const SectionTitle(title: 'All Episodes', bottomPadding: 12),
           SizedBox(
-            height: 160,
+            height: episodeRailHeight,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: allEpisodes.length,
@@ -205,8 +211,10 @@ class MediaContentTab extends StatelessWidget {
     return GestureDetector(
       onTap: () async {
         if (epUrl.isNotEmpty) {
-          final uri = Uri.parse(epUrl);
-          if (await canLaunchUrl(uri)) {
+          final uri = Uri.tryParse(epUrl);
+          if (uri != null &&
+              (uri.scheme == 'http' || uri.scheme == 'https') &&
+              await canLaunchUrl(uri)) {
             await launchUrl(uri, mode: LaunchMode.externalApplication);
           }
         }
@@ -259,6 +267,7 @@ class MediaContentTab extends StatelessWidget {
                 color: textPrimary,
                 fontSize: fontCaption(context),
                 fontWeight: FontWeight.w500,
+                height: 1.4,
               ),
             ),
           ],

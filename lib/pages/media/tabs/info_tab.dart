@@ -171,8 +171,10 @@ class MediaInfoTab extends StatelessWidget {
                     ),
                     onTap: () async {
                       if (url.isNotEmpty) {
-                        final uri = Uri.parse(url);
-                        if (await canLaunchUrl(uri)) {
+                        final uri = Uri.tryParse(url);
+                        if (uri != null &&
+                            (uri.scheme == 'http' || uri.scheme == 'https') &&
+                            await canLaunchUrl(uri)) {
                           await launchUrl(
                             uri,
                             mode: LaunchMode.externalApplication,
