@@ -105,6 +105,11 @@ class MediaListService {
     String mediaType,
   ) => _writeCachedByKey(_ownCacheKey(mediaType), lists);
 
+  /// Removes the cached own media lists for [mediaType] from [CacheStore].
+  static Future<void> invalidateOwnCache(String mediaType) => CacheStore
+      .instance
+      .delete(CacheNamespace.mediaList, _ownCacheKey(mediaType));
+
   /// Fetches and groups a public user's media lists using [CacheStore] and singleflight.
   static Future<List<MediaList>> getPublicUserLists(
     int userId,

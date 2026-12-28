@@ -114,6 +114,36 @@ class MediaService {
     );
   }
 
+  /// Removes [listName] from cached media entry custom lists for [mediaIds].
+  static Future<void> removeCustomListFromCachedMedia(
+    Iterable<int> mediaIds,
+    String listName,
+  ) async {
+    for (final mediaId in mediaIds.toSet()) {
+      if (mediaId <= 0) continue;
+      await CacheStore.instance.patchProto<pb_media.Media>(
+        CacheNamespace.mediaDetails,
+        _mediaKey(mediaId),
+        pb_media.Media.fromBuffer,
+        (pbCurrent) {
+          final media = Media.fromProto(pbCurrent);
+          final entry = media.mediaListEntry;
+          if (entry == null || !entry.customLists.contains(listName)) {
+            return null;
+          }
+          final nextCustomLists = entry.customLists
+              .where((name) => name != listName)
+              .toList();
+          return media
+              .copyWith(
+                mediaListEntry: entry.copyWith(customLists: nextCustomLists),
+              )
+              .toProto();
+        },
+      );
+    }
+  }
+
   static Future<void> _updateFavouriteCache(
     int mediaId,
     Media currentMedia,

@@ -77,6 +77,7 @@ class MediaListController extends ChangeNotifier {
   MediaListController._(this.mediaType);
 
   bool _isLoading = true;
+  bool _hasLoaded = false;
   List<MediaList> _lists = [];
   String? _error;
   MediaListStatus? _activeStatus;
@@ -205,19 +206,62 @@ class MediaListController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Removes a custom list and resets to default status if currently active.
+  /// Removes a custom list, strips its name from entries, and updates caches.
   void removeCustomList(String listName) {
-    _lists.removeWhere((l) => l.isCustomList && l.name == listName);
+    final affectedMediaIds = <int>{};
+    final updatedLists = <MediaList>[];
+
+    for (final list in _lists) {
+      if (list.isCustomList && list.name == listName) {
+        for (final entry in list.entries) {
+          if (entry.media.id > 0) affectedMediaIds.add(entry.media.id);
+        }
+        continue;
+      }
+
+      var listChanged = false;
+      final updatedEntries = list.entries.map((entry) {
+        if (!entry.customLists.contains(listName)) {
+          return entry;
+        }
+        if (entry.media.id > 0) affectedMediaIds.add(entry.media.id);
+        listChanged = true;
+        return entry.copyWith(
+          customLists: entry.customLists
+              .where((name) => name != listName)
+              .toList(),
+        );
+      }).toList();
+
+      updatedLists.add(
+        listChanged ? list.copyWith(entries: updatedEntries) : list,
+      );
+    }
+
+    _lists = updatedLists;
     if (_activeCustomList == listName) {
       _activeCustomList = null;
       _activeStatus = resolveDefaultStatus(_lists);
     }
-    unawaited(MediaListService.saveListsToCache(_lists, mediaType));
+    if (_hasLoaded) {
+      unawaited(MediaListService.saveListsToCache(_lists, mediaType));
+    } else {
+      unawaited(MediaListService.invalidateOwnCache(mediaType));
+      _needsRefresh = true;
+    }
+    unawaited(
+      MediaService.removeCustomListFromCachedMedia(affectedMediaIds, listName),
+    );
     notifyListeners();
   }
 
   /// Adds a new empty custom list to the controller.
   void addCustomList(String listName) {
+    if (!_hasLoaded) {
+      unawaited(MediaListService.invalidateOwnCache(mediaType));
+      _needsRefresh = true;
+      return;
+    }
     final exists = _lists.any((l) => l.isCustomList && l.name == listName);
     if (!exists) {
       _lists.add(
@@ -290,6 +334,7 @@ class MediaListController extends ChangeNotifier {
 
   void _updateLists(List<MediaList> newLists) {
     _lists = newLists;
+    _hasLoaded = true;
     _isLoading = false;
     _error = null;
 
@@ -347,6 +392,12 @@ class MediaListController extends ChangeNotifier {
   /// Updates an entry across lists and persists modifications.
   Future<void> updateEntry(int mediaId, MediaOptionsResult result) async {
     await MediaService.patchCachedMediaEntry(mediaId, result);
+    if (!_hasLoaded) {
+      await MediaListService.invalidateOwnCache(mediaType);
+      _needsRefresh = true;
+      notifyListeners();
+      return;
+    }
     final updatedLists = await MediaListService.updateEntryInLists(
       _lists,
       mediaId,
@@ -361,6 +412,7 @@ class MediaListController extends ChangeNotifier {
     _retryTimer?.cancel();
     _retryTimer = null;
     _isLoading = true;
+    _hasLoaded = false;
     _lists = [];
     _error = null;
     _activeStatus = null;
