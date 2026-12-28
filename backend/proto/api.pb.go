@@ -5128,6 +5128,7 @@ type GetHomeDiscoveryRequest struct {
 	MangaStartDateLesser  int32                  `protobuf:"varint,12,opt,name=manga_start_date_lesser,json=mangaStartDateLesser,proto3" json:"manga_start_date_lesser,omitempty"`
 	MangaEndDateGreater   int32                  `protobuf:"varint,13,opt,name=manga_end_date_greater,json=mangaEndDateGreater,proto3" json:"manga_end_date_greater,omitempty"`
 	ViewerId              int32                  `protobuf:"varint,14,opt,name=viewer_id,json=viewerId,proto3" json:"viewer_id,omitempty"`
+	Sections              []string               `protobuf:"bytes,15,rep,name=sections,proto3" json:"sections,omitempty"`
 	unknownFields         protoimpl.UnknownFields
 	sizeCache             protoimpl.SizeCache
 }
@@ -5253,6 +5254,13 @@ func (x *GetHomeDiscoveryRequest) GetViewerId() int32 {
 	return 0
 }
 
+func (x *GetHomeDiscoveryRequest) GetSections() []string {
+	if x != nil {
+		return x.Sections
+	}
+	return nil
+}
+
 type GetHomeDiscoveryResponse struct {
 	state                            protoimpl.MessageState `protogen:"open.v1"`
 	Stories                          []*UserActivity        `protobuf:"bytes,1,rep,name=stories,proto3" json:"stories,omitempty"`
@@ -5276,6 +5284,9 @@ type GetHomeDiscoveryResponse struct {
 	RecentlyFinishedMangaHasNextPage bool                   `protobuf:"varint,19,opt,name=recently_finished_manga_has_next_page,json=recentlyFinishedMangaHasNextPage,proto3" json:"recently_finished_manga_has_next_page,omitempty"`
 	RecommendedAnime                 []*MediaMin            `protobuf:"bytes,20,rep,name=recommended_anime,json=recommendedAnime,proto3" json:"recommended_anime,omitempty"`
 	RecommendedManga                 []*MediaMin            `protobuf:"bytes,21,rep,name=recommended_manga,json=recommendedManga,proto3" json:"recommended_manga,omitempty"`
+	CatalogUpdatedAt                 int32                  `protobuf:"varint,22,opt,name=catalog_updated_at,json=catalogUpdatedAt,proto3" json:"catalog_updated_at,omitempty"`
+	RecommendationsUpdatedAt         int32                  `protobuf:"varint,23,opt,name=recommendations_updated_at,json=recommendationsUpdatedAt,proto3" json:"recommendations_updated_at,omitempty"`
+	FetchedSections                  []string               `protobuf:"bytes,24,rep,name=fetched_sections,json=fetchedSections,proto3" json:"fetched_sections,omitempty"`
 	unknownFields                    protoimpl.UnknownFields
 	sizeCache                        protoimpl.SizeCache
 }
@@ -5453,6 +5464,27 @@ func (x *GetHomeDiscoveryResponse) GetRecommendedAnime() []*MediaMin {
 func (x *GetHomeDiscoveryResponse) GetRecommendedManga() []*MediaMin {
 	if x != nil {
 		return x.RecommendedManga
+	}
+	return nil
+}
+
+func (x *GetHomeDiscoveryResponse) GetCatalogUpdatedAt() int32 {
+	if x != nil {
+		return x.CatalogUpdatedAt
+	}
+	return 0
+}
+
+func (x *GetHomeDiscoveryResponse) GetRecommendationsUpdatedAt() int32 {
+	if x != nil {
+		return x.RecommendationsUpdatedAt
+	}
+	return 0
+}
+
+func (x *GetHomeDiscoveryResponse) GetFetchedSections() []string {
+	if x != nil {
+		return x.FetchedSections
 	}
 	return nil
 }
@@ -6756,7 +6788,7 @@ const file_api_proto_rawDesc = "" +
 	"\x05media\x18\x05 \x01(\v2\x13.goodanime.MediaMinR\x05media\x12 \n" +
 	"\fon_user_list\x18\x06 \x01(\bR\n" +
 	"onUserList\x12(\n" +
-	"\x10user_list_status\x18\a \x01(\tR\x0euserListStatus\"\xd3\x04\n" +
+	"\x10user_list_status\x18\a \x01(\tR\x0euserListStatus\"\xef\x04\n" +
 	"\x17GetHomeDiscoveryRequest\x12*\n" +
 	"\x11airing_at_greater\x18\x01 \x01(\x05R\x0fairingAtGreater\x12\x1f\n" +
 	"\vnext_season\x18\x03 \x01(\tR\n" +
@@ -6772,8 +6804,8 @@ const file_api_proto_rawDesc = "" +
 	"\x18manga_start_date_greater\x18\v \x01(\x05R\x15mangaStartDateGreater\x125\n" +
 	"\x17manga_start_date_lesser\x18\f \x01(\x05R\x14mangaStartDateLesser\x123\n" +
 	"\x16manga_end_date_greater\x18\r \x01(\x05R\x13mangaEndDateGreater\x12\x1b\n" +
-	"\tviewer_id\x18\x0e \x01(\x05R\bviewerIdJ\x04\b\x02\x10\x03\"\xed\n" +
-	"\n" +
+	"\tviewer_id\x18\x0e \x01(\x05R\bviewerId\x12\x1a\n" +
+	"\bsections\x18\x0f \x03(\tR\bsectionsJ\x04\b\x02\x10\x03\"\x84\f\n" +
 	"\x18GetHomeDiscoveryResponse\x121\n" +
 	"\astories\x18\x01 \x03(\v2\x17.goodanime.UserActivityR\astories\x12>\n" +
 	"\vairing_soon\x18\x02 \x03(\v2\x1d.goodanime.AiringScheduleItemR\n" +
@@ -6797,7 +6829,10 @@ const file_api_proto_rawDesc = "" +
 	"\x17recently_finished_manga\x18\x12 \x03(\v2\x13.goodanime.MediaMinR\x15recentlyFinishedManga\x12O\n" +
 	"%recently_finished_manga_has_next_page\x18\x13 \x01(\bR recentlyFinishedMangaHasNextPage\x12@\n" +
 	"\x11recommended_anime\x18\x14 \x03(\v2\x13.goodanime.MediaMinR\x10recommendedAnime\x12@\n" +
-	"\x11recommended_manga\x18\x15 \x03(\v2\x13.goodanime.MediaMinR\x10recommendedManga\"\xaa\x03\n" +
+	"\x11recommended_manga\x18\x15 \x03(\v2\x13.goodanime.MediaMinR\x10recommendedManga\x12,\n" +
+	"\x12catalog_updated_at\x18\x16 \x01(\x05R\x10catalogUpdatedAt\x12<\n" +
+	"\x1arecommendations_updated_at\x18\x17 \x01(\x05R\x18recommendationsUpdatedAt\x12)\n" +
+	"\x10fetched_sections\x18\x18 \x03(\tR\x0ffetchedSections\"\xaa\x03\n" +
 	"\x1eGetDiscoverySectionPageRequest\x12\x18\n" +
 	"\asection\x18\x01 \x01(\tR\asection\x12\x12\n" +
 	"\x04page\x18\x02 \x01(\x05R\x04page\x12\x19\n" +

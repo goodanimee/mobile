@@ -39,9 +39,46 @@ func buildHomeDiscoveryVariables(req *pb.GetHomeDiscoveryRequest) map[string]any
 		req = &pb.GetHomeDiscoveryRequest{}
 	}
 
+	want := func(section string) bool {
+		if len(req.Sections) == 0 {
+			return true
+		}
+		for _, s := range req.Sections {
+			if s == section {
+				return true
+			}
+		}
+		return false
+	}
+
+	includeStories := want("stories")
+	includeAiring := want("airing_soon") && len(req.AiringMediaIds) > 0
+	includeCurrentSeasonAnime := want("current_season_anime")
+	includeTrendingAnime := want("trending_anime")
+	includeTrendingManga := want("trending_manga")
+	includeNextSeasonAnime := want("next_season_anime")
+	includeNewThisYearManga := want("new_this_year_manga")
+	includeRecentlyFinishedManga := want("recently_finished_manga")
+	includeNewlyAddedAnime := want("newly_added_anime")
+	includeNewlyAddedManga := want("newly_added_manga")
+	includeRecommendedAnime := want("recommended_anime") && req.ViewerId > 0
+	includeRecommendedManga := want("recommended_manga") && req.ViewerId > 0
+	includeViewerFavourites := includeRecommendedAnime || includeRecommendedManga
+
 	variables := map[string]any{
-		"includeAiring":          len(req.AiringMediaIds) > 0,
-		"includeRecommendations": req.ViewerId > 0,
+		"includeStories":               includeStories,
+		"includeAiring":                includeAiring,
+		"includeCurrentSeasonAnime":    includeCurrentSeasonAnime,
+		"includeTrendingAnime":         includeTrendingAnime,
+		"includeTrendingManga":         includeTrendingManga,
+		"includeNextSeasonAnime":       includeNextSeasonAnime,
+		"includeNewThisYearManga":      includeNewThisYearManga,
+		"includeRecentlyFinishedManga": includeRecentlyFinishedManga,
+		"includeNewlyAddedAnime":       includeNewlyAddedAnime,
+		"includeNewlyAddedManga":       includeNewlyAddedManga,
+		"includeViewerFavourites":      includeViewerFavourites,
+		"includeRecommendedAnime":      includeRecommendedAnime,
+		"includeRecommendedManga":      includeRecommendedManga,
 	}
 	if !req.IsAdult {
 		variables["isAdult"] = false

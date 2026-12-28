@@ -7116,6 +7116,7 @@ class GetHomeDiscoveryRequest extends $pb.GeneratedMessage {
     $core.int? mangaStartDateLesser,
     $core.int? mangaEndDateGreater,
     $core.int? viewerId,
+    $core.Iterable<$core.String>? sections,
   }) {
     final result = GetHomeDiscoveryRequest._();
     if (airingAtGreater != null) result.airingAtGreater = airingAtGreater;
@@ -7135,6 +7136,7 @@ class GetHomeDiscoveryRequest extends $pb.GeneratedMessage {
     if (mangaEndDateGreater != null)
       result.mangaEndDateGreater = mangaEndDateGreater;
     if (viewerId != null) result.viewerId = viewerId;
+    if (sections != null) result.sections.addAll(sections);
     return result;
   }
 
@@ -7165,6 +7167,7 @@ class GetHomeDiscoveryRequest extends $pb.GeneratedMessage {
     ..aI(12, _omitFieldNames ? '' : 'mangaStartDateLesser')
     ..aI(13, _omitFieldNames ? '' : 'mangaEndDateGreater')
     ..aI(14, _omitFieldNames ? '' : 'viewerId')
+    ..pPS(15, _omitFieldNames ? '' : 'sections')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -7301,6 +7304,9 @@ class GetHomeDiscoveryRequest extends $pb.GeneratedMessage {
   $core.bool hasViewerId() => $_has(12);
   @$pb.TagNumber(14)
   void clearViewerId() => $_clearField(14);
+
+  @$pb.TagNumber(15)
+  $pb.PbList<$core.String> get sections => $_getList(13);
 }
 
 class GetHomeDiscoveryResponse extends $pb.GeneratedMessage {
@@ -7326,6 +7332,9 @@ class GetHomeDiscoveryResponse extends $pb.GeneratedMessage {
     $core.bool? recentlyFinishedMangaHasNextPage,
     $core.Iterable<$10.MediaMin>? recommendedAnime,
     $core.Iterable<$10.MediaMin>? recommendedManga,
+    $core.int? catalogUpdatedAt,
+    $core.int? recommendationsUpdatedAt,
+    $core.Iterable<$core.String>? fetchedSections,
   }) {
     final result = GetHomeDiscoveryResponse._();
     if (stories != null) result.stories.addAll(stories);
@@ -7363,6 +7372,10 @@ class GetHomeDiscoveryResponse extends $pb.GeneratedMessage {
       result.recommendedAnime.addAll(recommendedAnime);
     if (recommendedManga != null)
       result.recommendedManga.addAll(recommendedManga);
+    if (catalogUpdatedAt != null) result.catalogUpdatedAt = catalogUpdatedAt;
+    if (recommendationsUpdatedAt != null)
+      result.recommendationsUpdatedAt = recommendationsUpdatedAt;
+    if (fetchedSections != null) result.fetchedSections.addAll(fetchedSections);
     return result;
   }
 
@@ -7412,6 +7425,9 @@ class GetHomeDiscoveryResponse extends $pb.GeneratedMessage {
         subBuilder: $10.MediaMin.$_createMessage)
     ..pPM<$10.MediaMin>(21, _omitFieldNames ? '' : 'recommendedManga',
         subBuilder: $10.MediaMin.$_createMessage)
+    ..aI(22, _omitFieldNames ? '' : 'catalogUpdatedAt')
+    ..aI(23, _omitFieldNames ? '' : 'recommendationsUpdatedAt')
+    ..pPS(24, _omitFieldNames ? '' : 'fetchedSections')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -7556,6 +7572,27 @@ class GetHomeDiscoveryResponse extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(21)
   $pb.PbList<$10.MediaMin> get recommendedManga => $_getList(20);
+
+  @$pb.TagNumber(22)
+  $core.int get catalogUpdatedAt => $_getIZ(21);
+  @$pb.TagNumber(22)
+  set catalogUpdatedAt($core.int value) => $_setSignedInt32(21, value);
+  @$pb.TagNumber(22)
+  $core.bool hasCatalogUpdatedAt() => $_has(21);
+  @$pb.TagNumber(22)
+  void clearCatalogUpdatedAt() => $_clearField(22);
+
+  @$pb.TagNumber(23)
+  $core.int get recommendationsUpdatedAt => $_getIZ(22);
+  @$pb.TagNumber(23)
+  set recommendationsUpdatedAt($core.int value) => $_setSignedInt32(22, value);
+  @$pb.TagNumber(23)
+  $core.bool hasRecommendationsUpdatedAt() => $_has(22);
+  @$pb.TagNumber(23)
+  void clearRecommendationsUpdatedAt() => $_clearField(23);
+
+  @$pb.TagNumber(24)
+  $pb.PbList<$core.String> get fetchedSections => $_getList(23);
 }
 
 class GetDiscoverySectionPageRequest extends $pb.GeneratedMessage {

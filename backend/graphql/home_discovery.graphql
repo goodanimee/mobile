@@ -2,7 +2,16 @@ query HomeDiscovery(
   $airingAtGreater: Int
   $airingAtLesser: Int
   $airingMediaIds: [Int]
+  $includeStories: Boolean!
   $includeAiring: Boolean!
+  $includeCurrentSeasonAnime: Boolean!
+  $includeTrendingAnime: Boolean!
+  $includeTrendingManga: Boolean!
+  $includeNextSeasonAnime: Boolean!
+  $includeNewThisYearManga: Boolean!
+  $includeRecentlyFinishedManga: Boolean!
+  $includeNewlyAddedAnime: Boolean!
+  $includeNewlyAddedManga: Boolean!
   $nextSeason: MediaSeason
   $nextSeasonYear: Int
   $currentSeason: MediaSeason
@@ -13,9 +22,11 @@ query HomeDiscovery(
   $isAdult: Boolean
   $storiesMinCreatedAt: Int
   $viewerId: Int
-  $includeRecommendations: Boolean!
+  $includeViewerFavourites: Boolean!
+  $includeRecommendedAnime: Boolean!
+  $includeRecommendedManga: Boolean!
 ) {
-  stories: Page(page: 1, perPage: 50) {
+  stories: Page(page: 1, perPage: 50) @include(if: $includeStories) {
     activities(
       isFollowing: true
       type: MEDIA_LIST
@@ -67,7 +78,8 @@ query HomeDiscovery(
       }
     }
   }
-  currentSeasonAnime: Page(page: 1, perPage: 15) {
+  currentSeasonAnime: Page(page: 1, perPage: 15)
+    @include(if: $includeCurrentSeasonAnime) {
     pageInfo {
       ...PageInfoFields
     }
@@ -81,7 +93,8 @@ query HomeDiscovery(
       ...MediaMinFields
     }
   }
-  trendingAnime: Page(page: 1, perPage: 15) {
+  trendingAnime: Page(page: 1, perPage: 15)
+    @include(if: $includeTrendingAnime) {
     pageInfo {
       ...PageInfoFields
     }
@@ -89,7 +102,8 @@ query HomeDiscovery(
       ...MediaMinFields
     }
   }
-  trendingManga: Page(page: 1, perPage: 15) {
+  trendingManga: Page(page: 1, perPage: 15)
+    @include(if: $includeTrendingManga) {
     pageInfo {
       ...PageInfoFields
     }
@@ -97,7 +111,8 @@ query HomeDiscovery(
       ...MediaMinFields
     }
   }
-  nextSeasonAnime: Page(page: 1, perPage: 15) {
+  nextSeasonAnime: Page(page: 1, perPage: 15)
+    @include(if: $includeNextSeasonAnime) {
     pageInfo {
       ...PageInfoFields
     }
@@ -111,7 +126,8 @@ query HomeDiscovery(
       ...MediaMinFields
     }
   }
-  newThisYearManga: Page(page: 1, perPage: 15) {
+  newThisYearManga: Page(page: 1, perPage: 15)
+    @include(if: $includeNewThisYearManga) {
     pageInfo {
       ...PageInfoFields
     }
@@ -125,7 +141,8 @@ query HomeDiscovery(
       ...MediaMinFields
     }
   }
-  recentlyFinishedManga: Page(page: 1, perPage: 15) {
+  recentlyFinishedManga: Page(page: 1, perPage: 15)
+    @include(if: $includeRecentlyFinishedManga) {
     pageInfo {
       ...PageInfoFields
     }
@@ -139,7 +156,8 @@ query HomeDiscovery(
       ...MediaMinFields
     }
   }
-  newlyAddedAnime: Page(page: 1, perPage: 15) {
+  newlyAddedAnime: Page(page: 1, perPage: 15)
+    @include(if: $includeNewlyAddedAnime) {
     pageInfo {
       ...PageInfoFields
     }
@@ -147,7 +165,8 @@ query HomeDiscovery(
       ...MediaMinFields
     }
   }
-  newlyAddedManga: Page(page: 1, perPage: 15) {
+  newlyAddedManga: Page(page: 1, perPage: 15)
+    @include(if: $includeNewlyAddedManga) {
     pageInfo {
       ...PageInfoFields
     }
@@ -155,14 +174,14 @@ query HomeDiscovery(
       ...MediaMinFields
     }
   }
-  viewerFavourites: Viewer @include(if: $includeRecommendations) {
+  viewerFavourites: Viewer @include(if: $includeViewerFavourites) {
     favourites {
-      anime(page: 1, perPage: 5) {
+      anime(page: 1, perPage: 5) @include(if: $includeRecommendedAnime) {
         nodes {
           ...RecommendationSeedFields
         }
       }
-      manga(page: 1, perPage: 5) {
+      manga(page: 1, perPage: 5) @include(if: $includeRecommendedManga) {
         nodes {
           ...RecommendationSeedFields
         }
@@ -170,7 +189,7 @@ query HomeDiscovery(
     }
   }
   topRatedAnime: Page(page: 1, perPage: 5)
-    @include(if: $includeRecommendations) {
+    @include(if: $includeRecommendedAnime) {
     mediaList(
       userId: $viewerId
       type: ANIME
@@ -184,7 +203,7 @@ query HomeDiscovery(
     }
   }
   topRatedManga: Page(page: 1, perPage: 5)
-    @include(if: $includeRecommendations) {
+    @include(if: $includeRecommendedManga) {
     mediaList(
       userId: $viewerId
       type: MANGA

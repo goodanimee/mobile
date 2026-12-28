@@ -545,6 +545,7 @@ message GetHomeDiscoveryRequest {
   int32 manga_start_date_lesser = 12;
   int32 manga_end_date_greater = 13;
   int32 viewer_id = 14;
+  repeated string sections = 15;
 }
 
 message GetHomeDiscoveryResponse {
@@ -569,6 +570,9 @@ message GetHomeDiscoveryResponse {
   bool recently_finished_manga_has_next_page = 19;
   repeated MediaMin recommended_anime = 20;
   repeated MediaMin recommended_manga = 21;
+  int32 catalog_updated_at = 22;
+  int32 recommendations_updated_at = 23;
+  repeated string fetched_sections = 24;
 }
 
 message GetDiscoverySectionPageRequest {
