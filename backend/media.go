@@ -86,7 +86,13 @@ func toggleFavouriteMedia[Req any, Resp any, PReq protoPointer[Req], PResp proto
 			return err
 		}
 		nodes := extractNodes(data)
-		isFav := len(nodes) > 0 && nodes[0].IsFavourite
+		isFav := false
+		for _, node := range nodes {
+			if node.ID == id {
+				isFav = node.IsFavourite
+				break
+			}
+		}
 		setResult(resp, id, isFav)
 		return nil
 	})
