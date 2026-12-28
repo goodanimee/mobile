@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:ffi' as ffi;
 import 'dart:io' show Platform;
@@ -7,6 +8,30 @@ import 'package:flutter/foundation.dart';
 import 'package:protobuf/protobuf.dart';
 
 import '../services/diagnostics/diagnostics.dart';
+
+typedef _ProtoNativeC =
+    ffi.Pointer<ffi.Uint8> Function(
+      ffi.Pointer<ffi.Uint8>,
+      ffi.Int32,
+      ffi.Pointer<Utf8>,
+      ffi.Pointer<ffi.Int32>,
+    );
+
+typedef _ProtoNativeDart =
+    ffi.Pointer<ffi.Uint8> Function(
+      ffi.Pointer<ffi.Uint8>,
+      int,
+      ffi.Pointer<Utf8>,
+      ffi.Pointer<ffi.Int32>,
+    );
+
+typedef _TokenNativeC =
+    ffi.Pointer<ffi.Uint8> Function(ffi.Pointer<Utf8>, ffi.Pointer<ffi.Int32>);
+
+typedef _TokenNativeDart =
+    ffi.Pointer<ffi.Uint8> Function(ffi.Pointer<Utf8>, ffi.Pointer<ffi.Int32>);
+
+const int _workerPoolSize = 2;
 
 /// Native function signature for freeing buffers allocated by the backend
 typedef _FreeBufferC = ffi.Void Function(ffi.Pointer<ffi.Uint8> ptr);
@@ -56,6 +81,9 @@ class FfiCore {
   static _DrainHttpTelemetryDart? _drainHttpTelemetry;
   static bool _initialized = false;
   static bool _loggedDrainError = false;
+  static final List<Future<_FfiWorker>?> _workers =
+      List<Future<_FfiWorker>?>.filled(_workerPoolSize, null);
+  static int _nextWorkerIndex = 0;
   static final RegExp _rateLimitPattern = RegExp(
     r'RATE_LIMITED:(\d+)',
     caseSensitive: false,
@@ -460,66 +488,317 @@ class FfiCore {
     } catch (_) {}
   }
 
-  /// Executes a proto-based request with an auth token in a background isolate
+  static Future<_FfiWorker> _acquireWorker() {
+    final slot = _nextWorkerIndex % _workerPoolSize;
+    _nextWorkerIndex++;
+    final existing = _workers[slot];
+    if (existing != null) return existing;
+    late final Future<_FfiWorker> future;
+    future =
+        _FfiWorker.spawn(
+          onExit: () {
+            if (identical(_workers[slot], future)) {
+              _workers[slot] = null;
+            }
+          },
+        ).catchError((Object err, StackTrace stack) {
+          if (identical(_workers[slot], future)) {
+            _workers[slot] = null;
+          }
+          Error.throwWithStackTrace(err, stack);
+        });
+    _workers[slot] = future;
+    return future;
+  }
+
+  /// Executes a proto-based request with an auth token in a pooled worker isolate.
   static Future<Uint8List> executeProtoCall(
     String functionName,
     Uint8List requestBytes,
     String token,
+  ) async {
+    final worker = await _acquireWorker();
+    return worker.executeProto(functionName, requestBytes, token);
+  }
+
+  /// Executes a token-only request in a pooled worker isolate.
+  static Future<Uint8List> executeTokenCall(
+    String functionName,
+    String token,
+  ) async {
+    final worker = await _acquireWorker();
+    return worker.executeToken(functionName, token);
+  }
+}
+
+class _FfiWorker {
+  final SendPort _sendPort;
+  final ReceivePort _responsePort;
+  final ReceivePort _exitPort;
+  final ReceivePort _errorPort;
+  final VoidCallback _onExit;
+  final Map<int, Completer<Uint8List>> _pending = <int, Completer<Uint8List>>{};
+  late final StreamSubscription<Object?> _responseSub;
+  StreamSubscription<Object?>? _exitSub;
+  StreamSubscription<Object?>? _errorSub;
+  int _nextId = 0;
+  bool _closed = false;
+
+  _FfiWorker._({
+    required SendPort sendPort,
+    required ReceivePort responsePort,
+    required ReceivePort exitPort,
+    required ReceivePort errorPort,
+    required VoidCallback onExit,
+  }) : _sendPort = sendPort,
+       _responsePort = responsePort,
+       _exitPort = exitPort,
+       _errorPort = errorPort,
+       _onExit = onExit {
+    _responseSub = _responsePort.listen(_handleResponse);
+  }
+
+  void _attachLifecycleSubscriptions(
+    StreamSubscription<Object?> exitSub,
+    StreamSubscription<Object?> errorSub,
   ) {
-    return Isolate.run(() {
-      init();
-      final fn = lib
-          .lookupFunction<
-            ffi.Pointer<ffi.Uint8> Function(
-              ffi.Pointer<ffi.Uint8>,
-              ffi.Int32,
-              ffi.Pointer<Utf8>,
-              ffi.Pointer<ffi.Int32>,
-            ),
-            ffi.Pointer<ffi.Uint8> Function(
-              ffi.Pointer<ffi.Uint8>,
-              int,
-              ffi.Pointer<Utf8>,
-              ffi.Pointer<ffi.Int32>,
-            )
-          >(functionName);
+    _exitSub = exitSub;
+    _errorSub = errorSub;
+  }
 
-      final reqPtr = calloc<ffi.Uint8>(requestBytes.length);
-      final tokenPtr = token.toNativeUtf8();
-      try {
-        reqPtr.asTypedList(requestBytes.length).setAll(0, requestBytes);
-        return executeNativeCall(
-          (outLenPtr) => fn(reqPtr, requestBytes.length, tokenPtr, outLenPtr),
+  void _handleResponse(Object? message) {
+    if (message is! List || message.length != 3) return;
+    final id = message[0];
+    if (id is! int) return;
+    final completer = _pending.remove(id);
+    if (completer == null || completer.isCompleted) return;
+    if (message[1] == true) {
+      final data = message[2] as TransferableTypedData;
+      completer.complete(data.materialize().asUint8List());
+    } else {
+      completer.completeError(Exception(message[2].toString()));
+    }
+  }
+
+  void _failAll(Object error) {
+    if (_closed) return;
+    _closed = true;
+    unawaited(_responseSub.cancel());
+    unawaited(_exitSub?.cancel());
+    unawaited(_errorSub?.cancel());
+    _responsePort.close();
+    _exitPort.close();
+    _errorPort.close();
+    _onExit();
+    final pending = _pending.values.toList(growable: false);
+    _pending.clear();
+    for (final completer in pending) {
+      if (!completer.isCompleted) {
+        completer.completeError(error);
+      }
+    }
+  }
+
+  static Object _parseIsolateError(Object? rawError) {
+    if (rawError is List && rawError.isNotEmpty) {
+      return StateError('FFI worker isolate error: ${rawError[0]}');
+    }
+    return StateError('FFI worker isolate error: $rawError');
+  }
+
+  static Future<_FfiWorker> spawn({required VoidCallback onExit}) async {
+    final initPort = ReceivePort();
+    final responsePort = ReceivePort();
+    final exitPort = ReceivePort();
+    final errorPort = ReceivePort();
+    final bootstrap = Completer<_FfiWorker>();
+    _FfiWorker? worker;
+    late final StreamSubscription<Object?> initSub;
+    late final StreamSubscription<Object?> exitSub;
+    late final StreamSubscription<Object?> errorSub;
+
+    void failBootstrap(Object error) {
+      if (bootstrap.isCompleted) return;
+      unawaited(initSub.cancel());
+      unawaited(exitSub.cancel());
+      unawaited(errorSub.cancel());
+      initPort.close();
+      responsePort.close();
+      exitPort.close();
+      errorPort.close();
+      bootstrap.completeError(error);
+    }
+
+    initSub = initPort.listen((Object? response) {
+      if (bootstrap.isCompleted) return;
+      if (response is List && response.length == 2 && response[0] == true) {
+        final sendPort = response[1] as SendPort;
+        unawaited(initSub.cancel());
+        initPort.close();
+        final created = _FfiWorker._(
+          sendPort: sendPort,
+          responsePort: responsePort,
+          exitPort: exitPort,
+          errorPort: errorPort,
+          onExit: onExit,
+        ).._attachLifecycleSubscriptions(exitSub, errorSub);
+        worker = created;
+        bootstrap.complete(created);
+        return;
+      }
+      final errorMessage = response is List && response.length == 2
+          ? response[1].toString()
+          : 'Failed to initialize FFI worker isolate';
+      failBootstrap(Exception(errorMessage));
+    });
+
+    exitSub = exitPort.listen((_) {
+      final active = worker;
+      if (active != null) {
+        active._failAll(StateError('FFI worker isolate exited unexpectedly'));
+      } else {
+        failBootstrap(StateError('FFI worker isolate exited during startup'));
+      }
+    });
+
+    errorSub = errorPort.listen((Object? rawError) {
+      final error = _parseIsolateError(rawError);
+      final active = worker;
+      if (active != null) {
+        active._failAll(error);
+      } else {
+        failBootstrap(error);
+      }
+    });
+
+    try {
+      await Isolate.spawn<List<Object?>>(
+        _workerMain,
+        [initPort.sendPort, responsePort.sendPort],
+        onExit: exitPort.sendPort,
+        onError: errorPort.sendPort,
+      );
+    } catch (err, stack) {
+      if (!bootstrap.isCompleted) {
+        unawaited(initSub.cancel());
+        unawaited(exitSub.cancel());
+        unawaited(errorSub.cancel());
+        initPort.close();
+        responsePort.close();
+        exitPort.close();
+        errorPort.close();
+        bootstrap.completeError(err, stack);
+      }
+    }
+
+    return bootstrap.future;
+  }
+
+  Future<Uint8List> executeProto(
+    String functionName,
+    Uint8List requestBytes,
+    String token,
+  ) {
+    final transferable = TransferableTypedData.fromList([requestBytes]);
+    return _send([null, 'proto', functionName, transferable, token]);
+  }
+
+  Future<Uint8List> executeToken(String functionName, String token) {
+    return _send([null, 'token', functionName, token]);
+  }
+
+  Future<Uint8List> _send(List<Object?> message) {
+    if (_closed) {
+      return Future<Uint8List>.error(
+        StateError('FFI worker isolate is closed'),
+      );
+    }
+    final id = _nextId++;
+    final completer = Completer<Uint8List>();
+    _pending[id] = completer;
+    message[0] = id;
+    try {
+      _sendPort.send(message);
+    } catch (err, stack) {
+      _pending.remove(id);
+      completer.completeError(err, stack);
+    }
+    return completer.future;
+  }
+}
+
+void _workerMain(List<Object?> bootstrap) {
+  final bootstrapPort = bootstrap[0] as SendPort;
+  final replyPort = bootstrap[1] as SendPort;
+
+  try {
+    FfiCore.init();
+  } catch (err) {
+    bootstrapPort.send([false, err.toString()]);
+    return;
+  }
+
+  final protoFns = <String, _ProtoNativeDart>{};
+  final tokenFns = <String, _TokenNativeDart>{};
+  final commandPort = ReceivePort();
+  bootstrapPort.send([true, commandPort.sendPort]);
+
+  commandPort.listen((Object? message) {
+    if (message is! List || message.length < 3) return;
+    final id = message[0] as int;
+    try {
+      final kind = message[1] as String;
+      final functionName = message[2] as String;
+      final Uint8List resultBytes;
+
+      if (kind == 'proto') {
+        final transferable = message[3] as TransferableTypedData;
+        final token = message[4] as String;
+        final requestBytes = transferable.materialize().asUint8List();
+        final fn = protoFns.putIfAbsent(
+          functionName,
+          () => FfiCore.lib.lookupFunction<_ProtoNativeC, _ProtoNativeDart>(
+            functionName,
+          ),
         );
-      } finally {
-        calloc.free(reqPtr);
-        calloc.free(tokenPtr);
+        final reqPtr = calloc<ffi.Uint8>(requestBytes.length);
+        final tokenPtr = token.toNativeUtf8();
+        try {
+          reqPtr.asTypedList(requestBytes.length).setAll(0, requestBytes);
+          resultBytes = FfiCore.executeNativeCall(
+            (outLenPtr) => fn(reqPtr, requestBytes.length, tokenPtr, outLenPtr),
+          );
+        } finally {
+          calloc.free(reqPtr);
+          calloc.free(tokenPtr);
+        }
+      } else if (kind == 'token') {
+        final token = message[3] as String;
+        final fn = tokenFns.putIfAbsent(
+          functionName,
+          () => FfiCore.lib.lookupFunction<_TokenNativeC, _TokenNativeDart>(
+            functionName,
+          ),
+        );
+        final tokenPtr = token.toNativeUtf8();
+        try {
+          resultBytes = FfiCore.executeNativeCall(
+            (outLenPtr) => fn(tokenPtr, outLenPtr),
+          );
+        } finally {
+          calloc.free(tokenPtr);
+        }
+      } else {
+        throw ArgumentError('Unknown FFI command kind: $kind');
       }
-    });
-  }
 
-  /// Executes a token-only request in a background isolate
-  static Future<Uint8List> executeTokenCall(String functionName, String token) {
-    return Isolate.run(() {
-      init();
-      final fn = lib
-          .lookupFunction<
-            ffi.Pointer<ffi.Uint8> Function(
-              ffi.Pointer<Utf8>,
-              ffi.Pointer<ffi.Int32>,
-            ),
-            ffi.Pointer<ffi.Uint8> Function(
-              ffi.Pointer<Utf8>,
-              ffi.Pointer<ffi.Int32>,
-            )
-          >(functionName);
-
-      final tokenPtr = token.toNativeUtf8();
-      try {
-        return executeNativeCall((outLenPtr) => fn(tokenPtr, outLenPtr));
-      } finally {
-        calloc.free(tokenPtr);
-      }
-    });
-  }
+      replyPort.send([
+        id,
+        true,
+        TransferableTypedData.fromList([resultBytes]),
+      ]);
+    } catch (err) {
+      replyPort.send([id, false, err.toString()]);
+    }
+  });
 }
