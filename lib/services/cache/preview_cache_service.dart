@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 
 import 'package:flutter/foundation.dart';
 
@@ -89,8 +90,29 @@ class PreviewCacheService {
   /// Optional batch resolver override for widget tests.
   static AnilistBatchPreviewResolver? debugBatchResolverOverride;
 
-  static final Map<AnilistRouteTarget, AnilistLinkPreview> _cache = {};
-  static final Set<AnilistRouteTarget> _notFoundCache = {};
+  static const int _maxCacheEntries = 200;
+  static const int _maxNotFoundEntries = 200;
+  static final LinkedHashMap<AnilistRouteTarget, AnilistLinkPreview> _cache =
+      LinkedHashMap<AnilistRouteTarget, AnilistLinkPreview>();
+  static final LinkedHashSet<AnilistRouteTarget> _notFoundCache =
+      LinkedHashSet<AnilistRouteTarget>();
+
+  static void _putCache(AnilistRouteTarget target, AnilistLinkPreview preview) {
+    _cache.remove(target);
+    _cache[target] = preview;
+    while (_cache.length > _maxCacheEntries) {
+      _cache.remove(_cache.keys.first);
+    }
+  }
+
+  static void _markNotFound(AnilistRouteTarget target) {
+    _notFoundCache.remove(target);
+    _notFoundCache.add(target);
+    while (_notFoundCache.length > _maxNotFoundEntries) {
+      _notFoundCache.remove(_notFoundCache.first);
+    }
+  }
+
   static final Map<AnilistRouteTarget, ({Future<AnilistLinkPreview?> future})>
   _inFlight = {};
   static final Map<AnilistRouteTarget, Completer<AnilistLinkPreview?>>
@@ -115,7 +137,11 @@ class PreviewCacheService {
   /// Returns an L1-cached preview synchronously when available.
   static AnilistLinkPreview? getCachedMemory(AnilistRouteTarget target) {
     if (debugResolverOverride != null) return null;
-    return _cache[target];
+    final entry = _cache.remove(target);
+    if (entry != null) {
+      _cache[target] = entry;
+    }
+    return entry;
   }
 
   /// Returns the L1-cached user ID for [username], if already resolved.
@@ -139,7 +165,7 @@ class PreviewCacheService {
   ) async {
     CacheStore.instance.registerClearHook(_clearHook);
     _notFoundCache.remove(target);
-    _cache[target] = preview;
+    _putCache(target, preview);
     final key = cacheKeyForTarget(target);
     if (key == null) return;
     await CacheStore.instance.writeProto(
@@ -184,7 +210,7 @@ class PreviewCacheService {
     final override = debugResolverOverride;
     if (override != null) return override(target);
 
-    final cached = _cache[target];
+    final cached = getCachedMemory(target);
     if (cached != null) return Future<AnilistLinkPreview?>.value(cached);
     if (_notFoundCache.contains(target)) {
       return Future<AnilistLinkPreview?>.value();
@@ -217,7 +243,7 @@ class PreviewCacheService {
         if (l2 != null) {
           final decoded = _decodeSingleTarget(target, l2.value);
           if (decoded != null) {
-            _cache[target] = decoded;
+            _putCache(target, decoded);
             if (!l2.isFresh && RateLimitGuard.canRunBackgroundRefresh()) {
               unawaited(_enqueueBatchLookup(target));
             }
@@ -230,7 +256,7 @@ class PreviewCacheService {
       if (epoch != CacheStore.instance.clearEpoch) return null;
       if (fromDomain != null) {
         CacheStore.instance.registerClearHook(_clearHook);
-        _cache[target] = fromDomain;
+        _putCache(target, fromDomain);
         return fromDomain;
       }
 
@@ -359,7 +385,7 @@ class PreviewCacheService {
         final preview = resolvedMap[target];
         if (stillValid) {
           if (preview != null) {
-            _cache[target] = preview;
+            _putCache(target, preview);
             final key = cacheKeyForTarget(target);
             if (key != null) {
               unawaited(
@@ -372,7 +398,7 @@ class PreviewCacheService {
               );
             }
           } else {
-            _notFoundCache.add(target);
+            _markNotFound(target);
           }
         }
         if (!entry.value.isCompleted) {

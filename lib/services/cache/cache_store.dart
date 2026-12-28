@@ -224,7 +224,7 @@ class CacheStore {
     final file = File(
       '${dir.path}${Platform.pathSeparator}${_hashKey(key)}.bin',
     );
-    await file.writeAsBytes(encoded, flush: true);
+    await file.writeAsBytes(encoded);
     if (epoch != _clearEpoch) {
       await _safeDeleteFile(file);
       return;

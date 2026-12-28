@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'components/feedback/feedback.dart';
 import 'pages/home/page.dart';
 import 'services/app_settings_service.dart';
+import 'services/cache/cache.dart';
 import 'services/diagnostics/diagnostics.dart';
 import 'services/notification_poll_service.dart';
 import 'services/system_settings_platform.dart';
@@ -129,21 +130,28 @@ Future<void> notificationBackgroundEntrypoint() async {
   }
 }
 
+Future<void> _logAppStartAsync() async {
+  final data = await _buildDiagnosticsContext();
+  LogService.log(
+    level: LogLevel.info,
+    category: LogCategory.lifecycle,
+    event: 'app_start',
+    data: data,
+  );
+}
+
 /// Application entry point
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   _installErrorHandlers();
   LogService.contextProvider = _buildDiagnosticsContext;
-  await LogService.init();
-  await dotenv.load();
-  await AppSettingsService.load();
+  await Future.wait([
+    LogService.init(),
+    dotenv.load(),
+    AppSettingsService.load(),
+  ]);
   DiagnosticsNavigatorObserver.instance.attachTabListener();
-  LogService.log(
-    level: LogLevel.info,
-    category: LogCategory.lifecycle,
-    event: 'app_start',
-    data: await _buildDiagnosticsContext(),
-  );
+  unawaited(_logAppStartAsync());
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: bgColor,
@@ -176,6 +184,12 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  @override
+  void didHaveMemoryPressure() {
+    PaintingBinding.instance.imageCache.clear();
+    PreviewCacheService.clearMemoryCache();
   }
 
   @override

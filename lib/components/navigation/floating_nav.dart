@@ -290,168 +290,173 @@ class _FloatingNavState extends State<FloatingNav>
     final navBarWidth = _getNavBarTargetWidth();
     final quickNavHeight = _getQuickNavTotalHeight();
 
-    return ValueListenableBuilder<HandednessMode>(
-      valueListenable: AppSettingsService.handedness,
-      builder: (context, handedness, _) {
-        final isLeft = handedness == HandednessMode.left;
+    return RepaintBoundary(
+      child: ValueListenableBuilder<HandednessMode>(
+        valueListenable: AppSettingsService.handedness,
+        builder: (context, handedness, _) {
+          final isLeft = handedness == HandednessMode.left;
 
-        return AnimatedBuilder(
-          animation: _controller,
-          builder: (context, _) {
-            final hasQuickNav =
-                widget.quickNavSections != null &&
-                widget.quickNavSections!.isNotEmpty;
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: isLeft
-                  ? CrossAxisAlignment.start
-                  : CrossAxisAlignment.end,
-              children: [
-                if (_widthFactor.value == 0.0 &&
-                    widget.onToggleGridMode != null) ...[
-                  _buildViewToggleFab(),
-                  SizedBox(height: gap),
-                ],
-                if (_widthFactor.value > 0.0 && hasQuickNav) ...[
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    textDirection: isLeft
-                        ? TextDirection.ltr
-                        : TextDirection.rtl,
-                    children: [
-                      FloatingQuickNavBar(
-                        sections: widget.quickNavSections!,
-                        totalHeight: quickNavHeight,
-                        widthFactor: _widthFactor.value,
-                        iconsFade: _iconsFade.value,
-                        mediaType: widget.mediaType,
-                        customLists: widget.customLists,
-                        activeCustomList: widget.activeCustomList,
-                        isPanelOpen: _isPanelOpen,
-                        onTogglePanel: _togglePanel,
-                        onCloseMenu: _toggle,
-                      ),
-                      AnimatedSwitcher(
-                        duration: kAnimStandard,
-                        switchInCurve: kCurveEnter,
-                        switchOutCurve: kCurveExit,
-                        transitionBuilder: (child, animation) => FadeTransition(
-                          opacity: animation,
-                          child: SizeTransition(
-                            sizeFactor: animation,
-                            axis: Axis.horizontal,
-                            alignment: isLeft
-                                ? Alignment.topLeft
-                                : Alignment.topRight,
-                            child: child,
-                          ),
+          return AnimatedBuilder(
+            animation: _controller,
+            builder: (context, _) {
+              final hasQuickNav =
+                  widget.quickNavSections != null &&
+                  widget.quickNavSections!.isNotEmpty;
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: isLeft
+                    ? CrossAxisAlignment.start
+                    : CrossAxisAlignment.end,
+                children: [
+                  if (_widthFactor.value == 0.0 &&
+                      widget.onToggleGridMode != null) ...[
+                    _buildViewToggleFab(),
+                    SizedBox(height: gap),
+                  ],
+                  if (_widthFactor.value > 0.0 && hasQuickNav) ...[
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      textDirection: isLeft
+                          ? TextDirection.ltr
+                          : TextDirection.rtl,
+                      children: [
+                        FloatingQuickNavBar(
+                          sections: widget.quickNavSections!,
+                          totalHeight: quickNavHeight,
+                          widthFactor: _widthFactor.value,
+                          iconsFade: _iconsFade.value,
+                          mediaType: widget.mediaType,
+                          customLists: widget.customLists,
+                          activeCustomList: widget.activeCustomList,
+                          isPanelOpen: _isPanelOpen,
+                          onTogglePanel: _togglePanel,
+                          onCloseMenu: _toggle,
                         ),
-                        child: (widget.mediaType != null && _isPanelOpen)
-                            ? Padding(
-                                padding: EdgeInsets.only(
-                                  left: isLeft ? gap : 0,
-                                  right: isLeft ? 0 : gap,
+                        AnimatedSwitcher(
+                          duration: kAnimStandard,
+                          switchInCurve: kCurveEnter,
+                          switchOutCurve: kCurveExit,
+                          transitionBuilder: (child, animation) =>
+                              FadeTransition(
+                                opacity: animation,
+                                child: SizeTransition(
+                                  sizeFactor: animation,
+                                  axis: Axis.horizontal,
+                                  alignment: isLeft
+                                      ? Alignment.topLeft
+                                      : Alignment.topRight,
+                                  child: child,
                                 ),
-                                child: SizedBox(
-                                  width: navBarWidth * _widthFactor.value,
-                                  height: quickNavHeight * _widthFactor.value,
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(16),
-                                    child: FadeTransition(
-                                      opacity: _iconsFade,
-                                      child: OverflowBox(
-                                        minWidth: navBarWidth,
-                                        maxWidth: navBarWidth,
-                                        minHeight: quickNavHeight,
-                                        maxHeight: quickNavHeight,
-                                        alignment: isLeft
-                                            ? Alignment.bottomLeft
-                                            : Alignment.bottomRight,
-                                        child: Directionality(
-                                          textDirection: TextDirection.ltr,
-                                          child: CustomListPanel(
-                                            mediaType: widget.mediaType!,
-                                            width: navBarWidth,
-                                            height: quickNavHeight,
-                                            showManagementControls:
-                                                widget.showCustomListManagement,
-                                            customLists: widget.customLists,
-                                            activeCustomList:
-                                                widget.activeCustomList,
-                                            onSelectList: (name) {
-                                              if (widget.onSelectCustomList !=
-                                                  null) {
-                                                widget.onSelectCustomList!(
-                                                  name,
-                                                );
-                                              } else {
-                                                MediaListController.forType(
-                                                  widget.mediaType!,
-                                                ).setActiveCustomList(name);
-                                              }
-                                              _toggle();
-                                            },
+                              ),
+                          child: (widget.mediaType != null && _isPanelOpen)
+                              ? Padding(
+                                  padding: EdgeInsets.only(
+                                    left: isLeft ? gap : 0,
+                                    right: isLeft ? 0 : gap,
+                                  ),
+                                  child: SizedBox(
+                                    width: navBarWidth * _widthFactor.value,
+                                    height: quickNavHeight * _widthFactor.value,
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(16),
+                                      child: FadeTransition(
+                                        opacity: _iconsFade,
+                                        child: OverflowBox(
+                                          minWidth: navBarWidth,
+                                          maxWidth: navBarWidth,
+                                          minHeight: quickNavHeight,
+                                          maxHeight: quickNavHeight,
+                                          alignment: isLeft
+                                              ? Alignment.bottomLeft
+                                              : Alignment.bottomRight,
+                                          child: Directionality(
+                                            textDirection: TextDirection.ltr,
+                                            child: CustomListPanel(
+                                              mediaType: widget.mediaType!,
+                                              width: navBarWidth,
+                                              height: quickNavHeight,
+                                              showManagementControls: widget
+                                                  .showCustomListManagement,
+                                              customLists: widget.customLists,
+                                              activeCustomList:
+                                                  widget.activeCustomList,
+                                              onSelectList: (name) {
+                                                if (widget.onSelectCustomList !=
+                                                    null) {
+                                                  widget.onSelectCustomList!(
+                                                    name,
+                                                  );
+                                                } else {
+                                                  MediaListController.forType(
+                                                    widget.mediaType!,
+                                                  ).setActiveCustomList(name);
+                                                }
+                                                _toggle();
+                                              },
+                                            ),
                                           ),
                                         ),
                                       ),
                                     ),
                                   ),
-                                ),
-                              )
-                            : const SizedBox.shrink(),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: gap),
-                ],
-                if (_widthFactor.value > 0.0 &&
-                    widget.showNotificationsFab) ...[
-                  Align(
-                    alignment: isLeft
-                        ? Alignment.bottomLeft
-                        : Alignment.bottomRight,
-                    widthFactor: 1.0,
-                    heightFactor: _widthFactor.value,
-                    child: Transform.scale(
-                      scale: _widthFactor.value,
+                                )
+                              : const SizedBox.shrink(),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: gap),
+                  ],
+                  if (_widthFactor.value > 0.0 &&
+                      widget.showNotificationsFab) ...[
+                    Align(
                       alignment: isLeft
                           ? Alignment.bottomLeft
                           : Alignment.bottomRight,
-                      child: FadeTransition(
-                        opacity: _iconsFade,
-                        child: _buildNotificationsFab(),
+                      widthFactor: 1.0,
+                      heightFactor: _widthFactor.value,
+                      child: Transform.scale(
+                        scale: _widthFactor.value,
+                        alignment: isLeft
+                            ? Alignment.bottomLeft
+                            : Alignment.bottomRight,
+                        child: FadeTransition(
+                          opacity: _iconsFade,
+                          child: _buildNotificationsFab(),
+                        ),
                       ),
                     ),
-                  ),
-                  SizedBox(height: gap * _widthFactor.value),
-                ],
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  textDirection: isLeft ? TextDirection.ltr : TextDirection.rtl,
-                  children: [
-                    _buildFab(),
-                    if (_widthFactor.value > 0.0) ...[
-                      SizedBox(width: gap),
-                      FloatingNavBar(
-                        selectedIndex: widget.selectedIndex,
-                        targetWidth: navBarWidth,
-                        widthFactor: _widthFactor.value,
-                        iconsFade: _iconsFade.value,
-                        isLeft: isLeft,
-                        onSelectItem: (index) {
-                          widget.onTap(index);
-                          _toggle();
-                        },
-                      ),
-                    ],
+                    SizedBox(height: gap * _widthFactor.value),
                   ],
-                ),
-              ],
-            );
-          },
-        );
-      },
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    textDirection: isLeft
+                        ? TextDirection.ltr
+                        : TextDirection.rtl,
+                    children: [
+                      _buildFab(),
+                      if (_widthFactor.value > 0.0) ...[
+                        SizedBox(width: gap),
+                        FloatingNavBar(
+                          selectedIndex: widget.selectedIndex,
+                          targetWidth: navBarWidth,
+                          widthFactor: _widthFactor.value,
+                          iconsFade: _iconsFade.value,
+                          isLeft: isLeft,
+                          onSelectItem: (index) {
+                            widget.onTap(index);
+                            _toggle();
+                          },
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              );
+            },
+          );
+        },
+      ),
     );
   }
 

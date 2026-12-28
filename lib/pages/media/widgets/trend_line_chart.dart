@@ -22,6 +22,7 @@ class TrendLineChart extends StatefulWidget {
 
 /// State for TrendLineChart
 class _TrendLineChartState extends State<TrendLineChart> {
+  static final DateFormat _dateFormat = DateFormat('MMM d, y');
   late List<LayerLink> _trendLinks;
 
   @override
@@ -116,8 +117,10 @@ class _TrendLineChartState extends State<TrendLineChart> {
                       ),
                     ),
                     padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: CustomPaint(
-                      painter: _TrendLinePainter(trends: trends),
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        painter: _TrendLinePainter(trends: trends),
+                      ),
                     ),
                   ),
                 ),
@@ -271,7 +274,7 @@ class _TrendLineChartState extends State<TrendLineChart> {
   /// Formats a timestamp into a readable date string
   String _formatDate(int timestamp) {
     final date = DateTime.fromMillisecondsSinceEpoch(timestamp * 1000);
-    return DateFormat('MMM d, y').format(date);
+    return _dateFormat.format(date);
   }
 }
 

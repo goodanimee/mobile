@@ -214,7 +214,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
     if (widget.nowEpochOverride != null) {
       return widget.nowEpochOverride!;
     }
-    return DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000;
+    return (DateTime.now().toUtc().millisecondsSinceEpoch ~/ 60000) * 60;
   }
 
   DateTime get _nowDateTime {

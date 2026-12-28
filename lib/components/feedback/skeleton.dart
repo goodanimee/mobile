@@ -48,7 +48,9 @@ class _SkeletonShimmerState extends State<SkeletonShimmer>
   /// Builds the shimmer scope widget.
   @override
   Widget build(BuildContext context) {
-    return _SkeletonScope(animation: _controller, child: widget.child);
+    return RepaintBoundary(
+      child: _SkeletonScope(animation: _controller, child: widget.child),
+    );
   }
 }
 
