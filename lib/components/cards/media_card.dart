@@ -72,6 +72,9 @@ class MediaCard extends StatelessWidget {
                 imageUrl: imageUrl,
                 width: double.infinity,
                 height: double.infinity,
+                memCacheWidth: (220 * MediaQuery.devicePixelRatioOf(context))
+                    .round()
+                    .clamp(1, 1200),
               ),
               if (isFavourite && favouriteBadge != null)
                 Positioned(top: 6, right: 6, child: favouriteBadge!),

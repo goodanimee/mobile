@@ -438,6 +438,11 @@ class HtmlYoutubeCard extends StatelessWidget {
                         CachedNetworkImage(
                           imageUrl: thumbUrl,
                           fit: BoxFit.cover,
+                          memCacheWidth:
+                              (MediaQuery.sizeOf(context).width *
+                                      MediaQuery.devicePixelRatioOf(context))
+                                  .round()
+                                  .clamp(1, 1200),
                           placeholder: (context, url) =>
                               Container(color: surfaceBackground),
                           errorWidget: (context, url, error) =>

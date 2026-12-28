@@ -346,6 +346,9 @@ class FloatingTopNotification extends StatelessWidget {
                 child: CachedNetworkImage(
                   imageUrl: trimmedImageUrl,
                   fit: BoxFit.cover,
+                  memCacheWidth: (64 * MediaQuery.devicePixelRatioOf(context))
+                      .round()
+                      .clamp(1, 320),
                   imageBuilder: (context, provider) => Image(
                     image: provider,
                     fit: BoxFit.cover,

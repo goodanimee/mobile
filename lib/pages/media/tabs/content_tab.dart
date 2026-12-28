@@ -10,6 +10,8 @@ import '../../../theme/theme.dart';
 
 /// A tab displaying trailers and streaming episodes for a media item
 class MediaContentTab extends StatelessWidget {
+  static final RegExp _episodeNumberPattern = RegExp(r'Episode\s+(\d+)');
+
   /// The media data
   final Media media;
 
@@ -40,7 +42,7 @@ class MediaContentTab extends StatelessWidget {
 
     int getEpNum(StreamingEpisode ep) {
       final title = ep.title;
-      final match = RegExp(r'Episode\s+(\d+)').firstMatch(title);
+      final match = _episodeNumberPattern.firstMatch(title);
       if (match != null) {
         return int.tryParse(match.group(1)!) ?? 0;
       }
@@ -97,6 +99,11 @@ class MediaContentTab extends StatelessWidget {
                       width: double.infinity,
                       height: double.infinity,
                       fit: BoxFit.cover,
+                      memCacheWidth:
+                          (MediaQuery.sizeOf(context).width *
+                                  MediaQuery.devicePixelRatioOf(context))
+                              .round()
+                              .clamp(1, 1200),
                       placeholder: (context, url) =>
                           Container(color: textPrimary.withValues(alpha: 0.05)),
                       errorWidget: (context, url, error) => Container(
