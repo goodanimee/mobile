@@ -40,6 +40,9 @@ class MediaListEntry {
   /// Personal user notes for the entry
   final String notes;
 
+  /// Unix timestamp in seconds when the entry was last updated
+  final int updatedAt;
+
   /// Creates a media list entry
   const MediaListEntry({
     required this.id,
@@ -54,6 +57,7 @@ class MediaListEntry {
     this.hiddenFromStatusLists = false,
     this.customLists = const [],
     this.notes = '',
+    this.updatedAt = 0,
   });
 
   /// Returns a standalone [MediaListEntry] copy with base entry fields.
@@ -71,6 +75,7 @@ class MediaListEntry {
       hiddenFromStatusLists: hiddenFromStatusLists,
       customLists: customLists,
       notes: notes,
+      updatedAt: updatedAt,
     );
   }
 
@@ -95,6 +100,7 @@ class MediaListEntry {
       hiddenFromStatusLists: pbObj.hiddenFromStatusLists,
       customLists: List<String>.unmodifiable(pbObj.customLists),
       notes: pbObj.notes,
+      updatedAt: pbObj.updatedAt,
     );
   }
 
@@ -110,6 +116,7 @@ class MediaListEntry {
       hiddenFromStatusLists: hiddenFromStatusLists,
       customLists: customLists,
       notes: notes,
+      updatedAt: updatedAt,
     );
     if (status != null) pbObj.status = status!.toProto();
     if (startedAt != null) pbObj.startedAt = startedAt!.toProto();
@@ -134,6 +141,7 @@ class MediaListEntry {
     bool? hiddenFromStatusLists,
     List<String>? customLists,
     String? notes,
+    int? updatedAt,
   }) {
     return MediaListEntry(
       id: id ?? this.id,
@@ -149,6 +157,7 @@ class MediaListEntry {
           hiddenFromStatusLists ?? this.hiddenFromStatusLists,
       customLists: customLists ?? this.customLists,
       notes: notes ?? this.notes,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 }

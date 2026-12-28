@@ -203,7 +203,7 @@ class _MediaListCardState extends State<MediaListCard> {
     });
 
     try {
-      await MediaListService.saveEntry(
+      final saved = await MediaListService.saveEntry(
         mediaId: mediaId,
         progress: updatedEntry.progress,
         status: updatedEntry.status,
@@ -212,9 +212,15 @@ class _MediaListCardState extends State<MediaListCard> {
         progressVolumes: updatedEntry.progressVolumes,
         repeat: updatedEntry.repeat,
       );
+      final reconciled = updatedEntry.copyWith(
+        id: saved.id > 0 ? saved.id : updatedEntry.id,
+        updatedAt: saved.updatedAt > 0
+            ? saved.updatedAt
+            : DateTime.now().millisecondsSinceEpoch ~/ 1000,
+      );
       widget.onEntryUpdated?.call(
         mediaId,
-        MediaOptionsResult(entry: updatedEntry),
+        MediaOptionsResult(entry: reconciled),
       );
     } catch (e) {
       if (!mounted) return;

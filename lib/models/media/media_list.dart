@@ -22,6 +22,7 @@ class MediaListEntryWithMedia extends MediaListEntry {
     super.hiddenFromStatusLists,
     super.customLists,
     super.notes,
+    super.updatedAt,
     required this.media,
   });
 
@@ -46,6 +47,7 @@ class MediaListEntryWithMedia extends MediaListEntry {
       hiddenFromStatusLists: pbObj.entry.hiddenFromStatusLists,
       customLists: List<String>.unmodifiable(pbObj.entry.customLists),
       notes: pbObj.entry.notes,
+      updatedAt: pbObj.entry.updatedAt,
       media: MediaMin.fromProto(pbObj.media),
     );
   }
@@ -74,6 +76,7 @@ class MediaListEntryWithMedia extends MediaListEntry {
     bool? hiddenFromStatusLists,
     List<String>? customLists,
     String? notes,
+    int? updatedAt,
     MediaMin? media,
   }) {
     return MediaListEntryWithMedia(
@@ -90,6 +93,7 @@ class MediaListEntryWithMedia extends MediaListEntry {
           hiddenFromStatusLists ?? this.hiddenFromStatusLists,
       customLists: customLists ?? this.customLists,
       notes: notes ?? this.notes,
+      updatedAt: updatedAt ?? this.updatedAt,
       media: media ?? this.media,
     );
   }

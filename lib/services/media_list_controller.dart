@@ -155,6 +155,7 @@ class MediaListController extends ChangeNotifier {
         existing.private == incoming.private &&
         existing.hiddenFromStatusLists == incoming.hiddenFromStatusLists &&
         existing.notes == incoming.notes &&
+        existing.updatedAt == incoming.updatedAt &&
         listEquals(existing.customLists, incoming.customLists);
   }
 
@@ -527,6 +528,7 @@ class MediaListController extends ChangeNotifier {
         hiddenFromStatusLists: incoming.hiddenFromStatusLists,
         customLists: incoming.customLists,
         notes: incoming.notes,
+        updatedAt: incoming.updatedAt,
         media: media,
       );
       final updated = await MediaListService.updateEntryInLists(

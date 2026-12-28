@@ -616,6 +616,9 @@ class _MediaOptionsSheetState extends State<MediaOptionsSheet> {
               customLists: response.customLists.isNotEmpty
                   ? response.customLists
                   : _currentEntry.customLists,
+              updatedAt: response.updatedAt > 0
+                  ? response.updatedAt
+                  : DateTime.now().millisecondsSinceEpoch ~/ 1000,
             ),
           ),
         );

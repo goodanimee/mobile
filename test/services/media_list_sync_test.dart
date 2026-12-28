@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goodanime/models/common/common.dart';
 import 'package:goodanime/models/media/media.dart';
+import 'package:goodanime/proto/media_list.pb.dart' as pb_list;
+import 'package:goodanime/proto/media_list_entry.pb.dart' as pb_entry;
 import 'package:goodanime/proto/viewer.pb.dart' as pb_viewer;
 import 'package:goodanime/services/auth_service.dart';
 import 'package:goodanime/services/cache/cache.dart';
@@ -418,6 +420,85 @@ void main() {
 
       expect(controller.needsRefresh, isFalse);
       expect(await MediaListService.getCachedLists(42, 'ANIME'), isNotNull);
+    },
+  );
+
+  test(
+    'MediaListEntry and MediaListEntryWithMedia preserve updatedAt across protobuf round-trip',
+    () {
+      const baseEntry = MediaListEntry(
+        id: 11,
+        status: MediaListStatus.current,
+        progress: 4,
+        score: 8.5,
+        repeat: 0,
+        progressVolumes: 0,
+        updatedAt: 1735000123,
+      );
+      final baseRoundTrip = MediaListEntry.fromProto(
+        pb_entry.MediaListEntry.fromBuffer(
+          baseEntry.toEntryProto().writeToBuffer(),
+        ),
+      );
+      expect(baseRoundTrip.updatedAt, 1735000123);
+
+      final withMedia = MediaListEntryWithMedia(
+        id: 11,
+        status: MediaListStatus.current,
+        progress: 4,
+        score: 8.5,
+        repeat: 0,
+        progressVolumes: 0,
+        updatedAt: 1735000456,
+        media: _createMedia(id: 77),
+      );
+      final withMediaRoundTrip = MediaListEntryWithMedia.fromProto(
+        pb_list.MediaListEntryWithMedia.fromBuffer(
+          withMedia.toProto().writeToBuffer(),
+        ),
+      );
+      expect(withMediaRoundTrip.updatedAt, 1735000456);
+    },
+  );
+
+  test(
+    'reconcileFromMedia updates updatedAt when changed externally',
+    () async {
+      final controller = MediaListController.anime;
+      final seeded = [
+        MediaList(
+          name: 'Watching',
+          status: MediaListStatus.current,
+          entries: [
+            _createListEntry(
+              entryId: 10,
+              mediaId: 100,
+              progress: 5,
+            ).copyWith(updatedAt: 1000),
+          ],
+        ),
+      ];
+      await MediaListService.saveListsToCache(seeded, 'ANIME');
+      controller.setListsForTesting(seeded);
+
+      await controller.reconcileFromMedia(
+        _createMedia(
+          id: 100,
+          mediaListEntry: const MediaListEntry(
+            id: 10,
+            status: MediaListStatus.current,
+            progress: 5,
+            score: 7,
+            repeat: 0,
+            progressVolumes: 0,
+            updatedAt: 2500,
+          ),
+        ),
+      );
+
+      expect(controller.findEntryByMediaId(100)?.updatedAt, 2500);
+      final cachedAfter = await MediaListService.getCachedLists(42, 'ANIME');
+      expect(cachedAfter!.value.single.entries.single.updatedAt, 2500);
     },
   );
 }
