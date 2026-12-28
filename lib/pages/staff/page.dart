@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../api/ffi_core.dart';
 import '../../services/app_settings_service.dart';
 import '../../services/media_service.dart';
+import '../../theme/theme.dart';
 import '../../utils/app_navigation.dart';
 import '../../utils/detail_page_helpers.dart';
 import 'tabs/characters_tab.dart';
@@ -299,12 +300,15 @@ class _StaffPageState extends State<StaffPage> {
   }
 
   Widget _buildActiveTab() {
-    if (_isLoading) {
-      return Skeleton.tabContent();
-    }
+    final String stateKey;
+    final Widget content;
 
-    if (_error != null || _staff == null) {
-      return Padding(
+    if (_isLoading) {
+      stateKey = 'loading';
+      content = Skeleton.tabContent();
+    } else if (_error != null || _staff == null) {
+      stateKey = 'error';
+      content = Padding(
         padding: const EdgeInsets.symmetric(vertical: 40),
         child: AppErrorView(
           message: _error ?? 'Staff details not found',
@@ -317,26 +321,29 @@ class _StaffPageState extends State<StaffPage> {
           },
         ),
       );
-    }
-
-    switch (_selectedTabIndex) {
-      case 0:
-        return StaffInfoTab(staff: _staff!);
-      case 1:
-        return StaffMediaTab(
+    } else {
+      stateKey = 'tab_$_selectedTabIndex';
+      content = switch (_selectedTabIndex) {
+        1 => StaffMediaTab(
           staff: _staff!,
           isLoadingMore: _isFetchingMoreStaffMedia,
           hasNonAdultOnFirstPage: _hasNonAdultStaffMediaOnFirstPage,
-        );
-      case 2:
-        return StaffCharactersTab(
+        ),
+        2 => StaffCharactersTab(
           staff: _staff!,
           isLoadingMore: _isFetchingMoreCharacterMedia,
           hasNonAdultOnFirstPage: _hasNonAdultCharacterMediaOnFirstPage,
-        );
-      default:
-        return StaffInfoTab(staff: _staff!);
+        ),
+        _ => StaffInfoTab(staff: _staff!),
+      };
     }
+
+    return AnimatedSwitcher(
+      duration: kAnimFast,
+      switchInCurve: kCurveEnter,
+      switchOutCurve: kCurveExit,
+      child: KeyedSubtree(key: ValueKey<String>(stateKey), child: content),
+    );
   }
 
   @override

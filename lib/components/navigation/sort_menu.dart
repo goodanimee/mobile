@@ -62,7 +62,7 @@ class _SortMenuOverlayState extends State<SortMenuOverlay>
     );
     _fadeAnimation = CurvedAnimation(
       parent: _controller,
-      curve: const Interval(0.5, 1.0, curve: Curves.easeIn),
+      curve: const Interval(0.5, 1.0, curve: kCurveExit),
     );
     if (widget.visible) {
       _controller.value = 1.0;

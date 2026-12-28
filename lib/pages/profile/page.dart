@@ -84,12 +84,16 @@ class ProfilePage extends StatefulWidget {
   State<ProfilePage> createState() => _ProfilePageState();
 }
 
-class _ProfilePageState extends State<ProfilePage> {
+class _ProfilePageState extends State<ProfilePage>
+    with SingleTickerProviderStateMixin {
   final _scrollController = ScrollController();
   final GlobalKey<ProfileActivityTabState> _activityTabKey =
       GlobalKey<ProfileActivityTabState>();
   final RateLimitRetryRunner _retryRunner = RateLimitRetryRunner();
   final ProfileTabCache _tabCache = ProfileTabCache();
+  late final AnimationController _contentFadeController;
+  late final CurvedAnimation _contentFade;
+  bool _wasShowingContent = false;
 
   UserProfile? _profile;
   int? _viewerId;
@@ -108,6 +112,15 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   void initState() {
     super.initState();
+    _contentFadeController = AnimationController(
+      vsync: this,
+      duration: kAnimFast,
+    );
+    _contentFade = CurvedAnimation(
+      parent: _contentFadeController,
+      curve: kCurveEnter,
+      reverseCurve: kCurveExit,
+    );
     _selectedTabIndex = widget.initialTabIndex.clamp(0, 4);
     _previousTabIndex = _selectedTabIndex == 3 ? 0 : _selectedTabIndex;
     AppSettingsService.displayLanguageListenable.addListener(
@@ -123,6 +136,17 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
+  void _showContentFade() {
+    if (_wasShowingContent) return;
+    _wasShowingContent = true;
+    unawaited(_contentFadeController.forward(from: 0.0));
+  }
+
+  void _resetContentFade() {
+    _wasShowingContent = false;
+    _contentFadeController.value = 0.0;
+  }
+
   /// Releases listeners, retry timers, and the scroll controller.
   @override
   void dispose() {
@@ -133,6 +157,8 @@ class _ProfilePageState extends State<ProfilePage> {
     _retryRunner.dispose();
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
+    _contentFade.dispose();
+    _contentFadeController.dispose();
     super.dispose();
   }
 
@@ -153,6 +179,7 @@ class _ProfilePageState extends State<ProfilePage> {
       _profileLoadGeneration++;
       _retryRunner.cancel();
       _profile = null;
+      _resetContentFade();
       _tabCache.clear();
       _socialSegment = SocialSegment.following;
       _selectedTabIndex = widget.initialTabIndex.clamp(0, 4);
@@ -190,6 +217,7 @@ class _ProfilePageState extends State<ProfilePage> {
           _isLoading = false;
           _error = null;
         });
+        _showContentFade();
         _notifyQuickNav();
       },
       onBackgroundError: (error) {
@@ -206,6 +234,7 @@ class _ProfilePageState extends State<ProfilePage> {
     _retryRunner.cancel();
 
     if (_profile == null) {
+      _resetContentFade();
       setState(() {
         _isLoading = true;
         _error = null;
@@ -271,6 +300,7 @@ class _ProfilePageState extends State<ProfilePage> {
           _refreshTrigger++;
         }
       });
+      _showContentFade();
       _notifyQuickNav();
     } on AuthExpiredException {
       if (!mounted || loadGeneration != _profileLoadGeneration) return;
@@ -286,9 +316,11 @@ class _ProfilePageState extends State<ProfilePage> {
           _isLoading = false;
           _error = null;
         });
+        _showContentFade();
         AppNavigation.showRateLimitToast();
         return;
       }
+      _resetContentFade();
       setState(() {
         _isLoading = true;
         _error = null;
@@ -306,8 +338,10 @@ class _ProfilePageState extends State<ProfilePage> {
       if (!mounted || loadGeneration != _profileLoadGeneration) return;
       if (_profile != null) {
         setState(() => _isLoading = false);
+        _showContentFade();
         return;
       }
+      _resetContentFade();
       setState(() {
         _error = 'Failed to load profile.';
         _isLoading = false;
@@ -554,37 +588,28 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget build(BuildContext context) {
     final canPop =
         widget.showFloatingNav ?? (ModalRoute.of(context)?.canPop ?? false);
-
-    if (_isLoading) {
-      return Scaffold(
-        backgroundColor: bgColor,
-        body: wrapProfileFallbackWithFloatingNav(
-          context,
-          Skeleton.profile(),
-          canPop: canPop,
-        ),
-      );
-    }
-
-    if (_error != null || _profile == null) {
-      return Scaffold(
-        backgroundColor: bgColor,
-        body: wrapProfileFallbackWithFloatingNav(
-          context,
-          Center(
-            child: AppErrorView(
-              message: _error ?? 'Failed to load profile.',
-              onRetry: _loadProfile,
+    final profile = (!_isLoading && _error == null) ? _profile : null;
+    final fallbackChild = _isLoading
+        ? KeyedSubtree(
+            key: const ValueKey('loading'),
+            child: Skeleton.profile(),
+          )
+        : KeyedSubtree(
+            key: const ValueKey('error'),
+            child: Center(
+              child: AppErrorView(
+                message: _error ?? 'Failed to load profile.',
+                onRetry: _loadProfile,
+              ),
             ),
-          ),
-          canPop: canPop,
-        ),
-      );
-    }
+          );
 
-    final profile = _profile!;
-    final showFab = (!_isSelf) || (_isSelf && widget.onSignOut != null);
-    final composeFab = canPop ? _buildComposeFab(context) : null;
+    final showFab =
+        profile != null &&
+        ((!_isSelf) || (_isSelf && widget.onSignOut != null));
+    final composeFab = (profile != null && canPop)
+        ? _buildComposeFab(context)
+        : null;
     final double navGap = scaledNavGap(context);
 
     return Scaffold(
@@ -592,43 +617,55 @@ class _ProfilePageState extends State<ProfilePage> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          RefreshIndicator(
-            color: borderColor,
-            backgroundColor: hoverBgColor,
-            onRefresh: () => _loadProfile(forceRefresh: true),
-            child: CustomScrollView(
-              controller: _scrollController,
-              physics: const AlwaysScrollableScrollPhysics(),
-              slivers: [
-                SliverToBoxAdapter(
-                  child: ProfileHeader(
-                    profile: profile,
-                    activeSocialSegment: _selectedTabIndex == 3
-                        ? _socialSegment
-                        : null,
-                    onTapFollowing: () =>
-                        _toggleSocialSegment(SocialSegment.following),
-                    onTapFollowers: () =>
-                        _toggleSocialSegment(SocialSegment.followers),
-                  ),
+          if (profile == null)
+            AnimatedSwitcher(
+              duration: kAnimFast,
+              switchInCurve: kCurveEnter,
+              switchOutCurve: kCurveExit,
+              child: fallbackChild,
+            ),
+          if (profile != null)
+            FadeTransition(
+              opacity: _contentFade,
+              child: RefreshIndicator(
+                color: borderColor,
+                backgroundColor: hoverBgColor,
+                onRefresh: () => _loadProfile(forceRefresh: true),
+                child: CustomScrollView(
+                  controller: _scrollController,
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: ProfileHeader(
+                        profile: profile,
+                        activeSocialSegment: _selectedTabIndex == 3
+                            ? _socialSegment
+                            : null,
+                        onTapFollowing: () =>
+                            _toggleSocialSegment(SocialSegment.following),
+                        onTapFollowers: () =>
+                            _toggleSocialSegment(SocialSegment.followers),
+                      ),
+                    ),
+                    _buildActiveTabSliver(profile),
+                    const SliverToBoxAdapter(child: SizedBox(height: 128)),
+                  ],
                 ),
-                _buildActiveTabSliver(profile),
-                const SliverToBoxAdapter(child: SizedBox(height: 128)),
-              ],
+              ),
             ),
-          ),
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: ProfileStickyHeader(
-              profile: profile,
-              showStickyBar: _showStickyBar,
-              onBack: (!_isSelf && canPop)
-                  ? () => Navigator.of(context).pop()
-                  : null,
+          if (profile != null)
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: ProfileStickyHeader(
+                profile: profile,
+                showStickyBar: _showStickyBar,
+                onBack: (!_isSelf && canPop)
+                    ? () => Navigator.of(context).pop()
+                    : null,
+              ),
             ),
-          ),
           if (canPop)
             Positioned.fill(
               child: FloatingControlsDock(
@@ -653,7 +690,9 @@ class _ProfilePageState extends State<ProfilePage> {
                     selectedIndex: -1,
                     onTap: (index) =>
                         AppNavigation.handleNavTap(context, index),
-                    quickNavSections: _buildQuickNavSections(),
+                    quickNavSections: profile != null
+                        ? _buildQuickNavSections()
+                        : null,
                   ),
                 ],
               ),

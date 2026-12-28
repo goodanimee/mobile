@@ -51,7 +51,7 @@ class _FilterDropdownState extends State<FilterDropdown>
     _animation = CurvedAnimation(parent: _controller, curve: kCurveSymmetric);
     _fadeAnimation = CurvedAnimation(
       parent: _controller,
-      curve: const Interval(0.5, 1.0, curve: Curves.easeIn),
+      curve: const Interval(0.5, 1.0, curve: kCurveExit),
     );
 
     if (widget.isOpen) {

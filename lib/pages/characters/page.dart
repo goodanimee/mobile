@@ -283,12 +283,15 @@ class _CharacterPageState extends State<CharacterPage> {
   }
 
   Widget _buildActiveTab() {
-    if (_isLoading && _character == null) {
-      return Skeleton.tabContent();
-    }
+    final String stateKey;
+    final Widget content;
 
-    if (_error != null && _character == null) {
-      return Padding(
+    if (_isLoading && _character == null) {
+      stateKey = 'loading';
+      content = Skeleton.tabContent();
+    } else if (_error != null && _character == null) {
+      stateKey = 'error';
+      content = Padding(
         padding: const EdgeInsets.symmetric(vertical: 40),
         child: AppErrorView(
           message: _error!,
@@ -301,31 +304,31 @@ class _CharacterPageState extends State<CharacterPage> {
           },
         ),
       );
-    }
-
-    if (_character == null) {
-      return Skeleton.tabContent();
-    }
-
-    switch (_selectedTabIndex) {
-      case 0:
-        return CharacterInfoTab(
-          character: _character!,
-          fallbackMin: widget.character,
-        );
-      case 1:
-        return CharacterMediaTab(
+    } else if (_character == null) {
+      stateKey = 'loading';
+      content = Skeleton.tabContent();
+    } else {
+      stateKey = 'tab_$_selectedTabIndex';
+      content = switch (_selectedTabIndex) {
+        1 => CharacterMediaTab(
           character: _character!,
           isLoadingMore: _isFetchingMoreMedia,
           selectedLanguage: _selectedLanguage,
           hasNonAdultOnFirstPage: _hasNonAdultMediaOnFirstPage,
-        );
-      default:
-        return CharacterInfoTab(
+        ),
+        _ => CharacterInfoTab(
           character: _character!,
           fallbackMin: widget.character,
-        );
+        ),
+      };
     }
+
+    return AnimatedSwitcher(
+      duration: kAnimFast,
+      switchInCurve: kCurveEnter,
+      switchOutCurve: kCurveExit,
+      child: KeyedSubtree(key: ValueKey<String>(stateKey), child: content),
+    );
   }
 
   @override

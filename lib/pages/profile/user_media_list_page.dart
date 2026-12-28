@@ -47,8 +47,16 @@ class UserMediaListPage extends StatefulWidget {
   State<UserMediaListPage> createState() => _UserMediaListPageState();
 }
 
-class _UserMediaListPageState extends State<UserMediaListPage> {
-  final _scrollController = ScrollController();
+class _UserMediaListPageState extends State<UserMediaListPage>
+    with SingleTickerProviderStateMixin {
+  final _gridScrollController = ScrollController();
+  final _listScrollController = ScrollController();
+  late final AnimationController _viewController;
+  late final ReverseAnimation _reverseView;
+  late final CurvedAnimation _gridFade;
+  late final CurvedAnimation _listFade;
+  late final Animation<double> _gridScale;
+  late final Animation<double> _listScale;
 
   List<MediaList> _lists = [];
   bool _isLoading = true;
@@ -73,8 +81,34 @@ class _UserMediaListPageState extends State<UserMediaListPage> {
   @override
   void initState() {
     super.initState();
+    _viewController = AnimationController(
+      vsync: this,
+      duration: kAnimStandard,
+      value: _isGridMode ? 1.0 : 0.0,
+    )..addStatusListener(_onViewAnimationStatus);
+    _reverseView = ReverseAnimation(_viewController);
+    _gridFade = CurvedAnimation(
+      parent: _viewController,
+      curve: const Interval(0.35, 1.0, curve: kCurveEnter),
+      reverseCurve: const Interval(0.55, 1.0, curve: kCurveEnter),
+    );
+    _listFade = CurvedAnimation(
+      parent: _reverseView,
+      curve: const Interval(0.35, 1.0, curve: kCurveEnter),
+      reverseCurve: const Interval(0.55, 1.0, curve: kCurveEnter),
+    );
+    _gridScale = Tween<double>(begin: 0.96, end: 1.0).animate(_gridFade);
+    _listScale = Tween<double>(begin: 0.96, end: 1.0).animate(_listFade);
     AppSettingsService.titleLanguage.addListener(_onTitleLanguageChanged);
     unawaited(_initPreferencesAndLists());
+  }
+
+  void _onViewAnimationStatus(AnimationStatus status) {
+    if (mounted &&
+        (status == AnimationStatus.completed ||
+            status == AnimationStatus.dismissed)) {
+      setState(() {});
+    }
   }
 
   void _onTitleLanguageChanged() {
@@ -86,7 +120,12 @@ class _UserMediaListPageState extends State<UserMediaListPage> {
   @override
   void dispose() {
     AppSettingsService.titleLanguage.removeListener(_onTitleLanguageChanged);
-    _scrollController.dispose();
+    _viewController.removeStatusListener(_onViewAnimationStatus);
+    _gridFade.dispose();
+    _listFade.dispose();
+    _viewController.dispose();
+    _gridScrollController.dispose();
+    _listScrollController.dispose();
     super.dispose();
   }
 
@@ -95,6 +134,7 @@ class _UserMediaListPageState extends State<UserMediaListPage> {
       final prefs = await SharedPreferences.getInstance();
       final cachedGrid = prefs.getBool('cached_is_grid_mode');
       if (cachedGrid != null && mounted) {
+        _viewController.value = cachedGrid ? 1.0 : 0.0;
         setState(() => _isGridMode = cachedGrid);
       }
     } catch (_) {}
@@ -194,10 +234,24 @@ class _UserMediaListPageState extends State<UserMediaListPage> {
 
   void _toggleGridMode() {
     setState(() => _isGridMode = !_isGridMode);
+    if (_isGridMode) {
+      unawaited(_viewController.forward());
+    } else {
+      unawaited(_viewController.reverse());
+    }
   }
 
   void _toggleSortMenu() {
     setState(() => _showSortMenu = !_showSortMenu);
+  }
+
+  void _scrollActiveToTop() {
+    final controller = _isGridMode
+        ? _gridScrollController
+        : _listScrollController;
+    if (controller.hasClients) {
+      controller.jumpTo(0);
+    }
   }
 
   void _selectStatusSection(MediaListStatus status) {
@@ -206,9 +260,7 @@ class _UserMediaListPageState extends State<UserMediaListPage> {
       _activeStatus = status;
       _activeCustomList = null;
     });
-    if (_scrollController.hasClients) {
-      _scrollController.jumpTo(0);
-    }
+    _scrollActiveToTop();
   }
 
   void _selectCustomSection(String name) {
@@ -217,9 +269,7 @@ class _UserMediaListPageState extends State<UserMediaListPage> {
       _activeCustomList = name;
       _activeStatus = null;
     });
-    if (_scrollController.hasClients) {
-      _scrollController.jumpTo(0);
-    }
+    _scrollActiveToTop();
   }
 
   IconData _statusIcon(MediaListStatus status) => switch (status) {
@@ -361,6 +411,8 @@ class _UserMediaListPageState extends State<UserMediaListPage> {
       isAscending: _sortDirections[_sortType] ?? false,
     );
     final emptyLabel = _isManga ? 'No manga' : 'No anime';
+    final showGrid = _isGridMode || _viewController.value != 0.0;
+    final showList = !_isGridMode || _viewController.value != 1.0;
 
     return Stack(
       children: [
@@ -372,29 +424,61 @@ class _UserMediaListPageState extends State<UserMediaListPage> {
                 color: borderColor,
                 backgroundColor: hoverBgColor,
                 onRefresh: () => _loadLists(forceRefresh: true),
-                child: _isGridMode
-                    ? MediaListGridView(
-                        activeName: activeName,
-                        entries: sortedEntries,
-                        scrollController: _scrollController,
-                        onRefresh: () =>
-                            unawaited(_loadLists(forceRefresh: true)),
-                        onLongPress: (ctx, entry) => unawaited(
-                          showMediaOptionsForMedia(ctx, entry.media),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (showList)
+                      IgnorePointer(
+                        ignoring: _isGridMode,
+                        child: TickerMode(
+                          enabled: !_isGridMode,
+                          child: FadeTransition(
+                            opacity: _listFade,
+                            child: ScaleTransition(
+                              scale: _listScale,
+                              child: MediaListView(
+                                key: const ValueKey<bool>(false),
+                                activeName: activeName,
+                                entries: sortedEntries,
+                                scrollController: _listScrollController,
+                                onRefresh: () =>
+                                    unawaited(_loadLists(forceRefresh: true)),
+                                onLongPress: (ctx, entry) => unawaited(
+                                  showMediaOptionsForMedia(ctx, entry.media),
+                                ),
+                                emptyLabel: emptyLabel,
+                              ),
+                            ),
+                          ),
                         ),
-                        emptyLabel: emptyLabel,
-                      )
-                    : MediaListView(
-                        activeName: activeName,
-                        entries: sortedEntries,
-                        scrollController: _scrollController,
-                        onRefresh: () =>
-                            unawaited(_loadLists(forceRefresh: true)),
-                        onLongPress: (ctx, entry) => unawaited(
-                          showMediaOptionsForMedia(ctx, entry.media),
-                        ),
-                        emptyLabel: emptyLabel,
                       ),
+                    if (showGrid)
+                      IgnorePointer(
+                        ignoring: !_isGridMode,
+                        child: TickerMode(
+                          enabled: _isGridMode,
+                          child: FadeTransition(
+                            opacity: _gridFade,
+                            child: ScaleTransition(
+                              scale: _gridScale,
+                              child: MediaListGridView(
+                                key: const ValueKey<bool>(true),
+                                activeName: activeName,
+                                entries: sortedEntries,
+                                scrollController: _gridScrollController,
+                                onRefresh: () =>
+                                    unawaited(_loadLists(forceRefresh: true)),
+                                onLongPress: (ctx, entry) => unawaited(
+                                  showMediaOptionsForMedia(ctx, entry.media),
+                                ),
+                                emptyLabel: emptyLabel,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ],

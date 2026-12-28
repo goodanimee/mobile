@@ -374,65 +374,74 @@ class _ExportLogsSheetState extends State<ExportLogsSheet> {
       minChildSize: 0.5,
       maxChildSize: 0.88,
       bodyBuilder: (context, scrollController) {
-        if (_isLoading || bounds == null) {
-          return const Center(
-            child: CircularProgressIndicator(color: borderColor),
-          );
-        }
-
-        return ListView(
-          controller: scrollController,
-          padding: EdgeInsets.fromLTRB(
-            kPageHorizontalPadding,
-            16,
-            kPageHorizontalPadding,
-            bottomPadding,
-          ),
-          children: [
-            _buildBoundsSummary(context, bounds),
-            const SizedBox(height: 16),
-            const SettingsSectionHeader(title: 'Time range'),
-            _buildTimeRangeCard(context),
-            const SizedBox(height: 20),
-            Material(
-              color: canExport
-                  ? borderColor
-                  : cardBorderColor.withValues(alpha: 0.6),
-              borderRadius: BorderRadius.circular(12),
-              child: InkWell(
-                onTap: canExport ? () => unawaited(_handleExport()) : null,
-                borderRadius: BorderRadius.circular(12),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
+        return AnimatedSwitcher(
+          duration: kAnimFast,
+          switchInCurve: kCurveEnter,
+          switchOutCurve: kCurveExit,
+          child: (_isLoading || bounds == null)
+              ? const Center(
+                  key: ValueKey('loading'),
+                  child: CircularProgressIndicator(color: borderColor),
+                )
+              : ListView(
+                  key: const ValueKey('content'),
+                  controller: scrollController,
+                  padding: EdgeInsets.fromLTRB(
+                    kPageHorizontalPadding,
+                    16,
+                    kPageHorizontalPadding,
+                    bottomPadding,
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        LucideIcons.download,
-                        size: 18,
-                        color: canExport ? textPrimary : textMuted,
-                      ),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          _isExporting ? 'Exporting...' : 'Export to Downloads',
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: canExport ? textPrimary : textMuted,
-                            fontSize: fontMedium(context),
-                            fontWeight: FontWeight.w600,
+                  children: [
+                    _buildBoundsSummary(context, bounds),
+                    const SizedBox(height: 16),
+                    const SettingsSectionHeader(title: 'Time range'),
+                    _buildTimeRangeCard(context),
+                    const SizedBox(height: 20),
+                    Material(
+                      color: canExport
+                          ? borderColor
+                          : cardBorderColor.withValues(alpha: 0.6),
+                      borderRadius: BorderRadius.circular(12),
+                      child: InkWell(
+                        onTap: canExport
+                            ? () => unawaited(_handleExport())
+                            : null,
+                        borderRadius: BorderRadius.circular(12),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 14,
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                LucideIcons.download,
+                                size: 18,
+                                color: canExport ? textPrimary : textMuted,
+                              ),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Text(
+                                  _isExporting
+                                      ? 'Exporting...'
+                                      : 'Export to Downloads',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: canExport ? textPrimary : textMuted,
+                                    fontSize: fontMedium(context),
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ),
-            ),
-          ],
         );
       },
     );

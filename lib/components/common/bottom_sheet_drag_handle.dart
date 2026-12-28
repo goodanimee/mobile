@@ -95,7 +95,7 @@ class _BottomSheetDragHeaderState extends State<BottomSheetDragHeader> {
         widget.controller.animateTo(
           widget.maxChildSize,
           duration: kAnimFast,
-          curve: Curves.easeOut,
+          curve: kCurveEnter,
         ),
       );
     }

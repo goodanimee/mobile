@@ -98,8 +98,8 @@ class _FloatingNavState extends State<FloatingNav>
   bool _expanded = false;
   bool _localPanelOpen = false;
   late final AnimationController _controller;
-  late final Animation<double> _widthFactor;
-  late final Animation<double> _iconsFade;
+  late final CurvedAnimation _widthFactor;
+  late final CurvedAnimation _iconsFade;
 
   bool get _isPanelOpen => widget.customLists != null
       ? _localPanelOpen
@@ -133,7 +133,7 @@ class _FloatingNavState extends State<FloatingNav>
     _widthFactor = CurvedAnimation(parent: _controller, curve: kCurveSymmetric);
     _iconsFade = CurvedAnimation(
       parent: _controller,
-      curve: const Interval(0.5, 1.0, curve: Curves.easeIn),
+      curve: const Interval(0.5, 1.0, curve: kCurveExit),
     );
     CustomListService.instance.addListener(_onCustomListServiceChanged);
   }
@@ -146,6 +146,8 @@ class _FloatingNavState extends State<FloatingNav>
   void dispose() {
     _removeDragOverlay();
     CustomListService.instance.removeListener(_onCustomListServiceChanged);
+    _widthFactor.dispose();
+    _iconsFade.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -356,8 +358,8 @@ class _FloatingNavState extends State<FloatingNav>
                                   height: quickNavHeight * _widthFactor.value,
                                   child: ClipRRect(
                                     borderRadius: BorderRadius.circular(16),
-                                    child: Opacity(
-                                      opacity: _iconsFade.value,
+                                    child: FadeTransition(
+                                      opacity: _iconsFade,
                                       child: OverflowBox(
                                         minWidth: navBarWidth,
                                         maxWidth: navBarWidth,
@@ -416,8 +418,8 @@ class _FloatingNavState extends State<FloatingNav>
                       alignment: isLeft
                           ? Alignment.bottomLeft
                           : Alignment.bottomRight,
-                      child: Opacity(
-                        opacity: _iconsFade.value,
+                      child: FadeTransition(
+                        opacity: _iconsFade,
                         child: _buildNotificationsFab(),
                       ),
                     ),

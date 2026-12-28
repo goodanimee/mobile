@@ -120,7 +120,7 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
         _sheetController.animateTo(
           0.95,
           duration: kAnimStandard,
-          curve: Curves.easeOut,
+          curve: kCurveEnter,
         );
       }
     }
@@ -463,7 +463,7 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
           _sheetScrollController!.animateTo(
             _sheetScrollController!.position.maxScrollExtent,
             duration: kAnimStandard,
-            curve: Curves.easeOut,
+            curve: kCurveEnter,
           );
         }
       });

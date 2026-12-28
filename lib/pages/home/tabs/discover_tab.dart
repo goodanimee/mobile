@@ -551,7 +551,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
               onActivityUpdated: _handleActivityUpdated,
             ),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          return FadeTransition(opacity: animation, child: child);
+          return _StoryRouteTransition(animation: animation, child: child);
         },
       ),
     );
@@ -680,6 +680,59 @@ class _DiscoverTabState extends State<DiscoverTab> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _StoryRouteTransition extends StatefulWidget {
+  final Animation<double> animation;
+  final Widget child;
+
+  const _StoryRouteTransition({required this.animation, required this.child});
+
+  @override
+  State<_StoryRouteTransition> createState() => _StoryRouteTransitionState();
+}
+
+class _StoryRouteTransitionState extends State<_StoryRouteTransition> {
+  late CurvedAnimation _curved;
+  late Animation<double> _scale;
+
+  @override
+  void initState() {
+    super.initState();
+    _initAnimations();
+  }
+
+  void _initAnimations() {
+    _curved = CurvedAnimation(
+      parent: widget.animation,
+      curve: kCurveEnter,
+      reverseCurve: kCurveExit,
+    );
+    _scale = Tween<double>(begin: 0.96, end: 1.0).animate(_curved);
+  }
+
+  @override
+  void didUpdateWidget(_StoryRouteTransition oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.animation != widget.animation) {
+      _curved.dispose();
+      _initAnimations();
+    }
+  }
+
+  @override
+  void dispose() {
+    _curved.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: _curved,
+      child: ScaleTransition(scale: _scale, child: widget.child),
     );
   }
 }

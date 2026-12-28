@@ -273,74 +273,72 @@ class _MediaPageState extends State<MediaPage> {
     return Stack(children: children);
   }
 
-  Widget _wrapWithFloatingNav(BuildContext context, Widget child) {
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        child,
-        Positioned.fill(
-          child: FloatingControlsDock(
-            children: [
-              FloatingNav(
-                selectedIndex: -1,
-                onTap: (index) => AppNavigation.handleNavTap(context, index),
-              ),
+  @override
+  Widget build(BuildContext context) {
+    final media = (!_isLoading && _error == null) ? _mediaData : null;
+    final Widget bodyContent;
+    List<QuickNavSection>? quickNavItems;
+
+    if (_isLoading) {
+      bodyContent = KeyedSubtree(
+        key: const ValueKey('loading'),
+        child: Skeleton.detailPage(),
+      );
+    } else if (_error != null || media == null) {
+      bodyContent = KeyedSubtree(
+        key: const ValueKey('error'),
+        child: AppErrorView(
+          message: _error ?? 'Anime not found',
+          onRetry: () => _fetchMediaDetails(forceRefresh: true),
+        ),
+      );
+    } else {
+      quickNavItems = QuickNavSection.fromTabs(
+        tabs: const [
+          (icon: LucideIcons.info, label: 'Info'),
+          (icon: LucideIcons.monitorPlay, label: 'Content'),
+          (icon: LucideIcons.users, label: 'People'),
+          (icon: LucideIcons.network, label: 'Relations'),
+          (icon: LucideIcons.barChart3, label: 'Stats'),
+          (icon: LucideIcons.messageSquareHeart, label: 'Social'),
+        ],
+        selectedIndex: _selectedTabIndex,
+        onSelect: (index) => setState(() {
+          _selectedTabIndex = index;
+          _initializedTabs.add(index);
+        }),
+        scrollController: _scrollController,
+      );
+
+      bodyContent = KeyedSubtree(
+        key: const ValueKey('content'),
+        child: RefreshIndicator(
+          color: borderColor,
+          backgroundColor: hoverBgColor,
+          onRefresh: _handleRefresh,
+          child: CustomScrollView(
+            controller: _scrollController,
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              SliverToBoxAdapter(child: MediaHeader(media: media)),
+              SliverToBoxAdapter(child: _buildActiveTab(media)),
+              const SliverToBoxAdapter(child: SizedBox(height: 128)),
             ],
           ),
         ),
-      ],
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_isLoading) {
-      return Scaffold(
-        backgroundColor: bgColor,
-        body: _wrapWithFloatingNav(context, Skeleton.detailPage()),
       );
     }
-
-    if (_error != null || _mediaData == null) {
-      return Scaffold(
-        backgroundColor: bgColor,
-        appBar: AppBar(
-          backgroundColor: bgColor,
-          iconTheme: const IconThemeData(color: textPrimary),
-        ),
-        body: _wrapWithFloatingNav(
-          context,
-          AppErrorView(
-            message: _error ?? 'Anime not found',
-            onRetry: () => _fetchMediaDetails(forceRefresh: true),
-          ),
-        ),
-      );
-    }
-
-    final media = _mediaData!;
-
-    final quickNavItems = QuickNavSection.fromTabs(
-      tabs: const [
-        (icon: LucideIcons.info, label: 'Info'),
-        (icon: LucideIcons.monitorPlay, label: 'Content'),
-        (icon: LucideIcons.users, label: 'People'),
-        (icon: LucideIcons.network, label: 'Relations'),
-        (icon: LucideIcons.barChart3, label: 'Stats'),
-        (icon: LucideIcons.messageSquareHeart, label: 'Social'),
-      ],
-      selectedIndex: _selectedTabIndex,
-      onSelect: (index) => setState(() {
-        _selectedTabIndex = index;
-        _initializedTabs.add(index);
-      }),
-      scrollController: _scrollController,
-    );
 
     return Scaffold(
       backgroundColor: bgColor,
+      appBar: (!_isLoading && (_error != null || _mediaData == null))
+          ? AppBar(
+              backgroundColor: bgColor,
+              iconTheme: const IconThemeData(color: textPrimary),
+            )
+          : null,
       body: PopScope(
-        canPop: false,
+        canPop: media == null,
         onPopInvokedWithResult: (didPop, result) {
           if (didPop) return;
           Navigator.of(context).pop(_didUpdate);
@@ -348,41 +346,36 @@ class _MediaPageState extends State<MediaPage> {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            RefreshIndicator(
-              color: borderColor,
-              backgroundColor: hoverBgColor,
-              onRefresh: _handleRefresh,
-              child: CustomScrollView(
-                controller: _scrollController,
-                physics: const AlwaysScrollableScrollPhysics(),
-                slivers: [
-                  SliverToBoxAdapter(child: MediaHeader(media: media)),
-                  SliverToBoxAdapter(child: _buildActiveTab(media)),
-                  const SliverToBoxAdapter(child: SizedBox(height: 128)),
-                ],
-              ),
+            AnimatedSwitcher(
+              duration: kAnimFast,
+              switchInCurve: kCurveEnter,
+              switchOutCurve: kCurveExit,
+              child: bodyContent,
             ),
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: StickyHeader(
-                media: media,
-                showStickyBar: _showStickyBar,
-                isFavourite: _mediaData?.isFavourite ?? false,
-                isFavouriteLoading: _isTogglingFavourite,
-                onBack: () => Navigator.of(context).pop(_didUpdate),
-                onToggleFavourite: _toggleFavourite,
+            if (media != null)
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: StickyHeader(
+                  media: media,
+                  showStickyBar: _showStickyBar,
+                  isFavourite: media.isFavourite,
+                  isFavouriteLoading: _isTogglingFavourite,
+                  onBack: () => Navigator.of(context).pop(_didUpdate),
+                  onToggleFavourite: _toggleFavourite,
+                ),
               ),
-            ),
             Positioned.fill(
               child: FloatingControlsDock(
                 children: [
-                  EditEntryFab(
-                    onTap: _showItemOptions,
-                    isEdit: media.mediaListEntry != null,
-                  ),
-                  const SizedBox(height: 8),
+                  if (media != null) ...[
+                    EditEntryFab(
+                      onTap: _showItemOptions,
+                      isEdit: media.mediaListEntry != null,
+                    ),
+                    const SizedBox(height: 8),
+                  ],
                   FloatingNav(
                     selectedIndex: -1,
                     onTap: (index) =>
