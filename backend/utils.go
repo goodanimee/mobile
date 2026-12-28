@@ -13,6 +13,7 @@ import (
 	"io"
 	"math"
 	"net/http"
+	"runtime/debug"
 	"strconv"
 	"strings"
 	"sync"
@@ -29,6 +30,16 @@ var nowFunc = time.Now
 
 var httpClient = &http.Client{
 	Timeout: 30 * time.Second,
+	Transport: &http.Transport{
+		MaxIdleConns:        32,
+		MaxIdleConnsPerHost: 16,
+		IdleConnTimeout:     90 * time.Second,
+		ForceAttemptHTTP2:   true,
+	},
+}
+
+func init() {
+	debug.SetMemoryLimit(48 << 20)
 }
 
 type rateLimitTracker struct {
@@ -133,7 +144,17 @@ func GetRateLimitRemaining() C.int {
 }
 
 func bodySnippet(respBody []byte, maxRunes int) string {
-	snippet := strings.TrimSpace(string(respBody))
+	if maxRunes <= 0 {
+		return ""
+	}
+	trimmed := bytes.TrimSpace(respBody)
+	if len(trimmed) == 0 {
+		return ""
+	}
+	if maxBytes := maxRunes*4 + 64; len(trimmed) > maxBytes {
+		trimmed = trimmed[:maxBytes]
+	}
+	snippet := strings.TrimSpace(string(trimmed))
 	if runes := []rune(snippet); len(runes) > maxRunes {
 		return string(runes[:maxRunes])
 	}
@@ -280,7 +301,10 @@ func executeGraphQL[T any](token, query string, variables map[string]any) (*T, e
 
 // decodeRequest unmarshals a protobuf request message from C memory buffer.
 func decodeRequest(reqPtr *C.uint8_t, reqLen C.int, req proto.Message) error {
-	reqBytes := C.GoBytes(unsafe.Pointer(reqPtr), reqLen)
+	var reqBytes []byte
+	if reqPtr != nil && reqLen > 0 {
+		reqBytes = unsafe.Slice((*byte)(unsafe.Pointer(reqPtr)), int(reqLen))
+	}
 	if err := proto.Unmarshal(reqBytes, req); err != nil {
 		return fmt.Errorf("failed to decode request: %w", err)
 	}

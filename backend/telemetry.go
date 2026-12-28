@@ -21,6 +21,7 @@ const (
 var (
 	graphqlOperationPattern = regexp.MustCompile("^(?:[\\s,]|#[^\\n]*\\n)*(?:query|mutation)\\s+([_A-Za-z][_0-9A-Za-z]*)\\b")
 	bearerTokenPattern      = regexp.MustCompile("(?i)Bearer\\s+[^\\s,;)'\"]+")
+	graphqlOpCache          sync.Map
 )
 
 type httpTelemetryEvent struct {
@@ -92,11 +93,15 @@ func (b *httpTelemetryBuffer) drain() []httpTelemetryEvent {
 }
 
 func extractGraphQLOperation(query string) string {
-	matches := graphqlOperationPattern.FindStringSubmatch(query)
-	if len(matches) < 2 {
-		return "anonymous"
+	if cached, ok := graphqlOpCache.Load(query); ok {
+		return cached.(string)
 	}
-	return matches[1]
+	op := "anonymous"
+	if matches := graphqlOperationPattern.FindStringSubmatch(query); len(matches) >= 2 {
+		op = matches[1]
+	}
+	graphqlOpCache.Store(query, op)
+	return op
 }
 
 func sanitizeTelemetryText(s string) string {
