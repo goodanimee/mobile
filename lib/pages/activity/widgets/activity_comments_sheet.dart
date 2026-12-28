@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui';
 
 import 'package:goodanime/models/activity/activity.dart';
 import 'package:material_ui/material_ui.dart';
@@ -532,43 +531,40 @@ class _ActivityCommentsSheetState extends State<ActivityCommentsSheet> {
           _sheetScrollController = sheetScrollController;
           return ClipRRect(
             borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 18.0, sigmaY: 18.0),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: sheetOverlayBg,
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(20),
+            child: Container(
+              decoration: BoxDecoration(
+                color: surfaceElevated,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(20),
+                ),
+                border: Border.all(color: cardBorderColor),
+              ),
+              child: Column(
+                children: [
+                  ActivityCommentsSheetHeader(
+                    controller: _sheetController,
+                    totalCount: _totalCount,
                   ),
-                  border: Border.all(color: textPrimary.withValues(alpha: 0.1)),
-                ),
-                child: Column(
-                  children: [
-                    ActivityCommentsSheetHeader(
-                      controller: _sheetController,
-                      totalCount: _totalCount,
+                  Expanded(
+                    child: ActivityCommentsSheetBody(
+                      scrollController: sheetScrollController,
+                      isLoading: _isLoading,
+                      isFetchingMore: _isFetchingMore,
+                      hasNextPage: _hasNextPage,
+                      error: _error,
+                      replies: _replies,
+                      viewerId: _viewerId,
+                      onRetry: _loadReplies,
+                      onLoadMore: _loadMoreReplies,
+                      onTapAuthor: _openAuthor,
+                      onReply: _startReplying,
+                      onToggleLike: _toggleReplyLike,
+                      onLongPress: (reply) =>
+                          unawaited(_handleReplyLongPress(reply)),
                     ),
-                    Expanded(
-                      child: ActivityCommentsSheetBody(
-                        scrollController: sheetScrollController,
-                        isLoading: _isLoading,
-                        isFetchingMore: _isFetchingMore,
-                        hasNextPage: _hasNextPage,
-                        error: _error,
-                        replies: _replies,
-                        viewerId: _viewerId,
-                        onRetry: _loadReplies,
-                        onLoadMore: _loadMoreReplies,
-                        onTapAuthor: _openAuthor,
-                        onReply: _startReplying,
-                        onToggleLike: _toggleReplyLike,
-                        onLongPress: (reply) =>
-                            unawaited(_handleReplyLongPress(reply)),
-                      ),
-                    ),
-                    _buildComposerBar(),
-                  ],
-                ),
+                  ),
+                  _buildComposerBar(),
+                ],
               ),
             ),
           );

@@ -14,7 +14,8 @@ class StatTooltip {
   }) {
     hide();
 
-    final RenderBox renderBox = context.findRenderObject() as RenderBox;
+    final renderBox = context.findRenderObject();
+    if (renderBox is! RenderBox || !renderBox.hasSize) return;
     final Offset offset = renderBox.localToGlobal(Offset.zero);
     final Size screenSize = MediaQuery.of(context).size;
 
@@ -156,12 +157,12 @@ class _TooltipPainter extends CustomPainter {
     canvas.drawPath(path.shift(const Offset(0, 10)), shadowPaint);
 
     final fillPaint = Paint()
-      ..color = hoverBgColor
+      ..color = bgColor.withValues(alpha: 0.94)
       ..style = PaintingStyle.fill;
     canvas.drawPath(path, fillPaint);
 
     final borderPaint = Paint()
-      ..color = textHint.withValues(alpha: 0.1)
+      ..color = cardGlassBorder
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
     canvas.drawPath(path, borderPaint);

@@ -183,6 +183,18 @@ const cardGlassFill = Color.fromRGBO(255, 255, 255, 0.03);
 /// Translucent border color for glass cards
 const cardGlassBorder = Colors.white12;
 
+/// Blur sigma for floating matte glass overlays
+const double matteGlassBlurSigma = 16.0;
+
+/// Fill alpha for floating matte glass overlays
+const double matteGlassFillAlpha = 0.74;
+
+/// Shadow alpha for floating matte glass overlays
+const double matteGlassShadowAlpha = 0.45;
+
+/// Shadow blur radius for floating matte glass overlays
+const double matteGlassShadowBlur = 18.0;
+
 /// Subtle text color for secondary native names
 const textSubtle = Colors.white38;
 
@@ -209,9 +221,6 @@ const favouriteActiveColor = Color(0xFFFF1744);
 
 /// Fully transparent color
 const transparentColor = Colors.transparent;
-
-/// Translucent dark background for floating comment sheets and bars
-const sheetOverlayBg = Color(0xEB16181E);
 
 /// Chart color for completed media status
 const chartStatusCompleted = Color(0xFF22C55E);

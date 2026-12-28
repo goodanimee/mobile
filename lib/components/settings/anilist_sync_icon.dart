@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'dart:ui';
 
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:goodanime/components/common/common.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/theme.dart';
@@ -70,26 +70,16 @@ class _AnilistSyncIconState extends State<AnilistSyncIcon> {
   }
 
   Widget _buildTooltipBubble(BuildContext context) {
-    return ClipRRect(
+    return MatteGlassSurface(
       borderRadius: BorderRadius.circular(10),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: bgColor.withValues(alpha: 0.78),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: cardBorderColor),
-          ),
-          child: Text(
-            'This setting syncs with your Anilist account',
-            style: TextStyle(
-              color: textPrimary,
-              fontSize: fontSmall(context),
-              fontWeight: FontWeight.w500,
-              decoration: TextDecoration.none,
-            ),
-          ),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: Text(
+        'This setting syncs with your Anilist account',
+        style: TextStyle(
+          color: textPrimary,
+          fontSize: fontSmall(context),
+          fontWeight: FontWeight.w500,
+          decoration: TextDecoration.none,
         ),
       ),
     );

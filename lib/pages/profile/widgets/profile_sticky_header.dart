@@ -1,5 +1,4 @@
-import 'dart:ui';
-
+import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/models/user/user.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -62,7 +61,11 @@ class ProfileStickyHeader extends StatelessWidget {
               if (onBack != null) ...[
                 GestureDetector(
                   onTap: onBack,
-                  child: _buildGlassCircle(
+                  child: MatteGlassSurface(
+                    shape: BoxShape.circle,
+                    padding: const EdgeInsets.all(8),
+                    enabled: !showStickyBar,
+                    showShadow: false,
                     child: Icon(
                       LucideIcons.arrowLeft,
                       color: textPrimary,
@@ -91,7 +94,11 @@ class ProfileStickyHeader extends StatelessWidget {
               const SizedBox(width: 16),
               GestureDetector(
                 onTap: _handleShare,
-                child: _buildGlassCircle(
+                child: MatteGlassSurface(
+                  shape: BoxShape.circle,
+                  padding: const EdgeInsets.all(8),
+                  enabled: !showStickyBar,
+                  showShadow: false,
                   child: Icon(
                     LucideIcons.share2,
                     color: textPrimary,
@@ -103,27 +110,6 @@ class ProfileStickyHeader extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildGlassCircle({required Widget child}) {
-    return ClipOval(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(
-          sigmaX: showStickyBar ? 0 : 10,
-          sigmaY: showStickyBar ? 0 : 10,
-        ),
-        child: Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: showStickyBar
-                ? transparentColor
-                : shadowColor.withValues(alpha: 0.4),
-            shape: BoxShape.circle,
-          ),
-          child: child,
-        ),
-      ),
     );
   }
 }

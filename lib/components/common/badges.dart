@@ -1,12 +1,10 @@
-import 'dart:ui';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/theme.dart';
 import '../../utils/utils.dart';
 import 'lucide_icons_helper.dart';
 
-/// A badge indicating adult/18+ content with glassmorphism effect
+/// A badge indicating adult/18+ content.
 class AdultBadge extends StatelessWidget {
   /// Creates an adult badge
   const AdultBadge({super.key});
@@ -14,32 +12,26 @@ class AdultBadge extends StatelessWidget {
   @override
   /// Builds the adult badge widget
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(4),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 6.0, sigmaY: 6.0),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-          decoration: BoxDecoration(
-            color: adultBadge.withValues(alpha: 0.2),
-            border: Border.all(color: adultBadge.withValues(alpha: 0.5)),
-            borderRadius: BorderRadius.circular(4),
-          ),
-          child: Text(
-            'ADULT',
-            style: TextStyle(
-              color: textPrimary,
-              fontSize: fontMicro(context),
-              fontWeight: FontWeight.w900,
-              shadows: const [
-                Shadow(
-                  offset: Offset(0, 1),
-                  blurRadius: 2.0,
-                  color: surfaceBackgroundDeep,
-                ),
-              ],
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      decoration: BoxDecoration(
+        color: bgColor.withValues(alpha: 0.88),
+        border: Border.all(color: adultBadge.withValues(alpha: 0.7)),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Text(
+        'ADULT',
+        style: TextStyle(
+          color: textPrimary,
+          fontSize: fontMicro(context),
+          fontWeight: FontWeight.w900,
+          shadows: const [
+            Shadow(
+              offset: Offset(0, 1),
+              blurRadius: 2.0,
+              color: surfaceBackgroundDeep,
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -127,6 +119,7 @@ class ScoreBadge extends StatelessWidget {
     textColor: textColor,
   );
 
+  /// Builds the score badge widget.
   @override
   Widget build(BuildContext context) {
     final row = Row(
@@ -190,6 +183,7 @@ class CompactIconCount extends StatelessWidget {
     this.textColor = textSecondary,
   });
 
+  /// Builds the compact icon and count row.
   @override
   Widget build(BuildContext context) {
     return Row(

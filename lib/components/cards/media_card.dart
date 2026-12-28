@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:goodanime/components/common/common.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -74,7 +72,6 @@ class MediaCard extends StatelessWidget {
                 imageUrl: imageUrl,
                 width: double.infinity,
                 height: double.infinity,
-                borderRadius: BorderRadius.circular(10.5),
               ),
               if (isFavourite && favouriteBadge != null)
                 Positioned(top: 6, right: 6, child: favouriteBadge!),
@@ -93,37 +90,44 @@ class MediaCard extends StatelessWidget {
                       ),
                     SizedBox(
                       width: double.infinity,
-                      child: ClipRect(
-                        child: BackdropFilter(
-                          filter: ImageFilter.blur(sigmaX: 4.0, sigmaY: 4.0),
-                          child: Container(
-                            color: shadowColor.withValues(alpha: 0.6),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8.0,
-                              vertical: 6.0,
-                            ),
-                            child: ConstrainedBox(
-                              constraints: BoxConstraints(
-                                minHeight:
-                                    MediaQuery.textScalerOf(
-                                      context,
-                                    ).scale(fontSmall(context)) *
-                                    1.2 *
-                                    2,
-                              ),
-                              child: Align(
-                                alignment: Alignment.topLeft,
-                                child: Text(
-                                  title,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: textPrimary,
-                                    fontSize: fontSmall(context),
-                                    fontWeight: FontWeight.w600,
-                                    height: 1.2,
-                                  ),
-                                ),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              bgColor.withValues(alpha: 0.78),
+                              bgColor.withValues(alpha: 0.94),
+                            ],
+                          ),
+                          border: const Border(
+                            top: BorderSide(color: cardGlassBorder),
+                          ),
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8.0,
+                          vertical: 6.0,
+                        ),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight:
+                                MediaQuery.textScalerOf(
+                                  context,
+                                ).scale(fontSmall(context)) *
+                                1.2 *
+                                2,
+                          ),
+                          child: Align(
+                            alignment: Alignment.topLeft,
+                            child: Text(
+                              title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: textPrimary,
+                                fontSize: fontSmall(context),
+                                fontWeight: FontWeight.w600,
+                                height: 1.2,
                               ),
                             ),
                           ),
