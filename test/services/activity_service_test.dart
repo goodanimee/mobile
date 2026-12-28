@@ -1079,6 +1079,6 @@ String _currentHomeKey(int viewerId, DateTime targetNow) {
   );
   final mangaEndDateGreater =
       oneYearAgo.year * 10000 + oneYearAgo.month * 100 + oneYearAgo.day;
-  return 'v7:$viewerId:sfw:${current.season.apiValue}:${current.year}:'
+  return 'v8:$viewerId:sfw:${current.season.apiValue}:${current.year}:'
       '${next.season.apiValue}:${next.year}:${targetNow.year}:$mangaEndDateGreater';
 }

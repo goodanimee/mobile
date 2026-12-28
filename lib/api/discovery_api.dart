@@ -18,6 +18,7 @@ class DiscoveryApi {
     bool isAdult = false,
     required int storiesMinCreatedAt,
     List<int> airingMediaIds = const <int>[],
+    List<String> sections = const <String>[],
     required String token,
   }) async {
     final request = GetHomeDiscoveryRequest(
@@ -34,6 +35,7 @@ class DiscoveryApi {
       isAdult: isAdult,
       storiesMinCreatedAt: storiesMinCreatedAt,
       airingMediaIds: airingMediaIds,
+      sections: sections,
     );
     return FfiCore.callProto(
       'GetHomeDiscovery',

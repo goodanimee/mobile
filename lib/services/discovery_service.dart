@@ -24,6 +24,210 @@ class DiscoveryService {
   /// Lookback window in seconds for followed users' story activities (7 days).
   static const int storiesWindowSeconds = 7 * 86400;
 
+  /// Cache freshness window for general discovery catalog carousels.
+  static const Duration catalogTtl = Duration(hours: 6);
+
+  /// Cache freshness window for personalized recommendation carousels.
+  static const Duration recommendationsTtl = Duration(hours: 12);
+
+  /// API section key for followed users' story activities.
+  static const String sectionStories = 'stories';
+
+  /// API section key for upcoming airing episodes.
+  static const String sectionAiringSoon = 'airing_soon';
+
+  /// Mapping from catalog layout keys to backend API section keys.
+  static const Map<DiscoverSectionKey, String> catalogSectionKeys =
+      <DiscoverSectionKey, String>{
+        DiscoverSectionKey.currentSeasonAnime: 'current_season_anime',
+        DiscoverSectionKey.trendingAnime: 'trending_anime',
+        DiscoverSectionKey.trendingManga: 'trending_manga',
+        DiscoverSectionKey.nextSeasonAnime: 'next_season_anime',
+        DiscoverSectionKey.newThisYearManga: 'new_this_year_manga',
+        DiscoverSectionKey.recentlyFinishedManga: 'recently_finished_manga',
+        DiscoverSectionKey.newlyAddedAnime: 'newly_added_anime',
+        DiscoverSectionKey.newlyAddedManga: 'newly_added_manga',
+      };
+
+  /// Mapping from recommendation layout keys to backend API section keys.
+  static const Map<DiscoverSectionKey, String> recommendationSectionKeys =
+      <DiscoverSectionKey, String>{
+        DiscoverSectionKey.recommendedAnime: 'recommended_anime',
+        DiscoverSectionKey.recommendedManga: 'recommended_manga',
+      };
+
+  static final Set<String> _catalogKeySet = catalogSectionKeys.values.toSet();
+  static final Set<String> _recommendationKeySet = recommendationSectionKeys
+      .values
+      .toSet();
+
+  static bool _isCatalogStale(
+    pb_api.GetHomeDiscoveryResponse? cached,
+    int nowEpoch,
+  ) =>
+      cached == null ||
+      cached.catalogUpdatedAt <= 0 ||
+      (nowEpoch - cached.catalogUpdatedAt) >= catalogTtl.inSeconds;
+
+  static bool _isRecommendationsStale(
+    pb_api.GetHomeDiscoveryResponse? cached,
+    int nowEpoch,
+  ) =>
+      cached == null ||
+      cached.recommendationsUpdatedAt <= 0 ||
+      (nowEpoch - cached.recommendationsUpdatedAt) >=
+          recommendationsTtl.inSeconds;
+
+  /// Computes which Home Discovery API sections need to be fetched.
+  static List<String> resolveSectionsToFetch({
+    required DiscoverLayoutState layout,
+    required int nowEpoch,
+    required bool hasAiringIds,
+    required bool hasViewerId,
+    pb_api.GetHomeDiscoveryResponse? cached,
+    bool includeLive = true,
+  }) {
+    final sections = <String>[];
+
+    if (includeLive) {
+      sections.add(sectionStories);
+      if (layout.enabled.contains(DiscoverSectionKey.upNext) && hasAiringIds) {
+        sections.add(sectionAiringSoon);
+      }
+    }
+
+    final catalogStale = _isCatalogStale(cached, nowEpoch);
+    for (final entry in catalogSectionKeys.entries) {
+      if (!layout.enabled.contains(entry.key)) continue;
+      if (catalogStale ||
+          !(cached?.fetchedSections.contains(entry.value) ?? false)) {
+        sections.add(entry.value);
+      }
+    }
+
+    if (hasViewerId) {
+      final recsStale = _isRecommendationsStale(cached, nowEpoch);
+      for (final entry in recommendationSectionKeys.entries) {
+        if (!layout.enabled.contains(entry.key)) continue;
+        if (recsStale ||
+            !(cached?.fetchedSections.contains(entry.value) ?? false)) {
+          sections.add(entry.value);
+        }
+      }
+    }
+
+    return sections;
+  }
+
+  /// Merges [incoming] response sections into [existing] for [requestedSections].
+  static pb_api.GetHomeDiscoveryResponse mergeHomeDiscoveryResponse({
+    pb_api.GetHomeDiscoveryResponse? existing,
+    required pb_api.GetHomeDiscoveryResponse incoming,
+    required Set<String> requestedSections,
+    required int nowEpoch,
+    required bool catalogWasStale,
+    required bool recsWasStale,
+  }) {
+    final merged = existing?.deepCopy() ?? pb_api.GetHomeDiscoveryResponse();
+
+    if (requestedSections.contains(sectionStories)) {
+      merged.stories
+        ..clear()
+        ..addAll(incoming.stories);
+    }
+    if (requestedSections.contains(sectionAiringSoon)) {
+      merged.airingSoon
+        ..clear()
+        ..addAll(incoming.airingSoon);
+    }
+    if (requestedSections.contains('current_season_anime')) {
+      merged.currentSeasonAnime
+        ..clear()
+        ..addAll(incoming.currentSeasonAnime);
+      merged.currentSeasonAnimeHasNextPage =
+          incoming.currentSeasonAnimeHasNextPage;
+    }
+    if (requestedSections.contains('trending_anime')) {
+      merged.trendingAnime
+        ..clear()
+        ..addAll(incoming.trendingAnime);
+      merged.trendingAnimeHasNextPage = incoming.trendingAnimeHasNextPage;
+    }
+    if (requestedSections.contains('trending_manga')) {
+      merged.trendingManga
+        ..clear()
+        ..addAll(incoming.trendingManga);
+      merged.trendingMangaHasNextPage = incoming.trendingMangaHasNextPage;
+    }
+    if (requestedSections.contains('next_season_anime')) {
+      merged.nextSeasonAnime
+        ..clear()
+        ..addAll(incoming.nextSeasonAnime);
+      merged.nextSeasonAnimeHasNextPage = incoming.nextSeasonAnimeHasNextPage;
+    }
+    if (requestedSections.contains('new_this_year_manga')) {
+      merged.newThisYearManga
+        ..clear()
+        ..addAll(incoming.newThisYearManga);
+      merged.newThisYearMangaHasNextPage = incoming.newThisYearMangaHasNextPage;
+    }
+    if (requestedSections.contains('recently_finished_manga')) {
+      merged.recentlyFinishedManga
+        ..clear()
+        ..addAll(incoming.recentlyFinishedManga);
+      merged.recentlyFinishedMangaHasNextPage =
+          incoming.recentlyFinishedMangaHasNextPage;
+    }
+    if (requestedSections.contains('newly_added_anime')) {
+      merged.newlyAddedAnime
+        ..clear()
+        ..addAll(incoming.newlyAddedAnime);
+      merged.newlyAddedAnimeHasNextPage = incoming.newlyAddedAnimeHasNextPage;
+    }
+    if (requestedSections.contains('newly_added_manga')) {
+      merged.newlyAddedManga
+        ..clear()
+        ..addAll(incoming.newlyAddedManga);
+      merged.newlyAddedMangaHasNextPage = incoming.newlyAddedMangaHasNextPage;
+    }
+    if (requestedSections.contains('recommended_anime')) {
+      merged.recommendedAnime
+        ..clear()
+        ..addAll(incoming.recommendedAnime);
+    }
+    if (requestedSections.contains('recommended_manga')) {
+      merged.recommendedManga
+        ..clear()
+        ..addAll(incoming.recommendedManga);
+    }
+
+    final fetched = <String>{
+      ...?existing?.fetchedSections,
+      ...requestedSections,
+    }.toList()..sort();
+    merged.fetchedSections
+      ..clear()
+      ..addAll(fetched);
+
+    final requestedCatalog = requestedSections.any(_catalogKeySet.contains);
+    if (requestedCatalog &&
+        (catalogWasStale || (existing?.catalogUpdatedAt ?? 0) <= 0)) {
+      merged.catalogUpdatedAt = nowEpoch;
+    } else if (existing != null) {
+      merged.catalogUpdatedAt = existing.catalogUpdatedAt;
+    }
+
+    final requestedRecs = requestedSections.any(_recommendationKeySet.contains);
+    if (requestedRecs &&
+        (recsWasStale || (existing?.recommendationsUpdatedAt ?? 0) <= 0)) {
+      merged.recommendationsUpdatedAt = nowEpoch;
+    } else if (existing != null) {
+      merged.recommendationsUpdatedAt = existing.recommendationsUpdatedAt;
+    }
+
+    return merged;
+  }
+
   static List<int> _sanitizeIds(List<int> airingMediaIds) {
     final ids = <int>{
       for (final id in airingMediaIds)
@@ -50,7 +254,7 @@ class DiscoveryService {
     final currentSeason = SeasonUtils.currentSeason(targetNow);
     final upcomingSeason = SeasonUtils.nextSeason(targetNow);
     final mangaEndDateGreater = _computeMangaEndDateGreater(targetNow);
-    return 'v7:${resolvedViewerId ?? 0}:${allowAdult ? 'adult' : 'sfw'}:'
+    return 'v8:${resolvedViewerId ?? 0}:${allowAdult ? 'adult' : 'sfw'}:'
         '${currentSeason.season.apiValue}:${currentSeason.year}:'
         '${upcomingSeason.season.apiValue}:${upcomingSeason.year}:'
         '${targetNow.year}:$mangaEndDateGreater';
@@ -93,17 +297,22 @@ class DiscoveryService {
     List<int> airingMediaIds = const <int>[],
     bool forceRefresh = false,
     bool? allowAdult,
+    DiscoverLayoutState? layout,
+    bool includeLive = true,
   }) async {
     final resolvedAllowAdult =
         allowAdult ?? AppSettingsService.effectiveIncludeAdultInDiscover;
+    final resolvedLayout = layout ?? AppSettingsService.discoverLayout.value;
     final resolvedViewerId =
         viewerId ??
         await UserService.getCachedUserId() ??
         await UserService.getUserId();
+    final effectiveViewerId = resolvedViewerId ?? 0;
     final targetNow = (now ?? DateTime.now()).toUtc();
+    final nowEpoch = targetNow.millisecondsSinceEpoch ~/ 1000;
     final sanitizedIds = _sanitizeIds(airingMediaIds);
     final key = await _homeDiscoveryKey(
-      viewerId: resolvedViewerId ?? 0,
+      viewerId: effectiveViewerId,
       targetNow: targetNow,
       allowAdult: resolvedAllowAdult,
     );
@@ -115,49 +324,116 @@ class DiscoveryService {
         pb_api.GetHomeDiscoveryResponse.fromBuffer,
       );
       if (cached != null && cached.isFresh) {
-        return HomeDiscoveryData.fromProto(
-          cached.value,
-          allowAdult: resolvedAllowAdult,
+        final missing = resolveSectionsToFetch(
+          layout: resolvedLayout,
+          nowEpoch: nowEpoch,
+          hasAiringIds: sanitizedIds.isNotEmpty,
+          hasViewerId: effectiveViewerId > 0,
+          cached: cached.value,
+          includeLive: false,
         );
+        if (missing.isEmpty) {
+          return HomeDiscoveryData.fromProto(
+            cached.value,
+            allowAdult: resolvedAllowAdult,
+          );
+        }
       }
     }
 
-    return CacheStore.instance.singleflight('discovery:$key', () async {
-      final epoch = CacheStore.instance.clearEpoch;
-      final nowEpoch = targetNow.millisecondsSinceEpoch ~/ 1000;
-      final currentSeason = SeasonUtils.currentSeason(targetNow);
-      final upcomingSeason = SeasonUtils.nextSeason(targetNow);
-      final mangaStartDateGreater = (targetNow.year - 1) * 10000 + 1231;
-      final mangaStartDateLesser = (targetNow.year + 1) * 10000;
-      final mangaEndDateGreater = _computeMangaEndDateGreater(targetNow);
-      final token = await AuthService.getRawToken() ?? '';
-      final response = await DiscoveryApi.getHomeDiscoveryResponse(
-        airingAtGreater: nowEpoch,
-        airingAtLesser: nowEpoch + airingWindowSeconds,
-        currentSeason: currentSeason.season.apiValue,
-        currentSeasonYear: currentSeason.year,
-        nextSeason: upcomingSeason.season.apiValue,
-        nextSeasonYear: upcomingSeason.year,
-        mangaStartDateGreater: mangaStartDateGreater,
-        mangaStartDateLesser: mangaStartDateLesser,
-        mangaEndDateGreater: mangaEndDateGreater,
-        viewerId: resolvedViewerId ?? 0,
-        isAdult: resolvedAllowAdult,
-        storiesMinCreatedAt: nowEpoch - storiesWindowSeconds,
-        airingMediaIds: sanitizedIds,
-        token: token,
-      );
-      await CacheStore.instance.writeProto(
-        CacheNamespace.discovery,
-        key,
-        response,
-        expectedEpoch: epoch,
-      );
-      return HomeDiscoveryData.fromProto(
-        response,
-        allowAdult: resolvedAllowAdult,
-      );
-    });
+    Future<({pb_api.GetHomeDiscoveryResponse proto, bool didFetchLive})>
+    runFlight({required bool forceLive}) {
+      return CacheStore.instance.singleflight('discovery:$key', () async {
+        final epoch = CacheStore.instance.clearEpoch;
+        final existingCached = await CacheStore.instance.readProto(
+          CacheNamespace.discovery,
+          key,
+          pb_api.GetHomeDiscoveryResponse.fromBuffer,
+        );
+        final effectiveIncludeLive =
+            forceLive ||
+            (includeLive &&
+                (existingCached == null || !existingCached.isFresh));
+        final sectionsToFetch = resolveSectionsToFetch(
+          layout: resolvedLayout,
+          nowEpoch: nowEpoch,
+          hasAiringIds: sanitizedIds.isNotEmpty,
+          hasViewerId: effectiveViewerId > 0,
+          cached: existingCached?.value,
+          includeLive: effectiveIncludeLive,
+        );
+        if (sectionsToFetch.isEmpty && existingCached != null) {
+          return (proto: existingCached.value, didFetchLive: false);
+        }
+
+        final catalogWasStale = _isCatalogStale(
+          existingCached?.value,
+          nowEpoch,
+        );
+        final recsWasStale = _isRecommendationsStale(
+          existingCached?.value,
+          nowEpoch,
+        );
+        final currentSeason = SeasonUtils.currentSeason(targetNow);
+        final upcomingSeason = SeasonUtils.nextSeason(targetNow);
+        final mangaStartDateGreater = (targetNow.year - 1) * 10000 + 1231;
+        final mangaStartDateLesser = (targetNow.year + 1) * 10000;
+        final mangaEndDateGreater = _computeMangaEndDateGreater(targetNow);
+        final token = await AuthService.getRawToken() ?? '';
+        final incoming = await DiscoveryApi.getHomeDiscoveryResponse(
+          airingAtGreater: nowEpoch,
+          airingAtLesser: nowEpoch + airingWindowSeconds,
+          currentSeason: currentSeason.season.apiValue,
+          currentSeasonYear: currentSeason.year,
+          nextSeason: upcomingSeason.season.apiValue,
+          nextSeasonYear: upcomingSeason.year,
+          mangaStartDateGreater: mangaStartDateGreater,
+          mangaStartDateLesser: mangaStartDateLesser,
+          mangaEndDateGreater: mangaEndDateGreater,
+          viewerId: effectiveViewerId,
+          isAdult: resolvedAllowAdult,
+          storiesMinCreatedAt: nowEpoch - storiesWindowSeconds,
+          airingMediaIds: sanitizedIds,
+          sections: sectionsToFetch,
+          token: token,
+        );
+        final merged = mergeHomeDiscoveryResponse(
+          existing: existingCached?.value,
+          incoming: incoming,
+          requestedSections: sectionsToFetch.toSet(),
+          nowEpoch: nowEpoch,
+          catalogWasStale: catalogWasStale,
+          recsWasStale: recsWasStale,
+        );
+        await CacheStore.instance.writeProto(
+          CacheNamespace.discovery,
+          key,
+          merged,
+          now: effectiveIncludeLive ? null : existingCached?.updatedAt,
+          expectedEpoch: epoch,
+        );
+        return (proto: merged, didFetchLive: effectiveIncludeLive);
+      });
+    }
+
+    var outcome = await runFlight(forceLive: forceRefresh);
+    final needsLiveFollowUp = forceRefresh && !outcome.didFetchLive;
+    final missingAfterJoin = resolveSectionsToFetch(
+      layout: resolvedLayout,
+      nowEpoch: nowEpoch,
+      hasAiringIds: sanitizedIds.isNotEmpty,
+      hasViewerId: effectiveViewerId > 0,
+      cached: outcome.proto,
+      includeLive: false,
+    );
+    if (needsLiveFollowUp || missingAfterJoin.isNotEmpty) {
+      outcome = await runFlight(forceLive: needsLiveFollowUp);
+    }
+
+    return HomeDiscoveryData.fromProto(
+      outcome.proto,
+      allowAdult: resolvedAllowAdult,
+    );
   }
 
   static Future<void> _patchCachedStories(
