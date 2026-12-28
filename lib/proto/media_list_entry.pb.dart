@@ -32,6 +32,7 @@ class MediaListEntry extends $pb.GeneratedMessage {
     $core.bool? hiddenFromStatusLists,
     $core.String? notes,
     $core.Iterable<$core.String>? customLists,
+    $core.int? updatedAt,
   }) {
     final result = MediaListEntry._();
     if (id != null) result.id = id;
@@ -47,6 +48,7 @@ class MediaListEntry extends $pb.GeneratedMessage {
       result.hiddenFromStatusLists = hiddenFromStatusLists;
     if (notes != null) result.notes = notes;
     if (customLists != null) result.customLists.addAll(customLists);
+    if (updatedAt != null) result.updatedAt = updatedAt;
     return result;
   }
 
@@ -78,6 +80,7 @@ class MediaListEntry extends $pb.GeneratedMessage {
     ..aOB(10, _omitFieldNames ? '' : 'hiddenFromStatusLists')
     ..aOS(11, _omitFieldNames ? '' : 'notes')
     ..pPS(12, _omitFieldNames ? '' : 'customLists')
+    ..aI(13, _omitFieldNames ? '' : 'updatedAt')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -207,6 +210,15 @@ class MediaListEntry extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(12)
   $pb.PbList<$core.String> get customLists => $_getList(11);
+
+  @$pb.TagNumber(13)
+  $core.int get updatedAt => $_getIZ(12);
+  @$pb.TagNumber(13)
+  set updatedAt($core.int value) => $_setSignedInt32(12, value);
+  @$pb.TagNumber(13)
+  $core.bool hasUpdatedAt() => $_has(12);
+  @$pb.TagNumber(13)
+  void clearUpdatedAt() => $_clearField(13);
 }
 
 const $core.bool _omitFieldNames =

@@ -33,6 +33,7 @@ func (e *MediaListEntry) ToProto() *pb.MediaListEntry {
 		HiddenFromStatusLists: e.HiddenFromStatusLists,
 		CustomLists:           customLists,
 		Notes:                 e.Notes,
+		UpdatedAt:             e.UpdatedAt,
 	}
 }
 
@@ -50,6 +51,7 @@ type MediaListEntry struct {
 	HiddenFromStatusLists bool             `json:"hiddenFromStatusLists"`
 	CustomLists           map[string]bool  `json:"customLists"`
 	Notes                 string           `json:"notes"`
+	UpdatedAt             int32            `json:"updatedAt"`
 }
 
 // SaveMediaListEntryDTO represents the DTO for saving a list entry
