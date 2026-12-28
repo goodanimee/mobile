@@ -19,6 +19,8 @@ class AuthService {
           .add(Duration(seconds: expiresInSeconds))
           .millisecondsSinceEpoch;
       await prefs.setInt(_keyExpiry, expiry);
+    } else {
+      await prefs.remove(_keyExpiry);
     }
   }
 

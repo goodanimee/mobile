@@ -50,10 +50,12 @@ class DeepLinkService {
 
     _linkSubscription = _appLinks.uriLinkStream.listen(
       (uri) {
-        if (_handledInitialUri != null &&
-            uri.toString() == _handledInitialUri) {
+        if (_handledInitialUri != null) {
+          final handled = _handledInitialUri;
           _handledInitialUri = null;
-          return;
+          if (uri.toString() == handled) {
+            return;
+          }
         }
         _handleIncomingUri(uri);
       },
@@ -109,9 +111,12 @@ class DeepLinkService {
       }
 
       final token = params['access_token'] ?? params['code'];
-      if (token != null) {
-        final expiresIn = params['expires_in'] != null
+      if (token != null && token.isNotEmpty) {
+        final rawExpiresIn = params['expires_in'] != null
             ? int.tryParse(params['expires_in']!)
+            : null;
+        final expiresIn = (rawExpiresIn != null && rawExpiresIn > 0)
+            ? rawExpiresIn
             : null;
 
         await AuthService.saveToken(token, expiresInSeconds: expiresIn);
