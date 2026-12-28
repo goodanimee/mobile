@@ -69,7 +69,9 @@ class _FilterDropdownState extends State<FilterDropdown>
         _controller.forward();
       } else {
         _controller.reverse().then((_) {
-          _hideOverlay();
+          if (mounted && !widget.isOpen) {
+            _hideOverlay();
+          }
         });
       }
     } else if (widget.isOpen && widget.menu != oldWidget.menu) {

@@ -69,10 +69,10 @@ FetchMediaSearchRequest buildSearchRequest({
   }
 
   if (scoreMin != null) {
-    req.minAverageScore = scoreMin.round();
+    req.minAverageScore = (scoreMin * 10).round();
   }
   if (scoreMax != null) {
-    req.maxAverageScore = scoreMax.round();
+    req.maxAverageScore = (scoreMax * 10).round();
   }
 
   if (season != null) {

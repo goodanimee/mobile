@@ -151,6 +151,7 @@ class SearchFilterState {
   /// Switches [searchType] and clears type-specific filters.
   void switchSearchType(String nextType) {
     searchType = nextType;
+    season = null;
     countMin = null;
     countMax = null;
     durationMin = null;
