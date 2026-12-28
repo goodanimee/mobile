@@ -32,6 +32,11 @@ add_library(backend SHARED "${CMAKE_CURRENT_BINARY_DIR}/dummy.cpp")
 set(CGO_FLAGS "--target=${CMAKE_C_COMPILER_TARGET} --sysroot=${CMAKE_SYSROOT} ${CMAKE_C_FLAGS}")
 set(CGO_LDFLAGS "--target=${CMAKE_C_COMPILER_TARGET} --sysroot=${CMAKE_SYSROOT} ${CMAKE_SHARED_LINKER_FLAGS}")
 
+set(GO_LDFLAGS "")
+if(NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
+  set(GO_LDFLAGS "-ldflags=-s -w")
+endif()
+
 add_custom_command(
     TARGET backend POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E env
@@ -41,6 +46,6 @@ add_custom_command(
             "CC=${CMAKE_C_COMPILER}"
             "CGO_CFLAGS=${CGO_FLAGS}"
             "CGO_LDFLAGS=${CGO_LDFLAGS}"
-            go build -buildmode=c-shared -buildvcs=false -o $<TARGET_FILE:backend> .
+            go build -buildmode=c-shared -buildvcs=false -trimpath ${GO_LDFLAGS} -o $<TARGET_FILE:backend> .
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/../../backend
 )

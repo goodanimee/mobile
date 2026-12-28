@@ -30,6 +30,9 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
@@ -138,7 +141,7 @@ object NotificationBridge {
             .build()
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
             UNIQUE_WORK_NAME,
-            ExistingPeriodicWorkPolicy.UPDATE,
+            ExistingPeriodicWorkPolicy.KEEP,
             request,
         )
     }
@@ -169,8 +172,20 @@ object NotificationBridge {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
+        val bitmaps = coroutineScope {
+            capped.map { item ->
+                async {
+                    fetchBitmap(
+                        context,
+                        item["imageUrl"] as? String,
+                        (item["isCircularImage"] as? Boolean) == true,
+                    )
+                }
+            }.awaitAll()
+        }
+
         val summaryLines = mutableListOf<String>()
-        for (item in capped) {
+        for ((index, item) in capped.withIndex()) {
             val title = (item["title"] as? String).orEmpty().ifBlank { "Notification" }
             val body = (item["body"] as? String).orEmpty()
             val rawId = item["id"]
@@ -181,11 +196,7 @@ object NotificationBridge {
                 else -> (title + body).hashCode()
             }
             val isCircular = (item["isCircularImage"] as? Boolean) == true
-            val bitmap = fetchBitmap(
-                context,
-                item["imageUrl"] as? String,
-                isCircular,
-            )
+            val bitmap = bitmaps[index]
             val createdAtMs = (item["createdAtMs"] as? Number)?.toLong() ?: 0L
             val builder = NotificationCompat.Builder(context, NOTIFICATION_CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_notification)

@@ -40,6 +40,13 @@ object NativeDiagnosticsLog {
     private val sensitiveSuffixes = listOf("_token", "_secret", "_password", "_key")
     private val lock = Any()
     private val cappedSegments = LinkedHashSet<String>()
+    private val utcZone = TimeZone.getTimeZone("UTC")
+    private val segmentFormat = SimpleDateFormat("yyyyMMdd_HH", Locale.US).apply {
+        timeZone = utcZone
+    }
+    private val isoFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply {
+        timeZone = utcZone
+    }
 
     fun log(
         context: Context,
@@ -52,13 +59,6 @@ object NativeDiagnosticsLog {
         try {
             synchronized(lock) {
                 val now = Date()
-                val utcZone = TimeZone.getTimeZone("UTC")
-                val segmentFormat = SimpleDateFormat("yyyyMMdd_HH", Locale.US).apply {
-                    timeZone = utcZone
-                }
-                val isoFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply {
-                    timeZone = utcZone
-                }
 
                 val appContext = context.applicationContext
                 val parentDir = appContext.filesDir.parentFile ?: appContext.filesDir
