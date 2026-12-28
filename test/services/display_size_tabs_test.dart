@@ -420,12 +420,18 @@ void main() {
               child: SingleChildScrollView(
                 child: Column(
                   children: [
-                    SearchResultsList(
-                      mediaResults: [media],
-                      isSearching: false,
-                      isSearchingMore: false,
-                      searchError: null,
-                      onRetry: () {},
+                    CustomScrollView(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      slivers: [
+                        SearchResultsList(
+                          mediaResults: [media],
+                          isSearching: false,
+                          isSearchingMore: false,
+                          searchError: null,
+                          onRetry: () {},
+                        ),
+                      ],
                     ),
                     YearGroupedList<MediaMin>(
                       items: [media],

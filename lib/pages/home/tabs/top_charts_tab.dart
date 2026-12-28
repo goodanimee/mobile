@@ -204,22 +204,30 @@ class _TopChartsTabState extends State<TopChartsTab>
               hasMore: _controller.hasNextPage && !_controller.isLoading,
               isLoading: _controller.isLoadingMore,
               onLoadMore: _loadNextPage,
-              child: SingleChildScrollView(
+              child: CustomScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(
-                  kPageHorizontalPadding,
-                  12,
-                  kPageHorizontalPadding,
-                  120,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _buildFiltersSection(context),
-                    const SizedBox(height: 10),
-                    _buildChartResults(context),
-                  ],
-                ),
+                slivers: [
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(
+                      kPageHorizontalPadding,
+                      12,
+                      kPageHorizontalPadding,
+                      10,
+                    ),
+                    sliver: SliverToBoxAdapter(
+                      child: _buildFiltersSection(context),
+                    ),
+                  ),
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(
+                      kPageHorizontalPadding,
+                      0,
+                      kPageHorizontalPadding,
+                      120,
+                    ),
+                    sliver: _buildChartResults(context),
+                  ),
+                ],
               ),
             ),
           ),
@@ -458,39 +466,45 @@ class _TopChartsTabState extends State<TopChartsTab>
     final entries = _controller.items;
 
     if (_controller.isLoading && entries.isEmpty) {
-      return Skeleton.list(padding: EdgeInsets.zero);
+      return SliverToBoxAdapter(child: Skeleton.list(padding: EdgeInsets.zero));
     }
 
     if (_controller.error != null && entries.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 40),
-          child: AppErrorView(
-            message: _controller.error!,
-            onRetry: () => unawaited(_loadFirstPage(forceRefresh: true)),
+      return SliverToBoxAdapter(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 40),
+            child: AppErrorView(
+              message: _controller.error!,
+              onRetry: () => unawaited(_loadFirstPage(forceRefresh: true)),
+            ),
           ),
         ),
       );
     }
 
     if (entries.isEmpty) {
-      return AppEmptyState(
-        message: 'No chart entries found',
-        padding: const EdgeInsets.symmetric(vertical: 40),
-        fontSize: fontBody(context),
+      return SliverToBoxAdapter(
+        child: AppEmptyState(
+          message: 'No chart entries found',
+          padding: const EdgeInsets.symmetric(vertical: 40),
+          fontSize: fontBody(context),
+        ),
       );
     }
 
-    return Column(
-      children: [
-        for (var i = 0; i < entries.length; i++)
-          _buildChartCard(context, entries[i], i),
-        if (_controller.isLoadingMore)
-          const Padding(
+    final itemCount = entries.length + (_controller.isLoadingMore ? 1 : 0);
+    return SliverList.builder(
+      itemCount: itemCount,
+      itemBuilder: (context, index) {
+        if (index >= entries.length) {
+          return const Padding(
             padding: EdgeInsets.symmetric(vertical: 16),
             child: AppLoadingIndicator(topPadding: 0),
-          ),
-      ],
+          );
+        }
+        return _buildChartCard(context, entries[index], index);
+      },
     );
   }
 

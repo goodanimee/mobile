@@ -57,52 +57,61 @@ class SearchResultsShell<T> extends StatelessWidget {
     onSelectEntityUrl(url);
   }
 
-  /// Builds the search results shell.
+  /// Builds the search results shell as a sliver.
   @override
   Widget build(BuildContext context) {
     if (isSearching) {
-      return Skeleton.list(
-        padding: const EdgeInsets.symmetric(horizontal: kPageHorizontalPadding),
+      return SliverToBoxAdapter(
+        child: Skeleton.list(
+          padding: const EdgeInsets.symmetric(
+            horizontal: kPageHorizontalPadding,
+          ),
+        ),
       );
     }
     if (searchError != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 40.0),
-          child: AppErrorView(message: searchError!, onRetry: onRetry),
+      return SliverToBoxAdapter(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 40.0),
+            child: AppErrorView(message: searchError!, onRetry: onRetry),
+          ),
         ),
       );
     }
     if (items.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 40.0),
-          child: Text(
-            'No results found',
-            style: TextStyle(color: textMuted, fontSize: fontBody(context)),
+      return SliverToBoxAdapter(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 40.0),
+            child: Text(
+              'No results found',
+              style: TextStyle(color: textMuted, fontSize: fontBody(context)),
+            ),
           ),
         ),
       );
     }
 
-    return Padding(
+    final itemCount = items.length + (isSearchingMore ? 1 : 0);
+    return SliverPadding(
       padding: const EdgeInsets.symmetric(horizontal: kPageHorizontalPadding),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (final item in items)
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                vertical: kHorizontalCardVerticalGap,
-              ),
-              child: itemBuilder(context, item),
-            ),
-          if (isSearchingMore)
-            const Padding(
+      sliver: SliverList.builder(
+        itemCount: itemCount,
+        itemBuilder: (context, index) {
+          if (index >= items.length) {
+            return const Padding(
               padding: EdgeInsets.symmetric(vertical: 16.0),
               child: AppLoadingIndicator(),
+            );
+          }
+          return Padding(
+            padding: const EdgeInsets.symmetric(
+              vertical: kHorizontalCardVerticalGap,
             ),
-        ],
+            child: itemBuilder(context, items[index]),
+          );
+        },
       ),
     );
   }

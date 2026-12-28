@@ -235,8 +235,7 @@ void main() {
         expect(find.text('Initial Show 1'), findsOneWidget);
 
         final pageScrollView = find.byWidgetPredicate(
-          (w) =>
-              w is SingleChildScrollView && w.scrollDirection == Axis.vertical,
+          (w) => w is CustomScrollView && w.scrollDirection == Axis.vertical,
         );
         await tester.drag(pageScrollView, const Offset(0, -3000));
         await tester.pump();
