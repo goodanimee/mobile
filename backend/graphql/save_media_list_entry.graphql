@@ -36,6 +36,7 @@ mutation SaveMediaListEntry(
     hiddenFromStatusLists
     customLists
     notes
+    updatedAt
     startedAt {
       day
       month

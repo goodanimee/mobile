@@ -57,6 +57,7 @@ query MediaDetails($mediaId: Int) {
       hiddenFromStatusLists
       customLists
       notes
+      updatedAt
       startedAt {
         ...FuzzyDateFields
       }

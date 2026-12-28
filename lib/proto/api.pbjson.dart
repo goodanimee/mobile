@@ -2121,6 +2121,7 @@ const GetHomeDiscoveryRequest$json = {
       '10': 'mangaEndDateGreater'
     },
     {'1': 'viewer_id', '3': 14, '4': 1, '5': 5, '10': 'viewerId'},
+    {'1': 'sections', '3': 15, '4': 3, '5': 9, '10': 'sections'},
   ],
   '9': [
     {'1': 2, '2': 3},
@@ -2139,7 +2140,8 @@ final $typed_data.Uint8List getHomeDiscoveryRequestDescriptor = $convert.base64D
     'NvblllYXISNwoYbWFuZ2Ffc3RhcnRfZGF0ZV9ncmVhdGVyGAsgASgFUhVtYW5nYVN0YXJ0RGF0'
     'ZUdyZWF0ZXISNQoXbWFuZ2Ffc3RhcnRfZGF0ZV9sZXNzZXIYDCABKAVSFG1hbmdhU3RhcnREYX'
     'RlTGVzc2VyEjMKFm1hbmdhX2VuZF9kYXRlX2dyZWF0ZXIYDSABKAVSE21hbmdhRW5kRGF0ZUdy'
-    'ZWF0ZXISGwoJdmlld2VyX2lkGA4gASgFUgh2aWV3ZXJJZEoECAIQAw==');
+    'ZWF0ZXISGwoJdmlld2VyX2lkGA4gASgFUgh2aWV3ZXJJZBIaCghzZWN0aW9ucxgPIAMoCVIIc2'
+    'VjdGlvbnNKBAgCEAM=');
 
 @$core.Deprecated('Use getHomeDiscoveryResponseDescriptor instead')
 const GetHomeDiscoveryResponse$json = {
@@ -2298,6 +2300,21 @@ const GetHomeDiscoveryResponse$json = {
       '6': '.goodanime.MediaMin',
       '10': 'recommendedManga'
     },
+    {
+      '1': 'catalog_updated_at',
+      '3': 22,
+      '4': 1,
+      '5': 5,
+      '10': 'catalogUpdatedAt'
+    },
+    {
+      '1': 'recommendations_updated_at',
+      '3': 23,
+      '4': 1,
+      '5': 5,
+      '10': 'recommendationsUpdatedAt'
+    },
+    {'1': 'fetched_sections', '3': 24, '4': 3, '5': 9, '10': 'fetchedSections'},
   ],
 };
 
@@ -2328,7 +2345,9 @@ final $typed_data.Uint8List getHomeDiscoveryResponseDescriptor = $convert.base64
     'KAhSIHJlY2VudGx5RmluaXNoZWRNYW5nYUhhc05leHRQYWdlEkAKEXJlY29tbWVuZGVkX2FuaW'
     '1lGBQgAygLMhMuZ29vZGFuaW1lLk1lZGlhTWluUhByZWNvbW1lbmRlZEFuaW1lEkAKEXJlY29t'
     'bWVuZGVkX21hbmdhGBUgAygLMhMuZ29vZGFuaW1lLk1lZGlhTWluUhByZWNvbW1lbmRlZE1hbm'
-    'dh');
+    'dhEiwKEmNhdGFsb2dfdXBkYXRlZF9hdBgWIAEoBVIQY2F0YWxvZ1VwZGF0ZWRBdBI8ChpyZWNv'
+    'bW1lbmRhdGlvbnNfdXBkYXRlZF9hdBgXIAEoBVIYcmVjb21tZW5kYXRpb25zVXBkYXRlZEF0Ei'
+    'kKEGZldGNoZWRfc2VjdGlvbnMYGCADKAlSD2ZldGNoZWRTZWN0aW9ucw==');
 
 @$core.Deprecated('Use getDiscoverySectionPageRequestDescriptor instead')
 const GetDiscoverySectionPageRequest$json = {

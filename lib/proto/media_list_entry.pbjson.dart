@@ -60,6 +60,7 @@ const MediaListEntry$json = {
     },
     {'1': 'notes', '3': 11, '4': 1, '5': 9, '10': 'notes'},
     {'1': 'custom_lists', '3': 12, '4': 3, '5': 9, '10': 'customLists'},
+    {'1': 'updated_at', '3': 13, '4': 1, '5': 5, '10': 'updatedAt'},
   ],
   '8': [
     {'1': '_status'},
@@ -76,4 +77,4 @@ final $typed_data.Uint8List mediaListEntryDescriptor = $convert.base64Decode(
     'Byb2dyZXNzX3ZvbHVtZXMYCCABKAVSD3Byb2dyZXNzVm9sdW1lcxIYCgdwcml2YXRlGAkgASgI'
     'Ugdwcml2YXRlEjcKGGhpZGRlbl9mcm9tX3N0YXR1c19saXN0cxgKIAEoCFIVaGlkZGVuRnJvbV'
     'N0YXR1c0xpc3RzEhQKBW5vdGVzGAsgASgJUgVub3RlcxIhCgxjdXN0b21fbGlzdHMYDCADKAlS'
-    'C2N1c3RvbUxpc3RzQgkKB19zdGF0dXM=');
+    'C2N1c3RvbUxpc3RzEh0KCnVwZGF0ZWRfYXQYDSABKAVSCXVwZGF0ZWRBdEIJCgdfc3RhdHVz');

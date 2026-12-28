@@ -179,6 +179,7 @@ class _MediaPageState extends State<MediaPage> {
           media.mediaListEntry?.hiddenFromStatusLists ?? false,
       customLists: media.mediaListEntry?.customLists ?? const [],
       notes: media.mediaListEntry?.notes ?? '',
+      updatedAt: media.mediaListEntry?.updatedAt ?? 0,
       media: media,
     );
     final result = await showMediaOptions(context, typedEntry);

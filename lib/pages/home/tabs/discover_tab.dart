@@ -184,9 +184,30 @@ class _DiscoverTabState extends State<DiscoverTab> {
   }
 
   void _onDiscoverLayoutChanged() {
-    if (mounted) {
-      setState(() {});
+    if (!mounted) return;
+    setState(() {});
+    if (widget.fetchDiscovery == null) {
+      unawaited(_fillMissingSections());
     }
+  }
+
+  Future<void> _fillMissingSections() async {
+    final generation = _loadGeneration;
+    try {
+      final layout = AppSettingsService.discoverLayout.value;
+      final eligibleIds = await _resolveEligibleUserAnimeIdsForFetch();
+      if (!mounted || generation != _loadGeneration) return;
+      final updated = await DiscoveryService.getHomeDiscovery(
+        now: _nowDateTime,
+        airingMediaIds: eligibleIds.toList(),
+        layout: layout,
+        includeLive: false,
+      );
+      if (!mounted || generation != _loadGeneration) return;
+      setState(() {
+        _data = updated;
+      });
+    } catch (_) {}
   }
 
   void _onAdultDiscoverChanged() {
@@ -348,19 +369,29 @@ class _DiscoverTabState extends State<DiscoverTab> {
 
     try {
       final Future<HomeDiscoveryData> discoveryFuture;
+      final extraRefreshFutures = <Future<void>>[];
       if (widget.fetchDiscovery != null) {
         discoveryFuture = widget.fetchDiscovery!();
       } else {
+        final layout = AppSettingsService.discoverLayout.value;
         if (forceRefresh && widget.currentEntriesOverride == null) {
-          await Future.wait<void>([
-            MediaListController.anime
-                .fetchLists(forceRefresh: true)
-                .catchError((_) {}),
+          extraRefreshFutures.add(
             MediaListController.manga
                 .fetchLists(forceRefresh: true)
                 .catchError((_) {}),
-          ]);
-          if (!mounted || generation != _loadGeneration) return;
+          );
+          if (layout.enabled.contains(DiscoverSectionKey.upNext)) {
+            await MediaListController.anime
+                .fetchLists(forceRefresh: true)
+                .catchError((_) {});
+            if (!mounted || generation != _loadGeneration) return;
+          } else {
+            extraRefreshFutures.add(
+              MediaListController.anime
+                  .fetchLists(forceRefresh: true)
+                  .catchError((_) {}),
+            );
+          }
         }
         final eligibleIds = await _resolveEligibleUserAnimeIdsForFetch();
         if (!mounted || generation != _loadGeneration) return;
@@ -368,12 +399,15 @@ class _DiscoverTabState extends State<DiscoverTab> {
           now: _nowDateTime,
           airingMediaIds: eligibleIds.toList(),
           forceRefresh: forceRefresh || _data != null,
+          layout: layout,
         );
       }
 
       final results = await Future.wait<Object>([
         discoveryFuture,
         _loadSeenStories(),
+        if (extraRefreshFutures.isNotEmpty)
+          Future.wait<void>(extraRefreshFutures),
       ]);
 
       if (!mounted || generation != _loadGeneration) return;

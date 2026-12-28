@@ -42,6 +42,7 @@ query MediaList($userId: Int, $type: MediaType, $sort: [MediaListSort]) {
         hiddenFromStatusLists
         customLists
         notes
+        updatedAt
         startedAt {
           day
           month

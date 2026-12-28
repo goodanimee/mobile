@@ -158,6 +158,8 @@ class _CurrentActivitySectionState extends State<CurrentActivitySection> {
 
     final merged = byMediaId.values.toList()
       ..sort((a, b) {
+        final updatedCmp = b.updatedAt.compareTo(a.updatedAt);
+        if (updatedCmp != 0) return updatedCmp;
         final aIsRepeating = a.status == MediaListStatus.repeating;
         final bIsRepeating = b.status == MediaListStatus.repeating;
         if (aIsRepeating != bIsRepeating) {
@@ -196,7 +198,7 @@ class _CurrentActivitySectionState extends State<CurrentActivitySection> {
         await widget.onIncrementOverride!(entry);
       } else {
         final updated = entry.incrementProgress();
-        await MediaListService.saveEntry(
+        final saved = await MediaListService.saveEntry(
           mediaId: mediaId,
           progress: updated.progress,
           status: updated.status,
@@ -205,9 +207,15 @@ class _CurrentActivitySectionState extends State<CurrentActivitySection> {
           progressVolumes: updated.progressVolumes,
           repeat: updated.repeat,
         );
+        final reconciled = updated.copyWith(
+          id: saved.id > 0 ? saved.id : updated.id,
+          updatedAt: saved.updatedAt > 0
+              ? saved.updatedAt
+              : DateTime.now().millisecondsSinceEpoch ~/ 1000,
+        );
         await MediaListController.forType(
           entry.media.type,
-        ).updateEntry(mediaId, MediaOptionsResult(entry: updated));
+        ).updateEntry(mediaId, MediaOptionsResult(entry: reconciled));
       }
     } catch (e) {
       if (mounted) {
