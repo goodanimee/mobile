@@ -104,7 +104,7 @@ class CustomListPanel extends StatelessWidget {
               decoration: BoxDecoration(
                 color: isSelected
                     ? borderColor.withValues(alpha: 0.15)
-                    : Colors.transparent,
+                    : transparentColor,
                 borderRadius: BorderRadius.circular(8),
                 border: isSelected
                     ? Border.all(color: borderColor.withValues(alpha: 0.35))
@@ -130,7 +130,7 @@ class CustomListPanel extends StatelessWidget {
                         child: Text(
                           listName,
                           style: TextStyle(
-                            fontSize: 15,
+                            fontSize: fontMedium(context),
                             fontWeight: isSelected
                                 ? FontWeight.w600
                                 : FontWeight.w500,
@@ -149,7 +149,7 @@ class CustomListPanel extends StatelessWidget {
                             child: Icon(
                               LucideIcons.trash2,
                               size: 16,
-                              color: Colors.redAccent.withValues(alpha: 0.8),
+                              color: dangerColor.withValues(alpha: 0.8),
                             ),
                           ),
                         ),

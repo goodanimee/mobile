@@ -24,7 +24,7 @@ enum CacheNamespace {
   mediaDetails(Duration(minutes: 30), 100),
 
   /// User anime or manga list collection.
-  mediaList(Duration(minutes: 30), 20),
+  mediaList(Duration(minutes: 5), 20),
 
   /// Home discovery aggregate feed.
   discovery(Duration(minutes: 30), 30),

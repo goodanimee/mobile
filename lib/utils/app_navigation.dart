@@ -14,6 +14,7 @@ import '../pages/profile/user_media_list_page.dart';
 import '../pages/settings/page.dart';
 import '../pages/staff/page.dart';
 import '../pages/studio/page.dart';
+import '../services/diagnostics/diagnostics.dart';
 import '../services/floating_notification_service.dart';
 import '../services/media_list_controller.dart';
 import '../theme/theme.dart';
@@ -52,8 +53,15 @@ class AppNavigation {
   @visibleForTesting
   static DateTime Function() clock = DateTime.now;
 
-  static Route<T> _buildPageRoute<T>(Widget page) {
+  static Route<T> _buildPageRoute<T>(
+    Widget page, {
+    String? routeName,
+    Map<String, dynamic>? routeParams,
+  }) {
     return PageRouteBuilder<T>(
+      settings: routeName != null
+          ? RouteSettings(name: routeName, arguments: routeParams)
+          : null,
       pageBuilder: (context, animation, secondaryAnimation) => page,
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
         return FadeTransition(
@@ -157,6 +165,13 @@ class AppNavigation {
     final navContext = context ?? navigatorKey.currentContext;
     if (navContext == null) return;
 
+    final ref = target.id != null
+        ? ':${target.id}'
+        : (target.username != null && target.username!.isNotEmpty
+              ? ':${target.username}'
+              : '');
+    DiagnosticsContext.recordBreadcrumb('link:${target.type.name}$ref');
+
     switch (target.type) {
       case AnilistEntityType.anime:
       case AnilistEntityType.manga:
@@ -217,7 +232,11 @@ class AppNavigation {
   }) async {
     final result = await Navigator.push<dynamic>(
       context,
-      _buildPageRoute(MediaPage(mediaId: mediaId)),
+      _buildPageRoute(
+        MediaPage(mediaId: mediaId),
+        routeName: '/media',
+        routeParams: {'mediaId': mediaId},
+      ),
     );
 
     if (result == true ||
@@ -231,7 +250,11 @@ class AppNavigation {
   static Future<void> toStudio(BuildContext context, int studioId) async {
     await Navigator.push<dynamic>(
       context,
-      _buildPageRoute(StudioPage(studioId: studioId)),
+      _buildPageRoute(
+        StudioPage(studioId: studioId),
+        routeName: '/studio',
+        routeParams: {'studioId': studioId},
+      ),
     );
   }
 
@@ -239,7 +262,11 @@ class AppNavigation {
   static Future<void> toStaff(BuildContext context, StaffMin staff) async {
     await Navigator.push<dynamic>(
       context,
-      _buildPageRoute(StaffPage(staff: staff)),
+      _buildPageRoute(
+        StaffPage(staff: staff),
+        routeName: '/staff',
+        routeParams: {'staffId': staff.id},
+      ),
     );
   }
 
@@ -253,7 +280,11 @@ class AppNavigation {
     if (id == null) return;
     await Navigator.push<void>(
       context,
-      _buildPageRoute(CharacterPage(characterId: id, character: character)),
+      _buildPageRoute(
+        CharacterPage(characterId: id, character: character),
+        routeName: '/character',
+        routeParams: {'characterId': id},
+      ),
     );
   }
 
@@ -264,10 +295,16 @@ class AppNavigation {
     String? username,
     VoidCallback? onSignOut,
   }) async {
+    final params = <String, dynamic>{
+      'userId': ?userId,
+      if (username != null && username.isNotEmpty) 'username': username,
+    };
     await Navigator.push<void>(
       context,
       _buildPageRoute(
         ProfilePage(userId: userId, username: username, onSignOut: onSignOut),
+        routeName: '/profile',
+        routeParams: params.isEmpty ? null : params,
       ),
     );
   }
@@ -279,7 +316,7 @@ class AppNavigation {
     try {
       await Navigator.push<void>(
         context,
-        _buildPageRoute(const NotificationsPage()),
+        _buildPageRoute(const NotificationsPage(), routeName: '/notifications'),
       );
     } finally {
       isNotificationsPageOpen = false;
@@ -293,7 +330,10 @@ class AppNavigation {
   }) async {
     await Navigator.push<void>(
       context,
-      _buildPageRoute(SettingsPage(onSignOut: onSignOut)),
+      _buildPageRoute(
+        SettingsPage(onSignOut: onSignOut),
+        routeName: '/settings',
+      ),
     );
   }
 
@@ -312,6 +352,12 @@ class AppNavigation {
           username: username,
           mediaType: mediaType,
         ),
+        routeName: '/profile/list',
+        routeParams: {
+          'userId': userId,
+          'username': username,
+          'mediaType': mediaType,
+        },
       ),
     );
   }
@@ -323,6 +369,7 @@ class AppNavigation {
     UserActivity? initialActivity,
     VoidCallback? onDeleted,
   }) async {
+    final resolvedId = activityId ?? initialActivity?.id;
     return Navigator.push<UserActivity>(
       context,
       _buildPageRoute(
@@ -331,6 +378,8 @@ class AppNavigation {
           initialActivity: initialActivity,
           onDeleted: onDeleted,
         ),
+        routeName: '/activity',
+        routeParams: resolvedId != null ? {'activityId': resolvedId} : null,
       ),
     );
   }
@@ -352,6 +401,12 @@ class AppNavigation {
           recipientName: recipientName,
           initialActivity: initialActivity,
         ),
+        routeName: '/activity/compose',
+        routeParams: {
+          'mode': mode.name,
+          'recipientId': ?recipientId,
+          if (initialActivity != null) 'activityId': initialActivity.id,
+        },
       ),
     );
   }
@@ -363,6 +418,10 @@ class AppNavigation {
     int? userId,
     String? username,
   }) async {
+    final params = <String, dynamic>{
+      'userId': ?userId,
+      if (username != null && username.isNotEmpty) 'username': username,
+    };
     return Navigator.push<String>(
       context,
       _buildPageRoute<String>(
@@ -372,6 +431,8 @@ class AppNavigation {
           userId: userId,
           username: username,
         ),
+        routeName: '/profile/bio',
+        routeParams: params.isEmpty ? null : params,
       ),
     );
   }

@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../services/app_settings_service.dart';
+import '../../services/diagnostics/diagnostics.dart';
 import '../../services/floating_notification_service.dart';
 import '../../services/system_settings_platform.dart';
 import '../../services/update_service.dart';
@@ -18,6 +19,7 @@ import '../../utils/app_navigation.dart';
 import '../../utils/semver.dart';
 import 'utils/settings_options.dart';
 import 'widgets/discover_layout_sheet.dart';
+import 'widgets/export_logs_sheet.dart';
 import 'widgets/notification_preferences_sheet.dart';
 import 'widgets/settings_ui_widgets.dart';
 
@@ -152,6 +154,7 @@ class _SettingsPageState extends State<SettingsPage>
 
   Future<void> _handleRefreshSettings() async {
     if (_isRefreshingSettings) return;
+    DiagnosticsContext.recordAction('refresh_settings');
     setState(() => _isRefreshingSettings = true);
     if (_syncSnapshot.hasChanges) {
       final synced = await _syncSnapshot.syncIfChanged();
@@ -174,6 +177,7 @@ class _SettingsPageState extends State<SettingsPage>
 
   Future<void> _handleCheckForUpdates() async {
     if (_isCheckingUpdates) return;
+    DiagnosticsContext.recordAction('check_updates');
     setState(() => _isCheckingUpdates = true);
     final result = await UpdateService.checkForUpdateManually();
     if (!mounted) return;
@@ -204,6 +208,7 @@ class _SettingsPageState extends State<SettingsPage>
       confirmColor: borderColor,
     );
     if (!confirmed || !mounted) return;
+    DiagnosticsContext.recordAction('clear_cache');
     setState(() => _isClearingCache = true);
     await AppSettingsService.clearAppCache();
     if (!mounted) return;
@@ -222,6 +227,7 @@ class _SettingsPageState extends State<SettingsPage>
       confirmLabel: 'Sign Out',
     );
     if (!confirmed || !mounted) return;
+    DiagnosticsContext.recordAction('sign_out');
     _didSignOut = true;
     Navigator.of(context).pop();
     widget.onSignOut();
@@ -575,6 +581,13 @@ class _SettingsPageState extends State<SettingsPage>
                             onTap: () => unawaited(
                               SystemSettingsPlatform.openDefaultLinksSettings(),
                             ),
+                          ),
+                          const SizedBox(height: 12),
+                          SettingsActionCard(
+                            title: 'Export Logs',
+                            subtitle: 'Save recent diagnostics to Downloads',
+                            onTap: () =>
+                                unawaited(ExportLogsSheet.show(context)),
                           ),
                           const SizedBox(height: 12),
                           SettingsActionCard(

@@ -348,6 +348,7 @@ class _ActivityPageState extends State<ActivityPage> {
                 activityId: act.id,
                 initialReplyCount: act.replyCount,
                 onReplyCountChanged: (newCount) {
+                  if (!mounted) return;
                   setState(() {
                     _activity = _activity?.copyWith(replyCount: newCount);
                   });

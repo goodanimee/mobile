@@ -1,6 +1,28 @@
 import '../proto/user.pb.dart' as pb_user;
 import 'cache/cache.dart';
 
+final Map<String, int> _usernameAliases = <String, int>{};
+
+/// Clears in-memory username-to-user-ID aliases.
+void clearUsernameAliases() {
+  _usernameAliases.clear();
+}
+
+/// Registers a lowercase [username] to [userId] alias in memory.
+void registerUsernameAlias(String? username, int? userId) {
+  final trimmed = username?.trim().toLowerCase() ?? '';
+  if (trimmed.isEmpty || userId == null || userId <= 0) return;
+  CacheStore.instance.registerClearHook(clearUsernameAliases);
+  _usernameAliases[trimmed] = userId;
+}
+
+/// Returns the cached user ID for [username], if previously observed.
+int? resolveUserIdForUsername(String? username) {
+  final trimmed = username?.trim().toLowerCase() ?? '';
+  if (trimmed.isEmpty) return null;
+  return _usernameAliases[trimmed];
+}
+
 /// Builds the canonical cache key for a user profile entry.
 String profileCacheKey({int? userId, String? username}) {
   if (userId != null && userId > 0) {

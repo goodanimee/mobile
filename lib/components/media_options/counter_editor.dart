@@ -159,105 +159,109 @@ class _CounterEditorState extends State<CounterEditor> {
                           });
                         },
                   behavior: HitTestBehavior.opaque,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _isEditing
-                          ? SizedBox(
-                              width: 48,
-                              child: TextField(
-                                controller: _controller,
-                                focusNode: _focusNode,
-                                keyboardType: TextInputType.number,
-                                textAlign: TextAlign.center,
-                                autofocus: true,
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: valueFontSize,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                                decoration: const InputDecoration(
-                                  border: InputBorder.none,
-                                  isDense: true,
-                                  contentPadding: EdgeInsets.symmetric(
-                                    vertical: 4,
-                                  ),
-                                ),
-                                onSubmitted: _submitValue,
-                                onTapOutside: (_) => _focusNode.unfocus(),
-                              ),
-                            )
-                          : ClipRect(
-                              child: AnimatedSwitcher(
-                                duration: kAnimStandard,
-                                transitionBuilder:
-                                    (
-                                      Widget child,
-                                      Animation<double> animation,
-                                    ) {
-                                      final isIncoming =
-                                          child.key ==
-                                          ValueKey<int>(widget.value);
-                                      final bool isIncreasing =
-                                          widget.value >= _lastValue;
-
-                                      final Offset beginOffset;
-                                      const Offset endOffset = Offset.zero;
-
-                                      if (isIncreasing) {
-                                        beginOffset = isIncoming
-                                            ? const Offset(1.5, 0.0)
-                                            : const Offset(-1.5, 0.0);
-                                      } else {
-                                        beginOffset = isIncoming
-                                            ? const Offset(-1.5, 0.0)
-                                            : const Offset(1.5, 0.0);
-                                      }
-
-                                      final slideAnimation =
-                                          Tween<Offset>(
-                                            begin: beginOffset,
-                                            end: endOffset,
-                                          ).animate(
-                                            CurvedAnimation(
-                                              parent: animation,
-                                              curve: kCurveSymmetric,
-                                            ),
-                                          );
-
-                                      return FadeTransition(
-                                        opacity: animation,
-                                        child: SlideTransition(
-                                          position: slideAnimation,
-                                          child: child,
-                                        ),
-                                      );
-                                    },
-                                child: Text(
-                                  '${widget.value}',
-                                  key: ValueKey<int>(widget.value),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _isEditing
+                            ? SizedBox(
+                                width: 48,
+                                child: TextField(
+                                  controller: _controller,
+                                  focusNode: _focusNode,
+                                  keyboardType: TextInputType.number,
+                                  textAlign: TextAlign.center,
+                                  autofocus: true,
                                   style: TextStyle(
-                                    color: Colors.white,
+                                    color: textPrimary,
                                     fontSize: valueFontSize,
                                     fontWeight: FontWeight.bold,
                                   ),
+                                  decoration: const InputDecoration(
+                                    border: InputBorder.none,
+                                    isDense: true,
+                                    contentPadding: EdgeInsets.symmetric(
+                                      vertical: 4,
+                                    ),
+                                  ),
+                                  onSubmitted: _submitValue,
+                                  onTapOutside: (_) => _focusNode.unfocus(),
+                                ),
+                              )
+                            : ClipRect(
+                                child: AnimatedSwitcher(
+                                  duration: kAnimStandard,
+                                  transitionBuilder:
+                                      (
+                                        Widget child,
+                                        Animation<double> animation,
+                                      ) {
+                                        final isIncoming =
+                                            child.key ==
+                                            ValueKey<int>(widget.value);
+                                        final bool isIncreasing =
+                                            widget.value >= _lastValue;
+
+                                        final Offset beginOffset;
+                                        const Offset endOffset = Offset.zero;
+
+                                        if (isIncreasing) {
+                                          beginOffset = isIncoming
+                                              ? const Offset(1.5, 0.0)
+                                              : const Offset(-1.5, 0.0);
+                                        } else {
+                                          beginOffset = isIncoming
+                                              ? const Offset(-1.5, 0.0)
+                                              : const Offset(1.5, 0.0);
+                                        }
+
+                                        final slideAnimation =
+                                            Tween<Offset>(
+                                                  begin: beginOffset,
+                                                  end: endOffset,
+                                                )
+                                                .chain(
+                                                  CurveTween(
+                                                    curve: kCurveSymmetric,
+                                                  ),
+                                                )
+                                                .animate(animation);
+
+                                        return FadeTransition(
+                                          opacity: animation,
+                                          child: SlideTransition(
+                                            position: slideAnimation,
+                                            child: child,
+                                          ),
+                                        );
+                                      },
+                                  child: Text(
+                                    '${widget.value}',
+                                    key: ValueKey<int>(widget.value),
+                                    style: TextStyle(
+                                      color: textPrimary,
+                                      fontSize: valueFontSize,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
                                 ),
                               ),
+                        if (widget.showMaxLimit) ...[
+                          Text(
+                            widget.maximum != null
+                                ? ' / ${widget.maximum}'
+                                : ' / ?',
+                            style: TextStyle(
+                              color: textMuted,
+                              fontSize: maxFontSize,
+                              fontWeight: FontWeight.w500,
                             ),
-                      if (widget.showMaxLimit) ...[
-                        Text(
-                          widget.maximum != null
-                              ? ' / ${widget.maximum}'
-                              : ' / ?',
-                          style: TextStyle(
-                            color: textMuted,
-                            fontSize: maxFontSize,
-                            fontWeight: FontWeight.w500,
                           ),
-                        ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),

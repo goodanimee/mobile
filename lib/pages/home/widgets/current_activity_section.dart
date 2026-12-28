@@ -7,6 +7,7 @@ import 'package:goodanime/models/common/common.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../services/app_settings_service.dart';
 import '../../../services/floating_notification_service.dart';
 import '../../../services/media_list_controller.dart';
 import '../../../services/media_list_service.dart';
@@ -42,6 +43,11 @@ class CurrentActivitySection extends StatefulWidget {
 
 class _CurrentActivitySectionState extends State<CurrentActivitySection> {
   final Set<int> _updatingMediaIds = <int>{};
+  List<MediaList>? _lastAnimeLists;
+  List<MediaList>? _lastMangaLists;
+  List<MediaListEntryWithMedia>? _lastEntriesOverride;
+  TitleLanguage? _lastTitleLanguage;
+  List<MediaListEntryWithMedia> _cachedEntries = const [];
 
   /// Subscribes to media list controllers and triggers initial list loading.
   @override
@@ -97,20 +103,44 @@ class _CurrentActivitySectionState extends State<CurrentActivitySection> {
   }
 
   List<MediaListEntryWithMedia> _resolveEntries() {
+    final titleLanguage = AppSettingsService.titleLanguage.value;
     if (widget.entriesOverride != null) {
-      return _sortAndFilterEntries(widget.entriesOverride!);
+      if (identical(_lastEntriesOverride, widget.entriesOverride) &&
+          _lastTitleLanguage == titleLanguage) {
+        return _cachedEntries;
+      }
+      _lastEntriesOverride = widget.entriesOverride;
+      _lastAnimeLists = null;
+      _lastMangaLists = null;
+      _lastTitleLanguage = titleLanguage;
+      _cachedEntries = _sortAndFilterEntries(widget.entriesOverride!);
+      return _cachedEntries;
+    }
+
+    final animeLists = MediaListController.anime.lists;
+    final mangaLists = MediaListController.manga.lists;
+    if (_lastEntriesOverride == null &&
+        identical(_lastAnimeLists, animeLists) &&
+        identical(_lastMangaLists, mangaLists) &&
+        _lastTitleLanguage == titleLanguage) {
+      return _cachedEntries;
     }
 
     final raw = <MediaListEntryWithMedia>[];
-    for (final list in MediaListController.anime.lists) {
+    for (final list in animeLists) {
       if (list.isCustomList) continue;
       raw.addAll(list.entries);
     }
-    for (final list in MediaListController.manga.lists) {
+    for (final list in mangaLists) {
       if (list.isCustomList) continue;
       raw.addAll(list.entries);
     }
-    return _sortAndFilterEntries(raw);
+    _lastEntriesOverride = null;
+    _lastAnimeLists = animeLists;
+    _lastMangaLists = mangaLists;
+    _lastTitleLanguage = titleLanguage;
+    _cachedEntries = _sortAndFilterEntries(raw);
+    return _cachedEntries;
   }
 
   List<MediaListEntryWithMedia> _sortAndFilterEntries(

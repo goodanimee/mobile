@@ -259,7 +259,7 @@ class RelationCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Material(
-                    color: Colors.transparent,
+                    color: transparentColor,
                     child: InkWell(
                       onTap: onTap,
                       onLongPress: onLongPress,
@@ -283,7 +283,7 @@ class RelationCard extends StatelessWidget {
                   ),
                 ),
                 Material(
-                  color: Colors.transparent,
+                  color: transparentColor,
                   child: InkWell(
                     onTap: onRightTap,
                     onLongPress: onRightLongPress,

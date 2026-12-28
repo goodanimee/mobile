@@ -2,6 +2,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/theme.dart';
+import 'diagnostics/diagnostics.dart';
 
 /// Semantic tone for floating bottom pill toasts.
 enum FloatingToastTone {
@@ -134,6 +135,15 @@ class FloatingNotificationService {
     Duration? duration,
   }) {
     final id = ++_nextId;
+    if (tone == FloatingToastTone.error || tone == FloatingToastTone.warning) {
+      LogService.log(
+        level: tone == FloatingToastTone.error ? LogLevel.error : LogLevel.warn,
+        category: LogCategory.error,
+        event: 'ui_toast',
+        error: message,
+        data: {'tone': tone.name},
+      );
+    }
     final resolvedDuration =
         duration ??
         (tone == FloatingToastTone.error ? kAnimToastLongHold : kAnimToastHold);

@@ -57,9 +57,9 @@ class RankingPill extends StatelessWidget {
             child: Text(
               '$titleText $suffix'.trim(),
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 14,
+              style: TextStyle(
+                color: textPrimary,
+                fontSize: fontParagraph(context),
                 fontWeight: FontWeight.w600,
                 letterSpacing: 0.2,
               ),
@@ -71,9 +71,9 @@ class RankingPill extends StatelessWidget {
               alignment: Alignment.centerRight,
               child: Text(
                 '#${ranking.rank}',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 15,
+                style: TextStyle(
+                  color: textPrimary,
+                  fontSize: fontMedium(context),
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -91,12 +91,12 @@ class RankingPill extends StatelessWidget {
         : (isPopular ? loveGradient : [paletteGray, paletteGrayDark]);
 
     final Widget iconWidget = isRated
-        ? const LucideStarIcon(isFilled: false, color: Colors.white)
+        ? const LucideStarIcon(isFilled: false, color: textPrimary)
         : (isPopular
-              ? const LucideHeartIcon(isFilled: false, color: Colors.white)
+              ? const LucideHeartIcon(isFilled: false, color: textPrimary)
               : const Icon(
                   LucideIcons.badgeInfo,
-                  color: Colors.white,
+                  color: textPrimary,
                   size: 24,
                 ));
 

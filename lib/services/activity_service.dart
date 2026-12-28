@@ -44,6 +44,13 @@ class ActivityService {
       _updatedActivityController.stream;
   static final Map<String, _FeedCacheMeta> _feedCacheKeys =
       <String, _FeedCacheMeta>{};
+  static final Set<String> _mediaActivityCacheKeys = <String>{};
+
+  /// Tracks a cached media activities key for subsequent in-place patching.
+  static void trackMediaActivityCacheKey(String key) {
+    CacheStore.instance.registerClearHook(_clearHook);
+    _mediaActivityCacheKeys.add(key);
+  }
 
   /// Optional test override for fetching global or following activity feed pages.
   @visibleForTesting
@@ -130,6 +137,7 @@ class ActivityService {
     _replyLocations.clear();
     _replyPageKeys.clear();
     _feedCacheKeys.clear();
+    _mediaActivityCacheKeys.clear();
   }
 
   /// Clears in-memory reply location mappings and test overrides.
@@ -831,6 +839,39 @@ class ActivityService {
     });
   }
 
+  static Future<void> _patchCachedMediaActivities(
+    int activityId,
+    List<int> likedUserIds,
+    int? viewerId,
+  ) async {
+    for (final key in _mediaActivityCacheKeys) {
+      await CacheStore.instance.patchProto<FetchMediaActivitiesResponse>(
+        CacheNamespace.activities,
+        key,
+        FetchMediaActivitiesResponse.fromBuffer,
+        (current) {
+          final next = current.deepCopy();
+          var changed = false;
+          for (final activity in next.activities) {
+            if (activity.id == activityId) {
+              final likeState = _resolveLikeState(
+                currentLiked: activity.isLiked,
+                currentCount: activity.likeCount,
+                likedUserIds: likedUserIds,
+                viewerId: viewerId,
+              );
+              activity
+                ..isLiked = likeState.isLiked
+                ..likeCount = likeState.likeCount;
+              changed = true;
+            }
+          }
+          return changed ? next : null;
+        },
+      );
+    }
+  }
+
   /// Patches cached activity like state after [MediaService.toggleActivityLike].
   static Future<void> patchCachedActivityLike(
     int activityId,
@@ -847,6 +888,17 @@ class ActivityService {
       activityId,
       (current) =>
           _applyActivityLikeUpdate(current, likedUserIds, resolvedViewerId),
+    );
+    await _patchCachedMediaActivities(
+      activityId,
+      likedUserIds,
+      resolvedViewerId,
+    );
+    await DiscoveryService.patchCachedStoryWhere(
+      activityId,
+      (current) =>
+          _applyActivityLikeUpdate(current, likedUserIds, resolvedViewerId),
+      viewerId: resolvedViewerId,
     );
   }
 }

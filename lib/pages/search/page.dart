@@ -90,13 +90,16 @@ class _SearchPageState extends State<SearchPage>
   bool _hasNextPage = false;
   int _currentPage = 1;
   String? _searchError;
+  bool _lastDisplayAdultContent = false;
+  bool _lastEffectiveAdultSearch = false;
 
   @override
   void initState() {
     super.initState();
-    final defaultAdult = AppSettingsService.effectiveIncludeAdultInSearch
-        ? null
-        : false;
+    _lastDisplayAdultContent = AppSettingsService.displayAdultContent.value;
+    _lastEffectiveAdultSearch =
+        AppSettingsService.effectiveIncludeAdultInSearch;
+    final defaultAdult = _lastEffectiveAdultSearch ? null : false;
     _filterState.defaultIsAdult = defaultAdult;
     _filterState.isAdult = defaultAdult;
     _loadGenresAndTags();
@@ -109,10 +112,11 @@ class _SearchPageState extends State<SearchPage>
           })
           .catchError((_) {});
     } else {
-      UserService.getViewer()
-          .then((v) {
-            if (mounted && v != null) {
-              setState(() => _viewerId = v.id);
+      UserService.getCachedUserId()
+          .then((id) async {
+            final resolvedId = id ?? (await UserService.getViewer())?.id;
+            if (mounted && resolvedId != null) {
+              setState(() => _viewerId = resolvedId);
             }
           })
           .catchError((_) {});
@@ -182,11 +186,26 @@ class _SearchPageState extends State<SearchPage>
 
   void _onAdultSearchSettingChanged() {
     if (!mounted) return;
+    final nextDisplay = AppSettingsService.displayAdultContent.value;
+    final nextEffective = AppSettingsService.effectiveIncludeAdultInSearch;
+    if (nextDisplay == _lastDisplayAdultContent &&
+        nextEffective == _lastEffectiveAdultSearch) {
+      return;
+    }
+    _lastDisplayAdultContent = nextDisplay;
+    _lastEffectiveAdultSearch = nextEffective;
+
     final isMediaType =
         _filterState.searchType == 'ANIME' ||
         _filterState.searchType == 'MANGA';
 
-    if (!AppSettingsService.displayAdultContent.value) {
+    if (!nextDisplay) {
+      final hadAdultSelection =
+          _filterState.genres.entries.any(
+            (e) => e.value != null && isAdultGenre(e.key),
+          ) ||
+          _allTags.any((t) => t.isAdult && _filterState.tags[t.id] != null);
+      final prevIsAdult = _filterState.isAdult;
       setState(() {
         for (final key in _filterState.genres.keys.toList()) {
           if (isAdultGenre(key)) {
@@ -201,24 +220,23 @@ class _SearchPageState extends State<SearchPage>
         _filterState.defaultIsAdult = false;
         _filterState.isAdult = false;
       });
-      if (isMediaType) {
+      if (isMediaType && (hadAdultSelection || prevIsAdult != false)) {
         unawaited(_performSearch());
       }
       return;
     }
 
-    final nextDefault = AppSettingsService.effectiveIncludeAdultInSearch
-        ? null
-        : false;
+    final nextDefault = nextEffective ? null : false;
     final prevDefault = _filterState.defaultIsAdult;
-    final shouldUpdateCurrent = _filterState.isAdult == prevDefault;
+    final prevIsAdult = _filterState.isAdult;
+    final shouldUpdateCurrent = prevIsAdult == prevDefault;
     setState(() {
       _filterState.defaultIsAdult = nextDefault;
       if (shouldUpdateCurrent) {
         _filterState.isAdult = nextDefault;
       }
     });
-    if (shouldUpdateCurrent && isMediaType) {
+    if (shouldUpdateCurrent && prevIsAdult != nextDefault && isMediaType) {
       unawaited(_performSearch());
     }
   }
@@ -235,11 +253,12 @@ class _SearchPageState extends State<SearchPage>
 
   Future<void> _loadGenresAndTags() async {
     try {
-      final genresList =
-          await (widget.fetchGenresOverride?.call() ??
-              GenreService.getGenres());
-      final tagsList =
-          await (widget.fetchTagsOverride?.call() ?? GenreService.getTags());
+      final results = await Future.wait<Object>([
+        widget.fetchGenresOverride?.call() ?? GenreService.getGenres(),
+        widget.fetchTagsOverride?.call() ?? GenreService.getTags(),
+      ]);
+      final genresList = results[0] as List<String>;
+      final tagsList = results[1] as List<MediaTag>;
       if (mounted) {
         setState(() {
           _allGenres.addAll(genresList);
@@ -345,8 +364,9 @@ class _SearchPageState extends State<SearchPage>
       return;
     }
 
-    if (text == _lastQueryText) return;
-    _lastQueryText = text;
+    final trimmedText = text.trim();
+    if (trimmedText == _lastQueryText) return;
+    _lastQueryText = trimmedText;
     _onSearchInputChanged();
   }
 
@@ -583,94 +603,103 @@ class _SearchPageState extends State<SearchPage>
                       onLoadMore: _loadMore,
                       hasMore: _hasNextPage,
                       isLoading: _isSearchingMore || _isSearching,
-                      child: SingleChildScrollView(
+                      child: CustomScrollView(
                         controller: _scrollController,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const SizedBox(height: 16.0),
-                            SearchFiltersPanel(
-                              paddingVal: paddingVal,
-                              filterState: _filterState,
-                              onSearchTypeChanged: (value) {
-                                setState(() {
-                                  _filterState.switchSearchType(value);
-                                  _clearAllResultLists();
-                                });
-                                _performSearch();
-                              },
-                              filtersAnimation: _filtersAnimation,
-                              activeDropdown: _activeDropdown,
-                              allTags: _visibleTags,
-                              showAdultFilter:
-                                  AppSettingsService.displayAdultContent.value,
-                              onToggleDropdown: _toggleDropdown,
-                              onUpdateFilter: setState,
-                              onBirthdayChanged: (val) {
-                                setState(() {
-                                  _filterState.isBirthday = val;
-                                });
-                                _performSearch();
-                              },
-                              showGenreBottomSheet: () => _openFilterSheet(
-                                (ctx, state) => SearchFilterSheets.showGenres(
-                                  ctx,
-                                  filterState: state,
-                                  allGenres: _visibleGenres,
-                                ),
-                              ),
-                              showTagBottomSheet: () => _openFilterSheet(
-                                (ctx, state) => SearchFilterSheets.showTags(
-                                  ctx,
-                                  filterState: state,
+                        slivers: [
+                          SliverToBoxAdapter(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const SizedBox(height: 16.0),
+                                SearchFiltersPanel(
+                                  paddingVal: paddingVal,
+                                  filterState: _filterState,
+                                  onSearchTypeChanged: (value) {
+                                    setState(() {
+                                      _filterState.switchSearchType(value);
+                                      _clearAllResultLists();
+                                    });
+                                    _performSearch();
+                                  },
+                                  filtersAnimation: _filtersAnimation,
+                                  activeDropdown: _activeDropdown,
                                   allTags: _visibleTags,
+                                  showAdultFilter: AppSettingsService
+                                      .displayAdultContent
+                                      .value,
+                                  onToggleDropdown: _toggleDropdown,
+                                  onUpdateFilter: setState,
+                                  onBirthdayChanged: (val) {
+                                    setState(() {
+                                      _filterState.isBirthday = val;
+                                    });
+                                    _performSearch();
+                                  },
+                                  showGenreBottomSheet: () => _openFilterSheet(
+                                    (ctx, state) =>
+                                        SearchFilterSheets.showGenres(
+                                          ctx,
+                                          filterState: state,
+                                          allGenres: _visibleGenres,
+                                        ),
+                                  ),
+                                  showTagBottomSheet: () => _openFilterSheet(
+                                    (ctx, state) => SearchFilterSheets.showTags(
+                                      ctx,
+                                      filterState: state,
+                                      allTags: _visibleTags,
+                                    ),
+                                  ),
+                                  showAllFilters: _showAllFilters,
+                                  onToggleFilters: () {
+                                    if (_showAllFilters) {
+                                      _filtersController.reverse();
+                                      setState(() {
+                                        _showAllFilters = false;
+                                        _activeDropdown = null;
+                                      });
+                                    } else {
+                                      setState(() {
+                                        _showAllFilters = true;
+                                      });
+                                      _filtersController.forward();
+                                    }
+                                  },
+                                  onReset: () => setState(_resetFilterFields),
+                                  onApply: _performSearch,
                                 ),
-                              ),
-                              showAllFilters: _showAllFilters,
-                              onToggleFilters: () {
-                                if (_showAllFilters) {
-                                  _filtersController.reverse();
-                                  setState(() {
-                                    _showAllFilters = false;
-                                    _activeDropdown = null;
-                                  });
-                                } else {
-                                  setState(() {
-                                    _showAllFilters = true;
-                                  });
-                                  _filtersController.forward();
-                                }
-                              },
-                              onReset: () => setState(_resetFilterFields),
-                              onApply: _performSearch,
+                                const SizedBox(height: 16.0),
+                                Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: paddingVal,
+                                  ),
+                                  child: const Divider(
+                                    color: cardBorderColor,
+                                    height: 1.0,
+                                  ),
+                                ),
+                                const SizedBox(height: 16.0),
+                              ],
                             ),
-                            const SizedBox(height: 16.0),
-                            Padding(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: paddingVal,
-                              ),
-                              child: const Divider(
-                                color: cardBorderColor,
-                                height: 1.0,
-                              ),
-                            ),
-                            const SizedBox(height: 16.0),
-                            SearchResultsSwitch(
-                              searchType: _filterState.searchType,
-                              studioResults: _studioResults,
-                              characterResults: _characterResults,
-                              staffResults: _staffResults,
-                              userResults: _userResults,
-                              mediaResults: _mediaResults,
-                              isSearching: _isSearching,
-                              isSearchingMore: _isSearchingMore,
-                              searchError: _searchError,
-                              onRetry: _performSearch,
-                              viewerId: _viewerId,
-                              onSelectEntityUrl: widget.onSelectEntityUrl,
-                            ),
-                          ],
-                        ),
+                          ),
+                          SearchResultsSwitch(
+                            searchType: _filterState.searchType,
+                            studioResults: _studioResults,
+                            characterResults: _characterResults,
+                            staffResults: _staffResults,
+                            userResults: _userResults,
+                            mediaResults: _mediaResults,
+                            isSearching: _isSearching,
+                            isSearchingMore: _isSearchingMore,
+                            searchError: _searchError,
+                            onRetry: _performSearch,
+                            viewerId: _viewerId,
+                            onSelectEntityUrl: widget.onSelectEntityUrl,
+                          ),
+                          const SliverToBoxAdapter(
+                            child: SizedBox(height: 100),
+                          ),
+                        ],
                       ),
                     ),
                   ),

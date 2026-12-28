@@ -145,7 +145,7 @@ void main() {
         formats: {'TV': true, 'OVA': true, 'MOVIE': false, 'SPECIAL': false},
       );
 
-      expect(req.formatIn, ['TV', 'OVA']);
+      expect(req.formatIn, ['OVA', 'TV']);
       expect(req.formatNotIn, ['MOVIE', 'SPECIAL']);
       expect(req.hasFormat(), isFalse);
       expect(req.hasFormatNot(), isFalse);
@@ -189,8 +189,8 @@ void main() {
       'maps score ranges, season, start dates, adult flag, and genres correctly',
       () {
         final req = _buildDefaultMediaRequest(
-          scoreMin: 70.4,
-          scoreMax: 94.6,
+          scoreMin: 7.5,
+          scoreMax: 8.4,
           season: 'SPRING',
           startYearMin: 2010,
           startYearMax: 2020,
@@ -198,8 +198,8 @@ void main() {
           genres: {'Sci-Fi': true, 'Thriller': true, 'Horror': false},
         );
 
-        expect(req.minAverageScore, 70);
-        expect(req.maxAverageScore, 95);
+        expect(req.minAverageScore, 75);
+        expect(req.maxAverageScore, 84);
         expect(req.season, 'SPRING');
         expect(req.minStartDate, 2010);
         expect(req.maxStartDate, 2020);

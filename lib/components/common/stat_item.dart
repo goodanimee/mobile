@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../theme/theme.dart';
+
 /// A standardized statistic item for displaying metadata
 class StatItem extends StatelessWidget {
   /// The label for the statistic
@@ -18,16 +20,16 @@ class StatItem extends StatelessWidget {
       children: [
         Text(
           value,
-          style: const TextStyle(
-            color: Colors.white,
+          style: TextStyle(
+            color: textPrimary,
             fontWeight: FontWeight.bold,
-            fontSize: 16,
+            fontSize: fontLarge(context),
           ),
         ),
         const SizedBox(height: 4),
         Text(
           label,
-          style: const TextStyle(color: Colors.white54, fontSize: 12),
+          style: TextStyle(color: textMuted, fontSize: fontSmall(context)),
         ),
       ],
     );

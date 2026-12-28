@@ -1,5 +1,4 @@
-import 'dart:ui';
-
+import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/components/detail/detail.dart';
 import 'package:goodanime/models/media/media.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -39,6 +38,7 @@ class StickyHeader extends StatelessWidget {
     required this.onToggleFavourite,
   });
 
+  /// Builds the sticky header overlay for the media details page.
   @override
   Widget build(BuildContext context) {
     final topPadding = MediaQuery.of(context).padding.top;
@@ -52,10 +52,10 @@ class StickyHeader extends StatelessWidget {
           height: topPadding + 56,
           padding: EdgeInsets.only(top: topPadding),
           decoration: BoxDecoration(
-            color: showStickyBar ? bgColor : Colors.transparent,
+            color: showStickyBar ? bgColor : transparentColor,
             border: Border(
               bottom: BorderSide(
-                color: showStickyBar ? cardBorderColor : Colors.transparent,
+                color: showStickyBar ? cardBorderColor : transparentColor,
               ),
             ),
           ),
@@ -68,7 +68,11 @@ class StickyHeader extends StatelessWidget {
                 child: Center(
                   child: GestureDetector(
                     onTap: onBack,
-                    child: _buildGlassCircle(
+                    child: MatteGlassSurface(
+                      shape: BoxShape.circle,
+                      padding: const EdgeInsets.all(8),
+                      enabled: !showStickyBar,
+                      showShadow: false,
                       child: const Icon(
                         LucideIcons.arrowLeft,
                         color: textPrimary,
@@ -92,8 +96,8 @@ class StickyHeader extends StatelessWidget {
                             titleText,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 17,
+                            style: TextStyle(
+                              fontSize: getResponsiveSize(context, 17),
                               fontWeight: FontWeight.bold,
                               color: textPrimary,
                             ),
@@ -118,7 +122,13 @@ class StickyHeader extends StatelessWidget {
                         onTap: onToggleFavourite,
                         loadingColor: textSecondary,
                         loadingPadding: const EdgeInsets.all(2.0),
-                        wrapper: (_, child) => _buildGlassCircle(child: child),
+                        wrapper: (_, child) => MatteGlassSurface(
+                          shape: BoxShape.circle,
+                          padding: const EdgeInsets.all(8),
+                          enabled: !showStickyBar,
+                          showShadow: false,
+                          child: child,
+                        ),
                       ),
                       const SizedBox(width: 8),
                       GestureDetector(
@@ -128,7 +138,11 @@ class StickyHeader extends StatelessWidget {
                             SharePlus.instance.share(ShareParams(text: url));
                           }
                         },
-                        child: _buildGlassCircle(
+                        child: MatteGlassSurface(
+                          shape: BoxShape.circle,
+                          padding: const EdgeInsets.all(8),
+                          enabled: !showStickyBar,
+                          showShadow: false,
                           child: Icon(
                             LucideIcons.share2,
                             color: textPrimary,
@@ -144,27 +158,6 @@ class StickyHeader extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildGlassCircle({required Widget child}) {
-    return ClipOval(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(
-          sigmaX: showStickyBar ? 0 : 10,
-          sigmaY: showStickyBar ? 0 : 10,
-        ),
-        child: Container(
-          padding: EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: showStickyBar
-                ? Colors.transparent
-                : shadowColor.withValues(alpha: 0.4),
-            shape: BoxShape.circle,
-          ),
-          child: child,
-        ),
-      ),
     );
   }
 }

@@ -164,6 +164,31 @@ void main() {
         expect(state.startYearMax, isNull);
       },
     );
+
+    test('switchSearchType clears season and type-specific filters', () {
+      final state = SearchFilterState(
+        season: 'SPRING',
+        countMin: 12,
+        countMax: 24,
+        durationMin: 20,
+        durationMax: 30,
+        isBirthday: true,
+        sortBy: 'score_desc',
+      );
+      state.formats['TV'] = true;
+
+      state.switchSearchType('MANGA');
+
+      expect(state.searchType, 'MANGA');
+      expect(state.season, isNull);
+      expect(state.countMin, isNull);
+      expect(state.countMax, isNull);
+      expect(state.durationMin, isNull);
+      expect(state.durationMax, isNull);
+      expect(state.formats.values.every((v) => v == null), isTrue);
+      expect(state.isBirthday, isNull);
+      expect(state.sortBy, 'search_match');
+    });
   });
 
   group('SearchPage pagination generation guard', () {
@@ -210,8 +235,7 @@ void main() {
         expect(find.text('Initial Show 1'), findsOneWidget);
 
         final pageScrollView = find.byWidgetPredicate(
-          (w) =>
-              w is SingleChildScrollView && w.scrollDirection == Axis.vertical,
+          (w) => w is CustomScrollView && w.scrollDirection == Axis.vertical,
         );
         await tester.drag(pageScrollView, const Offset(0, -3000));
         await tester.pump();

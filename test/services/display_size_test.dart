@@ -240,7 +240,7 @@ void main() {
               of: find.text(
                 'Steins;Gate: Load Region of Deja Vu Extended Title',
               ),
-              matching: find.byType(ClipRect),
+              matching: find.byType(Container),
             )
             .first;
         final titleBarRect = tester.getRect(titleBarFinder);

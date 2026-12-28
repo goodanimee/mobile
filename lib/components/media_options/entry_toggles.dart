@@ -50,16 +50,19 @@ class EntryToggles extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 14,
+                    style: TextStyle(
+                      color: textPrimary,
+                      fontSize: fontParagraph(context),
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: const TextStyle(color: textMuted, fontSize: 12),
+                    style: TextStyle(
+                      color: textMuted,
+                      fontSize: fontSmall(context),
+                    ),
                   ),
                 ],
               ),
@@ -68,8 +71,8 @@ class EntryToggles extends StatelessWidget {
               value: value,
               onChanged: onChanged,
               activeTrackColor: borderColor,
-              activeThumbColor: Colors.white,
-              inactiveTrackColor: Colors.white.withValues(alpha: 0.08),
+              activeThumbColor: textPrimary,
+              inactiveTrackColor: textPrimary.withValues(alpha: 0.08),
               inactiveThumbColor: textMuted,
             ),
           ],

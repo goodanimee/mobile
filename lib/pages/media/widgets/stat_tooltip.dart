@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import '../../../theme/theme.dart';
 
 /// A manager and widget for displaying premium stat tooltips with a pointed beak.
 class StatTooltip {
   static OverlayEntry? _currentEntry;
+  static GlobalKey<_TooltipBubbleState>? _currentKey;
 
   /// Shows a tooltip anchored to the provided [link].
   static void show({
@@ -14,7 +17,8 @@ class StatTooltip {
   }) {
     hide();
 
-    final RenderBox renderBox = context.findRenderObject() as RenderBox;
+    final renderBox = context.findRenderObject();
+    if (renderBox is! RenderBox || !renderBox.hasSize) return;
     final Offset offset = renderBox.localToGlobal(Offset.zero);
     final Size screenSize = MediaQuery.of(context).size;
 
@@ -32,15 +36,17 @@ class StatTooltip {
     }
 
     final double beakX = width / 2 - dx;
+    final bubbleKey = GlobalKey<_TooltipBubbleState>();
+    _currentKey = bubbleKey;
 
     _currentEntry = OverlayEntry(
       builder: (context) => Stack(
         children: [
           Positioned.fill(
             child: GestureDetector(
-              onTap: hide,
+              onTap: _dismissAnimated,
               behavior: HitTestBehavior.opaque,
-              child: Container(color: Colors.transparent),
+              child: Container(color: transparentColor),
             ),
           ),
           CompositedTransformFollower(
@@ -54,8 +60,9 @@ class StatTooltip {
                 ? Alignment.topCenter
                 : Alignment.bottomCenter,
             child: Material(
-              color: Colors.transparent,
+              color: transparentColor,
               child: _TooltipBubble(
+                key: bubbleKey,
                 width: width,
                 showAbove: showAbove,
                 beakX: beakX,
@@ -70,20 +77,40 @@ class StatTooltip {
     Overlay.of(context).insert(_currentEntry!);
   }
 
-  /// Hides the current tooltip.
+  static void _dismissAnimated() {
+    final entry = _currentEntry;
+    final state = _currentKey?.currentState;
+    if (state == null) {
+      hide();
+      return;
+    }
+    unawaited(
+      state.dismiss().whenComplete(() {
+        if (_currentEntry == entry) {
+          entry?.remove();
+          _currentEntry = null;
+          _currentKey = null;
+        }
+      }),
+    );
+  }
+
+  /// Hides the current tooltip immediately.
   static void hide() {
     _currentEntry?.remove();
     _currentEntry = null;
+    _currentKey = null;
   }
 }
 
-class _TooltipBubble extends StatelessWidget {
+class _TooltipBubble extends StatefulWidget {
   final double width;
   final Widget child;
   final bool showAbove;
   final double beakX;
 
   const _TooltipBubble({
+    super.key,
     required this.width,
     required this.child,
     required this.showAbove,
@@ -91,20 +118,71 @@ class _TooltipBubble extends StatelessWidget {
   });
 
   @override
+  State<_TooltipBubble> createState() => _TooltipBubbleState();
+}
+
+class _TooltipBubbleState extends State<_TooltipBubble>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: kAnimFast,
+  );
+  late final CurvedAnimation _curved = CurvedAnimation(
+    parent: _controller,
+    curve: kCurveEnter,
+    reverseCurve: kCurveExit,
+  );
+  late final Animation<double> _scale = Tween<double>(
+    begin: 0.94,
+    end: 1.0,
+  ).animate(_curved);
+  Future<void>? _dismissFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_controller.forward());
+  }
+
+  Future<void> dismiss() {
+    if (!mounted) return Future<void>.value();
+    return _dismissFuture ??= _controller.reverse();
+  }
+
+  @override
+  void dispose() {
+    _curved.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     const beakHeight = 8.0;
 
-    return CustomPaint(
-      painter: _TooltipPainter(showAbove: showAbove, beakX: beakX),
-      child: Container(
-        width: width,
-        padding: EdgeInsets.only(
-          top: 16.0 + (showAbove ? 0 : beakHeight),
-          bottom: 16.0 + (showAbove ? beakHeight : 0),
-          left: 16.0,
-          right: 16.0,
+    return FadeTransition(
+      opacity: _curved,
+      child: ScaleTransition(
+        scale: _scale,
+        alignment: widget.showAbove
+            ? Alignment.bottomCenter
+            : Alignment.topCenter,
+        child: CustomPaint(
+          painter: _TooltipPainter(
+            showAbove: widget.showAbove,
+            beakX: widget.beakX,
+          ),
+          child: Container(
+            width: widget.width,
+            padding: EdgeInsets.only(
+              top: 16.0 + (widget.showAbove ? 0 : beakHeight),
+              bottom: 16.0 + (widget.showAbove ? beakHeight : 0),
+              left: 16.0,
+              right: 16.0,
+            ),
+            child: widget.child,
+          ),
         ),
-        child: child,
       ),
     );
   }
@@ -156,12 +234,12 @@ class _TooltipPainter extends CustomPainter {
     canvas.drawPath(path.shift(const Offset(0, 10)), shadowPaint);
 
     final fillPaint = Paint()
-      ..color = hoverBgColor
+      ..color = bgColor.withValues(alpha: 0.94)
       ..style = PaintingStyle.fill;
     canvas.drawPath(path, fillPaint);
 
     final borderPaint = Paint()
-      ..color = textHint.withValues(alpha: 0.1)
+      ..color = cardGlassBorder
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
     canvas.drawPath(path, borderPaint);

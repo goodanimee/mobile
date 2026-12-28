@@ -89,7 +89,7 @@ func FetchMediaSearch(reqPtr *C.uint8_t, reqLen C.int, token *C.char, outLen *C.
 		setPtr(variables, "status", req.Status)
 		setPtr(variables, "onList", req.OnList)
 
-		setIntRangeFilter(variables, req.MinAverageScore, req.MaxAverageScore, req.AverageScore, "minAverageScore", "maxAverageScore", "averageScore", 10)
+		setIntRangeFilter(variables, req.MinAverageScore, req.MaxAverageScore, req.AverageScore, "minAverageScore", "maxAverageScore", "averageScore", 1)
 
 		setPtr(variables, "season", req.Season)
 		if req.MinStartDate != nil || req.MaxStartDate != nil {

@@ -166,7 +166,7 @@ class FormatStatusRow extends StatelessWidget {
                       icon: statusIcon,
                       iconColor: hasStatus
                           ? statusVisuals.iconColor
-                          : Colors.transparent,
+                          : transparentColor,
                       backgroundColor: statusVisuals.backgroundColor,
                       borderColor: statusVisuals.borderColor,
                       textColor: textPrimary,
@@ -220,10 +220,10 @@ class FormatStatusRow extends StatelessWidget {
     final Color iconColor;
 
     if (onList == null) {
-      bg = Colors.transparent;
+      bg = transparentColor;
       border = cardBorderColor;
       icon = null;
-      iconColor = Colors.transparent;
+      iconColor = transparentColor;
     } else if (onList == true) {
       bg = paletteGreen.withValues(alpha: 0.15);
       border = paletteGreen;

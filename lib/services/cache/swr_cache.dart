@@ -24,6 +24,8 @@ class SwrCache {
     required Future<TResult> Function(String token) fetcher,
     bool forceRefresh = false,
     VoidCallback? clearHook,
+    void Function(TResult fresh)? onNetworkFetched,
+    TResult Function(TResult cached, DateTime updatedAt)? transformCached,
     void Function(TResult fresh)? onBackgroundUpdated,
     void Function(Object error)? onBackgroundError,
   }) {
@@ -39,6 +41,8 @@ class SwrCache {
       },
       forceRefresh: forceRefresh,
       clearHook: clearHook,
+      onNetworkFetched: onNetworkFetched,
+      transformCached: transformCached,
       onBackgroundUpdated: onBackgroundUpdated,
       onBackgroundError: onBackgroundError,
     );
@@ -85,6 +89,8 @@ class SwrCache {
     fetchPair,
     bool forceRefresh = false,
     VoidCallback? clearHook,
+    void Function(TResult fresh)? onNetworkFetched,
+    TResult Function(TResult cached, DateTime updatedAt)? transformCached,
     void Function(TResult fresh)? onBackgroundUpdated,
     void Function(Object error)? onBackgroundError,
   }) async {
@@ -108,6 +114,7 @@ class SwrCache {
             pair.proto,
             expectedEpoch: epoch,
           );
+          onNetworkFetched?.call(pair.result);
         }
         return (result: pair.result, isStale: isStale);
       });
@@ -120,7 +127,10 @@ class SwrCache {
         decoder,
       );
       if (cached != null) {
-        final value = fromProto(cached.value);
+        final rawValue = fromProto(cached.value);
+        final value = transformCached != null
+            ? transformCached(rawValue, cached.updatedAt)
+            : rawValue;
         if (!cached.isFresh && RateLimitGuard.canRunBackgroundRefresh()) {
           unawaited(
             fetchAndCache().then((outcome) {

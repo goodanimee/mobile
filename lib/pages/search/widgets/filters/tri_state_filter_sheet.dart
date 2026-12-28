@@ -6,64 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../theme/theme.dart';
 import '../../utils/search_filter_helpers.dart';
 
-/// A custom vertical bar thumb shape for a modern, sleek slider.
-class CustomSliderThumbShape extends SliderComponentShape {
-  /// Width of the vertical bar thumb.
-  final double thumbWidth;
-
-  /// Height of the vertical bar thumb.
-  final double thumbHeight;
-
-  /// Corner radius of the vertical bar thumb.
-  final double borderRadius;
-
-  /// Creates a custom slider thumb shape.
-  const CustomSliderThumbShape({
-    this.thumbWidth = 6.0,
-    this.thumbHeight = 16.0,
-    this.borderRadius = 3.0,
-  });
-
-  @override
-  Size getPreferredSize(bool isEnabled, bool isDiscrete) {
-    return Size(thumbWidth, thumbHeight);
-  }
-
-  @override
-  void paint(
-    PaintingContext context,
-    Offset center, {
-    required Animation<double> activationAnimation,
-    required Animation<double> enableAnimation,
-    required bool isDiscrete,
-    required TextPainter labelPainter,
-    required RenderBox parentBox,
-    required SliderThemeData sliderTheme,
-    required TextDirection textDirection,
-    required double value,
-    required double textScaleFactor,
-    required Size sizeWithOverflow,
-  }) {
-    final Canvas canvas = context.canvas;
-
-    final RRect rect = RRect.fromRectAndRadius(
-      Rect.fromCenter(center: center, width: thumbWidth, height: thumbHeight),
-      Radius.circular(borderRadius),
-    );
-
-    final Paint fillPaint = Paint()
-      ..color = surfaceElevated
-      ..style = PaintingStyle.fill;
-    canvas.drawRRect(rect, fillPaint);
-
-    final Paint strokePaint = Paint()
-      ..color = sliderTheme.thumbColor ?? borderColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-    canvas.drawRRect(rect, strokePaint);
-  }
-}
-
 /// Modal bottom sheet for searchable tri-state (include / exclude / none) selection.
 class TriStateFilterSheet<K, T> extends StatefulWidget {
   /// Sheet title text.
@@ -196,7 +138,7 @@ class TriStateFilterSheet<K, T> extends StatefulWidget {
                     inactiveTrackColor: cardBorderColor,
                     trackHeight: 2.0,
                     thumbColor: borderColor,
-                    overlayColor: Colors.transparent,
+                    overlayColor: transparentColor,
                     overlayShape: SliderComponentShape.noOverlay,
                     thumbShape: const CustomSliderThumbShape(),
                   ),
@@ -226,7 +168,7 @@ class TriStateFilterSheet<K, T> extends StatefulWidget {
     return showModalBottomSheet<R>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      backgroundColor: transparentColor,
       builder: (context) => _TriStateFilterSheetModal(builder: builder),
     );
   }
@@ -284,7 +226,7 @@ class _TriStateFilterSheetState<K, T> extends State<TriStateFilterSheet<K, T>> {
           width: 40.0,
           height: 4.0,
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.2),
+            color: textPrimary.withValues(alpha: 0.2),
             borderRadius: BorderRadius.circular(2.0),
           ),
         ),
@@ -458,7 +400,7 @@ class _TriStateFilterSheetState<K, T> extends State<TriStateFilterSheet<K, T>> {
                       child: Text(
                         'Apply',
                         style: TextStyle(
-                          color: Colors.white,
+                          color: textPrimary,
                           fontWeight: FontWeight.bold,
                           fontSize: fontBody(context),
                         ),
@@ -488,12 +430,12 @@ class _TriStateFilterSheetState<K, T> extends State<TriStateFilterSheet<K, T>> {
     final Color rightIconColor;
 
     if (state == null) {
-      bg = Colors.transparent;
-      border = Colors.transparent;
+      bg = transparentColor;
+      border = transparentColor;
       textColor = textMuted;
       fontWeight = FontWeight.normal;
       rightIcon = null;
-      rightIconColor = Colors.transparent;
+      rightIconColor = transparentColor;
     } else if (state) {
       bg = paletteGreen.withValues(alpha: 0.1);
       border = paletteGreen.withValues(alpha: 0.3);

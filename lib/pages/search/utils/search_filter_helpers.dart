@@ -158,7 +158,7 @@ FilterButtonVisuals filterButtonVisuals({
   if (!isActive) {
     return FilterButtonVisuals(
       borderColor: isOpen ? borderColor : cardBorderColor,
-      backgroundColor: Colors.transparent,
+      backgroundColor: transparentColor,
       iconColor: textSecondary,
     );
   }
@@ -195,7 +195,7 @@ Widget _buildCountPill(int count, Color color) {
       '$count',
       style: const TextStyle(
         color: textPrimary,
-        fontSize: 10.0,
+        fontSize: fontSizeMicro,
         fontWeight: FontWeight.bold,
       ),
     ),
@@ -234,9 +234,9 @@ TriStateButtonSummary summarizeTriStateEntries<K>({
     return TriStateButtonSummary(
       label: defaultLabel,
       borderColor: isOpen ? borderColor : cardBorderColor,
-      backgroundColor: Colors.transparent,
+      backgroundColor: transparentColor,
       icon: null,
-      iconColor: Colors.transparent,
+      iconColor: transparentColor,
       badge: emptyBadge,
     );
   }
@@ -259,9 +259,9 @@ TriStateButtonSummary summarizeTriStateEntries<K>({
   return TriStateButtonSummary(
     label: defaultLabel,
     borderColor: borderColor,
-    backgroundColor: Colors.transparent,
+    backgroundColor: transparentColor,
     icon: null,
-    iconColor: Colors.transparent,
+    iconColor: transparentColor,
     badge: buildTriStateCountBadge(
       trueCount: trueCount,
       falseCount: falseCount,

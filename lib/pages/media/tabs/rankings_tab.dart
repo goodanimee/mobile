@@ -38,12 +38,15 @@ class _MediaRankingsTabState extends State<MediaRankingsTab> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (rankings.isEmpty)
-          const Center(
+          Center(
             child: Padding(
-              padding: EdgeInsets.all(40),
+              padding: const EdgeInsets.all(40),
               child: Text(
                 'No rankings available',
-                style: TextStyle(color: textMuted, fontSize: 16),
+                style: TextStyle(
+                  color: textMuted,
+                  fontSize: fontLarge(context),
+                ),
               ),
             ),
           )

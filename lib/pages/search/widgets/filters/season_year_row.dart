@@ -105,7 +105,7 @@ class SeasonYearRow extends StatelessWidget {
                   icon: seasonIcon,
                   iconColor: hasSeason
                       ? seasonVisuals.iconColor
-                      : Colors.transparent,
+                      : transparentColor,
                   backgroundColor: seasonVisuals.backgroundColor,
                   borderColor: seasonVisuals.borderColor,
                   textColor: textPrimary,

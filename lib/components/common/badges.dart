@@ -1,12 +1,10 @@
-import 'dart:ui';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/theme.dart';
 import '../../utils/utils.dart';
 import 'lucide_icons_helper.dart';
 
-/// A badge indicating adult/18+ content with glassmorphism effect
+/// A badge indicating adult/18+ content.
 class AdultBadge extends StatelessWidget {
   /// Creates an adult badge
   const AdultBadge({super.key});
@@ -14,32 +12,26 @@ class AdultBadge extends StatelessWidget {
   @override
   /// Builds the adult badge widget
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(4),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 6.0, sigmaY: 6.0),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-          decoration: BoxDecoration(
-            color: adultBadge.withValues(alpha: 0.2),
-            border: Border.all(color: adultBadge.withValues(alpha: 0.5)),
-            borderRadius: BorderRadius.circular(4),
-          ),
-          child: const Text(
-            'ADULT',
-            style: TextStyle(
-              color: textPrimary,
-              fontSize: 10,
-              fontWeight: FontWeight.w900,
-              shadows: [
-                Shadow(
-                  offset: Offset(0, 1),
-                  blurRadius: 2.0,
-                  color: surfaceBackgroundDeep,
-                ),
-              ],
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      decoration: BoxDecoration(
+        color: bgColor.withValues(alpha: 0.88),
+        border: Border.all(color: adultBadge.withValues(alpha: 0.7)),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Text(
+        'ADULT',
+        style: TextStyle(
+          color: textPrimary,
+          fontSize: fontMicro(context),
+          fontWeight: FontWeight.w900,
+          shadows: const [
+            Shadow(
+              offset: Offset(0, 1),
+              blurRadius: 2.0,
+              color: surfaceBackgroundDeep,
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -89,8 +81,8 @@ class ScoreBadge extends StatelessWidget {
   /// Size of the star icon.
   final double iconSize;
 
-  /// Font size of [label].
-  final double fontSize;
+  /// Font size of [label]. Defaults to [fontSmall] when null.
+  final double? fontSize;
 
   /// Horizontal spacing between the star icon and [label].
   final double spacing;
@@ -105,9 +97,9 @@ class ScoreBadge extends StatelessWidget {
     this.boxed = false,
     this.padding = const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
     this.iconSize = 14,
-    this.fontSize = 12,
+    this.fontSize,
     this.spacing = 4,
-    this.textColor = Colors.white70,
+    this.textColor = textSecondary,
   });
 
   /// Creates an inline score badge from an AniList 0-100 average score.
@@ -115,9 +107,9 @@ class ScoreBadge extends StatelessWidget {
     int averageScore, {
     Key? key,
     double iconSize = 14,
-    double fontSize = 12,
+    double? fontSize,
     double spacing = 4,
-    Color textColor = Colors.white70,
+    Color textColor = textSecondary,
   }) => ScoreBadge(
     key: key,
     label: (averageScore / 10).toStringAsFixed(1),
@@ -127,6 +119,7 @@ class ScoreBadge extends StatelessWidget {
     textColor: textColor,
   );
 
+  /// Builds the score badge widget.
   @override
   Widget build(BuildContext context) {
     final row = Row(
@@ -138,7 +131,7 @@ class ScoreBadge extends StatelessWidget {
           label,
           style: TextStyle(
             color: textColor,
-            fontSize: fontSize,
+            fontSize: fontSize ?? fontSmall(context),
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -150,7 +143,7 @@ class ScoreBadge extends StatelessWidget {
     return Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.05),
+        color: textPrimary.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(6),
         border: Border.all(color: cardBorderColor),
       ),
@@ -173,8 +166,8 @@ class CompactIconCount extends StatelessWidget {
   /// Size of [icon].
   final double iconSize;
 
-  /// Font size of the count text.
-  final double fontSize;
+  /// Font size of the count text. Defaults to [fontSmall] when null.
+  final double? fontSize;
 
   /// Color of the count text.
   final Color textColor;
@@ -186,10 +179,11 @@ class CompactIconCount extends StatelessWidget {
     required this.iconColor,
     required this.count,
     this.iconSize = 14,
-    this.fontSize = 12,
-    this.textColor = Colors.white70,
+    this.fontSize,
+    this.textColor = textSecondary,
   });
 
+  /// Builds the compact icon and count row.
   @override
   Widget build(BuildContext context) {
     return Row(
@@ -201,7 +195,7 @@ class CompactIconCount extends StatelessWidget {
           StringUtils.formatCompactNumber(count),
           style: TextStyle(
             color: textColor,
-            fontSize: fontSize,
+            fontSize: fontSize ?? fontSmall(context),
             fontWeight: FontWeight.bold,
           ),
         ),

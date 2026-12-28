@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goodanime/models/common/common.dart';
 import 'package:goodanime/models/media/media.dart';
+import 'package:goodanime/services/cache/cache.dart';
 import 'package:goodanime/services/custom_list_service.dart';
 import 'package:goodanime/services/media_list_controller.dart';
 import 'package:goodanime/services/media_list_service.dart';
@@ -605,19 +606,101 @@ void main() {
         expect(customSection.entries.map((e) => e.media.id).toList(), [4]);
 
         final controller = MediaListController.anime;
-        for (final list in withHiddenCustom) {
-          for (final entry in list.entries) {
-            await controller.updateEntry(
-              entry.media.id,
-              MediaOptionsResult(entry: entry),
-            );
-          }
-        }
+        controller.setListsForTesting(withHiddenCustom);
 
         expect(controller.findEntryByMediaId(3)?.id, equals(30));
         expect(controller.findEntryByMediaId(4)?.id, equals(40));
         expect(controller.findEntryByMediaId(99999), isNull);
       },
     );
+
+    test(
+      'empty controller updateEntry and addCustomList invalidate cache instead of writing partial lists',
+      () async {
+        final controller = MediaListController.anime..reset();
+        final seeded = <MediaList>[
+          MediaList(
+            name: 'Watching',
+            status: MediaListStatus.current,
+            entries: [
+              _createEntry(
+                id: 1,
+                mediaId: 101,
+                status: MediaListStatus.current,
+                progress: 2,
+              ),
+            ],
+          ),
+        ];
+        await MediaListService.saveListsToCache(seeded, 'ANIME');
+        expect(await MediaListService.getCachedLists(1, 'ANIME'), isNotNull);
+
+        controller.addCustomList('Favorites');
+        await CacheStore.instance.flushForTesting();
+        expect(controller.needsRefresh, isTrue);
+        expect(controller.lists, isEmpty);
+        expect(await MediaListService.getCachedLists(1, 'ANIME'), isNull);
+
+        controller.reset();
+        await MediaListService.saveListsToCache(seeded, 'ANIME');
+        await controller.updateEntry(
+          202,
+          MediaOptionsResult(
+            entry: _createEntry(
+              id: 2,
+              mediaId: 202,
+              status: MediaListStatus.planning,
+            ),
+          ),
+        );
+        expect(controller.needsRefresh, isTrue);
+        expect(controller.lists, isEmpty);
+        expect(await MediaListService.getCachedLists(1, 'ANIME'), isNull);
+      },
+    );
+
+    test('removeCustomList strips stale custom list name from entries', () {
+      final controller = MediaListController.anime..reset();
+      controller.setListsForTesting([
+        MediaList(
+          name: 'Watching',
+          status: MediaListStatus.current,
+          entries: [
+            _createEntry(
+              id: 10,
+              mediaId: 100,
+              status: MediaListStatus.current,
+              progress: 1,
+              customLists: const ['OldList', 'KeepList'],
+            ),
+          ],
+        ),
+        MediaList(
+          name: 'OldList',
+          isCustomList: true,
+          entries: [
+            _createEntry(
+              id: 10,
+              mediaId: 100,
+              status: MediaListStatus.current,
+              progress: 1,
+              customLists: const ['OldList', 'KeepList'],
+            ),
+          ],
+        ),
+      ]);
+
+      controller.removeCustomList('OldList');
+
+      expect(
+        controller.lists.any((l) => l.isCustomList && l.name == 'OldList'),
+        isFalse,
+      );
+      final remainingEntry = controller.lists
+          .firstWhere((l) => l.status == MediaListStatus.current)
+          .entries
+          .single;
+      expect(remainingEntry.customLists, ['KeepList']);
+    });
   });
 }

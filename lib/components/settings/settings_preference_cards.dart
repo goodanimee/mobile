@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../api/ffi_core.dart';
 import '../../services/app_settings_service.dart';
 import '../../services/auth_service.dart';
+import '../../services/diagnostics/diagnostics.dart';
 import '../../services/floating_notification_service.dart';
 import '../../services/user_service.dart';
 import '../../theme/theme.dart';
@@ -398,7 +399,13 @@ class AnilistSettingsSyncSnapshot {
       await rollback();
       AppNavigation.showRateLimitToast();
       return false;
-    } catch (_) {
+    } catch (err) {
+      LogService.log(
+        level: LogLevel.error,
+        category: LogCategory.error,
+        event: 'settings_sync_rollback',
+        error: err.toString(),
+      );
       await rollback();
       return false;
     }

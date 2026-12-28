@@ -54,8 +54,16 @@ class MediaListTab extends StatefulWidget {
   State<MediaListTab> createState() => _MediaListTabState();
 }
 
-class _MediaListTabState extends State<MediaListTab> {
-  final _scrollController = ScrollController();
+class _MediaListTabState extends State<MediaListTab>
+    with SingleTickerProviderStateMixin {
+  final _gridScrollController = ScrollController();
+  final _listScrollController = ScrollController();
+  late final AnimationController _viewController;
+  late final ReverseAnimation _reverseView;
+  late final CurvedAnimation _gridFade;
+  late final CurvedAnimation _listFade;
+  late final Animation<double> _gridScale;
+  late final Animation<double> _listScale;
   late MediaListController _controller;
 
   bool _showSortMenu = false;
@@ -83,6 +91,24 @@ class _MediaListTabState extends State<MediaListTab> {
   @override
   void initState() {
     super.initState();
+    _viewController = AnimationController(
+      vsync: this,
+      duration: kAnimStandard,
+      value: widget.isGridMode ? 1.0 : 0.0,
+    )..addStatusListener(_onViewAnimationStatus);
+    _reverseView = ReverseAnimation(_viewController);
+    _gridFade = CurvedAnimation(
+      parent: _viewController,
+      curve: const Interval(0.35, 1.0, curve: kCurveEnter),
+      reverseCurve: const Interval(0.55, 1.0, curve: kCurveEnter),
+    );
+    _listFade = CurvedAnimation(
+      parent: _reverseView,
+      curve: const Interval(0.35, 1.0, curve: kCurveEnter),
+      reverseCurve: const Interval(0.55, 1.0, curve: kCurveEnter),
+    );
+    _gridScale = Tween<double>(begin: 0.96, end: 1.0).animate(_gridFade);
+    _listScale = Tween<double>(begin: 0.96, end: 1.0).animate(_listFade);
     _controller = MediaListController.forType(widget.mediaType);
     if (widget.initialSubTab != null) {
       _controller.setPendingInitialSubTab(widget.initialSubTab);
@@ -92,23 +118,37 @@ class _MediaListTabState extends State<MediaListTab> {
 
     _loadSortSettings().then((_) {
       if (mounted) {
-        if (_controller.needsRefresh || _controller.lists.isEmpty) {
-          unawaited(
-            _controller
-                .fetchLists(forceRefresh: _controller.needsRefresh)
-                .catchError((_) {}),
-          );
-        } else {
+        if (_controller.lists.isNotEmpty) {
           _reportActiveSubTab();
           _notifySections();
         }
+        unawaited(
+          _controller
+              .fetchLists(forceRefresh: _controller.needsRefresh)
+              .catchError((_) {}),
+        );
       }
     });
+  }
+
+  void _onViewAnimationStatus(AnimationStatus status) {
+    if (mounted &&
+        (status == AnimationStatus.completed ||
+            status == AnimationStatus.dismissed)) {
+      setState(() {});
+    }
   }
 
   @override
   void didUpdateWidget(covariant MediaListTab oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.isGridMode != widget.isGridMode) {
+      if (widget.isGridMode) {
+        unawaited(_viewController.forward());
+      } else {
+        unawaited(_viewController.reverse());
+      }
+    }
     if (oldWidget.mediaType != widget.mediaType) {
       _lastReportedSubTab = null;
       _controller.removeListener(_onControllerUpdated);
@@ -135,7 +175,12 @@ class _MediaListTabState extends State<MediaListTab> {
   void dispose() {
     AppSettingsService.titleLanguage.removeListener(_onTitleLanguageChanged);
     _controller.removeListener(_onControllerUpdated);
-    _scrollController.dispose();
+    _viewController.removeStatusListener(_onViewAnimationStatus);
+    _gridFade.dispose();
+    _listFade.dispose();
+    _viewController.dispose();
+    _gridScrollController.dispose();
+    _listScrollController.dispose();
     super.dispose();
   }
 
@@ -181,6 +226,15 @@ class _MediaListTabState extends State<MediaListTab> {
     });
   }
 
+  void _scrollActiveToTop() {
+    final controller = widget.isGridMode
+        ? _gridScrollController
+        : _listScrollController;
+    if (controller.hasClients) {
+      controller.jumpTo(0);
+    }
+  }
+
   void _selectSection(MediaListStatus status) {
     if (_controller.activeStatus == status &&
         _controller.activeCustomList == null) {
@@ -189,9 +243,7 @@ class _MediaListTabState extends State<MediaListTab> {
     _controller.setActiveStatus(status);
     _reportActiveSubTab();
     _notifySections();
-    if (_scrollController.hasClients) {
-      _scrollController.jumpTo(0);
-    }
+    _scrollActiveToTop();
   }
 
   void _toggleSortMenu() {
@@ -304,6 +356,11 @@ class _MediaListTabState extends State<MediaListTab> {
           );
     final activeName = activeList.name;
     final sortedEntries = _getSortedEntries(activeList.entries);
+    final showGrid = widget.isGridMode || _viewController.value != 0.0;
+    final showList = !widget.isGridMode || _viewController.value != 1.0;
+    final emptyLabel = widget.mediaType.toUpperCase() == 'MANGA'
+        ? 'No manga'
+        : 'No anime';
 
     return Stack(
       children: [
@@ -351,30 +408,58 @@ class _MediaListTabState extends State<MediaListTab> {
                 color: borderColor,
                 backgroundColor: hoverBgColor,
                 onRefresh: () => _controller.fetchLists(forceRefresh: true),
-                child: widget.isGridMode
-                    ? MediaListGridView(
-                        activeName: activeName,
-                        entries: sortedEntries,
-                        scrollController: _scrollController,
-                        onRefresh: () =>
-                            _controller.fetchLists(forceRefresh: true),
-                        onLongPress: _showItemOptions,
-                        emptyLabel: widget.mediaType.toUpperCase() == 'MANGA'
-                            ? 'No manga'
-                            : 'No anime',
-                      )
-                    : MediaListView(
-                        activeName: activeName,
-                        entries: sortedEntries,
-                        scrollController: _scrollController,
-                        onRefresh: () =>
-                            _controller.fetchLists(forceRefresh: true),
-                        onEntryUpdated: _controller.updateEntry,
-                        onLongPress: _showItemOptions,
-                        emptyLabel: widget.mediaType.toUpperCase() == 'MANGA'
-                            ? 'No manga'
-                            : 'No anime',
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (showList)
+                      IgnorePointer(
+                        ignoring: widget.isGridMode,
+                        child: TickerMode(
+                          enabled: !widget.isGridMode,
+                          child: FadeTransition(
+                            opacity: _listFade,
+                            child: ScaleTransition(
+                              scale: _listScale,
+                              child: MediaListView(
+                                key: const ValueKey<bool>(false),
+                                activeName: activeName,
+                                entries: sortedEntries,
+                                scrollController: _listScrollController,
+                                onRefresh: () =>
+                                    _controller.fetchLists(forceRefresh: true),
+                                onEntryUpdated: _controller.updateEntry,
+                                onLongPress: _showItemOptions,
+                                emptyLabel: emptyLabel,
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
+                    if (showGrid)
+                      IgnorePointer(
+                        ignoring: !widget.isGridMode,
+                        child: TickerMode(
+                          enabled: widget.isGridMode,
+                          child: FadeTransition(
+                            opacity: _gridFade,
+                            child: ScaleTransition(
+                              scale: _gridScale,
+                              child: MediaListGridView(
+                                key: const ValueKey<bool>(true),
+                                activeName: activeName,
+                                entries: sortedEntries,
+                                scrollController: _gridScrollController,
+                                onRefresh: () =>
+                                    _controller.fetchLists(forceRefresh: true),
+                                onLongPress: _showItemOptions,
+                                emptyLabel: emptyLabel,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ],

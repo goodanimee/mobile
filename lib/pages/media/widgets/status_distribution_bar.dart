@@ -37,22 +37,22 @@ class _StatusDistributionBarState extends State<StatusDistributionBar> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Row(
+        Row(
           children: [
             Text(
               'Status Distribution',
               style: TextStyle(
                 color: textSecondary,
-                fontSize: 14,
+                fontSize: fontParagraph(context),
                 fontWeight: FontWeight.w500,
               ),
             ),
-            SizedBox(width: 8),
-            Icon(LucideIcons.badgeInfo, size: 12, color: textHint),
-            SizedBox(width: 4),
+            const SizedBox(width: 8),
+            const Icon(LucideIcons.badgeInfo, size: 12, color: textHint),
+            const SizedBox(width: 4),
             Text(
               'Tap for details',
-              style: TextStyle(color: textMuted, fontSize: 10),
+              style: TextStyle(color: textMuted, fontSize: fontMicro(context)),
             ),
           ],
         ),
@@ -118,11 +118,11 @@ class _StatusDistributionBarState extends State<StatusDistributionBar> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text(
+          Text(
             'Distribution',
             style: TextStyle(
-              color: Colors.white,
-              fontSize: 14,
+              color: textPrimary,
+              fontSize: fontParagraph(context),
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -154,9 +154,9 @@ class _StatusDistributionBarState extends State<StatusDistributionBar> {
                     padding: const EdgeInsets.symmetric(vertical: 6),
                     child: Text(
                       _formatStatus(status),
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: textSecondary,
-                        fontSize: 13,
+                        fontSize: fontCaption(context),
                       ),
                     ),
                   ),
@@ -165,9 +165,9 @@ class _StatusDistributionBarState extends State<StatusDistributionBar> {
                     child: Text(
                       amount.toString(),
                       textAlign: TextAlign.right,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 13,
+                      style: TextStyle(
+                        color: textPrimary,
+                        fontSize: fontCaption(context),
                         fontWeight: FontWeight.bold,
                       ),
                     ),

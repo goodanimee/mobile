@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:protobuf/protobuf.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../diagnostics/diagnostics.dart';
 import 'cache_policy.dart';
 
 class _L1Entry {
@@ -138,6 +139,12 @@ class CacheStore {
       final raw = await file.readAsBytes();
       if (epoch != _clearEpoch) return null;
       if (raw.length < _headerBytes) {
+        LogService.log(
+          level: LogLevel.warn,
+          category: LogCategory.error,
+          event: 'cache_corrupt',
+          data: {'namespace': ns.name, 'bytes': raw.length},
+        );
         await _safeDeleteFile(file);
         return null;
       }
@@ -152,7 +159,14 @@ class CacheStore {
         updatedAt: updatedAt,
         isFresh: _isFresh(ns, updatedAt),
       );
-    } catch (_) {
+    } catch (err) {
+      LogService.log(
+        level: LogLevel.warn,
+        category: LogCategory.error,
+        event: 'cache_io_error',
+        error: err.toString(),
+        data: {'namespace': ns.name, 'op': 'read'},
+      );
       await _safeDeleteFile(file);
       return null;
     }
@@ -210,7 +224,7 @@ class CacheStore {
     final file = File(
       '${dir.path}${Platform.pathSeparator}${_hashKey(key)}.bin',
     );
-    await file.writeAsBytes(encoded, flush: true);
+    await file.writeAsBytes(encoded);
     if (epoch != _clearEpoch) {
       await _safeDeleteFile(file);
       return;
@@ -235,7 +249,14 @@ class CacheStore {
         updatedAt: payload.updatedAt,
         isFresh: payload.isFresh,
       );
-    } catch (_) {
+    } catch (err) {
+      LogService.log(
+        level: LogLevel.warn,
+        category: LogCategory.error,
+        event: 'cache_corrupt',
+        error: err.toString(),
+        data: {'namespace': ns.name, 'op': 'decode_proto'},
+      );
       await delete(ns, key);
       return null;
     }
@@ -384,7 +405,14 @@ class CacheStore {
     try {
       final base = await getApplicationCacheDirectory();
       return _resolvedDir = Directory('${base.path}/$_rootDirName');
-    } catch (_) {
+    } catch (err) {
+      LogService.log(
+        level: LogLevel.warn,
+        category: LogCategory.error,
+        event: 'cache_io_error',
+        error: err.toString(),
+        data: const {'op': 'resolve_dir'},
+      );
       return null;
     }
   }

@@ -1,11 +1,19 @@
 import 'dart:async';
+import 'dart:collection';
 
 import 'package:flutter/foundation.dart';
 
 import 'package:goodanime/models/media/media.dart';
 import 'package:goodanime/models/user/user.dart';
 import '../../proto/api.pb.dart';
+import '../../proto/media.pb.dart' as pb_media;
+import '../../proto/media_character.pb.dart' as pb_char;
+import '../../proto/media_staff.pb.dart' as pb_staff;
+import '../../proto/media_studio.pb.dart' as pb_studio;
+import '../../proto/user.pb.dart' as pb_user;
 import '../../utils/anilist_url_parser.dart';
+import '../media_list_controller.dart';
+import '../profile_cache_helpers.dart';
 import '../user_service.dart';
 import 'cache_policy.dart';
 import 'cache_store.dart';
@@ -82,8 +90,29 @@ class PreviewCacheService {
   /// Optional batch resolver override for widget tests.
   static AnilistBatchPreviewResolver? debugBatchResolverOverride;
 
-  static final Map<AnilistRouteTarget, AnilistLinkPreview> _cache = {};
-  static final Set<AnilistRouteTarget> _notFoundCache = {};
+  static const int _maxCacheEntries = 200;
+  static const int _maxNotFoundEntries = 200;
+  static final LinkedHashMap<AnilistRouteTarget, AnilistLinkPreview> _cache =
+      LinkedHashMap<AnilistRouteTarget, AnilistLinkPreview>();
+  static final LinkedHashSet<AnilistRouteTarget> _notFoundCache =
+      LinkedHashSet<AnilistRouteTarget>();
+
+  static void _putCache(AnilistRouteTarget target, AnilistLinkPreview preview) {
+    _cache.remove(target);
+    _cache[target] = preview;
+    while (_cache.length > _maxCacheEntries) {
+      _cache.remove(_cache.keys.first);
+    }
+  }
+
+  static void _markNotFound(AnilistRouteTarget target) {
+    _notFoundCache.remove(target);
+    _notFoundCache.add(target);
+    while (_notFoundCache.length > _maxNotFoundEntries) {
+      _notFoundCache.remove(_notFoundCache.first);
+    }
+  }
+
   static final Map<AnilistRouteTarget, ({Future<AnilistLinkPreview?> future})>
   _inFlight = {};
   static final Map<AnilistRouteTarget, Completer<AnilistLinkPreview?>>
@@ -108,7 +137,25 @@ class PreviewCacheService {
   /// Returns an L1-cached preview synchronously when available.
   static AnilistLinkPreview? getCachedMemory(AnilistRouteTarget target) {
     if (debugResolverOverride != null) return null;
-    return _cache[target];
+    final entry = _cache.remove(target);
+    if (entry != null) {
+      _cache[target] = entry;
+    }
+    return entry;
+  }
+
+  /// Returns the L1-cached user ID for [username], if already resolved.
+  static int? cachedUserIdForUsername(String username) {
+    final targetName = username.trim().toLowerCase();
+    if (targetName.isEmpty) return null;
+    for (final entry in _cache.values) {
+      if (entry is AnilistUserPreview &&
+          entry.profile.name.trim().toLowerCase() == targetName &&
+          entry.profile.id > 0) {
+        return entry.profile.id;
+      }
+    }
+    return null;
   }
 
   /// Seeds L1 and L2 preview caches for [target] with [preview].
@@ -118,7 +165,7 @@ class PreviewCacheService {
   ) async {
     CacheStore.instance.registerClearHook(_clearHook);
     _notFoundCache.remove(target);
-    _cache[target] = preview;
+    _putCache(target, preview);
     final key = cacheKeyForTarget(target);
     if (key == null) return;
     await CacheStore.instance.writeProto(
@@ -163,7 +210,7 @@ class PreviewCacheService {
     final override = debugResolverOverride;
     if (override != null) return override(target);
 
-    final cached = _cache[target];
+    final cached = getCachedMemory(target);
     if (cached != null) return Future<AnilistLinkPreview?>.value(cached);
     if (_notFoundCache.contains(target)) {
       return Future<AnilistLinkPreview?>.value();
@@ -196,7 +243,7 @@ class PreviewCacheService {
         if (l2 != null) {
           final decoded = _decodeSingleTarget(target, l2.value);
           if (decoded != null) {
-            _cache[target] = decoded;
+            _putCache(target, decoded);
             if (!l2.isFresh && RateLimitGuard.canRunBackgroundRefresh()) {
               unawaited(_enqueueBatchLookup(target));
             }
@@ -205,9 +252,97 @@ class PreviewCacheService {
         }
       }
 
+      final fromDomain = await _lookupDomainCache(target);
+      if (epoch != CacheStore.instance.clearEpoch) return null;
+      if (fromDomain != null) {
+        CacheStore.instance.registerClearHook(_clearHook);
+        _putCache(target, fromDomain);
+        return fromDomain;
+      }
+
       return await _enqueueBatchLookup(target);
     } finally {
       _inFlight.remove(target);
+    }
+  }
+
+  static Future<AnilistLinkPreview?> _lookupDomainCache(
+    AnilistRouteTarget target,
+  ) async {
+    switch (target.type) {
+      case AnilistEntityType.anime:
+      case AnilistEntityType.manga:
+        final id = target.id;
+        if (id == null || id <= 0) return null;
+        final controller = target.type == AnilistEntityType.anime
+            ? MediaListController.anime
+            : MediaListController.manga;
+        final inMemory = controller.findEntryByMediaId(id);
+        if (inMemory != null) {
+          return AnilistMediaPreview(inMemory.media);
+        }
+        final cached = await CacheStore.instance.readProto(
+          CacheNamespace.mediaDetails,
+          'v1:$id',
+          pb_media.Media.fromBuffer,
+        );
+        return cached == null
+            ? null
+            : AnilistMediaPreview(Media.fromProto(cached.value));
+      case AnilistEntityType.character:
+        final id = target.id;
+        if (id == null || id <= 0) return null;
+        final cached = await CacheStore.instance.readProto(
+          CacheNamespace.character,
+          'v1:$id:1',
+          pb_char.Character.fromBuffer,
+        );
+        return cached == null
+            ? null
+            : AnilistCharacterPreview(Character.fromProto(cached.value));
+      case AnilistEntityType.staff:
+        final id = target.id;
+        if (id == null || id <= 0) return null;
+        final cached = await CacheStore.instance.readProto(
+          CacheNamespace.staff,
+          'v1:$id:1:1',
+          pb_staff.Staff.fromBuffer,
+        );
+        return cached == null
+            ? null
+            : AnilistStaffPreview(Staff.fromProto(cached.value));
+      case AnilistEntityType.studio:
+        final id = target.id;
+        if (id == null || id <= 0) return null;
+        final cached = await CacheStore.instance.readProto(
+          CacheNamespace.studio,
+          'v1:$id:1',
+          pb_studio.Studio.fromBuffer,
+        );
+        return cached == null
+            ? null
+            : AnilistStudioPreview(Studio.fromProto(cached.value));
+      case AnilistEntityType.user:
+        final resolvedId =
+            target.id ?? resolveUserIdForUsername(target.username);
+        final hasId = resolvedId != null && resolvedId > 0;
+        final trimmedName = target.username?.trim() ?? '';
+        if (!hasId && trimmedName.isEmpty) return null;
+        final key = profileCacheKey(
+          userId: hasId ? resolvedId : null,
+          username: hasId ? null : trimmedName,
+        );
+        final cached = await CacheStore.instance.readProto(
+          CacheNamespace.userProfile,
+          key,
+          pb_user.UserProfile.fromBuffer,
+        );
+        if (cached == null) return null;
+        final profile = UserProfile.fromProto(cached.value);
+        registerUsernameAlias(profile.name, profile.id);
+        return AnilistUserPreview(profile);
+      case AnilistEntityType.activity:
+        return null;
     }
   }
 
@@ -221,7 +356,7 @@ class PreviewCacheService {
     _pendingQueue[target] = completer;
 
     _batchTimer ??= Timer(
-      const Duration(milliseconds: 10),
+      const Duration(milliseconds: 60),
       () => unawaited(_flushBatch()),
     );
 
@@ -250,7 +385,7 @@ class PreviewCacheService {
         final preview = resolvedMap[target];
         if (stillValid) {
           if (preview != null) {
-            _cache[target] = preview;
+            _putCache(target, preview);
             final key = cacheKeyForTarget(target);
             if (key != null) {
               unawaited(
@@ -263,7 +398,7 @@ class PreviewCacheService {
               );
             }
           } else {
-            _notFoundCache.add(target);
+            _markNotFound(target);
           }
         }
         if (!entry.value.isCompleted) {
@@ -364,6 +499,7 @@ class PreviewCacheService {
     final userByLowerName = <String, UserProfile>{};
     for (final pbUser in response.users) {
       final profile = UserProfile.fromProto(pbUser);
+      registerUsernameAlias(profile.name, profile.id);
       if (profile.id > 0) {
         userById[profile.id] = profile;
       }

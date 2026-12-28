@@ -70,7 +70,7 @@ class ActivityReplyComposerBar extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
-            color: sheetOverlayBg,
+            color: surfaceElevated,
             border: Border(
               top: BorderSide(color: cardBorderColor.withValues(alpha: 0.8)),
             ),

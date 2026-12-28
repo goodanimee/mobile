@@ -47,9 +47,9 @@ class AiringCountdown extends StatelessWidget {
           Expanded(
             child: Text(
               'Next episode will air in $timeStr',
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 14,
+              style: TextStyle(
+                color: textPrimary,
+                fontSize: fontParagraph(context),
                 fontWeight: FontWeight.w600,
                 letterSpacing: 0.2,
               ),

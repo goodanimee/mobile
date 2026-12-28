@@ -49,6 +49,8 @@
                 <data android:pathPrefix="/character" />
                 <data android:pathPrefix="/staff" />
                 <data android:pathPrefix="/studio" />
+                <data android:pathPrefix="/user" />
+                <data android:pathPrefix="/activity" />
             </intent-filter>
         </activity>
         <meta-data

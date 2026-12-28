@@ -1,67 +1,12 @@
 import 'dart:math' as math;
-import 'dart:ui';
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:goodanime/components/common/common.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../services/floating_notification_service.dart';
 import '../../theme/theme.dart';
-
-class _MatteGlassSurface extends StatelessWidget {
-  final BorderRadius borderRadius;
-  final EdgeInsetsGeometry padding;
-  final double opacity;
-  final Widget child;
-
-  const _MatteGlassSurface({
-    required this.borderRadius,
-    required this.padding,
-    this.opacity = 1.0,
-    required this.child,
-  });
-
-  /// Builds the blurred matte glass surface.
-  @override
-  Widget build(BuildContext context) {
-    final resolvedOpacity = opacity.clamp(0.0, 1.0);
-    final sigma = 16.0 * resolvedOpacity;
-    final container = Container(
-      padding: padding,
-      decoration: BoxDecoration(
-        color: bgColor.withValues(alpha: 0.74 * resolvedOpacity),
-        borderRadius: borderRadius,
-        border: Border.all(
-          color: cardGlassBorder.withValues(
-            alpha: cardGlassBorder.a * resolvedOpacity,
-          ),
-        ),
-      ),
-      child: child,
-    );
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: borderRadius,
-        boxShadow: [
-          BoxShadow(
-            color: shadowColor.withValues(alpha: 0.45 * resolvedOpacity),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: borderRadius,
-        child: sigma >= 0.5
-            ? BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
-                child: container,
-              )
-            : container,
-      ),
-    );
-  }
-}
 
 /// Resolves the default leading icon for a [FloatingToastTone].
 IconData toastIconForTone(FloatingToastTone tone) {
@@ -122,7 +67,7 @@ class FloatingBottomToast extends StatelessWidget {
     final resolvedColor = iconColor ?? toastColorForTone(tone);
     return ConstrainedBox(
       constraints: BoxConstraints(maxWidth: maxWidth),
-      child: _MatteGlassSurface(
+      child: MatteGlassSurface(
         borderRadius: BorderRadius.circular(999),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
         opacity: resolvedOpacity,
@@ -231,7 +176,9 @@ class _ToastPeekShell extends StatelessWidget {
             scale: scale,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: bgColor.withValues(alpha: 0.74 * shellOpacity),
+                color: bgColor.withValues(
+                  alpha: matteGlassFillAlpha * shellOpacity,
+                ),
                 borderRadius: BorderRadius.circular(999),
                 border: Border.all(
                   color: cardGlassBorder.withValues(
@@ -298,7 +245,7 @@ class FloatingTopNotification extends StatelessWidget {
     final thumbWidth = (isCircularImage ? 46 : 48) * controlScale(context);
     final thumbHeight = (isCircularImage ? 46 : 66) * controlScale(context);
     final thumbRadius = BorderRadius.circular(isCircularImage ? 999 : 10);
-    return _MatteGlassSurface(
+    return MatteGlassSurface(
       borderRadius: BorderRadius.circular(16),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       opacity: resolvedOpacity,
@@ -399,6 +346,9 @@ class FloatingTopNotification extends StatelessWidget {
                 child: CachedNetworkImage(
                   imageUrl: trimmedImageUrl,
                   fit: BoxFit.cover,
+                  memCacheWidth: (64 * MediaQuery.devicePixelRatioOf(context))
+                      .round()
+                      .clamp(1, 320),
                   imageBuilder: (context, provider) => Image(
                     image: provider,
                     fit: BoxFit.cover,

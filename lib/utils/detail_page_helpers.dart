@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../api/ffi_core.dart';
+import '../services/diagnostics/diagnostics.dart';
 import '../services/floating_notification_service.dart';
 import 'app_navigation.dart';
 import 'paged_list_controller.dart';
@@ -49,6 +50,13 @@ class DetailFetchController {
         },
         (error) {
           if (!isActive()) return;
+          LogService.log(
+            level: error is RateLimitException ? LogLevel.warn : LogLevel.error,
+            category: LogCategory.error,
+            event: 'detail_background_error',
+            error: error.toString(),
+            data: {'errorPrefix': errorPrefix},
+          );
           if (error is RateLimitException) {
             AppNavigation.showRateLimitToast();
           }
@@ -68,8 +76,26 @@ class DetailFetchController {
       onColdRateLimit();
       final currentContext = context();
       if (currentContext.mounted && Navigator.of(currentContext).canPop()) {
+        LogService.log(
+          level: LogLevel.warn,
+          category: LogCategory.api,
+          event: 'cold_rate_limit_pop',
+          data: {
+            'retryAfterSeconds': e.retryAfterSeconds,
+            'errorPrefix': errorPrefix,
+          },
+        );
         AppNavigation.handleColdRateLimit(currentContext);
       } else {
+        LogService.log(
+          level: LogLevel.warn,
+          category: LogCategory.api,
+          event: 'cold_rate_limit_retry_scheduled',
+          data: {
+            'retryAfterSeconds': e.retryAfterSeconds,
+            'errorPrefix': errorPrefix,
+          },
+        );
         AppNavigation.showDelayedLoadToast();
         _retryRunner.schedule(
           e.retryAfterSeconds,
@@ -90,9 +116,16 @@ class DetailFetchController {
           ),
         );
       }
-    } catch (e) {
+    } catch (e, stack) {
       if (!isActive()) return;
       if (hasData()) {
+        LogService.log(
+          level: LogLevel.warn,
+          category: LogCategory.error,
+          event: 'detail_refresh_error',
+          error: e.toString(),
+          data: {'errorPrefix': errorPrefix, 'stack': stack.toString()},
+        );
         onErrorWithData();
         return;
       }

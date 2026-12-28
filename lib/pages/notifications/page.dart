@@ -248,7 +248,14 @@ class _NotificationsPageState extends State<NotificationsPage> {
                 const SizedBox(height: 12),
                 _buildCategoryBar(),
                 const SizedBox(height: 12),
-                Expanded(child: _buildBody()),
+                Expanded(
+                  child: AnimatedSwitcher(
+                    duration: kAnimFast,
+                    switchInCurve: kCurveEnter,
+                    switchOutCurve: kCurveExit,
+                    child: _buildBody(),
+                  ),
+                ),
               ],
             ),
             Positioned.fill(
@@ -319,11 +326,17 @@ class _NotificationsPageState extends State<NotificationsPage> {
     final items = _controller.items;
 
     if (_controller.isLoading && items.isEmpty) {
-      return Skeleton.list(padding: const EdgeInsets.fromLTRB(16, 0, 16, 120));
+      return KeyedSubtree(
+        key: const ValueKey('loading'),
+        child: Skeleton.list(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
+        ),
+      );
     }
 
     if (_controller.error != null && items.isEmpty) {
       return RefreshIndicator(
+        key: const ValueKey('error'),
         onRefresh: () => _loadFirstPage(forceRefresh: true),
         color: paletteBlue,
         backgroundColor: hoverBgColor,
@@ -343,6 +356,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
 
     if (items.isEmpty) {
       return RefreshIndicator(
+        key: const ValueKey('empty'),
         onRefresh: () => _loadFirstPage(forceRefresh: true),
         color: paletteBlue,
         backgroundColor: hoverBgColor,
@@ -362,6 +376,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
     final totalCount = items.length + (_controller.isLoadingMore ? 1 : 0);
 
     return RefreshIndicator(
+      key: const ValueKey('content'),
       onRefresh: () => _loadFirstPage(forceRefresh: true),
       color: paletteBlue,
       backgroundColor: hoverBgColor,

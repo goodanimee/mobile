@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:goodanime/components/common/common.dart';
 import 'package:goodanime/components/feedback/feedback.dart';
 import 'package:goodanime/models/activity/activity.dart';
+import 'package:goodanime/models/common/common.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -344,7 +345,10 @@ class ProfileActivityTabState extends State<ProfileActivityTab> {
     if (cached == null) return;
     widget.onInitialPageLoaded!(
       UserActivityPage(
-        pageInfo: cached.pageInfo,
+        pageInfo: PageInfo(
+          currentPage: _controller.currentPage,
+          hasNextPage: _controller.hasNextPage,
+        ),
         activities: List<UserActivity>.unmodifiable(_controller.activities),
       ),
     );

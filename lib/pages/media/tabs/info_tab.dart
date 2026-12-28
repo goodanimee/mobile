@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../theme/theme.dart';
 import '../../../utils/app_navigation.dart';
 import '../../../utils/utils.dart';
 import '../widgets/airing_countdown.dart';
@@ -109,7 +110,7 @@ class MediaInfoTab extends StatelessWidget {
           ),
         ],
         _buildStudiosSection(context),
-        _buildTitlesSection(),
+        _buildTitlesSection(context),
         if (tags.isNotEmpty)
           Section(
             title: 'Community Tags',
@@ -117,7 +118,7 @@ class MediaInfoTab extends StatelessWidget {
                 ? HtmlSpoilerButton(
                     isRevealed: showSpoilers,
                     onTap: onToggleSpoilers,
-                    style: const TextStyle(fontSize: 12),
+                    style: TextStyle(fontSize: fontSmall(context)),
                     isInline: true,
                     label: showSpoilers ? 'Hide spoilers' : 'Show spoilers',
                   )
@@ -166,12 +167,14 @@ class MediaInfoTab extends StatelessWidget {
                     trailing: const Icon(
                       LucideIcons.arrowUpRight,
                       size: 12,
-                      color: Colors.white38,
+                      color: textSubtle,
                     ),
                     onTap: () async {
                       if (url.isNotEmpty) {
-                        final uri = Uri.parse(url);
-                        if (await canLaunchUrl(uri)) {
+                        final uri = Uri.tryParse(url);
+                        if (uri != null &&
+                            (uri.scheme == 'http' || uri.scheme == 'https') &&
+                            await canLaunchUrl(uri)) {
                           await launchUrl(
                             uri,
                             mode: LaunchMode.externalApplication,
@@ -268,7 +271,7 @@ class MediaInfoTab extends StatelessWidget {
   }
 
   /// Builds the titles and synonyms section
-  Widget _buildTitlesSection() {
+  Widget _buildTitlesSection(BuildContext context) {
     final titleObj = media.title;
     final synonyms = media.synonyms;
     final rows = <MapEntry<String, String>>[];
@@ -305,9 +308,9 @@ class MediaInfoTab extends StatelessWidget {
                   ).copyWith(left: 0),
                   child: Text(
                     entry.key,
-                    style: const TextStyle(
-                      color: Colors.white54,
-                      fontSize: 13,
+                    style: TextStyle(
+                      color: textMuted,
+                      fontSize: fontCaption(context),
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -319,7 +322,10 @@ class MediaInfoTab extends StatelessWidget {
                   ).copyWith(right: 0),
                   child: Text(
                     entry.value,
-                    style: const TextStyle(color: Colors.white, fontSize: 13),
+                    style: TextStyle(
+                      color: textPrimary,
+                      fontSize: fontCaption(context),
+                    ),
                   ),
                 ),
               ],

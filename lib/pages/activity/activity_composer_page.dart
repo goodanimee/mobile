@@ -419,34 +419,50 @@ class _ActivityComposerPageState extends State<ActivityComposerPage> {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       child: SafeArea(
         top: false,
-        child: Row(
-          children: [
-            _buildActionChip(
-              icon: _isPreview ? LucideIcons.pencil : LucideIcons.eye,
-              label: 'Preview',
-              isActive: _isPreview,
-              onTap: _isSubmitting
-                  ? null
-                  : () => setState(() => _isPreview = !_isPreview),
-            ),
-            const SizedBox(width: 8),
-            _buildActionChip(
-              icon: LucideIcons.paperclip,
-              label: 'Attach',
-              isActive: false,
-              onTap: _isSubmitting ? null : _handleAttach,
-            ),
-            const Spacer(),
-            if (widget.mode == ActivityComposerMode.message) ...[
-              _buildVisibilityButton(),
-              const SizedBox(width: 8),
+        child: SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _buildActionChip(
+                    icon: _isPreview ? LucideIcons.pencil : LucideIcons.eye,
+                    label: 'Preview',
+                    isActive: _isPreview,
+                    onTap: _isSubmitting
+                        ? null
+                        : () => setState(() => _isPreview = !_isPreview),
+                  ),
+                  _buildActionChip(
+                    icon: LucideIcons.paperclip,
+                    label: 'Attach',
+                    isActive: false,
+                    onTap: _isSubmitting ? null : _handleAttach,
+                  ),
+                ],
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (widget.mode == ActivityComposerMode.message) ...[
+                    _buildVisibilityButton(),
+                    const SizedBox(width: 8),
+                  ],
+                  _buildSubmitButton(
+                    icon: submitIcon,
+                    label: submitLabel,
+                    isHighlighted: isValidLength && !_isSubmitting,
+                  ),
+                ],
+              ),
             ],
-            _buildSubmitButton(
-              icon: submitIcon,
-              label: submitLabel,
-              isHighlighted: isValidLength && !_isSubmitting,
-            ),
-          ],
+          ),
         ),
       ),
     );

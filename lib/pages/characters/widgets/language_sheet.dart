@@ -44,7 +44,7 @@ class CharacterLanguageSheet extends StatelessWidget {
             width: 40.0,
             height: 4.0,
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.2),
+              color: textPrimary.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(2.0),
             ),
           ),
@@ -83,8 +83,8 @@ class CharacterLanguageSheet extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 4.0),
                   child: Material(
                     color: isSelected
-                        ? Colors.white.withValues(alpha: 0.08)
-                        : Colors.transparent,
+                        ? textPrimary.withValues(alpha: 0.08)
+                        : transparentColor,
                     borderRadius: BorderRadius.circular(12.0),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(12.0),

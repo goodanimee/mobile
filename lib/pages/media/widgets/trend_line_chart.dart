@@ -22,6 +22,7 @@ class TrendLineChart extends StatefulWidget {
 
 /// State for TrendLineChart
 class _TrendLineChartState extends State<TrendLineChart> {
+  static final DateFormat _dateFormat = DateFormat('MMM d, y');
   late List<LayerLink> _trendLinks;
 
   @override
@@ -54,11 +55,11 @@ class _TrendLineChartState extends State<TrendLineChart> {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            _buildLegendItem('Score', scoreYellow),
+            _buildLegendItem(context, 'Score', scoreYellow),
             const SizedBox(width: 16),
-            _buildLegendItem('Viewers', scoreBlue),
+            _buildLegendItem(context, 'Viewers', scoreBlue),
             const SizedBox(width: 16),
-            _buildLegendItem('Popularity', scorePurple),
+            _buildLegendItem(context, 'Popularity', scorePurple),
           ],
         ),
       ],
@@ -66,7 +67,7 @@ class _TrendLineChartState extends State<TrendLineChart> {
   }
 
   /// Builds a single legend item with a color dot and label
-  Widget _buildLegendItem(String label, Color color) {
+  Widget _buildLegendItem(BuildContext context, String label, Color color) {
     return Row(
       children: [
         Container(
@@ -75,7 +76,10 @@ class _TrendLineChartState extends State<TrendLineChart> {
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 6),
-        Text(label, style: const TextStyle(color: textTitle, fontSize: 13)),
+        Text(
+          label,
+          style: TextStyle(color: textTitle, fontSize: fontCaption(context)),
+        ),
       ],
     );
   }
@@ -101,20 +105,22 @@ class _TrendLineChartState extends State<TrendLineChart> {
                   width: width,
                   child: Container(
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.02),
+                      color: textPrimary.withValues(alpha: 0.02),
                       borderRadius: BorderRadius.circular(8),
                       border: Border(
                         top: BorderSide(
-                          color: Colors.white.withValues(alpha: 0.05),
+                          color: textPrimary.withValues(alpha: 0.05),
                         ),
                         bottom: BorderSide(
-                          color: Colors.white.withValues(alpha: 0.05),
+                          color: textPrimary.withValues(alpha: 0.05),
                         ),
                       ),
                     ),
                     padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: CustomPaint(
-                      painter: _TrendLinePainter(trends: trends),
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        painter: _TrendLinePainter(trends: trends),
+                      ),
                     ),
                   ),
                 ),
@@ -151,11 +157,17 @@ class _TrendLineChartState extends State<TrendLineChart> {
               children: [
                 Text(
                   _formatDate(firstDate),
-                  style: const TextStyle(color: textMuted, fontSize: 11),
+                  style: TextStyle(
+                    color: textMuted,
+                    fontSize: fontMini(context),
+                  ),
                 ),
                 Text(
                   _formatDate(lastDate),
-                  style: const TextStyle(color: textMuted, fontSize: 11),
+                  style: TextStyle(
+                    color: textMuted,
+                    fontSize: fontMini(context),
+                  ),
                 ),
               ],
             ),
@@ -182,9 +194,9 @@ class _TrendLineChartState extends State<TrendLineChart> {
         children: [
           Text(
             _formatDate(date),
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 15,
+            style: TextStyle(
+              color: textPrimary,
+              fontSize: fontMedium(context),
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -198,12 +210,19 @@ class _TrendLineChartState extends State<TrendLineChart> {
             },
             children: [
               _buildTrendTooltipRow(
+                context,
                 'Score',
                 (score / 10).toStringAsFixed(1),
                 scoreYellow,
               ),
-              _buildTrendTooltipRow('Viewers', viewers.toString(), scoreBlue),
               _buildTrendTooltipRow(
+                context,
+                'Viewers',
+                viewers.toString(),
+                scoreBlue,
+              ),
+              _buildTrendTooltipRow(
+                context,
                 'Popularity',
                 popularity.toString(),
                 scorePurple,
@@ -216,7 +235,12 @@ class _TrendLineChartState extends State<TrendLineChart> {
   }
 
   /// Builds a row for the trend tooltip table
-  TableRow _buildTrendTooltipRow(String label, String value, Color color) {
+  TableRow _buildTrendTooltipRow(
+    BuildContext context,
+    String label,
+    String value,
+    Color color,
+  ) {
     return TableRow(
       children: [
         Padding(
@@ -227,13 +251,19 @@ class _TrendLineChartState extends State<TrendLineChart> {
             decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
         ),
-        Text(label, style: const TextStyle(color: textSecondary, fontSize: 14)),
+        Text(
+          label,
+          style: TextStyle(
+            color: textSecondary,
+            fontSize: fontParagraph(context),
+          ),
+        ),
         Text(
           value,
           textAlign: TextAlign.right,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 14,
+          style: TextStyle(
+            color: textPrimary,
+            fontSize: fontParagraph(context),
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -244,7 +274,7 @@ class _TrendLineChartState extends State<TrendLineChart> {
   /// Formats a timestamp into a readable date string
   String _formatDate(int timestamp) {
     final date = DateTime.fromMillisecondsSinceEpoch(timestamp * 1000);
-    return DateFormat('MMM d, y').format(date);
+    return _dateFormat.format(date);
   }
 }
 
@@ -259,7 +289,7 @@ class _TrendLinePainter extends CustomPainter {
     if (trends.length < 2) return;
 
     final gridPaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.05)
+      ..color = textPrimary.withValues(alpha: 0.05)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
 

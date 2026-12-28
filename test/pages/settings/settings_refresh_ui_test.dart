@@ -410,7 +410,7 @@ void main() {
     }
 
     testWidgets(
-      'force-refreshes viewer on self-profile and navigated self-profile pulls, skips on other user',
+      'reuses cached viewer id on self-profile and navigated self-profile pulls without refetching viewer',
       (tester) async {
         tester.view.physicalSize = const Size(430, 900);
         tester.view.devicePixelRatio = 1.0;
@@ -418,7 +418,6 @@ void main() {
         addTearDown(tester.view.resetDevicePixelRatio);
 
         var viewerFetches = 0;
-        var shouldFailViewer = false;
         await CacheStore.instance.writeProto(
           CacheNamespace.viewer,
           'v1:viewer',
@@ -427,7 +426,6 @@ void main() {
         setupProfileStubs(
           onFetchViewer: (_) async {
             viewerFetches++;
-            if (shouldFailViewer) throw Exception('viewer offline');
             return _sampleViewer(titleLanguage: 'NATIVE');
           },
         );
@@ -441,17 +439,9 @@ void main() {
         await tester.drag(find.byType(Scrollable).first, const Offset(0, 320));
         await tester.pump();
         await tester.pumpAndSettle();
-        expect(viewerFetches, 1);
-        expect(AppSettingsService.titleLanguage.value, TitleLanguage.native);
-
-        shouldFailViewer = true;
-        await tester.drag(find.byType(Scrollable).first, const Offset(0, 320));
-        await tester.pump();
-        await tester.pumpAndSettle();
-        expect(viewerFetches, 2);
+        expect(viewerFetches, 0);
         expect(find.text('User7'), findsWidgets);
 
-        shouldFailViewer = false;
         await tester.pumpWidget(
           MaterialApp(home: ProfilePage(userId: 7, onSignOut: () {})),
         );
@@ -459,7 +449,7 @@ void main() {
         await tester.drag(find.byType(Scrollable).first, const Offset(0, 320));
         await tester.pump();
         await tester.pumpAndSettle();
-        expect(viewerFetches, 3);
+        expect(viewerFetches, 0);
 
         await tester.pumpWidget(
           MaterialApp(home: ProfilePage(userId: 99, onSignOut: () {})),
@@ -468,7 +458,7 @@ void main() {
         await tester.drag(find.byType(Scrollable).first, const Offset(0, 320));
         await tester.pump();
         await tester.pumpAndSettle();
-        expect(viewerFetches, 3);
+        expect(viewerFetches, 0);
       },
     );
 

@@ -13,6 +13,9 @@ class ReviewSheet extends StatefulWidget {
   /// The review data to display
   final ReviewNode review;
 
+  /// The ID of the media that owns [review].
+  final int mediaId;
+
   /// The media/anime title
   final String mediaTitle;
 
@@ -26,6 +29,7 @@ class ReviewSheet extends StatefulWidget {
   const ReviewSheet({
     super.key,
     required this.review,
+    required this.mediaId,
     required this.mediaTitle,
     this.onReviewUpdated,
     this.onUserTap,
@@ -76,6 +80,7 @@ class _ReviewSheetState extends State<ReviewSheet> {
       final responseReview = await MediaService.rateReview(
         widget.review.id,
         finalVote,
+        mediaId: widget.mediaId,
       );
       if (mounted) {
         setState(() {
@@ -139,7 +144,7 @@ class _ReviewSheetState extends State<ReviewSheet> {
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.2),
+                      color: textPrimary.withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -154,9 +159,9 @@ class _ReviewSheetState extends State<ReviewSheet> {
                     children: [
                       Text(
                         '${widget.mediaTitle} review',
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: textPrimary,
-                          fontSize: 28,
+                          fontSize: getResponsiveSize(context, 28),
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -193,9 +198,9 @@ class _ReviewSheetState extends State<ReviewSheet> {
                                         widget.review.user?.name ?? 'Anonymous',
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           color: textSecondary,
-                                          fontSize: 20,
+                                          fontSize: fontHeading(context),
                                           fontWeight: FontWeight.bold,
                                         ),
                                       ),
@@ -216,7 +221,7 @@ class _ReviewSheetState extends State<ReviewSheet> {
                               vertical: 4,
                             ),
                             iconSize: 18,
-                            fontSize: 16,
+                            fontSize: fontLarge(context),
                             spacing: 2,
                             textColor: textPrimary,
                           ),
@@ -227,7 +232,7 @@ class _ReviewSheetState extends State<ReviewSheet> {
                                   height: 20,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
-                                    color: Colors.white,
+                                    color: textPrimary,
                                   ),
                                 )
                               : Row(
@@ -243,7 +248,7 @@ class _ReviewSheetState extends State<ReviewSheet> {
                                         color:
                                             _userRating ==
                                                 ReviewUserRating.upVote
-                                            ? Colors.white
+                                            ? textPrimary
                                             : textHint,
                                         size: 26,
                                       ),
@@ -259,7 +264,7 @@ class _ReviewSheetState extends State<ReviewSheet> {
                                         color:
                                             _userRating ==
                                                 ReviewUserRating.downVote
-                                            ? Colors.white
+                                            ? textPrimary
                                             : textHint,
                                         size: 26,
                                       ),
@@ -277,11 +282,13 @@ class _ReviewSheetState extends State<ReviewSheet> {
                             size: 18,
                           ),
                           const SizedBox(width: 6),
-                          Text(
-                            '$_rating of $_ratingAmount people upvoted this review',
-                            style: const TextStyle(
-                              color: textHint,
-                              fontSize: 16,
+                          Expanded(
+                            child: Text(
+                              '$_rating of $_ratingAmount people upvoted this review',
+                              style: TextStyle(
+                                color: textHint,
+                                fontSize: fontLarge(context),
+                              ),
                             ),
                           ),
                         ],

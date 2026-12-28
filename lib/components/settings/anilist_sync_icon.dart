@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'dart:ui';
 
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:goodanime/components/common/common.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/theme.dart';
@@ -16,30 +16,49 @@ class AnilistSyncIcon extends StatefulWidget {
   State<AnilistSyncIcon> createState() => _AnilistSyncIconState();
 }
 
-class _AnilistSyncIconState extends State<AnilistSyncIcon> {
+class _AnilistSyncIconState extends State<AnilistSyncIcon>
+    with SingleTickerProviderStateMixin {
   final OverlayPortalController _overlayController = OverlayPortalController();
   final Object _tapRegionGroupId = Object();
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: kAnimFast,
+  );
+  late final CurvedAnimation _animation = CurvedAnimation(
+    parent: _controller,
+    curve: kCurveEnter,
+    reverseCurve: kCurveExit,
+  );
   Timer? _dismissTimer;
   Rect _anchorRect = Rect.zero;
   Size _screenSize = Size.zero;
+  bool _isVisible = false;
+  int _transitionGen = 0;
 
-  /// Cancels the tooltip auto-dismiss timer.
+  /// Cancels the tooltip auto-dismiss timer and disposes the animation controller.
   @override
   void dispose() {
     _dismissTimer?.cancel();
+    _animation.dispose();
+    _controller.dispose();
     super.dispose();
   }
 
   void _hideTooltip() {
     _dismissTimer?.cancel();
     _dismissTimer = null;
-    if (_overlayController.isShowing) {
-      _overlayController.hide();
-    }
+    if (!_isVisible) return;
+    _isVisible = false;
+    final gen = ++_transitionGen;
+    _controller.reverse().whenComplete(() {
+      if (mounted && gen == _transitionGen && _overlayController.isShowing) {
+        _overlayController.hide();
+      }
+    });
   }
 
   void _toggleTooltip() {
-    if (_overlayController.isShowing) {
+    if (_isVisible) {
       _hideTooltip();
       return;
     }
@@ -50,7 +69,12 @@ class _AnilistSyncIconState extends State<AnilistSyncIcon> {
     final topLeft = renderObject.localToGlobal(Offset.zero);
     _anchorRect = topLeft & renderObject.size;
     _screenSize = MediaQuery.sizeOf(context);
-    _overlayController.show();
+    _isVisible = true;
+    _transitionGen++;
+    if (!_overlayController.isShowing) {
+      _overlayController.show();
+    }
+    unawaited(_controller.forward());
     _dismissTimer?.cancel();
     _dismissTimer = Timer(kAnimTooltipHold, _hideTooltip);
   }
@@ -70,28 +94,28 @@ class _AnilistSyncIconState extends State<AnilistSyncIcon> {
   }
 
   Widget _buildTooltipBubble(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: bgColor.withValues(alpha: 0.78),
+    return AnimatedBuilder(
+      animation: _animation,
+      builder: (context, _) {
+        final v = _animation.value;
+        return Transform.scale(
+          scale: 0.94 + (0.06 * v),
+          child: MatteGlassSurface(
+            opacity: v,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: cardBorderColor),
-          ),
-          child: Text(
-            'This setting syncs with your Anilist account',
-            style: TextStyle(
-              color: textPrimary,
-              fontSize: fontSmall(context),
-              fontWeight: FontWeight.w500,
-              decoration: TextDecoration.none,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Text(
+              'This setting syncs with your Anilist account',
+              style: TextStyle(
+                color: textPrimary.withValues(alpha: v),
+                fontSize: fontSmall(context),
+                fontWeight: FontWeight.w500,
+                decoration: TextDecoration.none,
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 

@@ -405,9 +405,10 @@ class _HtmlAnilistLinkCardState extends State<HtmlAnilistLinkCard> {
     if (uri != null) {
       final segments = uri.pathSegments.where((s) => s.isNotEmpty).toList();
       if (segments.length >= 3) {
-        final slug = Uri.decodeComponent(
-          segments[2],
-        ).replaceAll('-', ' ').replaceAll('_', ' ').trim();
+        final slug = segments[2]
+            .replaceAll('-', ' ')
+            .replaceAll('_', ' ')
+            .trim();
         if (slug.isNotEmpty) return slug;
       }
     }

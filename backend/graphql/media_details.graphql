@@ -1,4 +1,4 @@
-query Media($mediaId: Int) {
+query MediaDetails($mediaId: Int) {
   Media(id: $mediaId) {
     id
     type

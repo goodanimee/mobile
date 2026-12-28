@@ -6,8 +6,12 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../theme/theme.dart';
+
 /// A tab displaying trailers and streaming episodes for a media item
 class MediaContentTab extends StatelessWidget {
+  static final RegExp _episodeNumberPattern = RegExp(r'Episode\s+(\d+)');
+
   /// The media data
   final Media media;
 
@@ -28,11 +32,17 @@ class MediaContentTab extends StatelessWidget {
       trailerThumbnail = 'https://img.youtube.com/vi/$id/hqdefault.jpg';
     }
 
+    final captionFontSize = fontCaption(context);
+    final scaledCaption = MediaQuery.textScalerOf(
+      context,
+    ).scale(captionFontSize);
+    final episodeRailHeight = 112.5 + 8 + (scaledCaption * 1.4 * 2) + 8;
+
     final rawEpisodes = media.streamingEpisodes;
 
     int getEpNum(StreamingEpisode ep) {
       final title = ep.title;
-      final match = RegExp(r'Episode\s+(\d+)').firstMatch(title);
+      final match = _episodeNumberPattern.firstMatch(title);
       if (match != null) {
         return int.tryParse(match.group(1)!) ?? 0;
       }
@@ -89,14 +99,18 @@ class MediaContentTab extends StatelessWidget {
                       width: double.infinity,
                       height: double.infinity,
                       fit: BoxFit.cover,
-                      placeholder: (context, url) => Container(
-                        color: Colors.white.withValues(alpha: 0.05),
-                      ),
+                      memCacheWidth:
+                          (MediaQuery.sizeOf(context).width *
+                                  MediaQuery.devicePixelRatioOf(context))
+                              .round()
+                              .clamp(1, 1200),
+                      placeholder: (context, url) =>
+                          Container(color: textPrimary.withValues(alpha: 0.05)),
                       errorWidget: (context, url, error) => Container(
-                        color: Colors.white.withValues(alpha: 0.05),
-                        child: const Icon(
+                        color: textPrimary.withValues(alpha: 0.05),
+                        child: Icon(
                           LucideIcons.circleAlert,
-                          color: Colors.white24,
+                          color: textPrimary.withValues(alpha: 0.24),
                         ),
                       ),
                     ),
@@ -105,11 +119,11 @@ class MediaContentTab extends StatelessWidget {
                     width: 68,
                     height: 48,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFF0000).withValues(alpha: 0.9),
+                      color: brandYouTube.withValues(alpha: 0.9),
                       borderRadius: BorderRadius.circular(12),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.3),
+                          color: shadowColor.withValues(alpha: 0.3),
                           blurRadius: 10,
                           spreadRadius: 2,
                         ),
@@ -117,7 +131,7 @@ class MediaContentTab extends StatelessWidget {
                     ),
                     child: const Icon(
                       LucideIcons.play,
-                      color: Colors.white,
+                      color: textPrimary,
                       size: 28,
                     ),
                   ),
@@ -130,12 +144,13 @@ class MediaContentTab extends StatelessWidget {
         if (showSplitView) ...[
           const SectionTitle(title: 'Continue Watching', bottomPadding: 12),
           SizedBox(
-            height: 160,
+            height: episodeRailHeight,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: continueWatching.length,
               separatorBuilder: (context, index) => const SizedBox(width: 12),
               itemBuilder: (context, index) => _buildEpisodeCard(
+                context,
                 continueWatching[index],
                 index,
                 isWatched: false,
@@ -146,12 +161,13 @@ class MediaContentTab extends StatelessWidget {
           if (watchedEpisodes.isNotEmpty) ...[
             const SectionTitle(title: 'Watched Episodes', bottomPadding: 12),
             SizedBox(
-              height: 160,
+              height: episodeRailHeight,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 itemCount: watchedEpisodes.length,
                 separatorBuilder: (context, index) => const SizedBox(width: 12),
                 itemBuilder: (context, index) => _buildEpisodeCard(
+                  context,
                   watchedEpisodes[index],
                   index,
                   isWatched: true,
@@ -163,12 +179,13 @@ class MediaContentTab extends StatelessWidget {
         ] else if (allEpisodes.isNotEmpty) ...[
           const SectionTitle(title: 'All Episodes', bottomPadding: 12),
           SizedBox(
-            height: 160,
+            height: episodeRailHeight,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: allEpisodes.length,
               separatorBuilder: (context, index) => const SizedBox(width: 12),
               itemBuilder: (context, index) => _buildEpisodeCard(
+                context,
                 allEpisodes[index],
                 index,
                 isWatched: false,
@@ -189,6 +206,7 @@ class MediaContentTab extends StatelessWidget {
   }
 
   Widget _buildEpisodeCard(
+    BuildContext context,
     StreamingEpisode ep,
     int index, {
     required bool isWatched,
@@ -200,8 +218,10 @@ class MediaContentTab extends StatelessWidget {
     return GestureDetector(
       onTap: () async {
         if (epUrl.isNotEmpty) {
-          final uri = Uri.parse(epUrl);
-          if (await canLaunchUrl(uri)) {
+          final uri = Uri.tryParse(epUrl);
+          if (uri != null &&
+              (uri.scheme == 'http' || uri.scheme == 'https') &&
+              await canLaunchUrl(uri)) {
             await launchUrl(uri, mode: LaunchMode.externalApplication);
           }
         }
@@ -226,11 +246,11 @@ class MediaContentTab extends StatelessWidget {
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF47521).withValues(alpha: 0.9),
+                      color: brandCrunchyroll.withValues(alpha: 0.9),
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.3),
+                          color: shadowColor.withValues(alpha: 0.3),
                           blurRadius: 8,
                           spreadRadius: 1,
                         ),
@@ -238,7 +258,7 @@ class MediaContentTab extends StatelessWidget {
                     ),
                     child: Icon(
                       isWatched ? LucideIcons.rotateCcw : LucideIcons.play,
-                      color: Colors.white,
+                      color: textPrimary,
                       size: 22,
                     ),
                   ),
@@ -250,10 +270,11 @@ class MediaContentTab extends StatelessWidget {
               epTitle,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 13,
+              style: TextStyle(
+                color: textPrimary,
+                fontSize: fontCaption(context),
                 fontWeight: FontWeight.w500,
+                height: 1.4,
               ),
             ),
           ],

@@ -88,12 +88,12 @@ class FilterActionsRow extends StatelessWidget {
                 color: borderColor,
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: const Text(
+              child: Text(
                 'Apply',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: textPrimary,
                   fontWeight: FontWeight.bold,
-                  fontSize: 14,
+                  fontSize: fontParagraph(context),
                 ),
               ),
             ),

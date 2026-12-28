@@ -105,14 +105,14 @@ class _StudioPageState extends State<StudioPage> {
       onData: (data, {required isBackgroundUpdate}) {
         setState(() {
           _studio = data;
-          _mediaNodes
-            ..clear()
-            ..addAll(data.media?.nodes ?? []);
-          _hasNonAdultMediaOnFirstPage = (data.media?.nodes ?? []).any(
-            (m) => !m.isAdult,
-          );
-          _hasNextPage = data.media?.pageInfo.hasNextPage ?? false;
-          if (!isBackgroundUpdate) {
+          if (!(isBackgroundUpdate && _currentPage > 1)) {
+            _mediaNodes
+              ..clear()
+              ..addAll(data.media?.nodes ?? []);
+            _hasNonAdultMediaOnFirstPage = (data.media?.nodes ?? []).any(
+              (m) => !m.isAdult,
+            );
+            _hasNextPage = data.media?.pageInfo.hasNextPage ?? false;
             _currentPage = 1;
           }
           _isLoading = false;
@@ -201,10 +201,13 @@ class _StudioPageState extends State<StudioPage> {
 
   @override
   Widget build(BuildContext context) {
+    final String stateKey;
     Widget body;
     if (_isLoading) {
+      stateKey = 'loading';
       body = Skeleton.list();
     } else if (_error != null || _studio == null) {
+      stateKey = 'error';
       body = AppErrorView(
         message: _error ?? 'Studio not found',
         onRetry: () {
@@ -216,6 +219,7 @@ class _StudioPageState extends State<StudioPage> {
         },
       );
     } else {
+      stateKey = 'content';
       final visibleMedia = filterFilmographyByAdult<MediaMin>(
         _mediaNodes,
         displayAdult: AppSettingsService.displayAdultContent.value,
@@ -265,7 +269,14 @@ class _StudioPageState extends State<StudioPage> {
                 isFavouriteLoading: _isFavouriteLoading,
                 showFavourite: !_isLoading,
               ),
-              Expanded(child: body),
+              Expanded(
+                child: AnimatedSwitcher(
+                  duration: kAnimFast,
+                  switchInCurve: kCurveEnter,
+                  switchOutCurve: kCurveExit,
+                  child: KeyedSubtree(key: ValueKey(stateKey), child: body),
+                ),
+              ),
             ],
           ),
           Positioned.fill(

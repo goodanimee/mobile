@@ -51,7 +51,7 @@ class _FilterDropdownState extends State<FilterDropdown>
     _animation = CurvedAnimation(parent: _controller, curve: kCurveSymmetric);
     _fadeAnimation = CurvedAnimation(
       parent: _controller,
-      curve: const Interval(0.5, 1.0, curve: Curves.easeIn),
+      curve: const Interval(0.5, 1.0, curve: kCurveExit),
     );
 
     if (widget.isOpen) {
@@ -69,7 +69,9 @@ class _FilterDropdownState extends State<FilterDropdown>
         _controller.forward();
       } else {
         _controller.reverse().then((_) {
-          _hideOverlay();
+          if (mounted && !widget.isOpen) {
+            _hideOverlay();
+          }
         });
       }
     } else if (widget.isOpen && widget.menu != oldWidget.menu) {

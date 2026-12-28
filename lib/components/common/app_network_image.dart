@@ -27,6 +27,12 @@ class AppNetworkImage extends StatelessWidget {
   /// Whether to check if the image is a default placeholder from the API
   final bool checkDefault;
 
+  /// Optional explicit decode width bound in physical pixels.
+  final int? memCacheWidth;
+
+  /// Optional explicit decode height bound in physical pixels.
+  final int? memCacheHeight;
+
   /// Creates a network image
   const AppNetworkImage({
     super.key,
@@ -37,6 +43,8 @@ class AppNetworkImage extends StatelessWidget {
     this.borderRadius,
     this.fallbackIcon = LucideIcons.imageOff,
     this.checkDefault = false,
+    this.memCacheWidth,
+    this.memCacheHeight,
   });
 
   @override
@@ -45,6 +53,17 @@ class AppNetworkImage extends StatelessWidget {
     final bool isDefaultImage =
         imageUrl.isEmpty || (checkDefault && imageUrl.contains('default.jpg'));
 
+    int? resolvedMemCacheWidth = memCacheWidth;
+    int? resolvedMemCacheHeight = memCacheHeight;
+    if (resolvedMemCacheWidth == null && resolvedMemCacheHeight == null) {
+      final dpr = MediaQuery.devicePixelRatioOf(context);
+      if (width != null && width!.isFinite && width! > 0) {
+        resolvedMemCacheWidth = (width! * dpr).round().clamp(1, 1200);
+      } else if (height != null && height!.isFinite && height! > 0) {
+        resolvedMemCacheHeight = (height! * dpr).round().clamp(1, 1600);
+      }
+    }
+
     Widget image = isDefaultImage
         ? _buildPlaceholder()
         : CachedNetworkImage(
@@ -52,6 +71,8 @@ class AppNetworkImage extends StatelessWidget {
             width: width,
             height: height,
             fit: fit,
+            memCacheWidth: resolvedMemCacheWidth,
+            memCacheHeight: resolvedMemCacheHeight,
             placeholder: (context, url) => _buildPlaceholder(),
             errorWidget: (context, url, error) => _buildPlaceholder(),
           );
@@ -67,7 +88,7 @@ class AppNetworkImage extends StatelessWidget {
     return Container(
       width: width,
       height: height,
-      color: Colors.white.withValues(alpha: 0.05),
+      color: textPrimary.withValues(alpha: 0.05),
       child: Center(
         child: Icon(fallbackIcon, color: borderColor.withValues(alpha: 0.5)),
       ),

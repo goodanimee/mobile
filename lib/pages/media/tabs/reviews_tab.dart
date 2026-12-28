@@ -572,6 +572,7 @@ class _MediaReviewsTabState extends State<MediaReviewsTab> {
           backgroundColor: transparentColor,
           builder: (context) => ReviewSheet(
             review: review,
+            mediaId: widget.mediaId,
             mediaTitle: widget.mediaName,
             onUserTap: widget.onUserTap,
             onReviewUpdated: (updatedReview) {

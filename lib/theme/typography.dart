@@ -17,6 +17,9 @@ const double kHorizontalCardVerticalGap = 6.0;
 /// Gap between the cover card and progress pill in Continue cards.
 const double kContinueProgressGap = 6.0;
 
+/// Base font size for micro text.
+const double fontSizeMicro = 10.0;
+
 /// Base font size for mini text.
 const double fontSizeMini = 11.0;
 
@@ -47,12 +50,19 @@ const double fontSizeTitle = 18.0;
 /// Base font size for heading text.
 const double fontSizeHeading = 20.0;
 
+/// Base font size for display text.
+const double fontSizeDisplay = 24.0;
+
 /// Returns a responsive size based on screen width.
 double getResponsiveSize(BuildContext context, double baseSize) {
   final width = MediaQuery.of(context).size.width;
   final scaleFactor = (width / 486.0).clamp(0.8, 1.0);
   return baseSize * scaleFactor;
 }
+
+/// Scaled size for micro text.
+double fontMicro(BuildContext context) =>
+    getResponsiveSize(context, fontSizeMicro);
 
 /// Scaled size for mini text.
 double fontMini(BuildContext context) =>
@@ -93,6 +103,10 @@ double fontTitle(BuildContext context) =>
 /// Scaled size for heading text.
 double fontHeading(BuildContext context) =>
     getResponsiveSize(context, fontSizeHeading);
+
+/// Scaled size for display text.
+double fontDisplay(BuildContext context) =>
+    getResponsiveSize(context, fontSizeDisplay);
 
 /// Returns the active display scale multiplier clamped to [minScale]..[maxScale].
 double displayScale(

@@ -35,19 +35,19 @@ class Pill extends StatelessWidget {
   @override
   /// Builds the app pill widget
   Widget build(BuildContext context) {
-    final color = isSpoiler ? spoilerColor : Colors.white70;
+    final color = isSpoiler ? spoilerColor : textSecondary;
 
     final Widget content = Container(
       padding: padding,
       decoration: BoxDecoration(
         color: isSpoiler
             ? spoilerColor.withValues(alpha: 0.1)
-            : Colors.white.withValues(alpha: 0.05),
+            : textPrimary.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
           color: isSpoiler
               ? spoilerColor.withValues(alpha: 0.2)
-              : Colors.white12,
+              : cardGlassBorder,
         ),
       ),
       child: Row(
@@ -58,7 +58,7 @@ class Pill extends StatelessWidget {
               leadingText!,
               style: TextStyle(
                 color: color,
-                fontSize: 11,
+                fontSize: fontMini(context),
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -68,7 +68,7 @@ class Pill extends StatelessWidget {
               height: 12,
               color: isSpoiler
                   ? spoilerColor.withValues(alpha: 0.3)
-                  : Colors.white24,
+                  : textPrimary.withValues(alpha: 0.24),
             ),
             const SizedBox(width: 8),
           ],
@@ -76,7 +76,7 @@ class Pill extends StatelessWidget {
             label,
             style: TextStyle(
               color: color,
-              fontSize: 12,
+              fontSize: fontSmall(context),
               fontWeight: FontWeight.w500,
             ),
           ),

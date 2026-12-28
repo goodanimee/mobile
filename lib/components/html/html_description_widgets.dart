@@ -248,7 +248,7 @@ class HtmlImageEmbed extends StatelessWidget {
     this.linkUrl,
   });
 
-  Widget _buildErrorPlaceholder(double? explicitWidth) {
+  Widget _buildErrorPlaceholder(BuildContext context, double? explicitWidth) {
     final isNarrow = explicitWidth != null && explicitWidth < 90;
     final trimmedAlt = alt?.trim();
     final label = (trimmedAlt != null && trimmedAlt.isNotEmpty)
@@ -261,7 +261,7 @@ class HtmlImageEmbed extends StatelessWidget {
           ? const EdgeInsets.all(6)
           : const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.04),
+        color: textPrimary.withValues(alpha: 0.04),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: cardBorderColor),
       ),
@@ -279,7 +279,10 @@ class HtmlImageEmbed extends StatelessWidget {
                     label,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: textMuted, fontSize: 12.5),
+                    style: TextStyle(
+                      color: textMuted,
+                      fontSize: getResponsiveSize(context, 12.5),
+                    ),
                   ),
                 ),
               ],
@@ -341,10 +344,10 @@ class HtmlImageEmbed extends StatelessWidget {
             placeholder: (context, url) => Container(
               height: 120,
               width: explicitWidth ?? 160,
-              color: Colors.white.withValues(alpha: 0.05),
+              color: textPrimary.withValues(alpha: 0.05),
             ),
             errorWidget: (context, url, error) =>
-                _buildErrorPlaceholder(explicitWidth),
+                _buildErrorPlaceholder(context, explicitWidth),
           ),
         ),
       ),
@@ -435,20 +438,27 @@ class HtmlYoutubeCard extends StatelessWidget {
                         CachedNetworkImage(
                           imageUrl: thumbUrl,
                           fit: BoxFit.cover,
+                          memCacheWidth:
+                              (MediaQuery.sizeOf(context).width *
+                                      MediaQuery.devicePixelRatioOf(context))
+                                  .round()
+                                  .clamp(1, 1200),
                           placeholder: (context, url) =>
                               Container(color: surfaceBackground),
                           errorWidget: (context, url, error) =>
                               Container(color: surfaceBackground),
                         ),
-                        Container(color: Colors.black.withValues(alpha: 0.25)),
+                        Container(color: shadowColor.withValues(alpha: 0.25)),
                         Center(
                           child: Container(
                             width: 48,
                             height: 48,
                             decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.7),
+                              color: shadowColor.withValues(alpha: 0.7),
                               shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white24),
+                              border: Border.all(
+                                color: textPrimary.withValues(alpha: 0.24),
+                              ),
                             ),
                             child: const Icon(
                               LucideIcons.play,
@@ -460,16 +470,19 @@ class HtmlYoutubeCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
                   child: Row(
                     children: [
-                      Icon(
+                      const Icon(
                         LucideIcons.playCircle,
                         size: 18,
-                        color: Colors.redAccent,
+                        color: dangerColor,
                       ),
-                      SizedBox(width: 8),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           'Watch on YouTube',
@@ -477,12 +490,12 @@ class HtmlYoutubeCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: textPrimary,
-                            fontSize: 13,
+                            fontSize: fontCaption(context),
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
-                      Icon(
+                      const Icon(
                         LucideIcons.externalLink,
                         size: 15,
                         color: textMuted,
@@ -555,13 +568,13 @@ class HtmlVideoCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text(
+                      Text(
                         'Open Video',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: textPrimary,
-                          fontSize: 13,
+                          fontSize: fontCaption(context),
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -570,9 +583,9 @@ class HtmlVideoCard extends StatelessWidget {
                         _formatSubtitle(),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: textSecondary,
-                          fontSize: 12,
+                          fontSize: fontSmall(context),
                         ),
                       ),
                     ],

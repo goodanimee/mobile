@@ -54,7 +54,11 @@ class _NotesEditorState extends State<NotesEditor> {
         maxLines: 6,
         keyboardType: TextInputType.multiline,
         textCapitalization: TextCapitalization.sentences,
-        style: const TextStyle(color: Colors.white, fontSize: 14, height: 1.4),
+        style: TextStyle(
+          color: textPrimary,
+          fontSize: fontParagraph(context),
+          height: 1.4,
+        ),
         decoration: const InputDecoration(
           hintText: 'Add personal notes...',
           hintStyle: TextStyle(color: textMuted),

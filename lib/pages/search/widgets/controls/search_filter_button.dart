@@ -56,7 +56,7 @@ class SearchFilterButton extends StatelessWidget {
         height: height,
         padding: EdgeInsets.symmetric(horizontal: padding),
         decoration: BoxDecoration(
-          color: backgroundColor ?? Colors.transparent,
+          color: backgroundColor ?? transparentColor,
           borderRadius: borderRadius ?? BorderRadius.circular(8.0),
           border: Border.all(color: borderColor),
         ),

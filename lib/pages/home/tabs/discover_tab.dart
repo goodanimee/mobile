@@ -98,6 +98,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
 
   int _loadGeneration = 0;
   int _mediaListRevision = 0;
+  bool _lastEffectiveAdultDiscover = false;
   HomeDiscoveryData? _data;
   Map<int, int> _seenStories = <int, int>{};
   bool _isLoading = true;
@@ -121,6 +122,8 @@ class _DiscoverTabState extends State<DiscoverTab> {
   @override
   void initState() {
     super.initState();
+    _lastEffectiveAdultDiscover =
+        AppSettingsService.effectiveIncludeAdultInDiscover;
     AppSettingsService.discoverLayout.addListener(_onDiscoverLayoutChanged);
     AppSettingsService.adultDiscoverListenable.addListener(
       _onAdultDiscoverChanged,
@@ -188,6 +191,9 @@ class _DiscoverTabState extends State<DiscoverTab> {
 
   void _onAdultDiscoverChanged() {
     if (!mounted) return;
+    final next = AppSettingsService.effectiveIncludeAdultInDiscover;
+    if (next == _lastEffectiveAdultDiscover) return;
+    _lastEffectiveAdultDiscover = next;
     unawaited(_loadData());
   }
 
@@ -208,7 +214,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
     if (widget.nowEpochOverride != null) {
       return widget.nowEpochOverride!;
     }
-    return DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000;
+    return (DateTime.now().toUtc().millisecondsSinceEpoch ~/ 60000) * 60;
   }
 
   DateTime get _nowDateTime {
@@ -345,6 +351,17 @@ class _DiscoverTabState extends State<DiscoverTab> {
       if (widget.fetchDiscovery != null) {
         discoveryFuture = widget.fetchDiscovery!();
       } else {
+        if (forceRefresh && widget.currentEntriesOverride == null) {
+          await Future.wait<void>([
+            MediaListController.anime
+                .fetchLists(forceRefresh: true)
+                .catchError((_) {}),
+            MediaListController.manga
+                .fetchLists(forceRefresh: true)
+                .catchError((_) {}),
+          ]);
+          if (!mounted || generation != _loadGeneration) return;
+        }
         final eligibleIds = await _resolveEligibleUserAnimeIdsForFetch();
         if (!mounted || generation != _loadGeneration) return;
         discoveryFuture = DiscoveryService.getHomeDiscovery(
@@ -535,6 +552,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
 
     await Navigator.of(context).push<void>(
       PageRouteBuilder<void>(
+        settings: const RouteSettings(name: '/story'),
         pageBuilder: (context, animation, secondaryAnimation) =>
             StoryViewerPage(
               groups: session.groups,
@@ -544,7 +562,7 @@ class _DiscoverTabState extends State<DiscoverTab> {
               onActivityUpdated: _handleActivityUpdated,
             ),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          return FadeTransition(opacity: animation, child: child);
+          return _StoryRouteTransition(animation: animation, child: child);
         },
       ),
     );
@@ -673,6 +691,59 @@ class _DiscoverTabState extends State<DiscoverTab> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _StoryRouteTransition extends StatefulWidget {
+  final Animation<double> animation;
+  final Widget child;
+
+  const _StoryRouteTransition({required this.animation, required this.child});
+
+  @override
+  State<_StoryRouteTransition> createState() => _StoryRouteTransitionState();
+}
+
+class _StoryRouteTransitionState extends State<_StoryRouteTransition> {
+  late CurvedAnimation _curved;
+  late Animation<double> _scale;
+
+  @override
+  void initState() {
+    super.initState();
+    _initAnimations();
+  }
+
+  void _initAnimations() {
+    _curved = CurvedAnimation(
+      parent: widget.animation,
+      curve: kCurveEnter,
+      reverseCurve: kCurveExit,
+    );
+    _scale = Tween<double>(begin: 0.96, end: 1.0).animate(_curved);
+  }
+
+  @override
+  void didUpdateWidget(_StoryRouteTransition oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.animation != widget.animation) {
+      _curved.dispose();
+      _initAnimations();
+    }
+  }
+
+  @override
+  void dispose() {
+    _curved.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: _curved,
+      child: ScaleTransition(scale: _scale, child: widget.child),
     );
   }
 }
