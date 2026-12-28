@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:goodanime/models/activity/activity.dart';
 import 'package:goodanime/models/common/common.dart';
@@ -76,6 +78,30 @@ class MediaService {
         token,
       ),
       forceRefresh: forceRefresh,
+      onNetworkFetched: (fresh) {
+        final type = fresh.type.toUpperCase();
+        if (type != 'ANIME' && type != 'MANGA') return;
+        unawaited(MediaListController.forType(type).reconcileFromMedia(fresh));
+      },
+      transformCached: (cachedMedia, updatedAt) {
+        final type = cachedMedia.type.toUpperCase();
+        if (type != 'ANIME' && type != 'MANGA') return cachedMedia;
+        final controller = MediaListController.forType(type);
+        final lastSyncedAt = controller.lastSyncedAt;
+        if (controller.hasLoaded &&
+            lastSyncedAt != null &&
+            lastSyncedAt.isAfter(updatedAt)) {
+          final liveEntry = controller.findEntryByMediaId(cachedMedia.id);
+          if (liveEntry != null) {
+            return cachedMedia.copyWith(
+              mediaListEntry: liveEntry.toMediaListEntry(),
+              isFavourite: liveEntry.media.isFavourite,
+            );
+          }
+          return cachedMedia.copyWith(clearMediaListEntry: true);
+        }
+        return cachedMedia;
+      },
       onBackgroundUpdated: onBackgroundUpdated,
       onBackgroundError: onBackgroundError,
     );

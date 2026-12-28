@@ -118,16 +118,15 @@ class _MediaListTabState extends State<MediaListTab>
 
     _loadSortSettings().then((_) {
       if (mounted) {
-        if (_controller.needsRefresh || _controller.lists.isEmpty) {
-          unawaited(
-            _controller
-                .fetchLists(forceRefresh: _controller.needsRefresh)
-                .catchError((_) {}),
-          );
-        } else {
+        if (_controller.lists.isNotEmpty) {
           _reportActiveSubTab();
           _notifySections();
         }
+        unawaited(
+          _controller
+              .fetchLists(forceRefresh: _controller.needsRefresh)
+              .catchError((_) {}),
+        );
       }
     });
   }

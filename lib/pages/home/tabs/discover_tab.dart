@@ -351,6 +351,17 @@ class _DiscoverTabState extends State<DiscoverTab> {
       if (widget.fetchDiscovery != null) {
         discoveryFuture = widget.fetchDiscovery!();
       } else {
+        if (forceRefresh && widget.currentEntriesOverride == null) {
+          await Future.wait<void>([
+            MediaListController.anime
+                .fetchLists(forceRefresh: true)
+                .catchError((_) {}),
+            MediaListController.manga
+                .fetchLists(forceRefresh: true)
+                .catchError((_) {}),
+          ]);
+          if (!mounted || generation != _loadGeneration) return;
+        }
         final eligibleIds = await _resolveEligibleUserAnimeIdsForFetch();
         if (!mounted || generation != _loadGeneration) return;
         discoveryFuture = DiscoveryService.getHomeDiscovery(

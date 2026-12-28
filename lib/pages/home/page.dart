@@ -15,6 +15,7 @@ import '../../services/auth_service.dart';
 import '../../services/custom_list_service.dart';
 import '../../services/deep_link_service.dart';
 import '../../services/launch_tab_resolver.dart' as launch;
+import '../../services/media_list_controller.dart';
 import '../../services/notification_poll_service.dart';
 import '../../services/notification_service.dart';
 import '../../services/update_service.dart';
@@ -99,6 +100,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
   }
 
+  void _refreshStaleMediaLists({bool anime = false, bool manga = false}) {
+    if (_token == null || widget.tabBuilderOverride != null) return;
+    if (anime && MediaListController.anime.hasLoaded) {
+      unawaited(MediaListController.anime.fetchLists().catchError((_) {}));
+    }
+    if (manga && MediaListController.manga.hasLoaded) {
+      unawaited(MediaListController.manga.fetchLists().catchError((_) {}));
+    }
+  }
+
   void _onTabChanged() {
     final nextTab = AppNavigation.currentTab.value;
     if (mounted && _navIndex != nextTab) {
@@ -112,6 +123,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         _lastPrimaryTab = nextTab;
       }
       setState(() => _navIndex = nextTab);
+      if (_isPrimaryTab(nextTab)) {
+        _refreshStaleMediaLists(
+          anime: nextTab == 0 || nextTab == 1,
+          manga: nextTab == 0 || nextTab == 2,
+        );
+      }
     }
   }
 
@@ -154,6 +171,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       if (_token != null) {
         unawaited(NotificationService.refreshUnreadCount());
       }
+      _refreshStaleMediaLists(anime: true, manga: true);
       unawaited(
         NotificationPollService.onAppResumed(isAuthenticated: _token != null),
       );

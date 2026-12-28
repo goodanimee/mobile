@@ -87,14 +87,24 @@ class MediaListService {
     String key,
     List<MediaList> lists, {
     int? expectedEpoch,
-  }) {
+    bool preserveTimestamp = false,
+  }) async {
+    DateTime? preservedNow;
+    if (preserveTimestamp) {
+      final existing = await CacheStore.instance.readRaw(
+        CacheNamespace.mediaList,
+        key,
+      );
+      preservedNow = existing?.updatedAt;
+    }
     final collection = pb_list.MediaListCollection(
       lists: lists.map((l) => l.toProto()),
     );
-    return CacheStore.instance.writeProto(
+    await CacheStore.instance.writeProto(
       CacheNamespace.mediaList,
       key,
       collection,
+      now: preservedNow,
       expectedEpoch: expectedEpoch,
     );
   }
@@ -102,8 +112,13 @@ class MediaListService {
   /// Saves the user media lists to local disk cache.
   static Future<void> saveListsToCache(
     List<MediaList> lists,
-    String mediaType,
-  ) => _writeCachedByKey(_ownCacheKey(mediaType), lists);
+    String mediaType, {
+    bool preserveTimestamp = false,
+  }) => _writeCachedByKey(
+    _ownCacheKey(mediaType),
+    lists,
+    preserveTimestamp: preserveTimestamp,
+  );
 
   /// Removes the cached own media lists for [mediaType] from [CacheStore].
   static Future<void> invalidateOwnCache(String mediaType) => CacheStore
@@ -286,8 +301,9 @@ class MediaListService {
     List<MediaList> currentLists,
     int mediaId,
     MediaOptionsResult result,
-    String mediaType,
-  ) async {
+    String mediaType, {
+    bool preserveTimestamp = false,
+  }) async {
     if (result.deleted) {
       final updatedLists = currentLists.map((section) {
         final entries = List<MediaListEntryWithMedia>.from(section.entries);
@@ -295,7 +311,11 @@ class MediaListService {
         return section.copyWith(entries: entries);
       }).toList();
 
-      await saveListsToCache(updatedLists, mediaType);
+      await saveListsToCache(
+        updatedLists,
+        mediaType,
+        preserveTimestamp: preserveTimestamp,
+      );
       return updatedLists;
     }
 
@@ -404,7 +424,11 @@ class MediaListService {
       }
     }
 
-    await saveListsToCache(updatedLists, mediaType);
+    await saveListsToCache(
+      updatedLists,
+      mediaType,
+      preserveTimestamp: preserveTimestamp,
+    );
 
     return updatedLists;
   }

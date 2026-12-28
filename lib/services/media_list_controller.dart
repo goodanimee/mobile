@@ -78,6 +78,9 @@ class MediaListController extends ChangeNotifier {
 
   bool _isLoading = true;
   bool _hasLoaded = false;
+  DateTime? _lastSyncedAt;
+  int _listsGeneration = 0;
+  Future<void> _mutationChain = Future<void>.value();
   List<MediaList> _lists = [];
   String? _error;
   MediaListStatus? _activeStatus;
@@ -88,6 +91,12 @@ class MediaListController extends ChangeNotifier {
 
   /// Whether list data is currently loading.
   bool get isLoading => _isLoading;
+
+  /// Whether lists have been hydrated into memory from cache or network.
+  bool get hasLoaded => _hasLoaded;
+
+  /// Timestamp of the last cache hydration or full network sync.
+  DateTime? get lastSyncedAt => _lastSyncedAt;
 
   /// The loaded media lists.
   List<MediaList> get lists => _lists;
@@ -104,10 +113,12 @@ class MediaListController extends ChangeNotifier {
   /// Whether the cached list data needs a refresh.
   bool get needsRefresh => _needsRefresh;
 
-  /// Looks up a cached [MediaListEntryWithMedia] by [mediaId] across status and custom lists.
-  MediaListEntryWithMedia? findEntryByMediaId(int mediaId) {
+  static MediaListEntryWithMedia? _findEntryInLists(
+    List<MediaList> lists,
+    int mediaId,
+  ) {
     if (mediaId <= 0) return null;
-    for (final list in _lists) {
+    for (final list in lists) {
       if (list.isCustomList) continue;
       for (final entry in list.entries) {
         if (entry.media.id == mediaId) {
@@ -115,7 +126,7 @@ class MediaListController extends ChangeNotifier {
         }
       }
     }
-    for (final list in _lists) {
+    for (final list in lists) {
       if (!list.isCustomList) continue;
       for (final entry in list.entries) {
         if (entry.media.id == mediaId) {
@@ -125,6 +136,31 @@ class MediaListController extends ChangeNotifier {
     }
     return null;
   }
+
+  static bool _fuzzyDateEquals(FuzzyDate? a, FuzzyDate? b) =>
+      a?.year == b?.year && a?.month == b?.month && a?.day == b?.day;
+
+  static bool _entriesMatch(MediaListEntryWithMedia existing, Media media) {
+    final incoming = media.mediaListEntry;
+    if (incoming == null) return false;
+    return existing.media.isFavourite == media.isFavourite &&
+        existing.id == incoming.id &&
+        existing.status == incoming.status &&
+        existing.progress == incoming.progress &&
+        existing.progressVolumes == incoming.progressVolumes &&
+        existing.score == incoming.score &&
+        existing.repeat == incoming.repeat &&
+        _fuzzyDateEquals(existing.startedAt, incoming.startedAt) &&
+        _fuzzyDateEquals(existing.completedAt, incoming.completedAt) &&
+        existing.private == incoming.private &&
+        existing.hiddenFromStatusLists == incoming.hiddenFromStatusLists &&
+        existing.notes == incoming.notes &&
+        listEquals(existing.customLists, incoming.customLists);
+  }
+
+  /// Looks up a cached [MediaListEntryWithMedia] by [mediaId] across status and custom lists.
+  MediaListEntryWithMedia? findEntryByMediaId(int mediaId) =>
+      _findEntryInLists(_lists, mediaId);
 
   /// Ensures local cached lists are hydrated into memory before looking up an entry.
   Future<void> ensureCacheLoaded() async {
@@ -239,6 +275,7 @@ class MediaListController extends ChangeNotifier {
     }
 
     _lists = updatedLists;
+    _listsGeneration++;
     if (_activeCustomList == listName) {
       _activeCustomList = null;
       _activeStatus = resolveDefaultStatus(_lists);
@@ -267,6 +304,7 @@ class MediaListController extends ChangeNotifier {
       _lists.add(
         MediaList(name: listName, isCustomList: true, entries: const []),
       );
+      _listsGeneration++;
       unawaited(MediaListService.saveListsToCache(_lists, mediaType));
       notifyListeners();
     }
@@ -290,8 +328,18 @@ class MediaListController extends ChangeNotifier {
       if (!forceRefresh) {
         final cached = await MediaListService.getCachedLists(userId, mediaType);
         if (cached != null) {
-          _updateLists(cached.value);
-          if (cached.isFresh && !_needsRefresh) return;
+          if (!_hasLoaded ||
+              _lastSyncedAt == null ||
+              cached.updatedAt.isAfter(_lastSyncedAt!)) {
+            _lastSyncedAt = cached.updatedAt;
+          }
+          if (cached.isFresh && !_needsRefresh) {
+            if (!_hasLoaded) _updateLists(cached.value);
+            return;
+          }
+          if (!_hasLoaded) {
+            _updateLists(cached.value);
+          }
           if (!_needsRefresh && !RateLimitGuard.canRunBackgroundRefresh()) {
             return;
           }
@@ -303,6 +351,7 @@ class MediaListController extends ChangeNotifier {
         mediaType,
         forceRefresh: true,
       );
+      _lastSyncedAt = CacheStore.instance.now();
       _needsRefresh = false;
       _updateLists(freshLists);
     } on RateLimitException catch (e) {
@@ -334,6 +383,7 @@ class MediaListController extends ChangeNotifier {
 
   void _updateLists(List<MediaList> newLists) {
     _lists = newLists;
+    _listsGeneration++;
     _hasLoaded = true;
     _isLoading = false;
     _error = null;
@@ -389,30 +439,116 @@ class MediaListController extends ChangeNotifier {
     }
   }
 
+  Future<void> _enqueueMutation(Future<void> Function() task) {
+    final next = _mutationChain.then((_) => task());
+    _mutationChain = next.catchError((_) {});
+    return next;
+  }
+
   /// Updates an entry across lists and persists modifications.
-  Future<void> updateEntry(int mediaId, MediaOptionsResult result) async {
-    await MediaService.patchCachedMediaEntry(mediaId, result);
-    if (!_hasLoaded) {
-      await MediaListService.invalidateOwnCache(mediaType);
-      _needsRefresh = true;
-      notifyListeners();
-      return;
+  Future<void> updateEntry(int mediaId, MediaOptionsResult result) {
+    return _enqueueMutation(() async {
+      final gen = _listsGeneration;
+      await MediaService.patchCachedMediaEntry(mediaId, result);
+      if (gen != _listsGeneration) return;
+      if (!_hasLoaded) {
+        await MediaListService.invalidateOwnCache(mediaType);
+        if (gen != _listsGeneration || _hasLoaded) return;
+        _needsRefresh = true;
+        notifyListeners();
+        return;
+      }
+      final updatedLists = await MediaListService.updateEntryInLists(
+        _lists,
+        mediaId,
+        result,
+        mediaType,
+        preserveTimestamp: true,
+      );
+      if (gen != _listsGeneration || !_hasLoaded) return;
+      _updateLists(updatedLists);
+    });
+  }
+
+  /// Reconciles live and cached list state against a freshly fetched [media].
+  Future<void> reconcileFromMedia(Media media) {
+    final type = media.type.toUpperCase();
+    if (media.id <= 0 || type != mediaType) {
+      return Future<void>.value();
     }
-    final updatedLists = await MediaListService.updateEntryInLists(
-      _lists,
-      mediaId,
-      result,
-      mediaType,
-    );
-    _updateLists(updatedLists);
+
+    return _enqueueMutation(() async {
+      final gen = _listsGeneration;
+      if (!_hasLoaded) {
+        final cached = await MediaListService.getCachedLists(0, mediaType);
+        if (cached == null || gen != _listsGeneration || _hasLoaded) return;
+        final existing = _findEntryInLists(cached.value, media.id);
+        final incoming = media.mediaListEntry;
+        final differs = incoming == null
+            ? existing != null
+            : (existing == null || !_entriesMatch(existing, media));
+        if (differs) {
+          await MediaListService.invalidateOwnCache(mediaType);
+          if (gen != _listsGeneration || _hasLoaded) return;
+          _needsRefresh = true;
+          notifyListeners();
+        }
+        return;
+      }
+
+      final existing = findEntryByMediaId(media.id);
+      final incoming = media.mediaListEntry;
+      if (incoming == null) {
+        if (existing == null) return;
+        final updated = await MediaListService.updateEntryInLists(
+          _lists,
+          media.id,
+          const MediaOptionsResult(deleted: true),
+          mediaType,
+          preserveTimestamp: true,
+        );
+        if (gen != _listsGeneration || !_hasLoaded) return;
+        _updateLists(updated);
+        return;
+      }
+
+      if (existing != null && _entriesMatch(existing, media)) return;
+
+      final fullEntry = MediaListEntryWithMedia(
+        id: incoming.id,
+        status: incoming.status,
+        progress: incoming.progress,
+        score: incoming.score,
+        repeat: incoming.repeat,
+        progressVolumes: incoming.progressVolumes,
+        startedAt: incoming.startedAt,
+        completedAt: incoming.completedAt,
+        private: incoming.private,
+        hiddenFromStatusLists: incoming.hiddenFromStatusLists,
+        customLists: incoming.customLists,
+        notes: incoming.notes,
+        media: media,
+      );
+      final updated = await MediaListService.updateEntryInLists(
+        _lists,
+        media.id,
+        MediaOptionsResult(entry: fullEntry),
+        mediaType,
+        preserveTimestamp: true,
+      );
+      if (gen != _listsGeneration || !_hasLoaded) return;
+      _updateLists(updated);
+    });
   }
 
   /// Resets controller state.
   void reset() {
     _retryTimer?.cancel();
     _retryTimer = null;
+    _listsGeneration++;
     _isLoading = true;
     _hasLoaded = false;
+    _lastSyncedAt = null;
     _lists = [];
     _error = null;
     _activeStatus = null;
